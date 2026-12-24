@@ -27,6 +27,9 @@ namespace Game.Runtime
 
         [SerializeField] private AttackInfo attack;
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
+        [SerializeField, Tooltip("複数ロックの発射時に、同じ身体に先に当たると予測した副弾を控える。")]
+        private bool avoidOverlappingShots;
+        internal bool AvoidOverlappingShots => avoidOverlappingShots;
         [SerializeField] private bool prefersFrontStation;
         [SerializeField] private int assignmentPriority;
         [SerializeField, Tooltip("同じ陣営の分隊指揮官。未指定なら陣営の指揮官に従う。自身を指定すると、単独でも分隊指揮官になる。")]

@@ -795,6 +795,34 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Capture_SisterSightLimit_SkipsCoverAndForgetsLostTargets()
+        {
+            CharacterActor3D sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D front = CreateActor(_room, "Guard", Vector3.forward * 2f, CharacterBelong.Enemy);
+            CharacterActor3D hidden = CreateActor(_room, "Behind wall", Vector3.back * 3f, CharacterBelong.Enemy);
+            CharacterActor3D left = CreateActor(_room, "Left", Vector3.left * 4f, CharacterBelong.Enemy);
+            CharacterActor3D right = CreateActor(_room, "Right", Vector3.right * 5f, CharacterBelong.Enemy);
+            CharacterActor3D far = CreateActor(_room, "Far", Vector3.forward * 6f, CharacterBelong.Enemy);
+            ActorRef[] participants = new[] { sister.Actor, far.Actor, right.Actor, front.Actor, hidden.Actor, left.Actor };
+            CreateWall(new Vector3(0, .8f, -1.5f));
+            LayerMask walls = LayerMask.GetMask("Ground");
+            _observation.Capture(participants, 8f, walls, _room, sister.Actor);
+            Assert.That(GetPairs(CharacterBelong.Ally), Is.EqualTo(new[] { (sister.Actor, front.Actor) }));
+
+            _observation.Capture(participants, 8f, walls, _room, sister.Actor, sisterSightLimit: 3);
+            CollectionAssert.AreEquivalent(new[] { (sister.Actor, front.Actor), (sister.Actor, left.Actor),
+                (sister.Actor, right.Actor) }, GetPairs(CharacterBelong.Ally));
+            Assert.IsFalse(_observation.CanSee(sister.Actor, hidden.Actor));
+            Assert.IsTrue(_observation.CanSee(sister.Actor, right.Actor));
+
+            CreateWall(new Vector3(0, .8f, 1f));
+            _observation.Capture(participants, 8f, walls, _room, sister.Actor, sisterSightLimit: 3);
+            Assert.IsFalse(_observation.KnowsTarget(sister.Actor, front.Actor));
+            Assert.That(GetPairs(CharacterBelong.Ally), Has.Length.EqualTo(2));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Capture_WhenSisterHasViewAngle_SeesOnlyEnemiesInFrontAndHearsTheRest()
         {
             CharacterActor3D sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);

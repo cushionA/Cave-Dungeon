@@ -41,6 +41,9 @@ namespace Game.Tests.EditMode
         public void ActionCatalog_AuthoringValuesAndArraysChange_PreservesRegisteredDefinitionAndPackets()
         {
             AttackInfo attack = CreateAttack();
+            attack.forwardLightExtraTime = 0.03f;
+            attack.sprintLightExtraTime = 0.06f;
+            attack.dodgeBufferBeforeRecovery = 0.12f;
             StatusEffectDefinition effect = attack.statusEffects[0].definition;
             int id = _catalog.Register(attack);
             Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
@@ -48,6 +51,9 @@ namespace Game.Tests.EditMode
             attack.staminaCost = 50f;
             attack.damageMultiplier = 20f;
             attack.inputWindow = 9f;
+            attack.forwardLightExtraTime = 0f;
+            attack.sprintLightExtraTime = 0f;
+            attack.dodgeBufferBeforeRecovery = 0f;
             attack.actionEffects[0] = new ActionEffect { type = ActionEffectType.Invincible, duration = 99f };
             attack.statusEffects[0] = default;
             effect.duration = 99f;
@@ -59,6 +65,9 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ActionEffectType.Armor, entry.definition.effects[0].type);
             Assert.AreEqual(7f, entry.definition.effects[0].value);
             Assert.AreEqual(0.12f, entry.attackSettings.InputWindow);
+            Assert.AreEqual(0.03f, entry.attackSettings.ForwardLightExtraTime);
+            Assert.AreEqual(0.06f, entry.attackSettings.SprintLightExtraTime);
+            Assert.AreEqual(0.12f, entry.attackSettings.DodgeBufferBeforeRecovery);
             Assert.AreEqual(2f, entry.CreateAttack().motionValue);
             Assert.AreEqual(3f, entry.CreateAttack().statusEffects[0].info.duration);
             Assert.IsTrue(entry.projectile);
@@ -266,6 +275,7 @@ namespace Game.Tests.EditMode
                 speed = 12f,
                 lifetime = 2f,
                 homingStrength = 8f,
+                homingAcceleration = -4f,
             };
             Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
 
@@ -275,6 +285,41 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0.16f, entry.attack3D.projectileRadius);
             Assert.AreEqual(Vector3.up, entry.attack3D.localCenter);
             Assert.AreEqual(BulletMoveType.Homing, entry.CreateMagic().bulletProfile.moveType);
+            attack.projectileInfo.homingAcceleration = 0f;
+            Assert.AreEqual(-4f, entry.CreateMagic().bulletProfile.homingAcceleration);
+        }
+
+        [Test]
+        public void CaptainBolt_StartsAtBridgeStrengthAndLosesHomingWhileOtherShootersKeepTracking()
+        {
+            BulletProfile Flight(string name)
+            {
+                AttackInfo attack = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                    $"Assets/MyAsset/Data/PLACEHOLDER_Expedition{name}Bolt3D.asset");
+                Assert.IsNotNull(attack, name);
+                Assert.IsTrue(_catalog.TryGet(_catalog.Register(attack), out ActionCatalog.Entry entry));
+                return entry.CreateMagic().bulletProfile;
+            }
+
+            BulletProfile captain = Flight("Captain");
+            BulletProfile regular = Flight("Bridge");
+            Assert.AreEqual(BulletMoveType.Homing, captain.moveType);
+            Assert.AreEqual(6f, captain.GetEffectiveHomingStrength());
+            Assert.Less(captain.homingAcceleration, 0f);
+            Assert.AreEqual(6f, regular.GetEffectiveHomingStrength());
+            Assert.AreEqual(0f, regular.homingAcceleration);
+        }
+
+        [TestCase(-0.01f, 0f)]
+        [TestCase(0f, -0.01f)]
+        [TestCase(float.NaN, 0f)]
+        [TestCase(0f, float.PositiveInfinity)]
+        public void ActionCatalog_InvalidLightStep_RejectsBeforeRegistration(float forward, float sprint)
+        {
+            AttackInfo attack = CreateAttack();
+            attack.forwardLightExtraTime = forward;
+            attack.sprintLightExtraTime = sprint;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
         }
 
         [TestCase(-1f)]
@@ -662,6 +707,8 @@ namespace Game.Tests.EditMode
         [TestCase("radius-nan")]
         [TestCase("homing-negative")]
         [TestCase("homing-infinity")]
+        [TestCase("acceleration-nan")]
+        [TestCase("acceleration-infinity")]
         [TestCase("spread-negative")]
         [TestCase("spread-overflow")]
         [TestCase("spread-nan")]
@@ -682,6 +729,8 @@ namespace Game.Tests.EditMode
                 case "radius-nan": projectile.aoeRadius = float.NaN; break;
                 case "homing-negative": projectile.homingStrength = -1f; break;
                 case "homing-infinity": projectile.homingStrength = float.PositiveInfinity; break;
+                case "acceleration-nan": projectile.homingAcceleration = float.NaN; break;
+                case "acceleration-infinity": projectile.homingAcceleration = float.NegativeInfinity; break;
                 case "spread-negative": projectile.spreadAngle = -1f; break;
                 case "spread-overflow": projectile.spreadAngle = 361f; break;
                 case "spread-nan": projectile.spreadAngle = float.NaN; break;

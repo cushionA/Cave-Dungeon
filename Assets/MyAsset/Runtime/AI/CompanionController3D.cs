@@ -23,6 +23,14 @@ namespace Game.Runtime
         [SerializeField, Tooltip("遠征スロットに確定戦術を保存する仲間の固定ID。空欄の仲間は配置設定を使います。")]
         private string persistentAiId;
         [SerializeField] private AttackInfo[] attacks = Array.Empty<AttackInfo>();
+        [Serializable]
+        private struct SavedAttackReplacement
+        {
+            public string previousId;
+            public AttackInfo replacement;
+        }
+        [SerializeField, Tooltip("この仲間の保存済み戦術だけで、旧技の固定IDを装備中の後継技に読み替える。")]
+        private SavedAttackReplacement[] savedAttackReplacements = Array.Empty<SavedAttackReplacement>();
         [SerializeField, Tooltip("戦術の「爆発物を撃つ」で使う直進の単発弾。")]
         private AttackInfo explosiveShot;
         [SerializeField, Tooltip("個別戦術で狙える同じシーンの爆発物。")]
@@ -123,6 +131,7 @@ namespace Game.Runtime
             _actor != null && _actor.Actor == target && BindActor() ? _mp : null;
 
         internal CharacterActor3D Knight => knight;
+        internal float FollowDistance => followDistance;
 
         public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
 
@@ -131,7 +140,7 @@ namespace Game.Runtime
         private void ApplyAIConfig(CompanionAIConfig config, bool confirmed)
         {
             _hasConfirmedTactics = confirmed && config.modes is { Length: > 0 };
-            tactics = AIConfigurationCopy.Clone(config);
+            tactics = CaptureAIConfig(config);
             _tactics?.SetConfig(tactics);
         }
 
@@ -206,8 +215,25 @@ namespace Game.Runtime
                 for (int i = 0; i < slots.Length; i++)
                 {
                     ref ActionSlot slot = ref slots[i];
-                    if (slot.execType is not (ActionExecType.Attack or ActionExecType.Cast)
-                        || !string.IsNullOrEmpty(slot.actionDefinitionId) || (uint)slot.paramId >= (uint)attacks.Length) { continue; }
+                    if (slot.execType is not (ActionExecType.Attack or ActionExecType.Cast)) { continue; }
+                    if (!string.IsNullOrEmpty(slot.actionDefinitionId))
+                    {
+                        foreach (SavedAttackReplacement alias in savedAttackReplacements)
+                        {
+                            if (alias.previousId != slot.actionDefinitionId || alias.replacement == null) { continue; }
+                            definitionIds ??= Array.ConvertAll(attacks, attack => attack != null ? attack.PersistentId : null);
+                            string next = alias.replacement.PersistentId;
+                            if (Array.IndexOf(definitionIds, slot.actionDefinitionId) < 0 && !string.IsNullOrEmpty(next)
+                                && ActionDefinitionReference.Resolve(next, -1, definitionIds, out int mapped) == ActionDispatchStatus.Accepted)
+                            {
+                                slot.actionDefinitionId = next;
+                                slot.paramId = mapped;
+                            }
+                            break;
+                        }
+                        continue;
+                    }
+                    if ((uint)slot.paramId >= (uint)attacks.Length) { continue; }
                     definitionIds ??= Array.ConvertAll(attacks, attack => attack != null ? attack.PersistentId : null);
                     string definitionId = definitionIds[slot.paramId];
                     if (!string.IsNullOrEmpty(definitionId)

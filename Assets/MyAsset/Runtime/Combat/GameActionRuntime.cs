@@ -20,8 +20,11 @@ namespace Game.Runtime
             public bool projectile;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
+            public Dictionary<ActorRef, (PhysicsScene world, Vector3 center)> fallenMarks;
+            public bool avoidOverlappingShots;
             public GroundAttackWarning3D.Lease groundImpactWarning;
             public AttackProfile3D attack3D;
+            public float forwardStepEnd;
             public GroundAttack3D groundAttack3D;
             public SpatialRepeat repeat3D;
             public EncounterExplosiveAim3D.Selection? explosiveAim3D;
@@ -61,8 +64,11 @@ namespace Game.Runtime
             _death = events.OnCharacterDeath.Subscribe(death => StopActor(death.deadHash));
             _deathPose = events.OnCharacterDeathResolved.Subscribe(death =>
             {
-                if (_data.TryGetValue(death.Dead.Hash, out _) && _data.GetManaged(death.Dead.Hash) is CharacterActor3D actor)
+                if (_data.TryGetValue(death.Dead.Hash, out _) && _data.GetManaged(death.Dead.Hash) is CharacterActor3D actor
+                    && actor.Actor == death.Dead && !actor.IsAlive)
                 {
+                    CaptureFallenMark3D(actor);
+                    actor.SyncDeathCollision(true);
                     actor.PresentDeathPose(death.Dead);
                 }
             });

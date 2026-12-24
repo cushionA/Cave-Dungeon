@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -57,6 +58,119 @@ namespace Game.Tests.PlayMode
             Assert.That(_prop.HasDetonated, Is.True);
             Assert.That(detonations, Is.EqualTo(1));
             Assert.That(Hp(_knight), Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterMultiLock_CoincidentTargetsSkipRearButKeepFlank()
+        {
+            AttackInfo attack = CreateProjectileAttack();
+            attack.multiLockRange = 8f;
+            EncounterCombat3D encounter = CreateEncounter(new Vector3(0f, 0.04f, 3.5f), attack);
+            Set(_caster.GetComponent<EncounterCombatant3D>(), "avoidOverlappingShots", true);
+            CharacterActor3D rear = CreateActor("Rear", new Vector3(.08f, .04f, 6f), CharacterBelong.Ally);
+            CharacterActor3D flank = CreateActor("Flank", new Vector3(2f, .04f, 4f), CharacterBelong.Ally);
+            foreach (var target in new[] { rear, flank })
+            {
+                Assert.IsTrue(encounter.Register(target.gameObject.AddComponent<EncounterCombatant3D>()));
+                Assert.IsTrue(encounter.ReportContact(_caster, target));
+            }
+            for (int i = 0; i < 40 && GameManager.Projectiles3D.ActiveCount == 0; i++) { yield return new WaitForFixedUpdate(); }
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(_knight.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1), "Primary");
+            GameManager.Projectiles3D.CollectLockWarnings(flank.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1), "Flank");
+            GameManager.Projectiles3D.CollectLockWarnings(rear.Actor, warnings);
+            Assert.That(warnings, Is.Empty, "The rear ray intersects the knight");
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterMultiLock_ConvergingDuringWindupUsesFullBodyAtLaunch()
+        {
+            AttackInfo attack = CreateProjectileAttack();
+            attack.multiLockRange = 8f;
+            EncounterCombat3D encounter = CreateEncounter(new Vector3(0f, .04f, 3.5f), attack);
+            _prop.gameObject.SetActive(false);
+            Set(_caster.GetComponent<EncounterCombatant3D>(), "avoidOverlappingShots", true);
+            CharacterActor3D rear = CreateActor("Rear", new Vector3(2f, .04f, 6f), CharacterBelong.Ally);
+            Assert.IsTrue(encounter.Register(rear.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.ReportContact(_caster, rear));
+            for (int step = 0; step < 20 && !GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash));
+            Assert.Zero(GameManager.Projectiles3D.ActiveCount);
+            // 後方への射線は手前の胴の中心から外れ、頭側のカプセルだけを通る。
+            ExpeditionSavePoint3D.PlaceKnight(rear, new Vector3(0f, 1.24f, 6f), Quaternion.identity);
+            Physics.SyncTransforms();
+            for (int step = 0; step < 20 && GameManager.Projectiles3D.ActiveCount == 0; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(_knight.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterMultiLock_SeparateRaysHitSameUnreportedBystanderOnlyOnce()
+        {
+            AttackInfo attack = CreateProjectileAttack();
+            attack.multiLockRange = 8f;
+            EncounterCombat3D encounter = CreateEncounter(new Vector3(-.6f, .04f, 6f), attack);
+            _prop.gameObject.SetActive(false);
+            Set(_caster.GetComponent<EncounterCombatant3D>(), "avoidOverlappingShots", true);
+            CharacterActor3D other = CreateActor("Other", new Vector3(.6f, .04f, 6f), CharacterBelong.Ally);
+            Assert.IsTrue(encounter.Register(other.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.ReportContact(_caster, other));
+            CharacterActor3D front = CreateActor("Bystander", new Vector3(0f, .04f, 3f), CharacterBelong.Ally);
+            Physics.SyncTransforms();
+            for (int step = 0; step < 40 && GameManager.Projectiles3D.ActiveCount == 0; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(front.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator KnightCover_VisibleKnightTakesPriority() => CheckKnightCover(false, 4.6f, true);
+
+        [UnityTest]
+        public IEnumerator KnightCover_HiddenKnightDoesNotDrawFire() => CheckKnightCover(true, 4.6f, false);
+
+        [UnityTest]
+        public IEnumerator KnightCover_DistantKnightDoesNotDrawFire() => CheckKnightCover(false, 6f, false);
+
+        private IEnumerator CheckKnightCover(bool hidden, float depth, bool expectKnight)
+        {
+            EncounterCombat3D encounter = CreateEncounter(new Vector3(1f, .04f, depth), CreateProjectileAttack());
+            _prop.gameObject.SetActive(false);
+            Set(encounter, "knightCoverDistance", 1.5f);
+            CharacterActor3D sister = CreateActor("Sister", new Vector3(-1f, .04f, 4f), CharacterBelong.Ally);
+            Set(encounter, "alliedCommander", sister);
+            Assert.IsTrue(encounter.Register(sister.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.ReportContact(_caster, sister));
+            if (hidden)
+            {
+                CreateBox("Cover", new Vector3(.5f, 1f, depth * .5f), new Vector3(.4f, 2f, .25f), "Ground");
+            }
+            Physics.SyncTransforms();
+            ActorRef target = default;
+            using System.IDisposable starts = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == _caster.Actor)
+                {
+                    target = notice.execution.targetRef;
+                }
+            });
+            for (int step = 0; step < 15 && !target.IsValid; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(expectKnight ? _knight.Actor : sister.Actor, target,
+                $"選んだ標的 {target.Hash}、騎士 {_knight.Actor.Hash}、シスター {sister.Actor.Hash}");
         }
 
         [UnityTest]

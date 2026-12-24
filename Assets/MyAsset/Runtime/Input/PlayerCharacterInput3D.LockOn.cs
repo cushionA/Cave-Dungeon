@@ -176,7 +176,7 @@ namespace Game.Runtime
             if (actions != null && actions.IsMovementBlocked(_lockOwner.Hash)) { return; }
             Vector3 facing = point - center;
             facing.y = 0f;
-            if (facing.sqrMagnitude > .0001f) { _motor.FaceLockTarget(facing); }
+            if (facing.sqrMagnitude > .0001f) { _motor.FaceDirection(facing); }
         }
     }
 }

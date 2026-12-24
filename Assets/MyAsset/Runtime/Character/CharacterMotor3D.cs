@@ -220,9 +220,11 @@ namespace Game.Runtime
         internal void SimulateFixedStep(Vector3 moveDirection, bool jumpPressed, float deltaTime)
             => Simulate(moveDirection, jumpPressed, deltaTime, oncePerFixedStep: true);
 
-        internal void FaceLockTarget(Vector3 facing)
+        internal bool CanFaceDirection => !HasCurrentKnockback() && !ReadMovementStatus().BlocksActions;
+
+        internal void FaceDirection(Vector3 facing)
         {
-            if (HasCurrentKnockback() || ReadMovementStatus().BlocksActions) { return; }
+            if (!CanFaceDirection) { return; }
             transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
         }
 
@@ -249,6 +251,7 @@ namespace Game.Runtime
         internal void FinishPlayerJump()
         {
             _runUp = default;
+            _groundApproachSpeed = 0f;
             _playerJumpFinishRevision++;
             (GameActionRuntime runtime, ActorRef owner, long instance) = _playerJump;
             _playerJump = default;
@@ -371,10 +374,13 @@ namespace Game.Runtime
                 }
             }
 
+            _groundApproachSpeed = 0f;
             if (player != null && !knockback && !traversalOverride && !IsGuarding && !status.BlocksActions
                 && move.sqrMagnitude > 0f && planarSpeed > 0f)
             {
-                planarDisplacement *= PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
+                float multiplier = PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
+                planarDisplacement *= multiplier;
+                if (IsGrounded && !jumpAccepted) { _groundApproachSpeed = planarSpeed * multiplier; }
             }
             else { _runUp = default; }
 

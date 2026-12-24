@@ -12,22 +12,22 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
-        public IEnumerator BridgeSister_UneditedReturnsToPostAndFollowsTheShieldHit()
+        public IEnumerator BridgeSister_UneditedEscortsKnightAndFollowsTheShieldHit()
         {
             yield return LoadMock();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var combat = Find<EncounterCombat3D>("East bridge battle");
             var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             var shield = Find<CharacterActor3D>("Shield ally A");
+            shield.gameObject.SetActive(true);
             var enemy = Find<CharacterActor3D>("Enemy vanguard A");
             Assert.IsFalse(GameManager.CompanionAISettings.TryGetConfirmed("expedition.sister", out _));
             yield return EnterSisterBattle(knight, combat, sister);
 
-            var post = Find<Transform>("Sister post");
-            float distance = Vector3.Distance(sister.Motor.FeetPosition, post.position);
-            for (int i = 0; i < 15; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.Less(Vector3.Distance(sister.Motor.FeetPosition, post.position), distance - 0.5f,
-                "未編集なら、入口に留まる騎士を離れて隊列の持ち場へ進む");
+            yield return WalkNear(knight, new Vector3(17f, 0, -10.33f));
+            for (int i = 0; i < 50; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Less((sister.Motor.FeetPosition - knight.Motor.FeetPosition).sqrMagnitude, 3f * 3f,
+                "戦術が未編集のときは、接敵するまで騎士に同行する");
 
             ArrangeBridgeAttacks(combat, shield, sister, enemy, 4f);
             // 攻撃枠が空いていても、先行役が動けない間は追撃しない。
@@ -69,6 +69,53 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BridgeSister_PreviousShotIdMapsOnlyToEquippedSuccessor()
+        {
+            yield return LoadMock();
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            CompanionController3D controller = sister.GetComponent<CompanionController3D>();
+            const string previous = "0f499d332469dacda9f7a0237ee3f600";
+            CompanionAIConfig config = new CompanionAIConfig
+            {
+                modes = new[] { new AIMode { actions = new[]
+                {
+                    new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = previous, paramId = 3 },
+                    new ActionSlot { execType = ActionExecType.Cast, actionDefinitionId = "other", paramId = 0 },
+                } } },
+            };
+            controller.SetAIConfig(config);
+            ActionSlot[] slots = controller.GetAIConfig().modes[0].actions;
+            Assert.AreEqual(sister.GetComponent<EncounterCombatant3D>().Attack.PersistentId, slots[0].actionDefinitionId);
+            Assert.AreEqual(0, slots[0].paramId);
+            Assert.AreEqual("other", slots[1].actionDefinitionId);
+            Assert.AreEqual(previous, config.modes[0].actions[0].actionDefinitionId);
+        }
+
+        [UnityTest]
+        public IEnumerator BridgeSister_WithoutEnoughMpFollowsKnightPastVisibleTarget()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            EncounterCombat3D combat = Find<EncounterCombat3D>("East bridge battle");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            CharacterActor3D enemy = Find<CharacterActor3D>("Enemy vanguard A");
+            yield return EnterSisterBattle(knight, combat, sister);
+            PlaceKnight(sister, new Vector3(14f, .04f, -10.33f));
+            PlaceKnight(enemy, new Vector3(17f, .04f, -8f));
+            sister.transform.rotation = Quaternion.LookRotation(Vector3.right);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(enemy.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 5f }));
+            Physics.SyncTransforms();
+            float initial = (sister.Motor.FeetPosition - knight.Motor.FeetPosition).magnitude;
+            for (int i = 0; i < 16; i++)
+            {
+                GameManager.Data.GetResources(sister.Actor.Hash).currentMp = 5f;
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Less((sister.Motor.FeetPosition - knight.Motor.FeetPosition).magnitude, initial - .5f);
+        }
+
+        [UnityTest]
         public IEnumerator BridgeSister_ConfirmedShotWaitsForTheAlliedAttackSlot()
         {
             yield return LoadMock();
@@ -76,6 +123,7 @@ namespace Game.Tests.PlayMode
             var combat = Find<EncounterCombat3D>("East bridge battle");
             var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             var shield = Find<CharacterActor3D>("Shield ally A");
+            shield.gameObject.SetActive(true);
             var enemy = Find<CharacterActor3D>("Enemy vanguard A");
             yield return EnterSisterBattle(knight, combat, sister);
             ArrangeBridgeAttacks(combat, shield, sister, enemy, 7f);

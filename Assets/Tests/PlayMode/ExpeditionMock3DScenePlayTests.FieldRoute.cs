@@ -356,6 +356,114 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FieldRoute_EastBridge_LeavesTheCrossingQuietAndTheFormationBeyondTheScouts()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            EncounterCombat3D combat = Find<EncounterCombat3D>("East bridge battle");
+            yield return EnterSisterBattle(knight, combat, sister);
+            CharacterActor3D[] troops = Find<Transform>("3D combatants").GetComponentsInChildren<CharacterActor3D>();
+            Assert.AreEqual(6, troops.Length);
+            Assert.IsTrue(troops.All(unit => combat.Drives(unit) && unit.Definition.belong == CharacterBelong.Enemy));
+            Assert.That(Find<Collider>("Room floor").bounds.size.z, Is.GreaterThanOrEqualTo(60f));
+            Assert.That(Find<Collider>("Narrow bridge").bounds.size.x, Is.GreaterThanOrEqualTo(8f));
+            CharacterActor3D captain = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
+            ProjectileInfo bolt = captain.GetComponent<EncounterCombatant3D>().Attack.projectileInfo;
+            Assert.AreEqual(BulletMoveType.Homing, bolt.trajectory);
+            Assert.AreEqual(6f, bolt.homingStrength);
+            Assert.That(bolt.homingAcceleration, Is.LessThan(0f));
+            CharacterActor3D[] guards = troops.Where(unit => unit != captain &&
+                (unit.transform.position - captain.transform.position).sqrMagnitude < 4f * 4f).ToArray();
+            Assert.AreEqual(2, guards.Length);
+            CharacterActor3D[] scouts = troops.Except(guards).Where(unit => unit != captain).ToArray();
+            foreach (CharacterActor3D scout in scouts)
+            {
+                Assert.IsFalse(scout.GetComponent<EncounterCombatant3D>().Attack.projectileInfo.hasProjectile);
+                Assert.IsTrue(troops.All(other => other == scout ||
+                    (other.transform.position - scout.transform.position).sqrMagnitude > 12f * 12f));
+            }
+
+            List<DamageResult> damage = new List<DamageResult>();
+            void Record(DamageResult hit, int from, int to) => damage.Add(hit);
+            GameManager.Events.OnDamageDealtEvent += Record;
+            try
+            {
+                yield return WalkNear(knight, new Vector3(27f, 0, -10.33f));
+                yield return WalkNear(knight, new Vector3(27f, 0, 8f));
+                for (int i = 0; i < 100; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.IsEmpty(damage, "橋を渡りきるまでは固定兵同士の交戦や先制射撃で被害が出ない");
+                Assert.That((sister.transform.position - knight.transform.position).sqrMagnitude, Is.LessThan(5f * 5f));
+                Assert.IsTrue(guards.All(unit => (unit.transform.position - captain.transform.position).sqrMagnitude < 4f * 4f));
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= Record; }
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_EastBridge_DefaultSisterLeavesRoomToTurnBack()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            EncounterCombat3D combat = Find<EncounterCombat3D>("East bridge battle");
+            yield return EnterSisterBattle(knight, combat, sister);
+            Vector3 start = new Vector3(27f, 0.04f, -5f);
+            PlaceKnight(knight, start);
+            PlaceKnight(sister, start + Vector3.back * 3f);
+            for (int i = 0; i < 60; i++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(combat.Drives(sister));
+            float gap = knight.transform.position.z - sister.transform.position.z;
+            for (int i = 0; i < 30; i++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(start.z - knight.transform.position.z, Is.GreaterThan(2.2f), $"折り返し前の間隔 {gap:F2}m");
+            Assert.That(gap, Is.InRange(1.2f, 1.45f));
+            Assert.That(Mathf.Abs(knight.transform.position.x - start.x), Is.LessThan(0.3f));
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_EastBridge_SisterLocksOntoBothGuardsAndTheirCaptain()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            EncounterCombat3D combat = Find<EncounterCombat3D>("East bridge battle");
+            yield return EnterSisterBattle(knight, combat, sister);
+            CharacterActor3D captain = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
+            CharacterActor3D[] enemies = new[] { captain, Find<CharacterActor3D>("Enemy vanguard A"),
+                Find<CharacterActor3D>("Enemy vanguard B") };
+            Vector3 origin = captain.transform.position - Vector3.forward * 9f;
+            PlaceKnight(knight, origin + Vector3.right);
+            PlaceKnight(sister, origin);
+            Physics.SyncTransforms();
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            HashSet<ActorRef> locked = new HashSet<ActorRef>();
+            for (int step = 0; step < 100 && locked.Count < enemies.Length; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                locked.Clear();
+                foreach (CharacterActor3D target in enemies)
+                {
+                    GameManager.Projectiles3D.CollectLockWarnings(target.Actor, warnings);
+                    if (warnings.Count > 0) { locked.Add(target.Actor); }
+                }
+            }
+            CollectionAssert.AreEquivalent(enemies.Select(enemy => enemy.Actor), locked,
+                "初期戦術のシスターが視認した奥の3体を同時に追尾弾で狙える");
+            AttackInfo volley = sister.GetComponent<EncounterCombatant3D>().Attack;
+            Assert.Greater(volley.mpCost, 0f);
+            CharacterVitals after = GameManager.Data.GetVitals(sister.Actor.Hash);
+            Assert.Less(after.currentMp, after.maxMp);
+            Assert.GreaterOrEqual(after.currentMp, after.maxMp - volley.mpCost, "複数を狙ってもMPは一詠唱分");
+        }
+
+        [UnityTest]
         public IEnumerator FieldRoute_BridgeHonorsConfirmedSisterRulesAndResumesAfterRelease()
         {
             yield return LoadMock();
@@ -417,25 +525,17 @@ namespace Game.Tests.PlayMode
             yield return WalkNear(knight, new Vector3(9.5f, 0, -10.33f));
             Assert.IsTrue(battle.IsGroupBattle && battle.IsRunning);
             Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("Enemy vanguard A")));
-            Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("Shield ally A")));
+            Assert.IsFalse(combat.Drives(Find<CharacterActor3D>("Shield ally A")));
             Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister")));
             Assert.IsTrue(combat.Drives(engineer));
             Assert.IsFalse(deployment.CanReceiveExplorationOrders(knight));
             Assert.IsTrue(combat.TryIssue(knight, BroadcastAction.Rally));
-            var field = Find<Collider>("Room floor");
-            Assert.That(field.bounds.size.x, Is.GreaterThanOrEqualTo(40f));
-            Assert.That(field.bounds.size.z, Is.GreaterThanOrEqualTo(44f));
-            var troops = Find<Transform>("3D combatants").GetComponentsInChildren<CharacterActor3D>();
-            Assert.AreEqual(28, troops.Count(unit => combat.Drives(unit)
-                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Enemy));
-            Assert.AreEqual(8, troops.Count(unit => combat.Drives(unit)
-                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Ally));
             var captain = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
             var goal = Find<Transform>("Knight goal").position;
             PlaceKnight(knight, goal + Vector3.up * .04f);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(battle.IsRunning, "The banner alone must not bypass the captain.");
-            yield return WalkNear(knight, new Vector3(27, 0, 22));
+            yield return WalkNear(knight, goal - Vector3.forward * 3.5f);
             var strike = new AttackMotionData { motionValue = 100f, attackElement = Element.Slash };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(knight.ObjectHash, strike,
                 GameManager.Data, GameManager.Actors, out var context));
@@ -472,10 +572,17 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        // 通常の遠征では休止している部隊も動かし、三方向の集団戦を引き続き検証する。
+        private void DeployFullBridgeGarrison()
+        {
+            foreach (Transform unit in Find<Transform>("3D combatants")) { unit.gameObject.SetActive(true); }
+        }
+
         [UnityTest]
         public IEnumerator FieldRoute_ContactOnBridgeAndWithdrawalAllowASecondAttempt()
         {
             yield return LoadMock();
+            DeployFullBridgeGarrison();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
             var battle = Find<EncounterGoal3D>("East bridge battle");
@@ -483,6 +590,11 @@ namespace Game.Tests.PlayMode
             yield return WalkNear(knight, new Vector3(10, 0, -10.33f));
             Assert.IsTrue(battle.IsRunning);
             var troops = Find<Transform>("3D combatants").GetComponentsInChildren<CharacterActor3D>();
+            EncounterCombat3D combat = battle.GetComponent<EncounterCombat3D>();
+            Assert.AreEqual(28, troops.Count(unit => combat.Drives(unit)
+                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Enemy));
+            Assert.AreEqual(8, troops.Count(unit => combat.Drives(unit)
+                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Ally));
             var fighters = new HashSet<ActorRef>(troops.Select(unit => unit.Actor));
             var involved = new HashSet<ActorRef>();
             var lanes = new HashSet<float>();

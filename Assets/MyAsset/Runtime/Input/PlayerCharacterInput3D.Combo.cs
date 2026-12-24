@@ -100,8 +100,13 @@ namespace Game.Runtime
             }
             _lightExecution.Changed -= OnLightAction;
             if (!runtime.ExecutePlayerAttack3D(_actor, next, false, out long id, ActionVariant.Aerial)
-                || _lightExecution == null || !_lightExecution.TryGetInstance(id, out _)
-                || _combo.CurrentStep == _combo.MaxSteps)
+                || _lightExecution == null || !_lightExecution.TryGetInstance(id, out _))
+            {
+                ResetLightCombo();
+                return;
+            }
+            TrackInputAttack(runtime, id);
+            if (_combo.CurrentStep == _combo.MaxSteps)
             {
                 ResetLightCombo();
                 return;

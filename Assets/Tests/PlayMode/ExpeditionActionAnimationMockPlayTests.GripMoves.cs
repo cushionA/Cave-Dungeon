@@ -110,9 +110,12 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(start.z, _knight.transform.position.z, 0.01f);
             Assert.AreEqual(before.currentHp, Hp(target));
             Assert.IsFalse(_loadout.TrySwitchGrip(owner));
-            yield return SetTrigger(false);
+            // 行動時計は手動。解放から次の Tick までに移動だけが複数回走らないようにする。
+            SendPad(default);
+            yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
             Assert.AreEqual(2.5f, released.chargeMultiplier);
+            Assert.AreEqual(4f * Time.fixedDeltaTime, _knight.transform.position.z - start.z, 0.01f);
             int hits = 0;
             for (int frame = 0; frame < 14; frame++)
             {
@@ -127,6 +130,29 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(stamina - 30f, GameManager.Data.GetVitals(owner.Hash).currentStamina);
             Assert.AreEqual(36f, before.currentStamina - after.currentStamina);
             Assert.AreEqual(36f, before.currentArmor - after.currentArmor);
+            Assert.AreEqual(0.6f, _knight.transform.position.z - start.z, 0.03f);
+        }
+
+        [UnityTest]
+        public IEnumerator GripMoves_CinderHeavy_LiveSimulationKeepsTheAuthoredStep()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipCore(4213));
+            Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+            _knight.transform.rotation = Quaternion.identity;
+            Vector3 start = _knight.transform.position;
+            GameManager.Instance.enabled = true;
+            yield return SetTrigger(true);
+            long id = AnticipatingInstance();
+            yield return new WaitForSeconds(1.9f);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution hold));
+            Assert.AreEqual(AnimationPhase.Charging, hold.phase);
+            Assert.AreEqual(start.z, _knight.transform.position.z, 0.01f);
+            yield return SetTrigger(false);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
+            Assert.AreEqual(2.5f, released.chargeMultiplier);
+            yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(0.6f, _knight.transform.position.z - start.z, 0.03f);
         }
     }

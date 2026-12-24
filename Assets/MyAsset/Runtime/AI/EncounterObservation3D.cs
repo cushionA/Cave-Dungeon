@@ -97,7 +97,7 @@ namespace Game.Runtime
         private readonly List<EncounterSighting3D> _allySightings = new(12);
         private readonly List<EncounterSighting3D> _enemySightings = new(12);
         private readonly Dictionary<ActorRef, (int start, int end)> _reportRows = new();
-        private EncounterSighting3D _sisterSighting;
+        private readonly List<EncounterSighting3D> _sisterSightings = new(ActionTargetSelection.MaxTargets);
         private bool _synced;
 
         public long Tick { get; private set; }
@@ -140,12 +140,12 @@ namespace Game.Runtime
             _enemySightings.Clear();
             _reportRows.Clear();
             _targetIndices.Clear();
-            _sisterSighting = default;
+            _sisterSightings.Clear();
             Tick++;
         }
 
         public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers,
-            Scene encounterScope = default, ActorRef sister = default)
+            Scene encounterScope = default, ActorRef sister = default, int sisterSightLimit = 1)
         {
             using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
             Tick++;
@@ -155,7 +155,7 @@ namespace Game.Runtime
             _enemySightings.Clear();
             _reportRows.Clear();
             _targetIndices.Clear();
-            _sisterSighting = default;
+            _sisterSightings.Clear();
             if (participants == null || participants.Count == 0)
             {
                 _contacts.Clear();
@@ -182,7 +182,11 @@ namespace Game.Runtime
             if (hasScout)
             {
                 float scoutRange = PerceptionLogic.ResolveSightDistance(scout.perception, sightRange);
-                if (scoutRange > 0f && float.IsFinite(scoutRange)) { Scout(scout, scoutRange * scoutRange, obstructionLayers); }
+                if (scoutRange > 0f && float.IsFinite(scoutRange))
+                {
+                    Scout(scout, scoutRange * scoutRange, obstructionLayers,
+                        Mathf.Clamp(sisterSightLimit, 1, ActionTargetSelection.MaxTargets));
+                }
                 Listen(scout);
             }
             foreach (Participant observer in _participants.Values)
@@ -193,7 +197,6 @@ namespace Game.Runtime
             }
             Mark(CaptureStep.PairLoopEnd);
 
-            bool refreshContact = false;
             foreach (KeyValuePair<ActorRef, Contact> item in _contacts)
             {
                 Contact contact = item.Value;
@@ -205,23 +208,18 @@ namespace Game.Runtime
                     _expired.Add(item.Key);
                     continue;
                 }
-                if (item.Key == _sisterSighting.Target)
-                {
-                    // 交戦中の相手について新しい目撃があれば、保持中の報告地点も更新する。
-                    refreshContact = true;
-                    continue;
-                }
-                KnownTargetsFor(observer.faction).Add(contact.sighting);
+                if (!CanSee(sister, item.Key)) { KnownTargetsFor(observer.faction).Add(contact.sighting); }
             }
             RemoveExpired();
-            if (_sisterSighting.Target.IsValid)
+            foreach (var sighting in _sisterSightings)
             {
-                if (refreshContact)
+                // 交戦履歴のある相手だけ位置を更新する。目視だけで新しい追跡記録は作らない。
+                if (_contacts.ContainsKey(sighting.Target))
                 {
-                    _contacts[_sisterSighting.Target] = new Contact(_sisterSighting, _participants[_sisterSighting.Observer],
-                        _participants[_sisterSighting.Target]);
+                    _contacts[sighting.Target] = new Contact(sighting, _participants[sighting.Observer],
+                        _participants[sighting.Target]);
                 }
-                _allySightings.Add(_sisterSighting);
+                _allySightings.Add(sighting);
             }
             IndexReports(_allySightings);
             IndexReports(_enemySightings);
@@ -276,7 +274,7 @@ namespace Game.Runtime
             _expired.Clear();
         }
 
-        private void Scout(in Participant sister, float rangeSquared, LayerMask obstructionLayers)
+        private void Scout(in Participant sister, float rangeSquared, LayerMask obstructionLayers, int limit)
         {
             _candidates.Clear();
             foreach (Participant target in _participants.Values)
@@ -307,9 +305,9 @@ namespace Game.Runtime
                     Mark(CaptureStep.RaycastEnd);
                     if (hitSomething && hit.collider != target.body) { continue; }
                 }
-                _sisterSighting = new EncounterSighting3D(sister.actor, target.actor, Tick, target.position,
-                    target.bodyCenter, target.world, target.groundSurface, EncounterEvidence3D.Sight);
-                return;
+                _sisterSightings.Add(new EncounterSighting3D(sister.actor, target.actor, Tick, target.position,
+                    target.bodyCenter, target.world, target.groundSurface, EncounterEvidence3D.Sight));
+                if (_sisterSightings.Count >= limit) { return; }
             }
         }
 
@@ -328,7 +326,7 @@ namespace Game.Runtime
         {
             foreach (Participant target in _participants.Values)
             {
-                if (target.actor == _sisterSighting.Target || !CanReport(observer, target)
+                if (CanSee(observer.actor, target.actor) || !CanReport(observer, target)
                     || !PerceptionLogic.CanHear(observer.perception, target.bodyCenter - observer.bodyCenter, target.isNoisy)) { continue; }
                 ReportPerceived(observer, target, EncounterEvidence3D.Sound);
             }
@@ -350,6 +348,15 @@ namespace Game.Runtime
                     ReportPerceived(observer, target, perceived ? EncounterEvidence3D.Sight : EncounterEvidence3D.Sound);
                 }
             }
+        }
+
+        internal bool HasDirectSight(ActorRef observer, ActorRef target, float sightRange, LayerMask obstructionLayers)
+        {
+            if (!_participants.TryGetValue(observer, out Participant viewer)
+                || !_participants.TryGetValue(target, out Participant subject) || !CanReport(viewer, subject)) { return false; }
+            Vector3 offset = subject.bodyCenter - viewer.bodyCenter;
+            return PerceptionLogic.IsSightCandidate(viewer.perception, sightRange, viewer.forward, offset)
+                && HasLineOfSight(viewer, subject, offset, obstructionLayers);
         }
 
         private bool HasLineOfSight(in Participant observer, in Participant target, Vector3 offset, LayerMask obstructionLayers)
@@ -491,8 +498,14 @@ namespace Game.Runtime
             _ => Array.Empty<EncounterSighting3D>(),
         };
 
-        public bool CanSee(ActorRef observer, ActorRef target) => target.IsValid && _sisterSighting.Observer == observer
-            && _sisterSighting.Target == target;
+        public bool CanSee(ActorRef observer, ActorRef target)
+        {
+            foreach (var sighting in _sisterSightings)
+            {
+                if (sighting.Observer == observer && sighting.Target == target) { return true; }
+            }
+            return false;
+        }
 
         internal bool KnowsTarget(ActorRef recipient, ActorRef target) => target.IsValid && TryChooseSighting(recipient, target, out _);
 

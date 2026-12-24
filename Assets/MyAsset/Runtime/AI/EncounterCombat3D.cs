@@ -67,6 +67,10 @@ namespace Game.Runtime
         [SerializeField] private EncounterCombatant3D[] initialCombatants;
         [SerializeField] private EncounterSession3D objective;
         [SerializeField, Min(0.1f)] private float sightRange = 16f;
+        [SerializeField, Range(1, ActionTargetSelection.MaxTargets), Tooltip("シスターが一度に目視して報告する敵の上限。近くて射線の通る相手から選ぶ。")]
+        private int sisterSightLimit = 1;
+        [SerializeField, Min(0), Tooltip("騎士とシスターがともに敵の射程内にいるとき、騎士を優先する距離差（m）。0で無効。")]
+        private float knightCoverDistance;
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
         internal LayerMask ObstructionLayers => obstructionLayers;
         [SerializeField, Min(1)] private int defendersPerOrder = 1;
@@ -662,7 +666,7 @@ namespace Game.Runtime
             }
             _activeCombatants.Sort(s_CompareAssignmentPriority);
             ActorRef sister = alliedCommander != null ? alliedCommander.Actor : default;
-            _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister);
+            _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister, sisterSightLimit);
             PruneApproachSightings();
             if (approachWaypoints?.Length > 0 || HasLevers || _activeCombatants.Exists(m => m.EscortTarget != null))
             { _approachRoutes ??= new EncounterApproachRoutes3D(); }
@@ -786,6 +790,20 @@ namespace Game.Runtime
             }
 
             bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
+            if (hasSighting && order == null && knightCoverDistance > 0f && faction == CharacterBelong.Enemy
+                && alliedCommander != null && sighting.Target == alliedCommander.Actor
+                && CurrentKnight is { } defender && _observation.TryChooseSighting(owner, defender.Actor, out EncounterSighting3D cover)
+                && TargetAtReport(cover))
+            {
+                // いま見えている騎士だけが引き受ける。遠い騎士や過去の目撃情報を追わせない。
+                Vector3 feet = actor.Motor.FeetPosition;
+                float reach = Mathf.Min(member.AttackRange, (sighting.Position - feet).magnitude + knightCoverDistance);
+                if ((cover.Position - feet).sqrMagnitude <= reach * reach
+                    && _observation.HasDirectSight(owner, defender.Actor, sightRange, obstructionLayers))
+                {
+                    sighting = cover;
+                }
+            }
             if (hasSighting && order == null && _observation.HasStun && member.Attack != null
                 && !member.PrefersFrontStation && member.Home == null && actor.Motor.IsGrounded)
             {
@@ -798,6 +816,7 @@ namespace Game.Runtime
                 return;
             }
             Vector3? destination = null;
+            bool shouldFollowKnight = false;
             bool canAttack = true;
             bool fixedStation = false;
             bool approachesTarget = false;
@@ -882,7 +901,11 @@ namespace Game.Runtime
                     fixedStation = true;
                     canAttack &= CloseTo(actor.Motor.FeetPosition, station.position);
                 }
-                else if (!autonomous && member.Home != null) { destination = member.Home.position; }
+                else if (!autonomous && member.Home != null)
+                {
+                    destination = member.Home.position;
+                    shouldFollowKnight = sister != null && sister.Knight != null && member.Home == sister.Knight.transform;
+                }
                 else if (hasSighting && (autonomous || !member.PrefersFrontStation))
                 {
                     destination = sighting.Position;
@@ -907,7 +930,8 @@ namespace Game.Runtime
             Vector3 move = Vector3.zero;
             bool jumpPressed = false;
             bool olderReport = hasSighting && sighting.ObservationTick < _observation.Tick;
-            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding)
+            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding
+                && (!shouldFollowKnight || GameManager.Data.GetResources(owner.Hash).currentMp >= member.Attack.mpCost))
             {
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange && TargetAtReport(sighting))
@@ -996,12 +1020,41 @@ namespace Game.Runtime
                             approachGroundLayers, obstructionLayers);
                     }
                 }
+                else if (shouldFollowKnight)
+                {
+                    move = FollowKnightAtHome(actor, sister);
+                }
                 else if (destination.HasValue && !CloseTo(actor.Motor.FeetPosition, destination.Value))
                 {
                     move = Horizontal(destination.Value - actor.Motor.FeetPosition).normalized;
                 }
             }
             actor.Motor.SimulateFixedStep(move, jumpPressed, Time.fixedDeltaTime);
+        }
+
+        private Vector3 FollowKnightAtHome(CharacterActor3D actor, CompanionController3D sister)
+        {
+            CharacterActor3D leader = sister.Knight;
+            Vector3 feet = actor.Motor.FeetPosition;
+            Vector3 offset = Horizontal(feet - leader.Motor.FeetPosition);
+            Vector3 travel = Horizontal(leader.Motor.Velocity);
+            float clearance = leader.Body.radius + actor.Body.radius + leader.Body.skinWidth + actor.Body.skinWidth;
+            float distance = Mathf.Max(sister.FollowDistance, clearance);
+            // 折り返す騎士の通り道だけを空ける。壁際や足場の切れ目では通れる側を選ぶ。
+            if (offset.sqrMagnitude < (distance + clearance) * (distance + clearance)
+                && Vector3.Dot(offset, travel) > 0f)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, travel).normalized;
+                float lateral = Vector3.Dot(offset, side);
+                if (Mathf.Abs(lateral) >= clearance) { return Vector3.zero; }
+                if (lateral < 0f) { side = -side; }
+                Vector3 step = EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet + side * (clearance - Mathf.Abs(lateral)), 0f, approachGroundLayers, obstructionLayers);
+                if (step != Vector3.zero) { return step; }
+                return EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet - side * (clearance + Mathf.Abs(lateral)), 0f, approachGroundLayers, obstructionLayers);
+            }
+            return CompanionTactics3D.FollowDirection(actor, leader, distance);
         }
 
         private static bool TargetAtReport(in EncounterSighting3D report)

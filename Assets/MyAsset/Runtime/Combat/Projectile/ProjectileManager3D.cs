@@ -85,6 +85,8 @@ namespace Game.Runtime
             public AttackContext context;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
+            public float? manualLaunchAngle;
+            public Vector3? fallenCenter;
             public bool suppressLockWarning;
             public bool canReleaseExplicitLock;
             public ActorRef automaticTarget;
@@ -190,24 +192,46 @@ namespace Game.Runtime
 
         internal bool Spawn(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
-            ExplosiveContact explosiveContact = default)
+            ExplosiveContact explosiveContact = default, float? manualLaunchAngle = null, Vector3? fallenCenter = null)
         {
-            Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context, explicitTarget);
+            Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context,
+                fallenCenter.HasValue ? default : explicitTarget);
             if (shot == null) { return false; }
+            if (shot.IsWaiting && IsCasterHomingShot(shot.profile)) { shot.manualLaunchAngle = manualLaunchAngle; }
+            if (fallenCenter.HasValue)
+            {
+                // 世代違いへの誤命中は防ぎつつ、警告と飛行中の自動再捕捉を止める。
+                shot.assignedTarget = explicitTarget;
+                shot.fallenCenter = fallenCenter;
+                StopHoming(shot);
+            }
             shot.explosiveContact = explosiveContact;
             GroundAttackWarning3D.Lease warning = default;
             return ActivateShot(shot, GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab),
                 ref warning);
         }
 
+        internal enum LaunchTargetState { Normal, Lost, ManualMark }
+
+        private static bool IsCasterHomingShot(in BulletProfile profile)
+            => !profile.spawnAtTarget && profile.moveType == BulletMoveType.Homing;
+
+        private static bool CanLaunch(in BulletProfile profile, LaunchTargetState state, bool fallen) => state switch
+        {
+            LaunchTargetState.Lost => profile.spawnAtTarget,
+            LaunchTargetState.ManualMark when fallen => IsCasterHomingShot(profile),
+            _ => true,
+        };
+
         internal void SpawnSpread(Scene scene, Vector3 position, Vector3 direction, float spreadAngle,
             in AttackProfile3D shape, in MagicDefinition magic, in AttackMotionData attack,
             in AttackContext context, ActorRef explicitTarget, ExplosiveContact explosiveContact,
-            bool multiLock = false, bool targetLost = false)
+            bool multiLock = false, LaunchTargetState targetState = LaunchTargetState.Normal, Vector3? fallenCenter = null)
         {
             // マルチロックは扇状の基本弾を各標的1発に置き換える。追加設定は標的ごとに1組。
             int count = multiLock ? 1 : magic.bulletCount;
-            if (targetLost && !magic.bulletProfile.spawnAtTarget) { count = 0; }
+            if (!CanLaunch(magic.bulletProfile, targetState, fallenCenter.HasValue)) { count = 0; }
+            bool manual = targetState == LaunchTargetState.ManualMark;
             float firstOffset = 0f;
             float angleStep = 0f;
             if (count > 1)
@@ -228,7 +252,8 @@ namespace Game.Runtime
             {
                 float offset = firstOffset + angleStep * i;
                 Vector3 heading = offset == 0f ? direction : Quaternion.AngleAxis(offset, Vector3.up) * direction;
-                if (!Spawn(scene, position, heading, shape, magic, attack, context, explicitTarget, explosiveContact))
+                if (!Spawn(scene, position, heading, shape, magic, attack, context, explicitTarget, explosiveContact,
+                    manual ? offset : null, fallenCenter))
                 {
                     return;
                 }
@@ -237,12 +262,13 @@ namespace Game.Runtime
             if (magic.additionalShots == null) { return; }
             foreach (BulletProfile profile in magic.additionalShots)
             {
-                if (targetLost && !profile.spawnAtTarget) { continue; }
+                if (!CanLaunch(profile, targetState, fallenCenter.HasValue)) { continue; }
                 MagicDefinition extra = magic;
                 extra.bulletProfile = profile;
                 Vector3 heading = profile.spreadAngle == 0f
                     ? direction : Quaternion.AngleAxis(profile.spreadAngle, Vector3.up) * direction;
-                if (!Spawn(scene, position, heading, shape, extra, attack, context, explicitTarget, explosiveContact))
+                if (!Spawn(scene, position, heading, shape, extra, attack, context, explicitTarget, explosiveContact,
+                    manual ? profile.spreadAngle : null, fallenCenter))
                 {
                     return;
                 }
@@ -478,6 +504,17 @@ namespace Game.Runtime
             }
         }
 
+        internal void CaptureWaitingMark(ActorRef dead, PhysicsScene world, Vector3 center)
+        {
+            foreach (Shot shot in _active)
+            {
+                if (!shot.IsWaiting || !shot.manualLaunchAngle.HasValue || shot.explicitTarget != dead
+                    || shot.world != world) { continue; }
+                shot.fallenCenter = center;
+                StopHoming(shot);
+            }
+        }
+
         private bool PrepareLaunch(Shot shot, Vector3? targetCenter, ref float flightTime)
         {
             // 受理済みの弾は行動が終わっても残す。射手の世代を参照するのは離れるまで。
@@ -494,6 +531,15 @@ namespace Game.Runtime
                 : shot.shape.shape == AttackShape3D.Projectile ? MultiLockTargeting3D.Origin(owner, shot.shape, fallback)
                 : shot.position;
             if (!IsFinite(position)) { Retire(shot); return false; }
+            // 出現と発射の待機中は射出口が動く。追加弾の開き角を保って死亡地点を狙う。
+            if (shot.fallenCenter.HasValue && shot.manualLaunchAngle.HasValue)
+            {
+                Vector3 aim = shot.fallenCenter.Value - position;
+                if (aim.sqrMagnitude > .0001f)
+                {
+                    shot.direction = Quaternion.AngleAxis(shot.manualLaunchAngle.Value, Vector3.up) * aim.normalized;
+                }
+            }
             MoveShot(shot, position);
             float hidden = Mathf.Min(flightTime, shot.appearRemaining);
             shot.appearRemaining -= hidden;
@@ -642,12 +688,16 @@ namespace Game.Runtime
 
         internal bool CanReachTargetFrom(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
             in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
+            => target.IsValid && FirstActorOnShot(world, origin, targetCenter, profile, context, target, range) == target;
+
+        internal ActorRef FirstActorOnShot(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
+            in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
         {
             Vector3 offset = targetCenter - origin;
             float distance = offset.magnitude;
-            if (!world.IsValid() || !PositiveFinite(distance) || distance > range) { return false; }
+            if (!world.IsValid() || !PositiveFinite(distance) || distance > range) { return default; }
             var trace = new ContactTrace(world, origin, offset / distance, profile, context, target);
-            return FindFirstContact(trace, distance).actor == target;
+            return FindFirstContact(trace, distance).actor;
         }
 
         /// <summary>AIが作動させる装置まで、発射と同じ初回接触を確認する。</summary>

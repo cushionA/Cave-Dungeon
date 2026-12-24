@@ -206,7 +206,17 @@ flowchart LR
 
 ## 東橋でのシスターの個別戦術
 
-戦術を確定したシスターは、探索中に使うルールと判断処理を集団戦でも使う。戦闘参加者のうち本人が観測できる対象を候補にする。視界を遮るレイヤーには探索と遭遇の両方の設定を使う。確定設定がなければ従来の隊列判断を続ける。集合・地点防衛・本人に割り当てられた集中攻撃・ターゲット指示・ガードモード号令は個別戦術に優先する。別の味方だけが受けたターゲット指示では個別戦術を続ける。発動済みの行動が終わり、号令が解除された後に個別戦術へ戻る。
+遠征モックのシスターは[同行用の追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSisterBolt3D.asset)を使う。1回の詠唱で6MPを消費し、3体を狙う場合も合計6MP。防御と同じMPを使い、予備MPを使い切ると詠唱も防御も続けにくくなる。通常の同行中にMPが不足したら、射程内に敵がいても騎士を追う。確定した戦術と号令には各判断を適用する。
+
+保存済みの戦術に汎用追尾弾の固定IDがあれば、本人の `savedAttackReplacements` で読み替える。旧技が装備から外れ、後継の固定IDが装備中の技を一意に示すときだけ、複製した設定のIDと枠番号を更新する。未知の固定IDは維持する。
+
+東橋の敵が号令を受けずシスターを狙う場合、報告位置にいる騎士が射程内で、本人の視野と射線に入り、シスターより遠くても距離の差が `knightCoverDistance`（1.5 m）以内なら騎士を優先する。0で無効。攻撃枠の競合による代替標的、気絶への追撃、号令と副標的は別に決める。シスターが先行したり騎士が遮蔽に入ったりすると、シスターも狙われる。
+
+シスターが通常の隊列判断で騎士を持ち場にしている間は、探索時と同じ `followDistance`（東橋では1.35 m）を使う。騎士が折り返して近づいたら、身体が交差する前に横へよける。床と障害物を確認し、片側が通れなければ逆側を試す。固定の持ち場、号令や確定済みの戦術で決まった移動先は変えない。
+
+戦術を確定したシスターは、探索中に使うルールと判断処理を集団戦でも使う。戦闘参加者のうち本人が観測できる対象を候補にする。視界を遮るレイヤーには探索と遭遇の両方の設定を使う。東橋で未設定の場合は、戦闘中の持ち場を騎士の現在位置にして同行する。追尾弾を撃ち始める距離は7.25 m。集合・地点防衛・本人に割り当てられた集中攻撃・ターゲット指示・ガードモード号令は個別戦術に優先する。別の味方だけが受けたターゲット指示では個別戦術を続ける。発動済みの行動が終わり、号令が解除された後に個別戦術へ戻る。
+
+[EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) の `sisterSightLimit` で、シスターが一度に目視して報告できる敵の数を指定する。既定は1体、遠征の東橋は3体。[EncounterObservation3D](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs) が視野と距離で候補を絞り、手前から射線を確認する。壁に隠れた相手は枠を使わない。視認しただけの敵は見失うと報告から外れる。接触や物音で追跡する敵の記録は従来どおり別に保持する。射撃時には各技の射程とロック上限も適用する。
 
 集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。戦術からの攻撃や爆発物への射撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。レバー操作は遭遇側が扱い、予約済みのシスターが個別戦術に移ったら予約と経路を解放する。
 
@@ -214,11 +224,11 @@ flowchart LR
 
 ### 東橋での確認条件と結果
 
-[#436](https://github.com/cushionA/Cave-Dungeon/issues/436) の [PlayMode テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs) は遠征モックの東橋で行う。攻撃順と攻撃枠を調べるときは、他の部隊を遭遇から外し、敵前衛 A を止めて同じ相手を狙わせる。
+[#436](https://github.com/cushionA/Cave-Dungeon/issues/436) の [PlayMode テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs) は遠征モックの東橋で行う。攻撃順と攻撃枠を調べるときは、盾兵 A を有効にして他の部隊を遭遇から外し、敵前衛 A を止めて同じ相手を狙わせる。
 
 | 条件 | 確認した挙動 |
 |---|---|
-| 戦術を編集せず、騎士が入口で待つ。その後、盾兵 A を一時的に凍結して集中攻撃を出す。 | シスターは自分の持ち場へ進む。先行役が動けない間は撃たず、盾兵 A が命中させて行動を終えた後に同じ敵へ追撃を当てる。 |
+| 戦術を編集せず、騎士が広間を横切る。その後、盾兵 A を一時的に凍結して集中攻撃を出す。 | シスターは騎士についていく。先行役が動けない間は撃たず、盾兵 A が命中させて行動を終えた後に同じ敵へ追撃を当てる。 |
 | 盾兵 A の剣による攻撃中に、シスターが同じ敵へ追尾弾を撃つ戦術を確定する。 | 盾兵 A の実行グループが有効な間は射撃を始めず、攻撃枠が空くと同じ敵へ射撃を開始する。 |
 | 防御を確定して地点防衛中に撤退する。スロットを保存し、別の戦術へ変えてからディスクの内容を読み込む。 | 撤退後も読み込み後も防御に戻る。再戦に前の号令を持ち越さず、再度の地点防衛を優先し、解除後は防御に戻る。 |
 | 地点防衛中に隊長を倒して旗を確保し、探索で集合を出す。 | 勝利時に地点防衛が終わる。探索では集合を優先し、解除すると保存した防御に戻る。 |
@@ -286,14 +296,17 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 
 ## シスターの常時ガードと敵の攻撃設定（[#439](https://github.com/cushionA/Cave-Dungeon/issues/439)）
 
-[東橋の28体](../../Assets/Scenes/ExpeditionMock3DScene.unity)には専用の攻撃を割り当てる（[#440](https://github.com/cushionA/Cave-Dungeon/issues/440)）。シスターの全方向ガードはMP、騎士の通常ガードはスタミナから、ガード強度を引いた残りを支払う。ジャストガードは削りを支払わない。
+[東橋で全軍検証に使う敵28体](../../Assets/Scenes/ExpeditionMock3DScene.unity)には専用の攻撃を割り当てる（[#440](https://github.com/cushionA/Cave-Dungeon/issues/440)）。通常の試遊では近接の見張り3体・護衛2体と射撃役の隊長1体だけを有効にする。シスターの全方向ガードはMP、騎士の通常ガードはスタミナから、ガード強度を引いた残りを支払う。ジャストガードは削りを支払わない。
 
 | 攻撃と使用者 | 予備／判定／硬直（秒） | ガード削り |
 | --- | --- | ---: |
-| 東橋の前衛・増援等20体の[近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset) | 0.85／0.15／0.45 | 6 |
-| 東橋の術者・射手8体の[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset) | 0.55／0.10／0.35 | 4 |
+| 東橋の護衛Aの[斬撃](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset) | 0.68／0.15／0.62 | 6 |
+| 東橋の残る前衛・増援等19体の[近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset) | 0.85／0.15／0.45 | 6 |
+| 東橋の隊長の[追尾が弱まる弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset) | 0.55／0.10／0.35 | 4 |
+| 東橋の残る術者・射手7体の[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset) | 0.55／0.10／0.35 | 4 |
 | 入口の訓練相手の[近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset) | 0.85／0.15／0.45 | 0 |
-| 騎士、シスター、味方射手、番人の広間の左右の術者、[残響の洞穴](../../Assets/Scenes/ExpeditionEchoGrotto3D.unity)の衛兵が使う[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset) | 0.55／0.10／0.35 | 0 |
+| 遠征のシスターの[同行用の追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSisterBolt3D.asset) | 0.55／0.10／0.35 | 0 |
+| 騎士、味方射手、番人の広間の左右の術者、[残響の洞穴](../../Assets/Scenes/ExpeditionEchoGrotto3D.unity)の衛兵が使う[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset) | 0.55／0.10／0.35 | 0 |
 
 同じ敵が各技の終了直後に次の技を出し、毎回ガードされたと仮定した削りは近接で毎秒約4.14、射撃で毎秒4。シスターの自然回復は予備MPがある間に毎秒2。実際の頻度には視認、射程、射線と同じ標的を巡る攻撃枠の競合が影響する。東橋の弾は発射から0.04秒後に姿を見せ、さらに0.08秒後に移動を始める。
 

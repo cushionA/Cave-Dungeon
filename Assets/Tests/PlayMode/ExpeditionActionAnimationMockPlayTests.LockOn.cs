@@ -91,6 +91,243 @@ namespace Game.Tests.PlayMode
             SendPad(default);
         }
 
+        [UnityTest]
+        public IEnumerator SwordLight_LockedStrafeAndBackstepKeepTheStandingDistance()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
+            yield return null;
+            TapLock();
+            yield return new WaitForFixedUpdate();
+            foreach (Vector2 stick in new[] { Vector2.left, Vector2.down })
+            {
+                SendPad(new GamepadState { leftStick = stick });
+                for (int i = 0; i < 3; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.AreEqual(target.Actor, _knight.GetComponent<PlayerCharacterInput3D>().CameraLockTarget);
+                Assert.Less(Vector3.Dot(_knight.Motor.Velocity, _knight.Motor.Facing), 1f);
+                Vector3 start = _knight.transform.position;
+                SendPad(new GamepadState().WithButton(GamepadButton.West));
+                yield return new WaitForFixedUpdate();
+                long id = AnticipatingInstance();
+                SendPad(default);
+                for (int i = 0; i < 12; i++)
+                {
+                    _execution.Tick(Time.fixedDeltaTime);
+                    GameManager.Actions.Tick();
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.AreEqual(1f, Vector3.ProjectOnPlane(_knight.transform.position - start, Vector3.up).magnitude, 0.03f);
+                Assert.IsTrue(_execution.Cancel(id, force: true));
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_FreeStickTurnsTheStepOnlyUntilActive()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
+            Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view);
+            _knight.transform.rotation = Quaternion.LookRotation(front);
+            CharacterActor3D flank = CreateTarget(_knight.transform.position + front * 1.4f + right * 1.8f);
+            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
+            Vector3 before = _knight.transform.position;
+            Vector2 diagonal = new Vector2(.8f, .6f);
+            SendPad(new GamepadState { leftStick = diagonal });
+            for (int step = 0; step < 4; step++)
+            {
+                _execution.Tick(Time.fixedDeltaTime);
+                GameManager.Actions.Tick();
+                yield return new WaitForFixedUpdate();
+            }
+            Vector3 facing = _knight.Motor.Facing;
+            Assert.Greater(Vector3.Dot(facing, PlayerCharacterInput3D.CameraRelativeDirection(diagonal, view)), .999f);
+            Assert.Greater(Vector3.Dot(_knight.transform.position - before, right), .025f);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution action));
+            Assert.Greater(Vector2.Dot(action.direction, new Vector2(facing.x, facing.z)), .999f);
+            _execution.Tick(.04f);
+            GameManager.Actions.Tick();
+            Assert.IsTrue(_execution.TryGetInstance(id, out action));
+            Assert.AreEqual(AnimationPhase.Active, action.phase);
+            Assert.Less(Hp(flank), 100, "振り向いた方向の敵に刃が届く");
+            SendPad(new GamepadState { leftStick = Vector2.left });
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, facing), .999f);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_LateReversalHitsBehindAndNeverHitsInFront()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Vector3 forward = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
+            Vector3 start = _knight.transform.position;
+            _knight.transform.rotation = Quaternion.LookRotation(-forward);
+            CharacterActor3D behind = CreateTarget(start + forward * 1.3f);
+            CharacterActor3D ahead = CreateTarget(start - forward * 2f);
+            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
+            SendPad(default);
+            _execution.Tick(.08f);
+            GameManager.Actions.Tick();
+            Assert.AreEqual(id, AnticipatingInstance());
+            Vector3 before = _knight.transform.position;
+            SendPad(new GamepadState { leftStick = Vector2.up });
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, forward), .999f);
+            Assert.Greater(Vector3.Dot(_knight.transform.position - before, forward), .01f);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution turn));
+            Assert.Greater(Vector2.Dot(turn.direction, new Vector2(forward.x, forward.z)), .999f);
+            _execution.Tick(.03f);
+            GameManager.Actions.Tick();
+            Assert.Less(Hp(behind), 100);
+            Assert.AreEqual(100, Hp(ahead));
+            SendPad(new GamepadState { leftStick = Vector2.down });
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, forward), .999f);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_LockedAttackIgnoresStickEvenIfLockIsReleased()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
+            yield return null;
+            TapLock();
+            yield return new WaitForFixedUpdate();
+            PlayerCharacterInput3D adapter = _knight.GetComponent<PlayerCharacterInput3D>();
+            Assert.AreEqual(target.Actor, adapter.CameraLockTarget);
+            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            AnticipatingInstance();
+            Vector3 facing = _knight.Motor.Facing;
+            SendPad(new GamepadState { leftStick = Vector2.right });
+            yield return new WaitForFixedUpdate();
+            TapLock();
+            SendPad(new GamepadState { leftStick = Vector2.left });
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(adapter.CameraLockTarget.IsValid);
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, facing), .999f);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_HeavyIgnoresDriftCanTurnBehindAndFreezesAtCharge()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
+            _knight.transform.rotation = Quaternion.LookRotation(front);
+            SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.right * .2f });
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
+            Assert.Greater(Vector3.Dot(front, _knight.Motor.Facing), .999f);
+            SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.down });
+            for (int tick = 0; tick < 12; tick++)
+            {
+                _execution.Tick(Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Vector3 committed = _knight.Motor.Facing;
+            Assert.Less(Vector3.Dot(front, committed), -.999f);
+            SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.left });
+            _execution.Tick(Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            committed = _knight.Motor.Facing;
+            Assert.Greater(Vector3.Dot(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.left, view), committed), .999f);
+            _execution.Tick(.1f);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution charging));
+            Assert.AreEqual(AnimationPhase.Charging, charging.phase);
+            SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.right });
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(Vector3.Dot(committed, _knight.Motor.Facing), .999f);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_EachLightComboStageTakesItsOwnStickDirection()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            _knight.transform.rotation = Quaternion.LookRotation(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view));
+            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            SendPad(default);
+            foreach (Vector2 stick in new[] { Vector2.right, Vector2.left })
+            {
+                Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution action));
+                _execution.Tick(action.definition.anticipationDuration + action.definition.activeDuration + .01f);
+                SendPad(new GamepadState().WithButton(GamepadButton.West));
+                yield return new WaitForFixedUpdate();
+                SendPad(new GamepadState { leftStick = stick });
+                _execution.Tick(action.definition.recoveryDuration);
+                yield return new WaitForFixedUpdate();
+                Assert.AreNotEqual(action.instanceId, AnticipatingInstance());
+                Vector3 expected = PlayerCharacterInput3D.CameraRelativeDirection(stick, view);
+                Assert.Greater(Vector3.Dot(expected, _knight.Motor.Facing), .999f);
+                SendPad(default);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_GuardPointWithImmediateArmorKeepsItsFacing()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            GamepadState guard = new GamepadState().WithButton(GamepadButton.LeftShoulder);
+            SendPad(guard);
+            yield return new WaitForFixedUpdate();
+            SendPad(guard.WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            AnticipatingInstance();
+            Assert.IsTrue(_execution.EvaluateEffects(_knight.Actor.Hash).hasSuperArmor);
+            Vector3 facing = _knight.Motor.Facing;
+            guard.leftStick = Vector2.right;
+            SendPad(guard);
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, facing), .999f);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_EmberFollowUpCanTurnInItsOwnWindup()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Assert.IsTrue(_loadout.TryEquipCore(4212));
+            Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+            AttackInfo art = _loadout.ResolveTechnique(_knight.Actor);
+            Assert.AreEqual("火走り", art.attackName);
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            yield return new WaitForFixedUpdate();
+            long first = AnticipatingInstance();
+            SendPad(default);
+            _execution.Tick(art.GetMotion().preMotionDuration + k_ActiveSampleOffset);
+            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            yield return new WaitForFixedUpdate();
+            SendPad(default);
+            _execution.Tick(.6f);
+            Assert.IsTrue(_execution.HasPendingFrom(first));
+            Vector3 start = _knight.Motor.Facing;
+            SendPad(new GamepadState { leftStick = Vector2.down });
+            yield return new WaitForFixedUpdate();
+            Assert.Less(Vector3.Dot(start, _knight.Motor.Facing), -.9f);
+            _execution.Tick(Time.fixedDeltaTime);
+            long second = AnticipatingInstance();
+            Assert.AreNotEqual(first, second);
+            SendPad(new GamepadState { leftStick = Vector2.right });
+            yield return new WaitForFixedUpdate();
+            Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Assert.Greater(Vector3.Dot(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view), _knight.Motor.Facing), .999f);
+            SendPad(default);
+        }
+
         private void TapLock()
         {
             SendPad(new GamepadState().WithButton(GamepadButton.RightStick));

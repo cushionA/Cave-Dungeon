@@ -45,6 +45,11 @@ namespace Game.Runtime
         private long _chargeInstance;
         private bool _chargeReleasePending;
         private Vector2 _moveInput;
+        private const float k_WindupMinStick = .3f;
+        private ActionExecutionSystem _inputAttackExecution;
+        private long _inputAttackInstance;
+        private long _windupInstance;
+        private bool _canTurnWindup;
         private float _jumpBufferRemaining;
         private bool _jumpPending;
         private ActorRef _jumpOwner;
@@ -430,6 +435,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
+            _canTurnWindup = false;
             ClearCameraLock();
             ClearLoadoutCombatInput();
             ClearJump();
@@ -468,9 +474,10 @@ namespace Game.Runtime
             // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueLightCombo が受け付ける。
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst)
+            bool isLightOpener = action == _attack && !requiresGuard && !catalyst.HasValue;
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst, isLightOpener)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
-            TrackDodgeSource(runtime, instance);
+            TrackInputAttack(runtime, instance);
             if (action == _weaponSkill)
             {
                 _techniqueExecution = runtime.Execution;
@@ -594,7 +601,7 @@ namespace Game.Runtime
                             && ResolveCastingModifiers(_multiLockAction, _multiLockDefinition, out CatalystModifiers? catalyst)
                             && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast, catalyst))
                         {
-                            TrackDodgeSource(actionsRuntime, cast);
+                            TrackInputAttack(actionsRuntime, cast);
                         }
                     }
                     else if (actor == immediateOwner && (!requiresGuard || MatchesGuardAction(actor, immediateAction, immediateAttack)))
@@ -614,9 +621,10 @@ namespace Game.Runtime
                 && actionsRuntime.IsMovementBlocked(_actor.Actor.Hash);
             float deltaTime = Time.fixedDeltaTime;
             Vector3 moveDirection = Vector3.zero;
-            if (!movementBlocked && _move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
+            if (_move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
             {
-                moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera);
+                if (movementBlocked) { TurnAttackWindup(actionsRuntime); }
+                else { moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera); }
             }
 
             if (_jumpPending && (_jump == null || !_jump.enabled || _playerInput.currentActionMap != _gameplayMap
@@ -662,6 +670,36 @@ namespace Game.Runtime
             ConsumeTacticPresetStep();
             ConsumeItemInput();
             ConsumeGripSwitch();
+        }
+
+        // 入力マップ変更後も回避キャンセルのために識別子は実行系と組で保持する。
+        private void TrackInputAttack(GameActionRuntime runtime, long instance)
+        {
+            _inputAttackExecution = runtime.Execution;
+            _inputAttackInstance = instance;
+            _windupInstance = instance;
+            _canTurnWindup = !_cameraTarget.IsValid && _motor.IsGrounded;
+        }
+
+        private void TurnAttackWindup(GameActionRuntime runtime)
+        {
+            if (runtime.Execution != _inputAttackExecution) { return; }
+            // 手動派生も一振りごとに旋回の可否を決める。前段の回避予約とは切り離す。
+            if (_techniqueInstance != 0 && _windupInstance == _techniqueInstance
+                && runtime.Execution.TryGetAttackInputFollowUp(_actor.Actor, _techniqueInstance, out ActionExecution follow))
+            {
+                _windupInstance = follow.instanceId;
+                _canTurnWindup = _motor.IsGrounded;
+            }
+            if (_cameraTarget.IsValid) { _canTurnWindup = false; }
+            if (!_canTurnWindup || !_motor.IsGrounded || !_motor.CanFaceDirection
+                || _move.activeControl?.device is not Gamepad
+                || _moveInput.sqrMagnitude < k_WindupMinStick * k_WindupMinStick) { return; }
+
+            // 最後の予備動作フレームでも背後を狙えるよう、途中の向きへ踏み込まない。
+            Vector3 heading = CameraRelativeDirection(_moveInput, GameplayCamera).normalized;
+            if (!runtime.TryTurnMeleeWindup3D(_actor.Actor, _windupInstance, heading)) { return; }
+            _motor.FaceDirection(heading);
         }
 
         internal static Vector3 CameraRelativeDirection(Vector2 stick, Camera camera)

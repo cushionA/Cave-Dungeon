@@ -65,6 +65,12 @@
 
 ### experiments/
 
+- [2026-12-24 東橋の試遊記録 08　背後への反転と溜め中の回避](experiments/2026-12-24_expedition-reversal.md)
+- [2026-12-24 東橋の試遊記録 07　左スティックの向き直しと追尾弾の発射](experiments/2026-12-24_expedition-aim.md)
+- [2026-12-24 東橋の試遊記録 06　シスターのMP、射線と反撃、弱攻撃からの回避](experiments/2026-12-24_expedition-tempo.md)
+- [2026-12-24 東橋の試遊記録 05　弱初段の踏み込み、隊長の追尾弾、折り返し](experiments/2026-12-24_expedition-step.md)
+- [2026-12-24 東橋の試遊記録 04　走って詰めた最初の一振りと弾の回避](experiments/2026-12-24_expedition-approach.md)
+- [2026-12-24 東橋の試遊記録　剣の初撃とダッシュ時の間合い](experiments/2026-12-24_expedition-melee-reach.md)
 - [2026-12-19 遠征のUnity動作確認10件](experiments/2026-12-19_unity-acceptance.md)
 - [2026-12-05 3D戦闘の固定更新と衝突設定の計測](experiments/2026-12-05_3d-combat-tick-profile.md)
 - [2026-12-05 遠征シーンと生成素材のAddressables構成](experiments/2026-12-05_expedition-addressables-layout.md)
