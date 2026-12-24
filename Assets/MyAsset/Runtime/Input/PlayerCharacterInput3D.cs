@@ -45,14 +45,11 @@ namespace Game.Runtime
         private long _chargeInstance;
         private bool _chargeReleasePending;
         private Vector2 _moveInput;
-        private const float k_WindupTurnLimit = 90f;
-        private const float k_WindupDegreesPerSecond = 900f;
         private const float k_WindupMinStick = .3f;
         private ActionExecutionSystem _inputAttackExecution;
         private long _inputAttackInstance;
         private long _windupInstance;
-        private Vector3 _windupFacing;
-        private float _windupAngle;
+        private bool _canTurnWindup;
         private float _jumpBufferRemaining;
         private bool _jumpPending;
         private ActorRef _jumpOwner;
@@ -438,7 +435,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
-            _windupFacing = Vector3.zero;
+            _canTurnWindup = false;
             ClearCameraLock();
             ClearLoadoutCombatInput();
             ClearJump();
@@ -626,7 +623,7 @@ namespace Game.Runtime
             Vector3 moveDirection = Vector3.zero;
             if (_move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
             {
-                if (movementBlocked) { TurnAttackWindup(actionsRuntime, deltaTime); }
+                if (movementBlocked) { TurnAttackWindup(actionsRuntime); }
                 else { moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera); }
             }
 
@@ -681,33 +678,27 @@ namespace Game.Runtime
             _inputAttackExecution = runtime.Execution;
             _inputAttackInstance = instance;
             _windupInstance = instance;
-            _windupAngle = 0f;
-            _windupFacing = !_cameraTarget.IsValid && _motor.IsGrounded ? _motor.Facing : Vector3.zero;
+            _canTurnWindup = !_cameraTarget.IsValid && _motor.IsGrounded;
         }
 
-        private void TurnAttackWindup(GameActionRuntime runtime, float deltaTime)
+        private void TurnAttackWindup(GameActionRuntime runtime)
         {
             if (runtime.Execution != _inputAttackExecution) { return; }
-            // 固有技からの手動派生は追加入力時の正面が基準。回避予約は前段から引き継がない。
+            // 手動派生も一振りごとに旋回の可否を決める。前段の回避予約とは切り離す。
             if (_techniqueInstance != 0 && _windupInstance == _techniqueInstance
                 && runtime.Execution.TryGetAttackInputFollowUp(_actor.Actor, _techniqueInstance, out ActionExecution follow))
             {
                 _windupInstance = follow.instanceId;
-                _windupAngle = 0f;
-                _windupFacing = _motor.IsGrounded ? new Vector3(follow.direction.x, 0f, follow.direction.y) : Vector3.zero;
+                _canTurnWindup = _motor.IsGrounded;
             }
-            if (_cameraTarget.IsValid) { _windupFacing = Vector3.zero; }
-            if (_windupFacing == Vector3.zero || !_motor.IsGrounded || !_motor.CanFaceDirection
+            if (_cameraTarget.IsValid) { _canTurnWindup = false; }
+            if (!_canTurnWindup || !_motor.IsGrounded || !_motor.CanFaceDirection
                 || _move.activeControl?.device is not Gamepad
                 || _moveInput.sqrMagnitude < k_WindupMinStick * k_WindupMinStick) { return; }
 
-            Vector3 aim = CameraRelativeDirection(_moveInput, GameplayCamera);
-            float desired = Vector3.SignedAngle(_windupFacing, aim, Vector3.up);
-            float angle = Mathf.MoveTowards(_windupAngle, Mathf.Clamp(desired, -k_WindupTurnLimit, k_WindupTurnLimit),
-                k_WindupDegreesPerSecond * deltaTime);
-            Vector3 heading = Quaternion.AngleAxis(angle, Vector3.up) * _windupFacing;
+            // 最後の予備動作フレームでも背後を狙えるよう、途中の向きへ踏み込まない。
+            Vector3 heading = CameraRelativeDirection(_moveInput, GameplayCamera).normalized;
             if (!runtime.TryTurnMeleeWindup3D(_actor.Actor, _windupInstance, heading)) { return; }
-            _windupAngle = angle;
             _motor.FaceDirection(heading);
         }
 
