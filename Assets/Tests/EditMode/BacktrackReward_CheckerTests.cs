@@ -11,10 +11,10 @@ namespace Game.Tests.EditMode
             BacktrackRewardData reward = new BacktrackRewardData
             {
                 rewardId = "reward_01",
-                requiredAbility = AbilityFlag.WallKick
+                requiredAbility = AbilityFlag.GlideFloat
             };
 
-            bool result = BacktrackRewardChecker.CanCollect(reward, AbilityFlag.WallKick | AbilityFlag.DoubleJump);
+            bool result = BacktrackRewardChecker.CanCollect(reward, AbilityFlag.GlideFloat | AbilityFlag.DoubleJump);
             Assert.IsTrue(result);
         }
 
@@ -24,7 +24,7 @@ namespace Game.Tests.EditMode
             BacktrackRewardData reward = new BacktrackRewardData
             {
                 rewardId = "reward_01",
-                requiredAbility = AbilityFlag.WallKick
+                requiredAbility = AbilityFlag.GlideFloat
             };
 
             bool result = BacktrackRewardChecker.CanCollect(reward, AbilityFlag.DoubleJump);
@@ -37,16 +37,16 @@ namespace Game.Tests.EditMode
             BacktrackRewardData reward = new BacktrackRewardData
             {
                 rewardId = "reward_combo",
-                requiredAbility = AbilityFlag.WallKick | AbilityFlag.AirDash
+                requiredAbility = AbilityFlag.GlideFloat | AbilityFlag.AirDash
             };
 
             // 片方だけ → false
-            Assert.IsFalse(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.WallKick));
+            Assert.IsFalse(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.GlideFloat));
             Assert.IsFalse(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.AirDash));
 
             // 両方あり → true
             Assert.IsTrue(BacktrackRewardChecker.CanCollect(reward,
-                AbilityFlag.WallKick | AbilityFlag.AirDash));
+                AbilityFlag.GlideFloat | AbilityFlag.AirDash));
         }
 
         [Test]
@@ -59,7 +59,7 @@ namespace Game.Tests.EditMode
             };
 
             Assert.IsTrue(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.None));
-            Assert.IsTrue(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.WallKick));
+            Assert.IsTrue(BacktrackRewardChecker.CanCollect(reward, AbilityFlag.GlideFloat));
         }
     }
 }

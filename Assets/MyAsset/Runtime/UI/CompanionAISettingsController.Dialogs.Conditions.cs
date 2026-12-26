@@ -357,7 +357,6 @@ namespace Game.Runtime
                          || cond.compareOp == CompareOp.InRange;
                     break;
                 case ConditionTypeMetadata.WidgetKind.FactionFlags:
-                case ConditionTypeMetadata.WidgetKind.IntegerBitmask:
                     valid = cond.compareOp == CompareOp.HasFlag
                          || cond.compareOp == CompareOp.HasAny;
                     break;
@@ -594,51 +593,6 @@ namespace Game.Runtime
                             else
                             {
                                 current.operandA &= ~(int)belong;
-                            }
-                            onChanged?.Invoke(current);
-                        });
-                        flagsRow.Add(toggle);
-                    }
-                    container.Add(flagsRow);
-                    break;
-                }
-                case ConditionTypeMetadata.WidgetKind.IntegerBitmask:
-                {
-                    // 各ビットに対応するチェックボックス一覧
-                    string[] bitLabels = ConditionTypeMetadata.GetBitLabels(current.conditionType);
-                    if (bitLabels == null || bitLabels.Length == 0)
-                    {
-                        Label note = new Label("(この条件のチェック項目は未定義です)");
-                        note.AddToClassList("condition-row__none");
-                        container.Add(note);
-                        break;
-                    }
-
-                    Label header = new Label("チェック項目");
-                    header.AddToClassList("condition-row__bitmask-header");
-                    container.Add(header);
-
-                    VisualElement flagsRow = new VisualElement();
-                    flagsRow.AddToClassList("condition-row__flags");
-                    for (int bit = 0; bit < bitLabels.Length; bit++)
-                    {
-                        int bitIndex = bit;
-                        int mask = 1 << bitIndex;
-                        Toggle toggle = new Toggle(bitLabels[bit]);
-                        toggle.value = (current.operandA & mask) != 0;
-                        toggle.tooltip = current.conditionType == AIConditionType.ObjectNearby
-                            ? $"周囲で「{bitLabels[bit]}」を見つけたかを調べます。"
-                            : $"「{bitLabels[bit]}」を、判定したい出来事に加えます。";
-                        toggle.AddToClassList("condition-row__flag-toggle");
-                        toggle.RegisterValueChangedCallback(evt =>
-                        {
-                            if (evt.newValue)
-                            {
-                                current.operandA |= mask;
-                            }
-                            else
-                            {
-                                current.operandA &= ~mask;
                             }
                             onChanged?.Invoke(current);
                         });

@@ -56,10 +56,6 @@ namespace Game.Runtime
         private GroundContact _groundFromMove;
         private List<ActorRef> _actorsTouchedByMove;
         private ActorRef _contactOwner;
-        private Collider _wallFromMove;
-        private Vector3 _wallNormal;
-        private double _wallObservedAt;
-        private Collider _lastKickedWall;
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
         private double _lastSimulatedFixedTime = double.NegativeInfinity;
@@ -124,8 +120,6 @@ namespace Game.Runtime
             CancelAerialAttack();
             _aerialLightOwner = default;
             Ground = default;
-            _wallFromMove = null;
-            _lastKickedWall = null;
             Collisions = CollisionFlags.None;
             Velocity = Vector3.zero;
             _verticalSpeed = 0f;
@@ -193,17 +187,7 @@ namespace Game.Runtime
                 if (!_actorsTouchedByMove.Contains(actor)) { _actorsTouchedByMove.Add(actor); }
             }
             if ((groundLayers.value & (1 << hit.gameObject.layer)) == 0) { return; }
-            if (hit.normal.y < _minimumGroundNormalY)
-            {
-                if (_wallFromMove == null && Mathf.Abs(hit.normal.y) < _minimumGroundNormalY
-                    && hit.collider is not CharacterController && hit.rigidbody == null)
-                {
-                    _wallFromMove = hit.collider;
-                    _wallNormal = hit.normal;
-                    _wallObservedAt = Time.fixedTimeAsDouble;
-                }
-                return;
-            }
+            if (hit.normal.y < _minimumGroundNormalY) { return; }
 
             // 段差で複数の面に触れたときは、足を支える高い面を記録する。
             if (!_groundFromMove.IsGrounded || hit.point.y > _groundFromMove.Point.y)
@@ -366,12 +350,6 @@ namespace Game.Runtime
                         launchSpeed = speed;
                     }
                 }
-                else if (speed <= 0f && !IsGrounded && owner.IsValid
-                    && TryWallKick(GameManager.Data.GetFlags(owner.Hash).AbilityFlags, deltaTime, out Vector3 kickVelocity))
-                {
-                    jumpAccepted = true;
-                    planarDisplacement = kickVelocity * deltaTime;
-                }
             }
 
             _groundApproachSpeed = 0f;
@@ -393,7 +371,6 @@ namespace Game.Runtime
                 : CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime, gravityScale);
             Vector3 displacement = planarDisplacement + Vector3.up * verticalDistance;
             _groundFromMove = default;
-            _wallFromMove = null;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 
             Vector3 previousPosition = transform.position;
@@ -414,30 +391,12 @@ namespace Game.Runtime
             else if (supported || IsGrounded) { _lastSupportedFixedTime = Time.fixedTimeAsDouble; }
             if (IsGrounded)
             {
-                _lastKickedWall = null;
                 _aerialLightOwner = default;
             }
             if (knockback && IsGrounded) { _knockback.landed = true; }
             if (IsGrounded && _playerJump.Instance != 0) { FinishPlayerJump(); }
             if (IsGrounded && player != null) { LandAerialAttack(player); }
             return jumpAccepted;
-        }
-
-        private bool TryWallKick(AbilityFlag abilities, float deltaTime, out Vector3 planarVelocity)
-        {
-            planarVelocity = Vector3.zero;
-            Collider wall = _wallFromMove;
-            if (wall == null || wall == _lastKickedWall || !wall.enabled || !wall.gameObject.activeInHierarchy
-                || wall.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
-                || Time.fixedTimeAsDouble - _wallObservedAt > deltaTime + 0.000001) { return false; }
-
-            Vector2 kick = AdvancedMovementLogic.TryWallKick(abilities, isTouchingWall: true,
-                jumpPressed: true, isFacingRight: true);
-            if (kick == Vector2.zero) { return false; }
-            _lastKickedWall = wall;
-            planarVelocity = Vector3.ProjectOnPlane(_wallNormal, Vector3.up).normalized * kick.x;
-            _verticalSpeed = kick.y;
-            return true;
         }
 
         private float PlayerJumpLaunchSpeed(ActorRef owner, CharacterInfo definition, float deltaTime)

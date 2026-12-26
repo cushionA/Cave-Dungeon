@@ -39,7 +39,7 @@ namespace Game.Core
                 {
                     item = item,
                     weight = item.Weight,
-                    grantedFlags = item.GrantedFlags,
+                    grantedFlags = item.GrantedFlags.WithoutRetiredBits(),
                     statModifiers = item is IEquipmentStatsProvider provider ? provider.StatModifiers : default,
                     onHitEffects = effects == null || effects.Length == 0
                         ? Array.Empty<StatusEffectApplicationData>()

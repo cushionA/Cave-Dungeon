@@ -110,15 +110,15 @@ namespace Game.Tests.EditMode
             {
                 rewardId = "reward_01",
                 rewardType = BacktrackRewardType.AbilityOrb,
-                requiredAbility = AbilityFlag.WallKick,
-                locationHint = "壁蹴りで到達できる高台",
+                requiredAbility = AbilityFlag.GlideFloat,
+                locationHint = "滑空で到達できる高台",
                 collected = false
             };
 
             Assert.AreEqual("reward_01", entry.rewardId);
             Assert.AreEqual(BacktrackRewardType.AbilityOrb, entry.rewardType);
-            Assert.AreEqual(AbilityFlag.WallKick, entry.requiredAbility);
-            Assert.AreEqual("壁蹴りで到達できる高台", entry.locationHint);
+            Assert.AreEqual(AbilityFlag.GlideFloat, entry.requiredAbility);
+            Assert.AreEqual("滑空で到達できる高台", entry.locationHint);
             Assert.IsFalse(entry.collected);
         }
 

@@ -5,6 +5,8 @@
 
 ## 3D遠征の入力
 
+ベルトの選択品を使う入力はキーボードとパッドの両方で `Player/ItemUse` を使う。パッドの B／○ は既存のバインド ID を保ち、以前のキー設定を引き継ぐ。キーボードの C には割り当てない。
+
 [PlayerCharacterInput3D](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs) は `PlayerInput.actions` の `Player` マップを取得し、アクションごとに `started`、`performed`、`canceled` のうち必要なイベントを購読する。コールバック内で値を読み、移動ベクトルと入力の予約を保持する。`FixedUpdate` で移動方向をカメラ基準の水平ベクトルに変換し、移動とジャンプを `CharacterMotor3D` に渡す。戦闘入力は `GameActionRuntime` などに渡す。
 
 マップの無効化やフォーカス喪失時は保持・予約入力を消去する。コンポーネントの無効化時は購読も解除する。入力の保持・消費・取消条件を変えるときは、対象操作の `PlayerCharacterInput3D` の部分クラスとテストを確認する。

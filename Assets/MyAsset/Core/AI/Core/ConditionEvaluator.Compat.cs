@@ -202,13 +202,6 @@ namespace Game.Core
                 case AIConditionType.NearbyHostileProjectileCount:
                     return float.NaN;
 
-                case AIConditionType.ObjectNearby:
-                {
-                    // オブジェクト検出はランタイム物理システム依存
-                    // 将来的にインタラクタブルオブジェクトレジストリ連携予定
-                    return 0f;
-                }
-
                 case AIConditionType.EventFired:
                     // 出来事の記録（AIEventLog）は観測経路でだけ読む。旧経路では不明として、比較の向きによらず成立させない。
                     return float.NaN;
@@ -223,8 +216,10 @@ namespace Game.Core
                     return (float)(int)flags.ActState;
                 }
 
-                default:
+                case AIConditionType.None:
                     return 0f;
+                default:
+                    return float.NaN;
             }
         }
 

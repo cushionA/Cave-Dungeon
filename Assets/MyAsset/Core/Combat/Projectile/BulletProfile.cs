@@ -33,9 +33,6 @@ namespace Game.Core
         /// <summary>旧コードの初期化も非表示時間に統一する。</summary>
         public float spawnDelay { readonly get => appearDelay; set => appearDelay = value; }
 
-        /// <summary>旧2Dデータの読み込み用。3Dの射出口はモデルの ShotAnchor で指定する。</summary>
-        [HideInInspector] public Vector2 spawnOffset;
-
         /// <summary>ホーミング追尾力。0 の場合は既定 5f（旧ハードコード値）にフォールバック。</summary>
         public float homingStrength;
 

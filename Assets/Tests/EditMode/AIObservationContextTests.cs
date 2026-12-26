@@ -18,10 +18,9 @@ namespace Game.Tests.EditMode
         }
 
         private static AIActorObservation Actor(int hash, uint generation, CharacterBelong belong,
-            Vector2 position, ushort recognized = 0, bool vanished = false)
+            Vector2 position, bool vanished = false)
         {
             CharacterFlags flags = CharacterFlags.Pack(belong, 0, ActState.Neutral, AbilityFlag.None);
-            flags.RecognizeObjectType = recognized;
             flags.IsVanished = vanished;
             return AIActorObservation.Capture(new ActorRef(hash, generation),
                 new CharacterVitals { currentHp = 100, maxHp = 100 }, default, flags, planarPosition: position);
@@ -102,7 +101,7 @@ namespace Game.Tests.EditMode
             observation.AddActor(Actor(1, 1, CharacterBelong.Enemy, Vector2.zero));
             observation.AddActor(Actor(2, 2, CharacterBelong.Enemy, Vector2.right));
             observation.AddActor(Actor(3, 3, CharacterBelong.Ally, Vector2.left));
-            observation.AddActor(Actor(4, 4, CharacterBelong.Ally, Vector2.up, 0xffff));
+            observation.AddActor(Actor(4, 4, CharacterBelong.Ally, Vector2.up));
             targets.CopyTo(observation);
             AITargetSelect select = new AITargetSelect
             {

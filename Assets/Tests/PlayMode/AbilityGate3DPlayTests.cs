@@ -50,13 +50,13 @@ namespace Game.Tests.PlayMode
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
             ActorRef owner = knight.Actor;
             Scene room = CreateRoom("Ability gate area", LocalPhysicsMode.None);
-            BoxCollider barrier = CreateGate(room, knight, AbilityFlag.WallKick);
+            BoxCollider barrier = CreateGate(room, knight, AbilityFlag.GlideFloat);
             AssertBarrier(barrier, true);
 
             EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             _assets.Add(core);
             SetField(core, "_slot", EquipSlot.Core);
-            SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+            SetField(core, "_grantedFlags", AbilityFlag.GlideFloat);
             GameManager.Equipment.Equip(owner.Hash, core);
             yield return new WaitForFixedUpdate();
             AssertBarrier(barrier, false);
@@ -70,7 +70,7 @@ namespace Game.Tests.PlayMode
             AssertBarrier(barrier, false);
 
             // 装備で解放済みの能力を素体へ追加しても、装備解除で失われない。
-            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(owner.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(owner.Hash, AbilityFlag.GlideFloat));
             Assert.AreSame(core, GameManager.Equipment.Unequip(owner.Hash, EquipSlot.Core));
             yield return new WaitForFixedUpdate();
             Assert.That(GameManager.Data.GetEquipmentStatus(owner.Hash).activeFlags, Is.EqualTo(AbilityFlag.None));
@@ -79,7 +79,7 @@ namespace Game.Tests.PlayMode
             yield return SceneManager.UnloadSceneAsync(room);
             Assert.AreEqual(owner, knight.Actor);
             Scene revisited = CreateRoom("Ability gate area revisited", LocalPhysicsMode.None);
-            AssertBarrier(CreateGate(revisited, knight, AbilityFlag.WallKick), false);
+            AssertBarrier(CreateGate(revisited, knight, AbilityFlag.GlideFloat), false);
         }
 
         [UnityTest]
@@ -87,7 +87,7 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
             ActorRef owner = knight.Actor;
-            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.GlideFloat);
             barrier.size = new Vector3(0.08f, 2f, 6f);
             barrier.center = new Vector3(0.2f, 0f, 0.5f);
             barrier.transform.rotation = Quaternion.Euler(0f, 45f, 20f);
@@ -96,7 +96,7 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             _assets.Add(core);
             SetField(core, "_slot", EquipSlot.Core);
-            SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+            SetField(core, "_grantedFlags", AbilityFlag.GlideFloat);
             GameManager.Equipment.Equip(owner.Hash, core);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(barrier.enabled);
@@ -122,8 +122,8 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
             ActorRef previous = knight.Actor;
-            Assert.IsTrue(GameManager.Equipment.GrantAbilityFlags(previous.Hash, AbilityFlag.WallKick));
-            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            Assert.IsTrue(GameManager.Equipment.GrantAbilityFlags(previous.Hash, AbilityFlag.GlideFloat));
+            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.GlideFloat);
             AssertBarrier(barrier, false);
 
             knight.enabled = false;
@@ -135,7 +135,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             AssertBarrier(barrier, true);
 
-            Assert.IsTrue(GameManager.Equipment.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(GameManager.Equipment.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.GlideFloat));
             yield return new WaitForFixedUpdate();
             AssertBarrier(barrier, false);
 
@@ -148,19 +148,19 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
             CharacterActor3D summon = CreateActor(CharacterFeature.Summon);
-            GameManager.Equipment.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick);
-            GameManager.Equipment.GrantAbilityFlags(summon.Actor.Hash, AbilityFlag.WallKick);
+            GameManager.Equipment.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.GlideFloat);
+            GameManager.Equipment.GrantAbilityFlags(summon.Actor.Hash, AbilityFlag.GlideFloat);
 
-            BoxCollider valid = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            BoxCollider valid = CreateGate(knight.gameObject.scene, knight, AbilityFlag.GlideFloat);
             AssertBarrier(valid, false);
             valid.gameObject.SetActive(false);
 
-            BoxCollider summonBarrier = CreateGate(knight.gameObject.scene, summon, AbilityFlag.WallKick);
+            BoxCollider summonBarrier = CreateGate(knight.gameObject.scene, summon, AbilityFlag.GlideFloat);
             AssertBarrier(summonBarrier, true);
             summonBarrier.gameObject.SetActive(false);
-            AssertBarrier(CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick | AbilityFlag.WallCling), true);
+            AssertBarrier(CreateGate(knight.gameObject.scene, knight, AbilityFlag.GlideFloat | AbilityFlag.Swim), true);
             Scene foreign = CreateRoom("Unrelated 3D physics scene", LocalPhysicsMode.Physics3D);
-            AssertBarrier(CreateGate(foreign, knight, AbilityFlag.WallKick), true);
+            AssertBarrier(CreateGate(foreign, knight, AbilityFlag.GlideFloat), true);
             yield return null;
         }
 
@@ -169,11 +169,11 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
             ActorRef owner = knight.Actor;
-            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.GlideFloat);
             EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             _assets.Add(core);
             SetField(core, "_slot", EquipSlot.Core);
-            SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+            SetField(core, "_grantedFlags", AbilityFlag.GlideFloat);
             GameManager.Equipment.Equip(owner.Hash, core);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(barrier.enabled);

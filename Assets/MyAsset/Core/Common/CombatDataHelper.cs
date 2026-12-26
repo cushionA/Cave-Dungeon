@@ -40,11 +40,6 @@ namespace Game.Core
                 mpCost = info.mpCost,
                 statusEffects = StatusEffectApplicationLogic.Resolve(info.statusEffects),
                 equipmentStatusEffects = equipmentEffects,
-                attackMoveDistance = info.movement.speed * info.movement.duration,
-                attackMoveDuration = info.movement.duration,
-                contactType = info.contactType,
-                isAutoChain = info.isAutoChain,
-                isChainEndPoint = info.isChainEndPoint,
                 inputWindow = info.inputWindow,
                 justGuardResistance = info.justGuardResistance
             };

@@ -62,12 +62,24 @@ if [[ -n "$assets_archive" && "$check_only" == false ]]; then
     python3 - "$project_root" "$assets_archive" <<'PY'
 import pathlib, shutil, sys, tarfile
 root = pathlib.Path(sys.argv[1]).resolve()
-retired = (pathlib.PurePosixPath('Assets/AnyPortrait'), pathlib.PurePosixPath('Assets/ProCamera2D'))
-retired_meta = {base.with_suffix('.meta') for base in retired}
+retired = tuple(pathlib.PurePosixPath('Assets') / name for name in (
+    'AnyPortrait', 'ProCamera2D', 'SensorToolkit', 'FunkyCode', 'Sprite Shaders Ultimate',
+    'Destructible 2D', 'Plugins/CW',
+    'Plugins/Pixel Crushers/Quest Machine/Demo',
+    'Plugins/Pixel Crushers/LoveHate/Example',
+    'Plugins/DarkTonic/MasterAudio/3rd Party Plugin Integration/MA_Tk2d.unitypackage',
+    'Plugins/Pixel Crushers/Dialogue System/Third Party Support/TK2D Support.unitypackage',
+    'Plugins/Pixel Crushers/Quest Machine/Prefabs/Quest Machine.prefab',
+    'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest Alert UI.prefab',
+    'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest Dialogue UI.prefab',
+    'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest HUD.prefab',
+    'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest Journal UI.prefab'))
+retired_meta = {pathlib.PurePosixPath(str(base) + '.meta') for base in retired}
 allowed = tuple(pathlib.PurePosixPath(value) for value in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix',
     'Assets/Plugins/DarkTonic', 'Assets/Plugins/Pixel Crushers',
-    'Assets/SensorToolkit', 'Assets/Packages', 'Assets/DTT')) + retired
+    'Assets/Editor Default Resources/Quest Machine/questMachineLogo.png',
+    'Assets/Packages', 'Assets/DTT')) + retired
 allowed_meta = {pathlib.PurePosixPath(str(directory) + '.meta')
                 for base in allowed for directory in (base, *base.parents) if directory.parts}
 with tarfile.open(sys.argv[2], 'r:*') as archive:
@@ -115,7 +127,6 @@ required = {
     'Odin Inspector attributes': has_sirenix_assembly('Sirenix.OdinInspector.Attributes.dll'),
     'Odin Inspector Editor': has_sirenix_assembly('Sirenix.OdinInspector.Editor.dll'),
     'Odin Validator Editor': has_sirenix_assembly('Sirenix.OdinValidator.Editor.dll'),
-    'SensorToolkit': (root / 'Assets/SensorToolkit/Sensors/Micosmo.SensorToolkit.asmdef').is_file(),
     'MasterAudio': (root / 'Assets/Plugins/DarkTonic/MasterAudio/Scripts/Singleton/MasterAudio.cs').is_file(),
     'Pixel Crushers Common': (root / 'Assets/Plugins/Pixel Crushers/Common/Scripts/Message System/MessageSystem.cs').is_file(),
     'Dialogue System': (root / 'Assets/Plugins/Pixel Crushers/Dialogue System/Scripts/Manager/DialogueManager.cs').is_file(),

@@ -17,11 +17,11 @@ TagManager:
   - Player
   - Enemy
   - Companion
-  - PlayerHitbox
-  - EnemyHitbox
-  - CharaPassThrough
-  - CharaCollide
-  - CharaInvincible
+  - ""
+  - ""
+  - ""
+  - ""
+  - ""
   - ExpeditionPostEffects
   - 
   - 

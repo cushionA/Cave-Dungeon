@@ -11,7 +11,7 @@ namespace Game.Core
     ///   [3-8]   ActState (6 bits)
     ///   [9-17]  CharacterFeature (9 bits)
     ///   [18-23] Reserved/SpecialEffect (6 bits)
-    ///   [24-35] RecognizeObjectType (12 bits)
+    ///   [24-35] Reserved (12 bits)
     ///   [36-43] Reserved (8 bits)（旧 BrainEventFlagType）
     ///   [44-59] AbilityFlag (16 bits)
     ///   [60]    Vanished (1 bit)
@@ -54,13 +54,6 @@ namespace Game.Core
         {
             readonly get => (CharacterFeature)((flags >> 9) & 0x1FFUL);
             set => flags = (flags & ~(0x1FFUL << 9)) | (((ulong)value & 0x1FFUL) << 9);
-        }
-
-        // RecognizeObjectType: bits 24-35 (12 bits)
-        public ushort RecognizeObjectType
-        {
-            readonly get => (ushort)((flags >> 24) & 0xFFFUL);
-            set => flags = (flags & ~(0xFFFUL << 24)) | (((ulong)value & 0xFFFUL) << 24);
         }
 
         // bits 36-43 は未使用（旧 BrainEventFlags。出来事は AIEventLog に記録する。#331）

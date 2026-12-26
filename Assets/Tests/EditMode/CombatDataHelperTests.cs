@@ -51,9 +51,6 @@ namespace Game.Tests.EditMode
             info.staminaCost = 10f;
             info.mpCost = 5;
             info.movement = new ActionMovementProfile { speed = 2f / 0.3f, duration = 0.3f };
-            info.contactType = AttackContactType.StopOnHit;
-            info.isAutoChain = true;
-            info.isChainEndPoint = false;
             info.inputWindow = 0.4f;
             info.justGuardResistance = justGuardResistance;
             info.knockbackInfo = new KnockbackInfo
@@ -110,11 +107,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(3, motion.maxHitCount);
             Assert.AreEqual(10f, motion.staminaCost, 0.001f);
             Assert.AreEqual(5, motion.mpCost);
-            Assert.AreEqual(2f, motion.attackMoveDistance, 0.001f);
-            Assert.AreEqual(0.3f, motion.attackMoveDuration, 0.001f);
-            Assert.AreEqual(AttackContactType.StopOnHit, motion.contactType);
-            Assert.IsTrue(motion.isAutoChain);
-            Assert.IsFalse(motion.isChainEndPoint);
             Assert.AreEqual(0.4f, motion.inputWindow, 0.001f);
             Assert.AreEqual(50f, motion.justGuardResistance, 0.001f);
             Assert.AreEqual(new Vector2(5f, 0f), motion.knockbackForce);

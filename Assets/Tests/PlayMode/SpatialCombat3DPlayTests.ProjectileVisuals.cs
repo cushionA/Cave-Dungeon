@@ -133,11 +133,10 @@ namespace Game.Tests.PlayMode
             GameObject template = GameManager.ResolveCombatPrefab3D(boltGuid, null);
             Assert.That(template, Is.Not.Null);
 
-            GameObject dot = GameManager.ResolveCombatPrefab3D("11909815ab7f96f83aeb5580f0d19121", null);
-            Assert.That(dot, Is.Not.Null);
-            Assert.That(dot.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
-            CollectionAssert.AreEquivalent(new[] { typeof(Transform), typeof(SpriteRenderer) },
-                dot.GetComponentsInChildren<Component>(true).Select(component => component.GetType()));
+            Assert.That(template.GetComponent<MeshFilter>().sharedMesh, Is.Not.Null);
+            Assert.That(template.GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null);
+            CollectionAssert.AreEquivalent(new[] { typeof(Transform), typeof(MeshFilter), typeof(MeshRenderer) },
+                template.GetComponentsInChildren<Component>(true).Select(component => component.GetType()));
 
             GameManager.Instance.PrewarmProjectileVisuals(_room);
             GameObject[] warmed = VisualRoots(_room).ToArray();

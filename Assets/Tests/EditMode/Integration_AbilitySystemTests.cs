@@ -36,9 +36,9 @@ namespace Game.Tests.EditMode
         [Test]
         public void AbilitySystem_EquipmentGivesAbility_FlagsUpdate()
         {
-            // Arrange: 装備にWallKick|DoubleJumpを設定
+            // Arrange: 装備にGlideFloat|DoubleJumpを設定
             ref EquipmentStatus equip = ref _data.GetEquipmentStatus(k_PlayerHash);
-            equip.activeFlags = AbilityFlag.WallKick | AbilityFlag.DoubleJump;
+            equip.activeFlags = AbilityFlag.GlideFloat | AbilityFlag.DoubleJump;
 
             // Act: 装備のアビリティフラグをキャラクターフラグにコピー
             ref CharacterFlags flags = ref _data.GetFlags(k_PlayerHash);
@@ -48,27 +48,27 @@ namespace Game.Tests.EditMode
 
             // Assert
             CharacterFlags stored = _data.GetFlags(k_PlayerHash);
-            Assert.AreEqual(AbilityFlag.WallKick | AbilityFlag.DoubleJump, stored.AbilityFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat | AbilityFlag.DoubleJump, stored.AbilityFlags);
         }
 
         [Test]
         public void AbilitySystem_AbilityChange_UnlocksGate()
         {
-            // Arrange: WallKick必須のAbilityゲート
+            // Arrange: GlideFloat必須のAbilityゲート
             GateDefinition gate = new GateDefinition
             {
-                gateId = "gate_wallkick_01",
+                gateId = "gate_ability_01",
                 gateType = GateType.Ability,
-                requiredAbility = AbilityFlag.WallKick
+                requiredAbility = AbilityFlag.GlideFloat
             };
 
             // Act: 装備前（AbilityFlag.None）→ゲート不通過
             CharacterFlags beforeFlags = _data.GetFlags(k_PlayerHash);
             bool beforeResult = GateConditionChecker.Evaluate(gate, beforeFlags, id => false, flag => false);
 
-            // 装備後（WallKick取得）→ゲート通過
+            // 装備後（GlideFloat取得）→ゲート通過
             ref CharacterFlags flagsRef = ref _data.GetFlags(k_PlayerHash);
-            flagsRef.AbilityFlags = AbilityFlag.WallKick;
+            flagsRef.AbilityFlags = AbilityFlag.GlideFloat;
 
             CharacterFlags afterFlags = _data.GetFlags(k_PlayerHash);
             bool afterResult = GateConditionChecker.Evaluate(gate, afterFlags, id => false, flag => false);
@@ -81,17 +81,17 @@ namespace Game.Tests.EditMode
         [Test]
         public void AbilitySystem_RemoveEquipment_LosesAbility()
         {
-            // Arrange: WallKickを持つ状態にする
+            // Arrange: GlideFloatを持つ状態にする
             ref CharacterFlags flags = ref _data.GetFlags(k_PlayerHash);
-            flags.AbilityFlags = AbilityFlag.WallKick;
+            flags.AbilityFlags = AbilityFlag.GlideFloat;
             ref EquipmentStatus equip = ref _data.GetEquipmentStatus(k_PlayerHash);
-            equip.activeFlags = AbilityFlag.WallKick;
+            equip.activeFlags = AbilityFlag.GlideFloat;
 
             GateDefinition gate = new GateDefinition
             {
-                gateId = "gate_wallkick_01",
+                gateId = "gate_ability_01",
                 gateType = GateType.Ability,
-                requiredAbility = AbilityFlag.WallKick
+                requiredAbility = AbilityFlag.GlideFloat
             };
 
             // 装備あり→通過可能

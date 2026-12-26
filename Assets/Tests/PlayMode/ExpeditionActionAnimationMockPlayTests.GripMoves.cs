@@ -58,7 +58,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator GripMoves_CinderChain_QueuesTheCleaveThenRestartsAtTheFirstSwing()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             ActorRef owner = _knight.Actor;
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
             Assert.IsTrue(_loadout.TryEquipCore(4213));
@@ -85,7 +84,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator GripMoves_CinderHeavy_ChargesInPlaceAndDrainsTheGuardOnce()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             ActorRef owner = _knight.Actor;
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
             Assert.IsTrue(_loadout.TryEquipCore(4213));
@@ -136,7 +134,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator GripMoves_CinderHeavy_LiveSimulationKeepsTheAuthoredStep()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
             Assert.IsTrue(_loadout.TryEquipCore(4213));
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));

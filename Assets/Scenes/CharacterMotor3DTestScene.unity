@@ -4235,7 +4235,7 @@ GameObject:
   - component: {fileID: 1227164659}
   - component: {fileID: 1227164658}
   m_Layer: 0
-  m_Name: '[OPTIONAL PROTOTYPE] Wall kick passage'
+  m_Name: '[OPTIONAL PROTOTYPE] Ability passage'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4255,7 +4255,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.AbilityGate3D
   knight: {fileID: 1606096591}
   closedCollider: {fileID: 1227164659}
-  requiredAbility: 1
+  requiredAbility: 32
 --- !u!65 &1227164659
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4318,7 +4318,7 @@ GameObject:
   - component: {fileID: 1791747261}
   - component: {fileID: 1791747260}
   m_Layer: 0
-  m_Name: '[OPTIONAL PROTOTYPE] Wall kick marker'
+  m_Name: '[OPTIONAL PROTOTYPE] Ability marker'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4336,7 +4336,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62d9a305415246e9a2b0ce2fe6521e10, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.PermanentAbilityReward3D
-  ability: 1
+  ability: 32
 --- !u!114 &1791747261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4350,7 +4350,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.NpcInteraction3D
   interactionType: 7
-  interactionPrompt: "\u58C1\u8E74\u308A\u3092\u7FD2\u5F97"
+  interactionPrompt: "\u8A66\u9A13\u7528\u306E\u901A\u884C\u80FD\u529B\u3092\u7FD2\u5F97"
   interactionRadius: 1.4
   onInteracted:
     m_PersistentCalls:

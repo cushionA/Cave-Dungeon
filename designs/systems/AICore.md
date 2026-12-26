@@ -50,7 +50,7 @@ public struct ActionSlot
     /// 実行パターン固有の参照ID。
     /// - Attack: AttackMotionDataのインデックス（弱/強/スキル/コンボ段をこれで区別）
     /// - Cast: MagicDefinition ID（攻撃魔法も回復もバフもチャージ攻撃も飛翔体スキルも全て同じ）
-    /// - Instant: InstantAction enum値（Dodge, WarpToTarget, WarpBehind, UseItem, InteractObject等）
+    /// - Instant: InstantAction enum値（Dodge, WarpToTarget, WarpBehind, UseItem, ShootExplosive, PullLever等）
     /// - Sustained: SustainedAction enum値（MoveToTarget, Follow, Retreat, Guard, Patrol等）
     /// - Broadcast: BroadcastAction enum値（DesignateTarget, Rally, Scatter等）
     /// </summary>
@@ -131,8 +131,9 @@ public enum InstantAction : byte
     WarpToTarget,       // ターゲット位置にワープ
     WarpBehind,         // ターゲット背後にワープ
     UseItem,            // アイテム使用
-    InteractObject,     // 環境物利用（ObjectNearby条件で判定）
-    BodySlam,           // ノックバック体当たり
+    BodySlam = 5,       // ノックバック体当たり
+    ShootExplosive,     // 爆発物を撃つ
+    PullLever,          // レバーを引く
 }
 
 /// <summary>Sustained行動の種別。paramIdにキャストして使用。</summary>
@@ -397,7 +398,8 @@ paramIdでInstantAction enum値を引く。
 | WarpToTarget | ターゲット位置にワープ |
 | WarpBehind | ターゲット背後にワープ |
 | UseItem | アイテム使用 |
-| InteractObject | 環境物利用（AIConditionType.ObjectNearbyで条件判定） |
+| ShootExplosive | 爆発物を撃つ |
+| PullLever | レバーを引く |
 | BodySlam | ノックバック体当たり |
 
 ### Sustained（開始→毎フレームTick→終了条件で終了）
@@ -555,13 +557,13 @@ bool EvaluateAll(AICondition[] conditions, int selfHash, int targetHash)
 }
 ```
 
-AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distance, NearbyFaction, ObjectNearby, DamageScore, EventFired, SelfActState, TargetLineOfSight, NearbyHostileProjectileCount, MpAmount, StaminaAmount
+AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distance, NearbyFaction, DamageScore, EventFired, SelfActState, TargetLineOfSight, NearbyHostileProjectileCount, MpAmount, StaminaAmount
 
 CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRange, HasFlag, HasAny
 
 **装置に関する保存値**
 
-旧2Dの `ObjectNearby` と `InteractObject` は旧設定を読むため番号を保持する。3Dの爆発物は [現行の設定](#3dの爆発物を連動させる) を使う。接触板・誘導・レバーの2D手順は [撤去前の設計](https://github.com/cushionA/Cave-Dungeon/blob/6f2fa0be6fb35daf6129f82f7ae3e6a4b6548668/designs/systems/AICore.md) に残っている。
+保存済みの即時行動 4 と条件 9 は欠番にし、読み込んでも実行しない。3Dの爆発物は [現行の設定](#3dの爆発物を連動させる) を使う。
 
 ## ターゲット選択（TargetSelector）
 1. TargetFilter で候補を絞り込み（CharacterFlags のビット演算で高速フィルタ）
@@ -596,7 +598,7 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 遭遇の `Explosive Props` には直撃弾で狙う起点を設定する。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。発射時にも爆風が及ぶ連動先・敵・味方と、弾が最初に触れる物体が狙った装置かを確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
 
-シスターの個別戦術では、即時行動の「爆発物を撃つ」を使う。シーンの `CompanionController3D` に直進の単発弾 `Explosive Shot` と同室の `Explosive Props` を設定すると、戦術画面で選べる。戦術の保存には `ShootExplosive` の番号を使い、旧2Dの `InteractObject` は廃止済みの行動として読み込む。観測した敵に爆風が届く爆発物を遭遇AIと同じ基準で探し、そのオブジェクトを狙って撃つ。安全な候補がない場合や弾の消費を払えない場合は、次の行動ルールまたは既定行動を評価する。発射時と着弾時には、選んだ爆発物の世代を照合する。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
+シスターの個別戦術では、即時行動の「爆発物を撃つ」を使う。シーンの `CompanionController3D` に直進の単発弾 `Explosive Shot` と同室の `Explosive Props` を設定すると、戦術画面で選べる。戦術の保存には `ShootExplosive` の番号を使う。観測した敵に爆風が届く爆発物を遭遇AIと同じ基準で探し、そのオブジェクトを狙って撃つ。安全な候補がない場合や弾の消費を払えない場合は、次の行動ルールまたは既定行動を評価する。発射時と着弾時には、選んだ爆発物の世代を照合する。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
 
 独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
@@ -687,6 +689,6 @@ Hard:   2フレーム + 0-2ランダム → 0.03-0.13秒
 - 敵AIも仲間AIも同じActionSlot/AIMode/ActionExecutorで動作。違いは「誰が設定するか」だけ
 - 攻撃も魔法もワープも移動もガードも同じActionSlot構造体で表現 → AIエディタが一つで済む
 - Sustained行動のreactionTriggerでカウンター系を統一的に表現（カウンター攻撃、カウンターワープ、カウンター回避）
-- 環境物利用はAIConditionType.ObjectNearbyで条件判定し、Instant(InteractObject)で実行
+- 爆発物とレバーは設定済みの候補を観測し、安全に起動できるときだけ実行する。
 - プレイヤーがActionSlotのルールを組める仲間はシスター。召喚魔物は作者が設定した種の行動で戦い、指揮官を経由して騎士の簡易指揮を受ける。
 - 07_AI判定システム再設計のActionDataをActionSlotに更新する必要あり

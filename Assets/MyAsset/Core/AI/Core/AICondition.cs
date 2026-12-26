@@ -20,7 +20,6 @@ namespace Game.Core
         /// - HpRatio/MpRatio等: 数値閾値
         /// - ProjectileNear: 旧データの距離[m]（現在は評価しない）
         /// - NearbyHostileProjectileCount: 固定半径の敵対飛翔体の数
-        /// - ObjectNearby: RecognizeObjectTypeのビットフラグ
         /// - EventFired: 直近の出来事の件数の閾値（種類と期間は <see cref="eventQuery"/>）
         /// </summary>
         public int operandA;

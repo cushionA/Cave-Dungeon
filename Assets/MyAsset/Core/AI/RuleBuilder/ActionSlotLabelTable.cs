@@ -20,7 +20,6 @@ namespace Game.Core
                 case InstantAction.WarpToTarget:    return "ターゲットへワープ";
                 case InstantAction.WarpBehind:      return "背後へワープ";
                 case InstantAction.UseItem:         return "アイテム使用";
-                case InstantAction.InteractObject:  return "オブジェクト操作";
                 case InstantAction.BodySlam:        return "体当たり";
                 case InstantAction.ShootExplosive:  return "爆発物を撃つ";
                 case InstantAction.PullLever:       return "レバーを引く";

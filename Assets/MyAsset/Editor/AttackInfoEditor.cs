@@ -128,11 +128,6 @@ namespace Game.Editor
                 EditorGUILayout.HelpBox("ノックバックが有効ですが force が(0,0)です。", MessageType.Warning);
             }
 
-            if (info.isAutoChain && info.isChainEndPoint)
-            {
-                EditorGUILayout.HelpBox("isAutoChain と isChainEndPoint が両方trueです。矛盾している可能性があります。", MessageType.Warning);
-            }
-
             if (info.inputWindow < 0)
             {
                 EditorGUILayout.HelpBox("inputWindow が負の値です。", MessageType.Error);

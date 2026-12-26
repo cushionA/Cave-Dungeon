@@ -829,14 +829,6 @@
     padding: var(--s-xs);
 }
 
-.condition-row__bitmask-header {
-    color: var(--color-text-secondary);
-    font-size: var(--fs-caption);
-    -unity-font-style: bold;
-    margin-top: var(--s-xs);
-    margin-bottom: var(--s-2xs);
-}
-
 /* ===== TargetFilter Foldout ===== */
 .target-filter-foldout {
     margin-top: 6px;

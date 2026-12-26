@@ -20,7 +20,6 @@ namespace Game.Tests.PlayMode
         public IEnumerator ExpeditionDamage_SameGuardedTarget_MeasuresSwordStagesChargeAndTechniques()
         {
             // 固定更新が続く間も仮想パッドのイベントをゲーム側で受け取る。
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             PlayerInput input = _knight.GetComponent<PlayerInput>();
             int owner = _knight.Actor.Hash;
             Vector3 start = _knight.transform.position;
@@ -163,7 +162,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExpeditionDamage_WeaponAndCoreSwaps_CompareBothSpellsAndLostLock()
         {
-            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             var input = _knight.GetComponent<PlayerInput>();
             var adapter = _knight.GetComponent<PlayerCharacterInput3D>();
             var start = _knight.transform.position;
@@ -363,7 +361,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Catalyst_FallenMarkFiresThroughDeathPositionWithoutSeekingAnotherEnemy()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Vector3 start = _knight.transform.position;
             CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));

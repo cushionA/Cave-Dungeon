@@ -97,7 +97,6 @@ MonoBehaviour:
     overrideTargets: 0
     targets: 0
   multiLockRange: 0
-  contactType: 0
   attack3D:
     shape: 3
     localCenter: {x: 0, y: 0.9, z: 0.25}
@@ -122,8 +121,6 @@ MonoBehaviour:
   armorBreakValue: 0
   feature: 0
   attackElement: 8
-  isAutoChain: 0
-  isChainEndPoint: 0
   inputWindow: 0
   justGuardResistance: 0
   magicType: 0

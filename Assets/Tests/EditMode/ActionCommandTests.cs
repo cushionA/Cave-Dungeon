@@ -86,6 +86,10 @@ namespace Game.Tests.EditMode
 
             Assert.AreEqual(ActionCommandKind.PullLever, lever.kind);
             // 保存済みの戦術の番号を変えないよう、既存の行動の後ろに足す。
+            Assert.AreEqual(ActionCommandKind.Unsupported, ActionCommand.FromLegacySlot(new ActionSlot
+            {
+                execType = ActionExecType.Instant, paramId = 4,
+            }).kind);
             Assert.AreEqual(6, (int)InstantAction.ShootExplosive);
             Assert.AreEqual(7, (int)InstantAction.PullLever);
             Assert.AreEqual("レバーを引く", ActionSlotLabelTable.GetInstantActionLabel(InstantAction.PullLever));

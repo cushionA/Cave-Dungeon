@@ -22,13 +22,6 @@ MonoBehaviour:
     - combat-presentation
     - projectile-visual
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 11909815ab7f96f83aeb5580f0d19121
-    m_Address: combat/projectile/projectile-dot
-    m_ReadOnly: 0
-    m_SerializedLabels:
-    - combat-presentation
-    - projectile-visual
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 068ae3a508231ca56835270d51d28585
     m_Address: combat/consumable/ember-flask
     m_ReadOnly: 0

@@ -44,17 +44,6 @@ namespace Game.Core
         public StatusEffectApplicationData[] statusEffects;
         public IReadOnlyList<StatusEffectApplicationData> equipmentStatusEffects;
 
-        [FoldoutGroup("移動")]
-        [MinValue(0)] public float attackMoveDistance;
-        [FoldoutGroup("移動")]
-        [MinValue(0)] public float attackMoveDuration;
-        [FoldoutGroup("移動")]
-        public AttackContactType contactType;
-
-        [FoldoutGroup("コンボ")]
-        public bool isAutoChain;
-        [FoldoutGroup("コンボ")]
-        public bool isChainEndPoint;
         [FoldoutGroup("コンボ")]
         [MinValue(0)] public float inputWindow;
 

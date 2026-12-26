@@ -29,7 +29,7 @@ namespace Game.Tests.EditMode
                 staminaRecoveryRate = 12f, staminaRecoveryDelay = 0.6f,
                 attributes = new StatModifier { str = 4, intel = 6, vit = 7, mnd = 8 },
                 combat = new CombatStats { attack = new ElementalStatus { slash = 15 }, defense = new ElementalStatus { fire = 3 } },
-                movement = new MoveParams { moveSpeed = 6f, jumpForce = 12f },
+                movement = new MoveParams { moveSpeed = 6f },
                 abilityFlags = AbilityFlag.DoubleJump,
             },
             growth = new CharacterGrowth { level = 3, allocatedStats = new StatModifier { vit = 2, mnd = 1 } },
@@ -146,7 +146,7 @@ namespace Game.Tests.EditMode
             {
                 CharacterInfo info = AssetDatabase.LoadAssetAtPath<CharacterInfo>("Assets/MyAsset/Data/" + names[i] + ".asset");
                 Assert.IsNotNull(info);
-                CharacterRegistration registration = info.CreateRegistration(9.81f);
+                CharacterRegistration registration = info.CreateRegistration();
                 _core.RegisterCharacter(i + 1, registration);
 
                 Assert.AreEqual(info.maxHp, _core.Data.GetVitals(i + 1).currentHp);
@@ -157,7 +157,6 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(info.baseAttack, _core.Data.GetCombatStats(i + 1).attack);
                 Assert.AreEqual(info.baseDefense, _core.Data.GetCombatStats(i + 1).defense);
                 Assert.AreEqual(info.moveSpeed, _core.Data.GetMoveParams(i + 1).moveSpeed);
-                Assert.AreEqual(Mathf.Sqrt(2f * info.jumpHeight * 9.81f * GameConstants.k_GravityScale), _core.Data.GetMoveParams(i + 1).jumpForce, 0.0001f);
                 Assert.AreEqual(15, _core.Data.GetCombatStats(i + 1).attack.slash);
             }
         }
@@ -171,13 +170,13 @@ namespace Game.Tests.EditMode
                 currentStamina = 20f, maxStamina = 60f, currentArmor = 4f, maxArmor = 15f, level = 7,
             };
             CombatStats combat = new CombatStats { attack = new ElementalStatus { fire = 12 } };
-            CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Enemy, CharacterFeature.Minion, AbilityFlag.WallKick);
+            CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Enemy, CharacterFeature.Minion, AbilityFlag.GlideFloat);
             _core.RegisterCharacter(1, initial, combat, flags, new MoveParams { moveSpeed = 4f });
 
             Assert.AreEqual(80, _core.Data.GetBaseStats(1).maxHp);
             Assert.AreEqual(40, _core.Data.GetBaseStats(1).maxMp);
             Assert.AreEqual(12, _core.Data.GetBaseStats(1).combat.attack.fire);
-            Assert.AreEqual(AbilityFlag.WallKick, _core.Data.GetBaseStats(1).abilityFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, _core.Data.GetBaseStats(1).abilityFlags);
             Assert.AreEqual(7, _core.Data.GetGrowth(1).level);
             Assert.AreEqual(31, _core.Data.GetVitals(1).currentHp);
             Assert.AreEqual(17.5f, _core.Data.GetVitals(1).currentMp);

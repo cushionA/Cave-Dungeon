@@ -49,7 +49,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredOptionalRoute_GrantsWallKickThroughInteractionAndReopensAfterRevisit()
+        public IEnumerator AuthoredOptionalRoute_GrantsGlideFloatThroughInteractionAndReopensAfterRevisit()
         {
             CharacterActor3D knight = FindInRoom<PlayerProgression3D>().GetComponent<CharacterActor3D>();
             BoxCollider gate = FindInRoom<AbilityGate3D>().GetComponent<BoxCollider>();
@@ -67,7 +67,7 @@ namespace Game.Tests.PlayMode
             // 装備で開通させてから習得し、装備を外しても経路を通れることを確認する。
             _core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             SetField(_core, "_slot", EquipSlot.Core);
-            SetField(_core, "_grantedFlags", AbilityFlag.WallKick);
+            SetField(_core, "_grantedFlags", AbilityFlag.GlideFloat);
             GameManager.Equipment.Equip(knight.Actor.Hash, _core);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(gate.enabled);
@@ -78,21 +78,8 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(_core, GameManager.Equipment.Unequip(knight.Actor.Hash, EquipSlot.Core));
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(gate.enabled);
-            Assert.That(GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags & AbilityFlag.WallKick,
-                Is.EqualTo(AbilityFlag.WallKick));
-
-            Place(knight.Motor, new Vector3(4.55f, 0.12f, -3.4f));
-            knight.Motor.Simulate(Vector3.right, true, Time.fixedDeltaTime);
-            for (int i = 0; i < 8 && (knight.Motor.Collisions & CollisionFlags.Sides) == 0; i++)
-            {
-                knight.Motor.Simulate(Vector3.right, false, Time.fixedDeltaTime);
-            }
-            Assert.IsFalse(knight.Motor.IsGrounded);
-            Assert.That(knight.Motor.Collisions & CollisionFlags.Sides, Is.EqualTo(CollisionFlags.Sides));
-            SetKeys(Key.Space);
-            yield return new WaitForFixedUpdate();
-            SetKeys();
-            Assert.That(knight.Motor.Velocity.x, Is.LessThan(-7.5f));
+            Assert.That(GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags & AbilityFlag.GlideFloat,
+                Is.EqualTo(AbilityFlag.GlideFloat));
 
             Place(knight.Motor, k_GateApproach);
             WalkTowardGate(knight.Motor);
@@ -125,7 +112,7 @@ namespace Game.Tests.PlayMode
             npc.transform.position = knight.Motor.FeetPosition;
             NpcInteraction3D interaction = npc.AddComponent<NpcInteraction3D>();
             PermanentAbilityReward3D reward = npc.AddComponent<PermanentAbilityReward3D>();
-            SetField(reward, "ability", AbilityFlag.WallKick);
+            SetField(reward, "ability", AbilityFlag.GlideFloat);
             int talked = 0;
             var conversation = new UnityEngine.Events.UnityEvent();
             conversation.AddListener(() => talked++);
@@ -133,9 +120,9 @@ namespace Game.Tests.PlayMode
 
             Assert.IsTrue(interaction.TryInteract(knight));
             Assert.AreEqual(1, talked);
-            Assert.IsTrue(GameManager.Stats.CanGrantPermanentAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(GameManager.Stats.CanGrantPermanentAbilityFlags(knight.Actor.Hash, AbilityFlag.GlideFloat));
 
-            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.GlideFloat));
             Assert.IsTrue(interaction.TryInteract(knight));
             Assert.AreEqual(2, talked);
             yield return null;

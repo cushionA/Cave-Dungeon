@@ -90,12 +90,14 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(art);
             Assert.AreEqual("三連火矢", art.attackName);
             Vector3 start = _knight.transform.position;
-            CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
+            PlayerInput input = _knight.GetComponent<PlayerInput>();
+            CharacterActor3D target = PrepareSpellTarget(input, start);
             ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.LookRotation(Vector3.right));
             yield return new WaitForFixedUpdate();
             CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
             int hp = Hp(target);
             SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            Assert.IsTrue(input.actions["Player/WeaponSkill"].IsPressed());
             yield return new WaitForFixedUpdate();
             long id = AnticipatingInstance();
             SendPad(new GamepadState());

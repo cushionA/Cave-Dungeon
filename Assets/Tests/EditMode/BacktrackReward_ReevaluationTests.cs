@@ -11,14 +11,14 @@ namespace Game.Tests.EditMode
             BacktrackRewardManager manager = new BacktrackRewardManager();
             manager.RegisterRewards("area_01", new BacktrackRewardData[]
             {
-                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.WallKick },
+                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.GlideFloat },
                 new BacktrackRewardData { rewardId = "r2", requiredAbility = AbilityFlag.DoubleJump }
             });
 
             int notifiedCount = 0;
             manager.OnRewardAvailable += (id, ability) => notifiedCount++;
 
-            int count = manager.ReevaluateAll(AbilityFlag.WallKick);
+            int count = manager.ReevaluateAll(AbilityFlag.GlideFloat);
 
             Assert.AreEqual(1, count);
             Assert.AreEqual(1, notifiedCount);
@@ -30,13 +30,13 @@ namespace Game.Tests.EditMode
             BacktrackRewardManager manager = new BacktrackRewardManager();
             manager.RegisterRewards("area_01", new BacktrackRewardData[]
             {
-                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.WallKick },
-                new BacktrackRewardData { rewardId = "r2", requiredAbility = AbilityFlag.WallKick }
+                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.GlideFloat },
+                new BacktrackRewardData { rewardId = "r2", requiredAbility = AbilityFlag.GlideFloat }
             });
 
             manager.MarkCollected("r1");
 
-            int count = manager.ReevaluateAll(AbilityFlag.WallKick);
+            int count = manager.ReevaluateAll(AbilityFlag.GlideFloat);
             Assert.AreEqual(1, count); // r2のみ
         }
 
@@ -46,14 +46,14 @@ namespace Game.Tests.EditMode
             BacktrackRewardManager manager = new BacktrackRewardManager();
             manager.RegisterRewards("area_01", new BacktrackRewardData[]
             {
-                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.WallKick }
+                new BacktrackRewardData { rewardId = "r1", requiredAbility = AbilityFlag.GlideFloat }
             });
             manager.RegisterRewards("area_02", new BacktrackRewardData[]
             {
-                new BacktrackRewardData { rewardId = "r2", requiredAbility = AbilityFlag.WallKick }
+                new BacktrackRewardData { rewardId = "r2", requiredAbility = AbilityFlag.GlideFloat }
             });
 
-            int count = manager.ReevaluateAll(AbilityFlag.WallKick);
+            int count = manager.ReevaluateAll(AbilityFlag.GlideFloat);
             Assert.AreEqual(2, count);
         }
 

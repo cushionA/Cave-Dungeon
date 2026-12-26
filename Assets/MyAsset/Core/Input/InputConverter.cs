@@ -31,53 +31,5 @@ namespace Game.Core
 
             return raw;
         }
-
-        /// <summary>
-        /// AttackButtonIdからAttackInputTypeに変換する。
-        /// 空中かどうかでAerial系に、チャージ中かどうかでCharge系に変換する。
-        /// </summary>
-        public static AttackInputType? ConvertAttackInput(AttackButtonId buttonId, bool isAirborne, bool isCharging)
-        {
-            if (buttonId == AttackButtonId.Skill)
-            {
-                return AttackInputType.Skill;
-            }
-
-            if (isAirborne)
-            {
-                if (buttonId == AttackButtonId.Light)
-                {
-                    return AttackInputType.AerialLight;
-                }
-                if (buttonId == AttackButtonId.Heavy)
-                {
-                    return AttackInputType.AerialHeavy;
-                }
-            }
-
-            if (isCharging)
-            {
-                if (buttonId == AttackButtonId.Light)
-                {
-                    return AttackInputType.ChargeLight;
-                }
-                if (buttonId == AttackButtonId.Heavy)
-                {
-                    return AttackInputType.ChargeHeavy;
-                }
-            }
-
-            if (buttonId == AttackButtonId.Light)
-            {
-                return AttackInputType.LightAttack;
-            }
-
-            if (buttonId == AttackButtonId.Heavy)
-            {
-                return AttackInputType.HeavyAttack;
-            }
-
-            return null;
-        }
     }
 }

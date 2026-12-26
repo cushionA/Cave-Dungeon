@@ -69,7 +69,7 @@ namespace Game.Tests.EditMode
                 },
                 shortcutModeBindings = new[] { -1, 3 }
             };
-            config.modes[0].actions[0] = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.InteractObject };
+            config.modes[0].actions[0] = new ActionSlot { execType = ActionExecType.Instant, paramId = 4 };
             config.modes[1].actions[0] = new ActionSlot { execType = ActionExecType.Cast, actionDefinitionId = "no-such-spell" };
             string issues = string.Join("\n", new DecisionAuthoring(new[] { _bolt }).Validate(config));
             Assert.That(issues, Does.Contain("遷移 1").And.Contain("遷移先"));

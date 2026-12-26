@@ -29,6 +29,7 @@ namespace Game.Tests.PlayMode
         private readonly HashSet<GameObject> _existingVendorSaves = new HashSet<GameObject>();
         private Scene _mock;
         private Gamepad _pad;
+        private ExpeditionMock3DScenePlayTests.ModalTestInput _routing;
         private CharacterActor3D _knight;
         private CharacterInfo _targetInfo;
         private PlayerCombatLoadout3D _loadout;
@@ -44,6 +45,8 @@ namespace Game.Tests.PlayMode
             yield return null;
             _existingVendorSaves.Clear();
             _existingVendorSaves.UnionWith(VendorSaveRoots());
+            // バッチ実行でも全ケースで仮想パッドをゲーム画面に送る。
+            _routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             _pad = InputSystem.AddDevice<Gamepad>();
 
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_Mock,
@@ -80,6 +83,8 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator UnloadMock()
         {
+            _routing?.Dispose();
+            _routing = null;
             if (_mock.isLoaded) { yield return SceneManager.UnloadSceneAsync(_mock); }
             foreach (GameObject root in VendorSaveRoots())
             {
@@ -668,7 +673,6 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator CheckGripTechniques(bool useKeyboard)
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             int owner = _knight.Actor.Hash;
@@ -1003,7 +1007,7 @@ namespace Game.Tests.PlayMode
             {
                 GamepadButton.West => "Attack",
                 GamepadButton.RightTrigger => "HeavyAttack",
-                GamepadButton.East => "Crouch",
+                GamepadButton.East => "ItemUse",
                 _ => throw new System.ArgumentOutOfRangeException(nameof(button)),
             };
             InputAction action = _knight.GetComponent<PlayerInput>().currentActionMap.FindAction(name, throwIfNotFound: true);

@@ -114,7 +114,7 @@ namespace Game.Core
             }
             else
             {
-                AbilityFlag intrinsic = actor.intrinsicFlags | flags;
+                AbilityFlag intrinsic = actor.intrinsicFlags | flags.WithoutRetiredBits();
                 if (intrinsic == actor.intrinsicFlags) { return false; }
                 actor.intrinsicFlags = intrinsic;
             }
@@ -165,7 +165,7 @@ namespace Game.Core
                 actor.equipment.weightRatio = weight == 0d ? 0f : (float)Math.Min(float.MaxValue, weight / capacity);
             }
             AbilityFlag permanent = ownerHash == _permanentOwner ? _permanentAbilities.PublishedFlags : AbilityFlag.None;
-            actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags | permanent;
+            actor.publishedFlags = actor.intrinsicFlags.WithoutRetiredBits() | actor.equipment.activeFlags | permanent;
             _world.CommitActor(ownerHash, actor);
         }
 

@@ -246,7 +246,7 @@ namespace Game.Runtime
             {
                 return false;
             }
-            try { definition.CreateRegistration(Physics.gravity.magnitude); }
+            try { definition.CreateRegistration(); }
             catch (ArgumentException) { return false; }
             return true;
         }

@@ -13,7 +13,7 @@ namespace Game.Tests.EditMode
         {
             public EquipSlot Slot { get; set; } = EquipSlot.Core;
             public int Weight => 6;
-            public AbilityFlag GrantedFlags => AbilityFlag.WallKick;
+            public AbilityFlag GrantedFlags => AbilityFlag.GlideFloat;
             public EquipmentStatModifiers StatModifiers { get; set; }
             public StatusEffectApplicationData[] OnHitEffects => Array.Empty<StatusEffectApplicationData>();
             public void OnEquip(int ownerHash) { }
@@ -66,12 +66,12 @@ namespace Game.Tests.EditMode
             core.RegisterCharacter(k_Owner, Registration(AbilityFlag.DoubleJump));
             core.Data.GetResources(k_Owner).currentHp = 63;
             core.Equipment.Equip(k_Owner, new TestEquipment());
-            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallKick, core.Data.GetFlags(k_Owner).AbilityFlags);
+            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.GlideFloat, core.Data.GetFlags(k_Owner).AbilityFlags);
             Assert.AreEqual(6f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
-            core.Equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallKick);
+            core.Equipment.GrantAbilityFlags(k_Owner, AbilityFlag.GlideFloat);
             core.Equipment.Unequip(k_Owner, EquipSlot.Core);
-            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallKick, core.Data.GetBaseStats(k_Owner).abilityFlags);
-            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallKick, core.Data.GetFlags(k_Owner).AbilityFlags);
+            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.GlideFloat, core.Data.GetBaseStats(k_Owner).abilityFlags);
+            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.GlideFloat, core.Data.GetFlags(k_Owner).AbilityFlags);
             Assert.AreEqual(AbilityFlag.None, core.Data.GetEquipmentStatus(k_Owner).activeFlags);
             Assert.AreEqual(0f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
             Assert.AreEqual(63, core.Data.GetVitals(k_Owner).currentHp);
@@ -85,7 +85,7 @@ namespace Game.Tests.EditMode
             core.Initialize(2);
             core.RegisterCharacter(k_Owner, Registration(AbilityFlag.DoubleJump));
             core.Equipment.Equip(k_Owner, new TestEquipment());
-            core.Equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallCling);
+            core.Equipment.GrantAbilityFlags(k_Owner, AbilityFlag.Swim);
             core.UnregisterCharacter(k_Owner);
             core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
             Assert.AreEqual(AbilityFlag.None, core.Data.GetFlags(k_Owner).AbilityFlags);

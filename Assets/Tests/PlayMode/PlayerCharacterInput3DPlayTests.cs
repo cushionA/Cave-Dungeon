@@ -94,6 +94,25 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ShippedJump_BackwardInputLandsOnTheSameFloor()
+        {
+            Collider floor = _motor.Ground.Surface;
+            float initialHeight = _motor.FeetPosition.y;
+            SetButton(_keyboard.sKey, true);
+            SetButton(_keyboard.spaceKey, true);
+            for (int i = 0; i < 5 && _motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(_motor.Velocity.y, Is.GreaterThan(0f));
+            Assert.That(_motor.Velocity.x, Is.LessThan(0f));
+            SetButton(_keyboard.spaceKey, false);
+            for (int i = 0; i < 100 && !_motor.IsGrounded; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.That(_motor.FeetPosition.y, Is.GreaterThanOrEqualTo(initialHeight - _controller.skinWidth));
+            }
+            Assert.AreSame(floor, _motor.Ground.Surface);
+        }
+
+        [UnityTest]
         public IEnumerator ShippedJump_QueuedInAirTriggersOnLanding_AndMapChangeClearsAnEarlierPress()
         {
             SetButton(_keyboard.spaceKey, true);

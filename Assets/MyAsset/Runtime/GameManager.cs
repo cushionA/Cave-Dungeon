@@ -307,14 +307,14 @@ namespace Game.Runtime
         [Obsolete("テスト専用。ゲームコードでは CharacterActor3D を登録してください。")]
         public int RegisterCharacter(int hash, CharacterInfo info)
         {
-            int result = _core.RegisterCharacter(hash, info.CreateRegistration(Physics.gravity.magnitude));
+            int result = _core.RegisterCharacter(hash, info.CreateRegistration());
             WarnIfCapacityUsageHigh();
             return result;
         }
 
         public int RegisterCharacter(CharacterActor3D actor, CharacterInfo info)
         {
-            CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
+            CharacterRegistration registration = info.CreateRegistration();
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
             if (TryGetRegisteredActor(actor, out ActorRef reference))

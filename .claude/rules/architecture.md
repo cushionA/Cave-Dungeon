@@ -26,8 +26,8 @@ paths:
 
 ### コンポーネント拡張（Abilityシステム）
 - ベースキャラクターは最小限の責務のみ持つ
-- ジャンプ・ダッシュ等はAbilityコンポーネントとして追加・組み合わせ可能
-- 新しい行動の追加が既存コードに影響しない（IAbility インターフェース）
+- 地上移動とジャンプは CharacterMotor3D が処理する
+- 攻撃、回避などの開始と終了は GameActionRuntime が管理する
 
 ### データ駆動（ScriptableObject）
 - ゲームバランスに関わる値はすべてScriptableObject上の情報クラスで定義
@@ -68,9 +68,8 @@ paths:
 - 装備変更時に全ステータス再計算（攻撃力、防御力、AbilityFlag、重量比率）
 
 ### AbilityFlag
-- 拡張移動（壁蹴り等）はAbilityFlagで管理
-- フラグは装備（武器+盾+コア+コンビネーション効果）から合算
-- Section1ではフラグシステムのみ実装、壁蹴り装備はSection2
+- 通路の開通条件は AbilityFlag で管理
+- 素体、装備、恒久取得のフラグを合算。保存データの下位2ビットは再利用しない。
 
 ### 重量システム
 - weightRatio = totalEquipWeight / maxWeightCapacity
