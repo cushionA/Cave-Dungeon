@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Unity owns the Codex copies. The four game workflows live with their Claude references.
+# Unity owns the Codex copies. The project workflows live with their Claude references.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/unity-session.sh
 official=(unity-cli unity-pipeline unity-package-management create-ui fix-3d-physics-collisions
           generate-editor-search-query light-scene urp-postprocessing project-auditor-fixes)
-project=(run-tests validate-scene playtest build-game)
+project=(cave-session-start run-tests validate-scene playtest build-game)
 names=$(IFS=,; echo "${official[*]}")
 case "${1:-}" in
     --check) check_only=1 ;;

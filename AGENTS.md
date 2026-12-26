@@ -6,20 +6,20 @@
 
 新しいクラウドセッションでは、依頼内容にかかわらず、調査や初期化より先に次の手順を実行する。
 
-1. `/workspace/.cave-dungeon/unity/official-cli/bin/unity auth status --format json` で認証状態を確認する。認証が有効ならそのまま作業に進む。
+1. `/workspace/.cave-dungeon/unity/official-cli/bin/unity auth status --format json` で認証状態を確認する。認証が有効なら続いて下記の版の確認に進む。
 2. 未ログインまたは再認証が必要なら、直ちに `/workspace/.cave-dungeon/unity/official-cli/bin/unity auth login --format json --no-log-proxy` を実行する。認証プロセスを維持したまま、発行された一時 URL をすぐにチャットでユーザーに提示し、Unity へのログインを依頼する。コマンドが失敗した場合も、その場でユーザーに知らせる。
 3. ログイン完了後、同じ CLI の `auth status --format json` で認証を確認する。待機中は認証不要の作業を進めてよい。
 
 一時 URL をファイルやログに保存しない。パスワードやトークンをチャットで求めたり、認証情報を出力したりしない。
 
-## クラウドでの実装開始時
+## クラウドでの作業開始時
 
-**実装は原則として GitHub の最新 `main` を起点にします。** ユーザーが指定したブランチ、PR、コミットがあればその指定を優先します。
+調査・試遊・Issue 作成にも [cave-session-start](.claude/skills/cave-session-start/SKILL.md) を適用します。ユーザーが指定したブランチ、PR、コミットがあれば、その指定を優先します。
 
-1. 編集前に `git status --short --branch` と `git remote get-url origin` で対象を確認します。`git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main` を実行します。取得に失敗したら GitHub 上の先端を直接照合し、手元の参照だけで最新版と判断しません。
-2. 取得成功後に `git rev-parse HEAD origin/main` と `git rev-list --left-right --count HEAD...origin/main` を確認します。左は作業側、右は main 側の固有コミット数です。右が 0 なら最新 main を含んでいます。
-3. 右が 1 以上なら、古い作業コピーで実装を始めません。新規作業は `origin/main` から作業ブランチを作ります。既存の変更があれば `git worktree add -b <作業ブランチ> <別ディレクトリ> origin/main` で分け、継続する変更だけを照合して移します。未保存の作業や固有のコミットを保護します。
-4. 切り替え後はその版の AGENTS.md、対象コード、テストを確認します。Unity の接続先と実行した版を記録し、別の作業ツリーの結果を流用しません。
+1. 通常は `/workspace/.agents/skills/cave-session-start/scripts/check-main.sh` を一度実行します。環境側にない場合は `bash .claude/skills/cave-session-start/scripts/check-main.sh` を使用します。初回導入は [セットアップ](scripts/setup-cave-session.sh) を参照してください。
+2. GitHub の最新 main を取得してから `git rev-list --left-right --count HEAD...origin/main` の右が 0 であることを確認します。取得失敗時は GitHub 連携の完全な SHA と直接照合します。確認できなければ、その版での作業を止めます。
+3. 遅れがあり、未保存の変更や固有のコミットがある場合は保護します。新規作業は `git worktree add -b <作業ブランチ> <別ディレクトリ> origin/main` で分け、継続する変更だけを照合して移します。
+4. 切り替え後は作業パスと版を再確認し、その版の AGENTS.md を読み直します。Unity の接続先と実行した版を記録し、別の作業ツリーの結果を流用しません。
 
 ## 作業別の参照先
 

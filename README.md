@@ -146,17 +146,20 @@ Unity CLI を導入済みならルートで `bash scripts/setup-unity-skills.sh`
 
 ### Codex CloudでのUnity実行
 
-[最新 main の確認](AGENTS.md#クラウドでの実装開始時) を済ませ、[公式 CLI の手順](.claude/rules/unity-hooks.md) で対象の作業ツリーを指定する。
+[最新 main の確認](AGENTS.md#クラウドでの作業開始時) を済ませ、[公式 CLI の手順](.claude/rules/unity-hooks.md) で対象の作業ツリーを指定する。
 
 Codex Cloudの環境編集で、このリポジトリのルートを作業ディレクトリとして次を実行する。Editor版は`ProjectSettings/ProjectVersion.txt`から取得する。
 
 ```bash
+bash scripts/setup-cave-session.sh
 bash scripts/setup-codex-unity.sh
-bash scripts/setup-codex-unity.sh --check
-bash scripts/run-unity-tests.sh All
 ```
 
-Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start skillには、リポジトリ更新後に`--check`で依存と認証を確認し、必要なテストを`run-unity-tests.sh`から実行する手順を設定する。保存後の再公開は利用者が行う。新しいタスクは公開済みのファイルシステムから開始し、既存タスクには環境の再公開が反映されない。[Codex Cloud公式手順](https://learn.chatgpt.com/docs/environments/cloud-environments)
+Install script には上の2行を設定する。最初のコマンドは `~/.local/bin/cave-sync-main` と起動時の案内をリポジトリの外に導入する。ログイン時は clean な `work` と `main` だけを fast-forward する。変更や独自コミットがあればそのまま残す。
+
+Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.md) を設定する。Unity 認証の確認後に `/workspace/.agents/skills/cave-session-start/scripts/check-main.sh` で現在の版を照合する。取得できないときや古いコピーを保護したときの手順は同スキルに従う。Unity のテストは対象を確かめてから `bash scripts/setup-codex-unity.sh --check` と [run-tests](.claude/skills/run-tests/SKILL.md) で行う。
+
+保存後の再公開は利用者が行う。新しいタスクは公開済みのファイルシステムから開始し、既存タスクには環境の再公開が反映されない。[Codex Cloud公式手順](https://learn.chatgpt.com/docs/environments/cloud-environments)
 
 初回導入には次の準備が必要。
 
