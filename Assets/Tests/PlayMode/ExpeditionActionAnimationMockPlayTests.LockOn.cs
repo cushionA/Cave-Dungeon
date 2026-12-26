@@ -338,6 +338,13 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 int owner = _knight.Actor.Hash;
                 Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+                SendPad(new GamepadState { leftTrigger = .30f });
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(guard.IsPressed());
+                Assert.IsFalse(GameManager.Data.GetDefenseState(owner).isGuarding);
+                SendPad(new GamepadState { leftTrigger = 1f });
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
                 SendPad(new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.West));
                 Assert.IsTrue(guard.IsPressed());
                 Assert.IsFalse(_pad.leftTrigger.isPressed);

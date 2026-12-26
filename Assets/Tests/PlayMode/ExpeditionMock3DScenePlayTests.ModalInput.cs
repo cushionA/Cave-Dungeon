@@ -135,11 +135,17 @@ namespace Game.Tests.PlayMode
                 guard = new GamepadState { leftTrigger = .45f };
                 yield return Step(GamepadButton.DpadLeft, first, "護衛");
                 Assert.IsTrue(guardAction.IsPressed());
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadRight));
+                // 物理更新を挟まずに解放して浅く押し直しても、再押下まではベルトを操作する。
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .30f });
                 InputSystem.Update();
+                Assert.IsFalse(guardAction.IsPressed());
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.DpadRight));
+                InputSystem.Update();
+                Assert.IsFalse(guardAction.IsPressed());
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual(first, sister.GetAIConfig().configId);
                 Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+                Assert.IsFalse(GameManager.Data.GetDefenseState(knight.Actor.Hash).isGuarding);
             }
             finally { guardAction.RemoveBindingOverride(binding); }
 

@@ -251,7 +251,9 @@ namespace Game.Runtime
         {
             ActorRef owner = _heldGuardOwner;
             if (!owner.IsValid) { return; }
-            if (runtime == null || _guard == null || !_guard.enabled || _playerInput.currentActionMap != _gameplayMap
+            // トリガーはゼロまで戻さずに解放すると canceled が届かない。
+            if (runtime == null || _guard == null || !_guard.enabled || !_guard.IsPressed()
+                || _playerInput.currentActionMap != _gameplayMap
                 || _actor == null || !_actor.IsAlive || _actor.Actor != owner)
             {
                 ClearGuardInput();
@@ -290,8 +292,8 @@ namespace Game.Runtime
         private bool IsGuardPressedWith(InputDevice device)
         {
             if (_guard == null || !_guard.enabled || _actor == null) { return false; }
-            // 入力アクションが保持中のトリガーは、押下より低い解放閾値までガードを維持する。
-            if (_heldGuardOwner == _actor.Actor && _guard.activeControl is ButtonControl held
+            // ガードの通知前に同時解放を判定できるよう、保持中も今回の入力値を確認する。
+            if (_heldGuardOwner == _actor.Actor && _guard.IsPressed() && _guard.activeControl is ButtonControl held
                 && held.ReadValue() > held.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold)
             {
                 return true;
