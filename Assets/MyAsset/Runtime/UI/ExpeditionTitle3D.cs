@@ -141,6 +141,7 @@ namespace Game.Runtime
             root.style.color = new Color(0.92f, 0.94f, 0.97f);
 
             var panel = new VisualElement();
+            panel.AddToClassList("expedition-menu-panel");
             panel.style.width = new Length(90f, LengthUnit.Percent);
             panel.style.maxWidth = 720;
             panel.style.paddingLeft = 28;
@@ -169,6 +170,7 @@ namespace Game.Runtime
                         ConfigTemplate, configStyles);
                 }
             }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当て、音量、画面・描画を変更します。" };
+            _settings.AddToClassList("expedition-menu-button");
             UpdateSettingsButton();
             panel.Add(_settings);
             _status = new Label { name = "expedition-title-status" };
@@ -243,6 +245,7 @@ namespace Game.Runtime
                     name = $"expedition-slot-{index}",
                     text = _retry != null ? "再挑戦" : empty ? "はじめから" : "つづきから",
                 };
+                button.AddToClassList("expedition-menu-button");
                 button.style.minWidth = 120;
                 button.style.minHeight = 38;
                 button.SetEnabled(!_busy && (_retry != null ? saved.Status == ExpeditionSlotStatus.Ready

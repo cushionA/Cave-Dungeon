@@ -346,6 +346,7 @@ namespace Game.Runtime
 
             _root = root;
             _panel = new VisualElement { name = "consumable-belt" };
+            _panel.AddToClassList("expedition-menu-panel");
             _panel.style.position = Position.Absolute;
             _panel.style.left = _panel.style.bottom = 16f;
             _panel.style.maxWidth = 300f;
@@ -404,6 +405,11 @@ namespace Game.Runtime
             _items.Clear();
         }
 
-        private static Button ButtonFor(string name, string text, Action clicked) => new Button(clicked) { name = name, text = text };
+        private static Button ButtonFor(string name, string text, Action clicked)
+        {
+            Button button = new Button(clicked) { name = name, text = text };
+            button.AddToClassList("expedition-menu-button");
+            return button;
+        }
     }
 }

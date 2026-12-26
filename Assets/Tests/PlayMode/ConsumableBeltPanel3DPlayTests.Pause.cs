@@ -39,11 +39,18 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0f, Time.timeScale);
             Assert.AreEqual("UI", input.currentActionMap.name);
             VisualElement pause = root.Q("pause-menu");
+            yield return null;
+            Button resume = root.Q<Button>("pause-resume");
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(resume, resume.parent);
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(root.Q<Button>("pause-settings"), resume.parent);
 
             // ベルト編集: 登録はできるが、時間が止まっているので使わない。閉じるとポーズ画面へ戻る。
             Submit(root.Q<Button>("pause-belt"));
             Assert.AreEqual(DisplayStyle.None, pause.style.display.value);
             Assert.AreEqual(DisplayStyle.Flex, root.Q("consumable-belt-editor").style.display.value);
+            yield return null;
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(root.Q<Button>("consumable-belt-slot-1"),
+                root.Q("consumable-belt"));
             Submit(root.Q<Button>($"consumable-belt-item-{k_Potion}"));
             Assert.AreEqual(k_Potion, GameManager.ConsumableBelt.ActiveItemId);
             Assert.IsFalse(root.Q<Button>("consumable-belt-use").enabledInHierarchy, "ポーズ中は使えない");
