@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -55,8 +56,39 @@ namespace Game.Core
             foreach (string key in wrapped) { candidate.entries[key] = ((FrozenEntry)candidate.entries[key]).Restored; }
         }
 
+        // 実際に読み書きしたファイルを識別する。バックアップ採用時は本体の差し替えも検出する。
+        internal sealed class CheckpointSource
+        {
+            private readonly byte[] _primary;
+            private readonly byte[] _backup;
+            internal int Slot { get; }
+
+            internal CheckpointSource(int slot, byte[] primary, byte[] backup = null)
+            {
+                Slot = slot;
+                _primary = primary;
+                _backup = backup;
+            }
+
+            internal bool Matches(CheckpointSource current) => current != null && Slot == current.Slot
+                && SameHash(_primary, current._primary) && SameHash(_backup, current._backup);
+
+            internal bool MatchesFiles(byte[] primary, byte[] backup) => SameHash(_primary, primary)
+                && (_backup == null || SameHash(_backup, backup));
+        }
+
+        private static byte[] ContentHash(byte[] bytes)
+        {
+            using SHA256 sha = SHA256.Create();
+            return sha.ComputeHash(bytes);
+        }
+
+        private static CheckpointSource WrittenSource(int slot, string json)
+            => new CheckpointSource(slot, ContentHash(Encoding.UTF8.GetBytes(json)));
+
         internal sealed class StagedAutosave
         {
+            internal CheckpointSource Source;
             internal string TempPath;
             internal byte[] PriorMain;
             internal byte[] PriorBackup;
@@ -79,8 +111,10 @@ namespace Game.Core
         }
 
         private static bool StillMatches(string path, byte[] prior)
+            => SameHash(ReadFileHash(path), prior);
+
+        private static bool SameHash(byte[] current, byte[] prior)
         {
-            byte[] current = ReadFileHash(path);
             if (current == null || prior == null) { return current == prior; }
             return current.AsSpan().SequenceEqual(prior);
         }
@@ -90,7 +124,7 @@ namespace Game.Core
         public Action AutosaveReplacedForTest { get; set; }
 #endif
 
-        internal StagedAutosave PrepareAutosave(SaveSlotData candidate)
+        internal StagedAutosave PrepareAutosave(SaveSlotData candidate, CheckpointSource source)
         {
             Directory.CreateDirectory(_savesDir);
             string path = GetSlotFilePath(candidate.slotIndex);
@@ -100,6 +134,8 @@ namespace Game.Core
                 PriorMain = ReadFileHash(path),
                 PriorBackup = ReadFileHash(GetBackupFilePath(candidate.slotIndex)),
             };
+            if (source != null && source.Slot == candidate.slotIndex
+                && !source.MatchesFiles(stage.PriorMain, stage.PriorBackup)) { return null; }
             if (candidate.deferredJson != null)
             {
                 foreach (var entry in candidate.deferredJson)
@@ -109,6 +145,7 @@ namespace Game.Core
                 candidate.deferredJson = null;
             }
             string json = SerializeSlot(candidate);
+            stage.Source = WrittenSource(candidate.slotIndex, json);
             stage.ScreenshotKey = ScreenshotKey(json);
             stage.Screenshot = candidate.pendingScreenshot;
             candidate.pendingScreenshot = null;
@@ -125,6 +162,7 @@ namespace Game.Core
 
         internal bool CompleteAutosave(int slot, StagedAutosave stage, ulong expectedRevision, Func<bool> canCommit)
         {
+            if (stage == null) { return false; }
             bool replaced = false;
             try
             {

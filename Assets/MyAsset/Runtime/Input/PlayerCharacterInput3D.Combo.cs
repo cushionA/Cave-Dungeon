@@ -34,12 +34,13 @@ namespace Game.Runtime
         private void StartLightCombo(GameActionRuntime runtime, AttackInfo first, in ActionExecution execution)
         {
             AttackInfo[] chain = _combatLoadout.ResolveWeaponActions().lightCombo;
-            if (chain == null || chain.Length < 2 || first != chain[0] || execution.ownerRef != _actor.Actor) { return; }
+            if (chain == null || chain.Length < 2 || first != chain[0] || execution.ownerRef != _actor.Actor
+                || !runtime.TryGetAttackSettings(execution.instanceId, out AttackExecutionSettings settings)) { return; }
 
             if (_combo == null || _combo.MaxSteps != chain.Length) { _combo = new ComboManager(chain.Length); }
             _combo.Reset();
             _combo.Advance();
-            _combo.OpenInputWindow(first.inputWindow);
+            _combo.OpenInputWindow(settings.InputWindow);
             _lightOwner = execution.ownerRef;
             _lightInstance = execution.instanceId;
             _lightChain = chain;
@@ -100,7 +101,7 @@ namespace Game.Runtime
             }
             _lightExecution.Changed -= OnLightAction;
             if (!runtime.ExecutePlayerAttack3D(_actor, next, false, out long id, ActionVariant.Aerial)
-                || _lightExecution == null || !_lightExecution.TryGetInstance(id, out _))
+                || _lightExecution == null || !runtime.TryGetAttackSettings(id, out AttackExecutionSettings settings))
             {
                 ResetLightCombo();
                 return;
@@ -112,7 +113,7 @@ namespace Game.Runtime
                 return;
             }
             _lightInstance = id;
-            _combo.OpenInputWindow(next.inputWindow);
+            _combo.OpenInputWindow(settings.InputWindow);
             _lightExecution.Changed += OnLightAction;
         }
 

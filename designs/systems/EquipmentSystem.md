@@ -10,7 +10,7 @@ Section: 1 — MVP
 
 ## 実装済みの補正入力と再計算（2026-10-26）
 
-装備の変更入口は `GameManager.Equipment` の `EquipmentStore.Equip / Unequip`。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。Weapon・Shield・Coreのうち現在有効なスロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
+装備の変更入口は `GameManager.Equipment`。遠征の装備選択には `EquipmentStore.ApplyLoadout`、単一枠を明示して着脱するときは `Equip / Unequip` を使う。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。Weapon・Shield・Coreのうち現在有効なスロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
 
 `EquipmentStatModifiers` の入力は次のとおり。
 
@@ -24,20 +24,28 @@ Section: 1 — MVP
 
 再計算の原本は `CharacterBaseStats`・`CharacterGrowth`・全装備（装着時の写し）。前回の導出結果へ差分を足し引きしない。
 
-1. 最終6能力 = 基礎6能力 + 成長配分 + 全装備の能力補正。
+1. 最終6能力 = 基礎6能力 + 成長配分 + 有効装備の能力補正。装備3枠の能力補正と重量は正負を含めて `long` で合算し、各集計を `int` の範囲に収める。基礎・配分・装備集計の和も `long` で求める。
 2. 最大HP = 基礎最大HP + (配分VIT + 装備VIT) × 既存の10 + 明示HP加算。最大MPも配分MND・装備MNDに既存の5を使用する。基礎VIT/MNDを重ねて加算しない。END等に未定義の倍率は追加しない。
-3. 各装備の攻撃加算へ、既存式を拡張した `bonus × (1 + (STR係数×STR + DEX係数×DEX + INT係数×INT) / 100)` を適用し、素体攻撃へ合算する。単一係数の場合は既存APIの演算・切り捨てを維持する。防御は素体防御と全装備の防御加算を合算する。攻防は合算後の負値を0に制限する。
+3. 各装備の攻撃加算へ、既存式を拡張した `bonus × (1 + (STR係数×STR + DEX係数×DEX + INT係数×INT) / 100)` を適用し、素体攻撃へ合算する。装備の導出、攻撃発動、技の基礎値とも、係数ごとの積を `double` で合算し、`bonus × (100 + 合計補正率) / 100` を `int` の範囲に収めてゼロ方向に丸める。例えば加算100にSTRとDEXで合計5%なら、係数の数によらず105になる。防御は素体防御と全装備の防御加算を合算する。攻防は合算後の負値を0に制限する。
 4. 現在HP/MP/SP/アーマー・位置を保持し、装備込みの最終上限に対して一度だけ制限する。上限を増やしても現在値は回復させず、死亡済みのHP0も復活させない。HPを持つキャラクターの最大HPは最低1とし、装備変更だけで死亡通知を迂回してHP0へ落とさない。
 5. 攻撃・防御・ガードの利用値は `CombatStats` に一本化し、装備の6能力加算は `EquipmentStatus.attributeModifiers` へ保持する。`GetAttributes` は同じ加算を参照する。最大アーマーは `CharacterVitals.maxArmor` を正本とし、回復処理もそこを参照する。ガード時間や回復待ち時間は維持する。
 6. 書き戻し後に装備・能力フラグ・ステータス変更を通知する。成長変更も同じ再計算経路へ通す。
 
 状態効果の攻防倍率は従来どおり命中時に適用し、装備の導出値へ焼き込まない。重量の合計・能力フラグの反映は既存の共通入口で継続する。重量上限の算出、持ち方の性能差、技ごとの攻撃入力契約（DF-03）、装備選択UI・見た目の切り替えはこの数値反映とは別の接続項目。
 
+### 複数枠の確定と再開時の現在量
+
+武器変更で両手持ちから片手へ戻るとき、ロードで選択が変わるとき、装備欄を無効にするときは、武器・選択中の盾・コア・持ち方を一緒に決める。`ApplyLoadout` は変更枠の定義をすべて検証し、未変更の写しを保持する。最終的に有効な装備で上限・攻防・ガード・重量・フラグを一度だけ再計算し、現在量を制限する。HP100でHP−30の武器とHP＋30の盾が同時に有効なら100を維持する。盾の有効・無効だけの変更では着脱通知を出さない。[装備選択の試験](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)・[全枠と通知の試験](../../Assets/Tests/EditMode/EquipmentSnapshotTests.cs)
+
+再開時の `Loaded` 購読で同じ騎士が再登録された場合、成長は新しい登録で反映する。セーブ地点は装備を同期し、ワールドの保存管理者、ロード世代、騎士、進行所有者と登録世代を再確認してから、保存時の現在量を新しい上限まで復元する。敗北後の再挑戦だけは最後にHPを全快する。[復元処理](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs)・[再登録の試験](../../Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs)
+
 ### 装着時の写し取りと着脱通知（#316）
 
 `EquipmentHolder.Equip` は、装備の重量・能力フラグ・数値補正（`StatModifiers`）・命中時効果を装着時に写し取る。再計算と攻撃の補正はこの写しを読み、定義（`EquipmentDefinition` など）を後から変えても、外すまで反映しない。変えた定義を反映するには、同じ装備を付け直す（`Equip` に同じ装備を渡すと、写しを取り直して `OnUnequip`→`OnEquip` を呼ぶ）。
 
 `OnEquip` / `OnUnequip` は、スロットと写しを確定してから呼ぶ（前の装備の `OnUnequip`、新しい装備の `OnEquip` の順）。通知の中から同じ持ち主の装備を着脱する呼び出しと、その持ち主の登録解除は `InvalidOperationException` で拒否する。通知が例外で抜けても確定したスロットは戻さない。前の装備の `OnUnequip` が例外で抜けても、新しい装備の `OnEquip` は呼ぶ。`EquipmentStore` は能力値をスロットに合わせ、スロットが変わっていれば成功時と同じく `OnEquipmentChanged` を出してから例外を伝える（スロットが変わる前に拒否した場合は通知しない）。登録解除では、ある装備の `OnUnequip` が例外で抜けても残りのスロットを外し、最初の例外を伝える。`OnEquipmentChanged` などの通知を受けてからの着脱は、従来どおりできる。
+
+`GameManagerCore` と `GameManager` は、着脱通知中の解除と観測中の行変更を、身体と世代の対応表に触れる前に拒否する。解除が始まった後に通知で失敗した場合は、残りの枠、SoA行、行動定義の参照も片付ける。`OnCharacterRemoved` を一度発行してから例外を伝え、同じキーで次の世代を登録できる状態にする。[登録・例外・数値の試験](../../Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs)・[身体との対応の試験](../../Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs)
 
 ## 3D回避速度の重量補正
 
@@ -150,7 +158,7 @@ G／右スティック押し込み長押しで、武器装備中に片手持ち�
 | 処理 | 入口と参照値 |
 |---|---|
 | 装備の選択と保存 | `PlayerCombatLoadoutSelection` が武器枠・盾・コアの所持品IDを保持する。盾とコアは `k_EmptyItem` で解除できる |
-| 着脱 | `EquipmentStore.Equip / Unequip` が装着時の補正を更新し、`CharacterStatsSystem.Recalculate` で反映する |
+| 着脱 | `EquipmentStore.ApplyLoadout / Equip / Unequip` が装着時の補正を更新し、`CharacterStatsSystem.Recalculate` で反映する |
 | 持ち替え | `PlayerCombatLoadout3D.TrySwitchGrip` が受付を判定し、`CharacterStatsSystem.SetGripMode` が持ち方と有効な装備を一度に反映する |
 | 選択中と有効な盾 | `EquipmentStore.GetHolder(ownerHash).SelectedShield` は選択中の盾。`Shield` は両手持ちの間だけ空になる。持ち替えでは着脱通知を繰り返さない |
 | 実際の防御性能 | `GetCombatValues(ownerHash).guardStats` を被弾判定と戦闘準備の表示で共有する |
@@ -159,15 +167,15 @@ G／右スティック押し込み長押しで、武器装備中に片手持ち�
 
 ## データフロー
 ```
-装備変更要求 → EquipmentStore.Equip / Unequip
+装備変更要求 → EquipmentStore.ApplyLoadout / Equip / Unequip
     ↓
-1. スロットにアイテム設定
+1. 変更枠の検証・写し取りを済ませ、全スロットと持ち方を確定
 2. 攻撃力再計算（武器基礎値 + スケーリング(能力値)）
 3. 属性防御を再計算し、持ち方に対応したガード性能を別に選択する
 4. 重量比率再計算（有効装備重量 / 最大重量）
 5. 有効装備の能力フラグと固有・恒久能力を合成
-6. SoAコンテナに書き戻し
-7. 着脱時は OnEquipmentChanged、フラグ変化時は OnAbilityFlagsChanged を通知
+6. 現在量を最終上限で制限してSoAへ書き戻し、変更枠の OnUnequip → OnEquip を呼ぶ
+7. 武器 → コア → 盾の順で変更枠の OnEquipmentChanged、フラグ変化時は OnAbilityFlagsChanged を通知
 8. OnCharacterStatsChanged を通知
 9. 3Dの装備表示を同期（武器・盾の表示先と構え）
 ```

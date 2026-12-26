@@ -15,15 +15,41 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Status3D_Expedition_SilencePreventsSisterSupportUntilRemoved(
             [ValueSource(nameof(s_StatusCooperationIds))] int itemId)
+            => CheckSupportTarget(itemId, null);
+
+        [UnityTest]
+        public IEnumerator Status3D_SupportDetailAndRecipient_TargetSister(
+            [ValueSource(nameof(s_StatusCooperationIds))] int itemId)
+            => CheckSupportTarget(itemId, CooperationTarget.Sister);
+
+        [UnityTest]
+        public IEnumerator Status3D_SupportDetailAndRecipient_TargetKnight(
+            [ValueSource(nameof(s_StatusCooperationIds))] int itemId)
+            => CheckSupportTarget(itemId, CooperationTarget.Knight);
+
+        private IEnumerator CheckSupportTarget(int itemId, CooperationTarget? primary)
         {
             yield return LoadMock();
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
             CompanionController3D companion = sister.GetComponent<CompanionController3D>();
-            Assert.IsTrue(knight.GetComponent<PlayerCombatLoadout3D>().TryEquipCooperation(itemId));
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            Assert.IsTrue(loadout.TryEquipCooperation(itemId));
+            if (primary.HasValue)
+            {
+                Assert.IsTrue(GameManager.CombatLoadout.TrySetCooperationStep(0, new CooperationTargetStep
+                {
+                    primary = primary.Value,
+                    backup = primary == CooperationTarget.Sister ? CooperationTarget.Knight : CooperationTarget.Sister,
+                }));
+            }
+            else { Assert.AreEqual(0, GameManager.CombatLoadout.CooperationStepCount); }
+            string detail = ExpeditionEquipmentDescription.FromLoadout(loadout, ItemCategory.CompanionMagic, itemId);
+            Assert.That(detail, Does.Contain("選択した味方").And.Contain("未設定時は騎士"));
+            Assert.That(detail, Does.Contain(itemId == 4241 ? "防御力を2秒間1.4倍" : "攻撃力を2秒間1.25倍"));
             int caster = sister.Actor.Hash;
-            int target = knight.Actor.Hash;
+            int target = primary == CooperationTarget.Sister ? caster : knight.Actor.Hash;
             StatusEffectId effect = itemId == 4241 ? StatusEffectId.DefenseUp : StatusEffectId.AttackUp;
             Assert.IsTrue(GameManager.StatusEffects.Apply(caster,
                 new StatusEffectInfo { effect = StatusEffectId.Silence, duration = 2f }));
@@ -42,6 +68,7 @@ namespace Game.Tests.PlayMode
             }
             Assert.IsTrue(cast);
             Assert.IsTrue(GameManager.StatusEffects.Store.TryGetEffect(target, effect, out ActiveEffect buff));
+            Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(target == caster ? knight.Actor.Hash : caster, effect));
             Assert.AreEqual(sister.Actor, buff.sourceRef);
             Assert.AreEqual(1, buff.maxStack);
             Assert.AreEqual(2f, buff.duration);

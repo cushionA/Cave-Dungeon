@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using R3;
 
 namespace Game.Core
@@ -46,6 +47,11 @@ namespace Game.Core
         }
 
         public GameEvents(ActorRegistry actors = null) { _actors = actors; }
+        internal GameEvents(ActorRegistry actors, Action<ActorRef> activateProgression) : this(actors)
+        {
+            _activateProgression = activateProgression;
+        }
+
         private readonly Subject<ActionExecutionEvent> _onActionExecution = new();
         private readonly Subject<ActionRequest> _onActionRequested = new();
         public Observable<ActionExecutionEvent> OnActionExecution => _onActionExecution;
@@ -151,9 +157,68 @@ namespace Game.Core
         //   - Integration層 (LoveHateBridge, MasterAudioBridge等): C# event を使用
         //     理由: Integration層はGame.Coreのasmdefに含まれず、R3依存を避けるため
         // 新規購読時は上記ルールに従うこと。
-        public event Action<DamageResult, int, int> OnDamageDealtEvent;
+        // 登録変更時だけ一覧を作る。毎打撃の割当を避け、同期中の登録変更と例外を購読ごとに分離する。
+        private Action<DamageResult, int, int> _damageListeners;
+        private Delegate[] _damageSnapshot = Array.Empty<Delegate>();
+        public event Action<DamageResult, int, int> OnDamageDealtEvent
+        {
+            add { _damageListeners += value; RefreshDamageListeners(); }
+            remove { _damageListeners -= value; RefreshDamageListeners(); }
+        }
+        private void RefreshDamageListeners() =>
+            _damageSnapshot = _damageListeners?.GetInvocationList() ?? Array.Empty<Delegate>();
+
         public event Action<int, int> OnCharacterDeathEvent;
         public event Action<ActorDeathEvent> OnCharacterDeathResolvedEvent;
+
+        // 死亡の裁定は表示用の購読順から独立させる。解除済みの世代に権限はない。
+        private readonly Dictionary<ActorRef, Func<ActorDeathEvent, Action>> _progression = new();
+        private Action<ActorRef> _activateProgression;
+        private ActorRef _progressionOwner;
+        public ActorRef ProgressionOwner => _actors?.IsCurrent(_progressionOwner) == true ? _progressionOwner : default;
+
+        public void BindProgression(ActorRef owner, Func<ActorDeathEvent, Action> resolve)
+        {
+            if (_actors?.IsCurrent(owner) != true || resolve == null) { return; }
+            _progression[owner] = resolve;
+            if (owner.Generation <= ProgressionOwner.Generation) { return; }
+            _progressionOwner = owner;
+            _activateProgression?.Invoke(owner);
+        }
+
+        public void UnbindProgression(ActorRef owner)
+        {
+            if (!_progression.Remove(owner) || _progressionOwner != owner) { return; }
+            _progressionOwner = default;
+            // 再接続した順ではなく、登録世代が最も新しい有効な騎士に戻す。
+            foreach (ActorRef candidate in _progression.Keys)
+            {
+                if (_actors.IsCurrent(candidate) && candidate.Generation > _progressionOwner.Generation)
+                {
+                    _progressionOwner = candidate;
+                }
+            }
+            if (_progressionOwner.IsValid) { _activateProgression?.Invoke(_progressionOwner); }
+        }
+
+        public readonly struct ResolvedDeath
+        {
+            internal readonly ActorDeathEvent Death;
+            internal readonly Action NotifyRewards;
+            internal ResolvedDeath(ActorDeathEvent death, Action notifyRewards)
+            {
+                Death = death;
+                NotifyRewards = notifyRewards;
+            }
+        }
+
+        public ResolvedDeath ResolveDefeat(ActorRef dead, ActorRef killer)
+        {
+            ActorDeathEvent death = new ActorDeathEvent(dead, killer);
+            Action notifyRewards = ProgressionOwner.IsValid && _actors.IsCurrent(dead)
+                ? _progression[_progressionOwner](death) : null;
+            return new ResolvedDeath(death, notifyRewards);
+        }
 
         // ===== Fire methods =====
 
@@ -180,9 +245,13 @@ namespace Game.Core
                 defenderHash = LiveHash(result.defenderRef);
             }
             _onDamageDealt.OnNext((result, attackerHash, defenderHash));
-            if (result.attackerRef.IsValid) { attackerHash = LiveHash(result.attackerRef); }
-            if (result.defenderRef.IsValid) { defenderHash = LiveHash(result.defenderRef); }
-            OnDamageDealtEvent?.Invoke(result, attackerHash, defenderHash);
+            foreach (Action<DamageResult, int, int> listener in _damageSnapshot)
+            {
+                if (result.attackerRef.IsValid) { attackerHash = LiveHash(result.attackerRef); }
+                if (result.defenderRef.IsValid) { defenderHash = LiveHash(result.defenderRef); }
+                try { listener(result, attackerHash, defenderHash); }
+                catch (Exception error) { UnityEngine.Debug.LogException(error); }
+            }
         }
         public void FireCharacterDeath(int deadHash, int killerHash)
         {
@@ -195,29 +264,38 @@ namespace Game.Core
                 deadHash = LiveHash(dead);
                 killerHash = LiveHash(killer);
             }
-            PublishResolvedDeath(dead, killer);
-            if (dead.IsValid) { deadHash = LiveHash(dead); }
-            if (killer.IsValid) { killerHash = LiveHash(killer); }
-            _onCharacterDeath.OnNext((deadHash, killerHash));
-            if (dead.IsValid) { deadHash = LiveHash(dead); }
-            if (killer.IsValid) { killerHash = LiveHash(killer); }
-            OnCharacterDeathEvent?.Invoke(deadHash, killerHash);
+            PublishDeath(ResolveDefeat(dead, killer), deadHash, killerHash);
         }
-        public void FireCharacterDeath(ActorRef dead, ActorRef killer)
+
+        public void FireCharacterDeath(ActorRef dead, ActorRef killer) => FireResolvedDeath(ResolveDefeat(dead, killer));
+
+        // 被弾中のロードや登録変更で、確定済みの撃破を後任に渡さない。
+        public void FireResolvedDeath(ResolvedDeath death) => PublishDeath(death, 0, 0);
+
+        private void PublishDeath(ResolvedDeath resolved, int deadHash, int killerHash)
         {
-            PublishResolvedDeath(dead, killer);
-            int deadHash = LiveHash(dead);
-            int killerHash = LiveHash(killer);
-            _onCharacterDeath.OnNext((deadHash, killerHash));
-            deadHash = LiveHash(dead);
-            killerHash = LiveHash(killer);
-            OnCharacterDeathEvent?.Invoke(deadHash, killerHash);
-        }
-        private void PublishResolvedDeath(ActorRef dead, ActorRef killer)
-        {
-            ActorDeathEvent notification = new ActorDeathEvent(dead, killer);
+            ActorDeathEvent notification = resolved.Death;
+            ActorRef dead = notification.Dead;
+            ActorRef killer = notification.Killer;
             _onCharacterDeathResolved.OnNext(notification);
-            OnCharacterDeathResolvedEvent?.Invoke(notification);
+            if (OnCharacterDeathResolvedEvent != null)
+            {
+                foreach (Action<ActorDeathEvent> listener in OnCharacterDeathResolvedEvent.GetInvocationList())
+                {
+                    try { listener(notification); }
+                    catch (Exception error) { UnityEngine.Debug.LogException(error); }
+                }
+            }
+            _onCharacterDeath.OnNext((dead.IsValid ? LiveHash(dead) : deadHash, killer.IsValid ? LiveHash(killer) : killerHash));
+            if (OnCharacterDeathEvent != null)
+            {
+                foreach (Action<int, int> listener in OnCharacterDeathEvent.GetInvocationList())
+                {
+                    try { listener(dead.IsValid ? LiveHash(dead) : deadHash, killer.IsValid ? LiveHash(killer) : killerHash); }
+                    catch (Exception error) { UnityEngine.Debug.LogException(error); }
+                }
+            }
+            resolved.NotifyRewards?.Invoke();
         }
 
         private int LiveHash(ActorRef actor) => _actors != null && _actors.IsCurrent(actor) ? actor.Hash : 0;
@@ -260,6 +338,13 @@ namespace Game.Core
         public void Dispose()
         {
             SetFieldOrderReceiver(null, null);
+            _progression.Clear();
+            _progressionOwner = default;
+            _activateProgression = null;
+            _damageListeners = null;
+            _damageSnapshot = Array.Empty<Delegate>();
+            OnCharacterDeathEvent = null;
+            OnCharacterDeathResolvedEvent = null;
             _onFieldOrderReceipt.Dispose();
             _onActionExecution.Dispose();
             _onActionRequested.Dispose();

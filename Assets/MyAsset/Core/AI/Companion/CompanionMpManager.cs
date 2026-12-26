@@ -42,11 +42,12 @@ namespace Game.Core
             return consumed;
         }
 
-        public void ApplyBarrierDamage(float mpCost)
+        public float ApplyBarrierDamage(float mpCost)
         {
-            if (IsVanished || !TryGetActor(out _)) { return; }
-            ConsumeMp(mpCost);
+            if (IsVanished || !TryGetActor(out _)) { return 0f; }
+            float spent = ConsumeMp(mpCost);
             if (CurrentMp <= 0f) { EnterVanishState(); }
+            return spent;
         }
 
         public void Tick(float deltaTime)

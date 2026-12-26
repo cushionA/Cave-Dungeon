@@ -19,7 +19,7 @@ namespace Game.Core
     }
 
     /// <summary>騎士の装備と魔法枠をセーブスロットに保存する。</summary>
-    public sealed class PlayerCombatLoadoutSelection : ISaveableWithMissingEntry
+    public sealed class PlayerCombatLoadoutSelection : ISaveableWithMissingEntry, ISaveableWithLoadRollback
     {
         public const int k_MaxCooperationSteps = 3;
         public const int k_FieldOrderSlotCount = 4;
@@ -61,7 +61,7 @@ namespace Game.Core
             public int? warpDestination;
             public JToken cooperationSteps;
             public int[] weaponIds;
-            public int activeWeaponSlot;
+            public int activeWeaponSlot = -1;
             public int shieldId = k_EmptyItem;
             public int[] fieldOrders;
         }
@@ -334,6 +334,16 @@ namespace Game.Core
 
         void ISaveableWithMissingEntry.RestoreMissingEntry() => Restore(null, initialized: false);
 
+        object ISaveableWithLoadRollback.CaptureLoadRollback()
+            => (((ISaveable)this).Serialize(), CooperationSettingsRevision);
+
+        void ISaveableWithLoadRollback.RestoreLoadRollback(object original)
+        {
+            (object selection, ulong revision) = ((object, ulong))original;
+            ((ISaveable)this).Deserialize(selection);
+            CooperationSettingsRevision = revision;
+        }
+
         private void Restore(Snapshot snapshot, bool initialized)
         {
             // Legacy slots and campaigns that have never initialized the loadout can receive the starters.
@@ -405,9 +415,15 @@ namespace Game.Core
             }
             _weaponSlots.SetSlot(0, Owns(first, ItemCategory.Weapon) ? first : k_EmptyItem);
             _weaponSlots.SetSlot(1, second != first && Owns(second, ItemCategory.Weapon) ? second : k_EmptyItem);
-            int active = snapshot?.activeWeaponSlot ?? 0;
-            if (IsValidWeaponSlot(active) && GetWeaponId(active) != k_EmptyItem) { _weaponSlots.Select(active); }
-            else { _weaponSlots.Select(GetWeaponId(0) == k_EmptyItem && GetWeaponId(1) != k_EmptyItem ? 1 : 0); }
+            int active = snapshot?.activeWeaponSlot ?? -1;
+            // 明示した空枠と、未所持・重複などの検証で空になった枠は区別する。
+            if (IsValidWeaponSlot(active) && (GetWeaponId(active) != k_EmptyItem
+                || (snapshot.weaponIds is int[] ids && active < ids.Length && ids[active] == k_EmptyItem)))
+            {
+                _weaponSlots.Select(active);
+                return;
+            }
+            _weaponSlots.Select(GetWeaponId(0) == k_EmptyItem && GetWeaponId(1) != k_EmptyItem ? 1 : 0);
         }
     }
 }

@@ -21,6 +21,8 @@ Section: 2 — AI・仲間・連携
 
 戦闘準備の「連携」で、所持品の仲間用魔法から1つを装備する。有効な技が装備されていない場合は「連携が未装備です」と表示し、所持している技を選べる。V／十字キー上で発動し、シスターと騎士の所属、距離、遮蔽を確認する。装備した連携はセーブスロットに記録し、選択を持たない旧セーブにはシーンに設定した初期の支援を割り当てる。旧セーブの所持品が満杯なら、初期の支援を受け取れる空きができるまで従来の防御支援を使える。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[セーブデータ](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
 
+戦闘準備と店の説明では、支援の対象を「選択した味方」と表記する。対象を設定していない場合は騎士に付与する。攻撃・防御の種類、効果時間、倍率（1 ＋ modifier）は装備する技の定義から取得する。遠征モックの防御支援は2秒間1.4倍、攻撃支援は2秒間1.25倍。[連携の説明](../../Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs)
+
 いったん手放した連携技も、各段の対象設定はセーブに残る。再入手すると同じ設定で装備できる。
 
 遠征モックでは防御支援、攻撃支援、反射盾、連携ワープを装備できる。各支援の初回とクールタイム明けは無料で、同じ支援をクールタイム中に再使用する場合はシスターの共有MPを使う。装備を切り替えても前に使った支援のクールタイムは保持する。[3D連携の実行](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs)・[連携入力の試験](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)

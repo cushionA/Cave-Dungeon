@@ -201,6 +201,27 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0u, AIEventKinds.InterestOf(null, null));
         }
 
+        [TestCase(19, 0f, 100, false)]
+        [TestCase(0, 50f, 100, false)]
+        [TestCase(20, 0f, 100, true)]
+        [TestCase(10, 0f, 50, true)]
+        [TestCase(20, 0f, 101, false)]
+        [TestCase(21, 0f, 101, true)]
+        [TestCase(429496729, 0f, int.MaxValue, false)]
+        [TestCase(429496730, 0f, int.MaxValue, true)]
+        public void AIEventProjection_LargeDamage_UsesTheOriginalHpLossAndLimit(int hpLost, float mpLost, int limit, bool large)
+        {
+            AIEventLog log = LogFor(AIEventKind.DamageTaken);
+            FakeSubjects subjects = default;
+            AIEventProjection.ProjectHit(log, new DamageResult
+            {
+                attackerRef = s_Enemy, defenderRef = s_Owner, totalDamage = System.Math.Max(50, hpLost),
+                defenderMaxHp = limit, hpLost = hpLost, mpLost = mpLost,
+            }, 1f, ref subjects);
+            Assert.AreEqual(1, log.Count);
+            Assert.AreEqual(large, (log[0].labels & AIEventLabels.LargeDamage) != 0);
+        }
+
         [Test]
         public void AIEventProjection_HitOnTheOwner_RecordsDamageAndGuardFromTheOwnersSide()
         {

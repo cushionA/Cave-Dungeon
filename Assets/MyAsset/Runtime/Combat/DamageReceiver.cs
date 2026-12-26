@@ -91,7 +91,8 @@ namespace Game.Runtime
                 return;
             }
             HitResolver.TickRecovery(ref data.GetCharacterResourcesByIndex(index), data.GetCharacterVitalLimitsByIndex(index).maxArmor,
-                data.GetCharacterFlagsByIndex(index).ActState, ref data.GetDefenseState(hash), deltaTime);
+                data.GetCharacterFlagsByIndex(index).ActState, ref data.GetDefenseState(hash), deltaTime,
+                data.GetStatusEffects(hash).IsActive(StatusEffectId.Stun));
         }
 
         /// <summary>3Dで検出した接触から、コライダーと同じ物理ワールドの現行個体へダメージを渡す。</summary>
@@ -166,6 +167,7 @@ namespace Game.Runtime
 
             CompanionMpManager barrier = GetDamageBarrier(targetRef, data.GetCharacterFlagsByIndex(index).Feature);
             CharacterDefenseState defense = data.GetDefenseState(hash);
+            GameManager.Actions.Execution.SyncDefense(hash, ref defense);
             defense.actionArmorConsumed = 0f;
             ActState previousState = data.GetCharacterFlagsByIndex(index).ActState;
             HitContext context = new HitContext
@@ -176,7 +178,7 @@ namespace Game.Runtime
                 isAttackFromFront = isAttackFromFront,
                 horizontalAttackOffset = horizontalAttackOffset,
                 usesMpBarrier = barrier != null,
-                currentTime = Time.time,
+                currentTime = GameManager.Instance.CombatTime,
                 bonusConfig = _bonusConfig,
             };
 
@@ -211,7 +213,7 @@ namespace Game.Runtime
             data.GetDefenseState(hash) = defense;
             if (resolution.barrierDamage > 0f)
             {
-                barrier?.ApplyBarrierDamage(resolution.barrierDamage);
+                result.mpLost = barrier?.ApplyBarrierDamage(resolution.barrierDamage) ?? 0f;
             }
             if (!result.isKill && (!targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef)))
                 && !(previousState == ActState.Flinch && result.hitReaction == HitReaction.Flinch))
@@ -224,7 +226,14 @@ namespace Game.Runtime
                 else { GameManager.Actions.React(hash, result.hitReaction); }
             }
             bool sameTarget = !targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef));
-            if (sameTarget)
+            GameEvents events = GameManager.Events;
+            GameEvents.ResolvedDeath death = default;
+            if (result.isKill && targetRef.IsValid)
+            {
+                death = events.ResolveDefeat(targetRef, result.attackerRef);
+                if (actors.IsCurrent(targetRef)) { GameManager.StatusEffects.ClearAll(hash); }
+            }
+            else if (sameTarget)
             {
                 result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
                     attack.attackContext, hash, result.guardResult, guardStatusCut);
@@ -234,8 +243,7 @@ namespace Game.Runtime
                         _character.Definition.confusionBreakDamage);
                 }
             }
-            GameEvents events = GameManager.Events;
-            if (events != null)
+            if (events != null && events == GameManager.Events)
             {
                 events.FireDamageDealt(result, attack.attackerHash, hash);
                 if (result.guardResult != GuardResult.NoGuard
@@ -247,7 +255,7 @@ namespace Game.Runtime
                 }
                 if (result.isKill)
                 {
-                    if (targetRef.IsValid) { events.FireCharacterDeath(targetRef, result.attackerRef); }
+                    if (targetRef.IsValid) { events.FireResolvedDeath(death); }
                     else { events.FireCharacterDeath(hash, attack.attackerHash); }
                 }
             }

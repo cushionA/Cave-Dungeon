@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -99,6 +100,140 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(actions.Execute3D(returning, attack, out _));
             Assert.IsTrue(actions.TryGetAttackSettings(attack, ActionVariant.Default, out AttackExecutionSettings reloaded));
             Assert.AreEqual(0.8f, reloaded.InputWindow);
+        }
+
+#if UNITY_EDITOR
+        private static readonly bool[] s_MeleeSides = { false, true };
+
+        [UnityTest]
+        public IEnumerator ExpeditionMelee_GroundWallBlocksBothSidesAndProps(
+            [ValueSource(nameof(s_MeleeSides))] bool hostile)
+        {
+            string[] playerAttacks =
+            {
+                "SwordLight1", "SwordLight2", "SwordLight3", "SwordHeavy", "SwordTechnique", "SwordGuard",
+                "EmberLight", "EmberTechnique", "EmberRiposte", "EmberCleave", "CinderHeavy", "PracticeShieldBash3D",
+            };
+            foreach (string name in playerAttacks)
+            {
+                AttackInfo attack = Load(name);
+                Assert.AreEqual(AttackShape3D.Melee, attack.attack3D.shape, name);
+                Assert.AreEqual(LayerMask.GetMask("Enemy"), attack.attack3D.targetLayers.value, name);
+                Assert.AreEqual(LayerMask.GetMask("Default", "Ground"), attack.attack3D.obstructionLayers.value, name);
+            }
+
+            CharacterActor3D attacker = CreateActor(_room, "Attacker", Vector3.zero,
+                hostile ? CharacterBelong.Enemy : CharacterBelong.Ally);
+            CharacterActor3D defender = CreateActor(_room, "Defender", Vector3.forward * 1.6f,
+                hostile ? CharacterBelong.Ally : CharacterBelong.Enemy);
+            BoxCollider wall = CreateSurface("Arena wall", new Vector3(0f, 1f, 0.8f), new Vector3(4f, 2f, 0.22f));
+            ExplosiveProp3D prop = CreateExplosiveProp(new Vector3(0.5f, 0.9f, 1.55f), out BoxCollider propHit);
+            prop.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            AttackInfo strike = Load(hostile ? "BridgeMelee3D" : "SwordLight1");
+            yield return null;
+            SynchronizeWorld(_room);
+
+            int target = defender.Actor.Hash;
+            GameManager.Data.GetResources(target).currentArmor = 20f;
+            MotionInfo motion = strike.GetMotion();
+            float fullAction = motion.preMotionDuration + motion.activeMotionDuration + motion.recoveryDuration + k_PhysicsStep;
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, strike, out long blockedId));
+            Step(fullAction);
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(blockedId, out _));
+            AssertHealthy(defender);
+            Assert.AreEqual(20f, GameManager.Data.GetVitals(target).currentArmor);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(target).ActiveCount);
+            Assert.IsFalse(prop.HasDetonated);
+            Assert.IsEmpty(_hits);
+
+            wall.enabled = false;
+            propHit.enabled = false;
+            SynchronizeWorld(_room);
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, strike, out long id));
+            Step(fullAction);
+            AssertSingleHit(attacker, defender, id);
+
+            static AttackInfo Load(string name) => UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                $"Assets/MyAsset/Data/PLACEHOLDER_Expedition{name}.asset");
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator Melee3D_ActiveNotificationPrecedesContactAndSeesTheSameGuardTimeAsProjectiles()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D defender = CreateActor(_room, "Target", Vector3.forward * 1.6f);
+            yield return null;
+            SynchronizeWorld(_room);
+            int target = defender.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(target);
+            combat.guardStats.guardDirection = GuardDirection.Both;
+            GameManager.Data.SetCombatStats(target, combat);
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, CreateAttack(AttackShape3D.Melee), out long id));
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(target, true, out _));
+            int hitsAtActivation = -1;
+            using System.IDisposable subscription = _events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.execution.instanceId == id && change.kind == ActionSignalKind.PhaseChanged
+                    && change.execution.phase == AnimationPhase.Active) { hitsAtActivation = _hits.Count; }
+            });
+            Step(0.25f);
+            Assert.AreEqual(0, hitsAtActivation);
+            Assert.AreEqual(1, _hits.Count);
+            Assert.AreEqual(GuardResult.Guarded, _hits[0].result.guardResult);
+
+            DamageData projectile = new DamageData { motionValue = 1f, isProjectile = true };
+            AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Ally, null)
+                .ApplyTo(ref projectile, defender.Actor);
+            DamageResult result = defender.GetComponent<DamageReceiver>().ReceiveProjectileDamage3D(
+                projectile, attacker.transform.position, _room.GetPhysicsScene());
+            Assert.AreEqual(GuardResult.Guarded, result.guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee3D_ContinuousJustGuardUsesSimulationTimeAtTheExactDeadline()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D defender = CreateActor(_room, "Target", Vector3.forward * 1.6f);
+            yield return null;
+            SynchronizeWorld(_room);
+            int target = defender.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(target);
+            combat.guardStats.guardDirection = GuardDirection.Both;
+            GameManager.Data.SetCombatStats(target, combat);
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(target, true, out _));
+            DamageData hit = new DamageData { motionValue = 1f };
+            AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Ally, null)
+                .ApplyTo(ref hit, defender.Actor);
+            Assert.AreEqual(GuardResult.JustGuard, defender.GetComponent<DamageReceiver>()
+                .ReceiveDamage3D(hit, attacker.transform.position).guardResult);
+            float end = GameManager.Data.GetDefenseState(target).continuousJustGuardUntil;
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, CreateAttack(AttackShape3D.Melee), out _));
+            GameManager.Instance.SimulationTick(0.25f, end);
+            Assert.AreEqual(2, _hits.Count);
+            Assert.AreEqual(GuardResult.Guarded, _hits[1].result.guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee3D_CancelFromActiveNotificationPreventsContactAndReplay()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D defender = CreateActor(_room, "Target", Vector3.forward * 1.6f);
+            yield return null;
+            SynchronizeWorld(_room);
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, CreateAttack(AttackShape3D.Melee), out long id));
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            bool cancelled = false;
+            using System.IDisposable subscription = _events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.execution.instanceId == id && change.kind == ActionSignalKind.PhaseChanged
+                    && change.execution.phase == AnimationPhase.Active) { cancelled = execution.Cancel(id, force: true); }
+            });
+            Step(0.25f);
+            Assert.IsTrue(cancelled);
+            Assert.IsFalse(execution.Signal(id, ActionSignalKind.PhaseChanged));
+            Assert.IsEmpty(_hits);
+            AssertHealthy(defender);
         }
 
         [UnityTest]

@@ -11,6 +11,78 @@ namespace Game.Tests.PlayMode
     public sealed partial class SpatialCombat3DPlayTests
     {
 #if UNITY_EDITOR
+        private static readonly float[] s_ShortLocks = { 0.01f, 0.02f, 0.04f };
+
+        [UnityTest]
+        public IEnumerator Status3D_ProjectileLockInterruptsOnlyActionsPresentAtImpact(
+            [ValueSource(nameof(s_ShortLocks))] float duration)
+        {
+            CreateAttackFloor("Floor", 0f);
+            CharacterActor3D knight = CreateActor(_room, "Knight", Vector3.up * 0.1f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = CreateActor(_room, "Archer", new Vector3(0f, 0.1f, 8f));
+            yield return null;
+            Settle(knight, enemy);
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            AttackInfo circle = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset");
+            AttackInfo bow = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset");
+            GameActionRuntime runtime = GameManager.Actions;
+            int hash = knight.Actor.Hash;
+            // スタン解除で上限まで回復した後の命中も、怯みによる中断を除外する。
+            GameManager.Data.GetVitalLimits(hash).maxArmor = 20f;
+            GameManager.Data.GetResources(hash).currentArmor = 20f;
+            foreach (StatusEffectId effect in new[] { StatusEffectId.Silence, StatusEffectId.Freeze, StatusEffectId.Stun })
+            {
+                AttackInfo attack = effect == StatusEffectId.Silence ? circle : bow;
+                Assert.IsTrue(runtime.Execute3D(knight, attack, out long windup), effect.ToString());
+                Assert.IsTrue(runtime.Execution.TryGetInstance(windup, out ActionExecution action));
+                Assert.AreEqual(AnimationPhase.Anticipation, action.phase);
+                ApplyProjectile(effect);
+                Assert.IsFalse(runtime.Execution.TryGetInstance(windup, out _));
+                Assert.IsFalse(runtime.Execute3D(knight, attack, out _));
+                Step(k_PhysicsStep);
+                if (duration > k_PhysicsStep)
+                {
+                    Assert.IsTrue(GameManager.StatusEffects.Store.IsActive(hash, effect));
+                    Assert.IsFalse(runtime.Execute3D(knight, attack, out _));
+                    Step(k_PhysicsStep);
+                }
+                Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(hash, effect));
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.IsTrue(runtime.Execute3D(knight, attack, out long next));
+                Assert.AreNotEqual(windup, next);
+                Assert.IsTrue(runtime.Execution.Cancel(next, force: true));
+            }
+            Assert.IsTrue(runtime.Execute3D(knight, bow, out long shot));
+            ApplyProjectile(StatusEffectId.Silence);
+            Assert.IsTrue(runtime.Execution.TryGetInstance(shot, out _));
+            Step(bow.GetMotion().preMotionDuration + 0.01f);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            ApplyProjectile(StatusEffectId.Stun);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+
+            void ApplyProjectile(StatusEffectId effect)
+            {
+                StatusEffectApplicationData[] applications =
+                {
+                    new StatusEffectApplicationData
+                    {
+                        mode = StatusEffectApplicationMode.Immediate,
+                        info = new StatusEffectInfo { effect = effect, duration = duration },
+                    },
+                };
+                AttackContext context = AttackContext.Capture(enemy.Actor, default, 1f,
+                    CharacterBelong.Enemy, null, applications);
+                DamageData hit = new DamageData { motionValue = 1f, isProjectile = true };
+                context.ApplyTo(ref hit, knight.Actor);
+                DamageResult result = knight.GetComponent<DamageReceiver>().ReceiveProjectileDamage3D(
+                    hit, enemy.transform.position, _room.GetPhysicsScene());
+                Assert.AreEqual(effect, result.appliedEffect);
+                Assert.AreEqual(HitReaction.None, result.hitReaction);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Status3D_SilenceBlocksFlameCircleAndBoltUntilExpiry()
         {

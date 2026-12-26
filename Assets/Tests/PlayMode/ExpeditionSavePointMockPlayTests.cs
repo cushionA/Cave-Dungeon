@@ -74,6 +74,59 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Resume_AfterLastLoadedObserverReregistersKnight_UsesFinalGrowthAndCoreLimits()
+        {
+            SaveDataStore store = new SaveDataStore(_saveFolder);
+            yield return LoadMock(store, activateBeforeStart: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D checkpoint = Find<ExpeditionSavePoint3D>("[PLACEHOLDER] Expedition save point");
+            Transform anchor = checkpoint.transform.Find("Resume anchor");
+            ExpeditionSavePoint3D.PlaceKnight(knight, anchor.position, anchor.rotation);
+            PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
+            Assert.IsTrue(growth.TryAwardExploration("restore-reregister", 100));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Vit));
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            GameManager.Inventory.Add(4212, ItemCategory.Core, 1, 1);
+            GameManager.Data.GetResources(knight.Actor.Hash).currentMp = 12;
+            Assert.IsTrue(loadout.TryEquipCore(4212));
+            Assert.AreEqual(12, GameManager.Data.GetVitals(knight.Actor.Hash).currentMp);
+            Assert.AreEqual(55, GameManager.Data.GetVitals(knight.Actor.Hash).maxMp);
+            Assert.IsTrue(checkpoint.TrySaveCurrentSlot());
+            int finalHp = GameManager.Data.GetVitals(knight.Actor.Hash).maxHp;
+            Assert.AreEqual(55, GameManager.Data.GetVitals(knight.Actor.Hash).currentMp);
+            int slot = GameManager.Saves.ActiveSlotIndex;
+
+            foreach (int savedMp in new[] { 55, 12, 70 })
+            {
+                if (savedMp != 55)
+                {
+                    GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 7;
+                    GameManager.Data.GetResources(knight.Actor.Hash).currentMp = savedMp;
+                    Assert.IsTrue(checkpoint.TryAutosaveCurrentSlot(knight.Actor));
+                }
+                ActorRef original = knight.Actor;
+                ExpeditionSlot launch = ExpeditionLaunch.ReadSlot(store, slot, path => path == k_Mock);
+                GameManager.Saves.Loaded += Reregister;
+                try { Assert.IsTrue(checkpoint.TryRestoreFromTitle(GameManager.Saves, launch)); }
+                finally { GameManager.Saves.Loaded -= Reregister; }
+                Assert.AreNotEqual(original, knight.Actor);
+                Assert.AreEqual(4212, loadout.CurrentCoreId);
+                CharacterVitals restored = GameManager.Data.GetVitals(knight.Actor.Hash);
+                Assert.AreEqual(finalHp, restored.maxHp);
+                Assert.AreEqual(savedMp == 55 ? finalHp : 7, restored.currentHp);
+                Assert.AreEqual(55, restored.maxMp);
+                Assert.AreEqual(Math.Min(55, savedMp), restored.currentMp);
+                yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            }
+
+            void Reregister(int _)
+            {
+                knight.gameObject.SetActive(false);
+                knight.gameObject.SetActive(true);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredRetry_WhenDiskWriteFails_RestoresLiveKnightAndCanCommitOnce()
         {
             SaveDataStore store = new SaveDataStore(_saveFolder);

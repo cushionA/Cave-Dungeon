@@ -594,7 +594,7 @@ namespace Game.Runtime
                 string name = $"loadout-stat-{stat}";
                 Button button = NewButton(name, $"{title}　{AttributeValue(attributes, stat)}　+1",
                     () => Change(name, () => _progression.TryAllocatePoint(stat)));
-                button.SetEnabled(points > 0);
+                button.SetEnabled(_progression.CanAllocatePoint(stat));
                 _body.Add(button);
             }
         }

@@ -225,6 +225,55 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(stamina, GameManager.Data.GetVitals(owner).currentStamina);
         }
 
+        private static readonly int[] s_LightCores = { 4211, 4212, 4213 };
+
+        [UnityTest]
+        public IEnumerator LightDodge_SelectedSwordAndGripUseSameBufferAndRecoveryCancel(
+            [ValueSource(nameof(s_LightCores))] int core)
+        {
+            ActorRef owner = _knight.Actor;
+            if (core == 4213) { GameManager.Inventory.Add(core, ItemCategory.Core, 1, 1); }
+            if (_loadout.CurrentCoreId != core) { Assert.IsTrue(_loadout.TryEquipCore(core)); }
+            foreach (int weapon in new[] { k_SwordId, k_CatalystSword })
+            {
+                if (_loadout.CurrentWeaponId != weapon) { Assert.IsTrue(_loadout.TryEquipWeapon(weapon)); }
+                foreach (GripMode grip in new[] { GripMode.OneHanded, GripMode.TwoHanded })
+                {
+                    if (_loadout.CurrentGrip != grip) { Assert.IsTrue(_loadout.TrySwitchGrip(owner)); }
+                    AttackInfo[] chain = _loadout.ResolveWeaponActions().lightCombo;
+                    Assert.AreSame(chain[0], _loadout.ResolveWeaponAttack());
+                    if (chain[2].attackName == "火断ち") { Assert.AreEqual(0f, chain[2].dodgeBufferBeforeRecovery); }
+                    GameManager.Data.GetResources(owner.Hash).currentStamina = GameManager.Data.GetVitals(owner.Hash).maxStamina;
+                    yield return Press(GamepadButton.West);
+                    long id = AnticipatingInstance();
+                    Assert.IsTrue(GameManager.Actions.TryGetAttackSettings(id, out AttackExecutionSettings settings));
+                    Assert.AreEqual(0.12f, settings.DodgeBufferBeforeRecovery);
+                    float stamina = GameManager.Data.GetVitals(owner.Hash).currentStamina;
+                    if (grip == GripMode.OneHanded)
+                    {
+                        _execution.Tick(0.24f);
+                        yield return Press(GamepadButton.West);
+                        yield return TapDodge(false);
+                        Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution current));
+                        Assert.AreEqual(AnimationPhase.Active, current.phase);
+                        _execution.Tick(0.07f);
+                        yield return new WaitForFixedUpdate();
+                    }
+                    else
+                    {
+                        _execution.Tick(0.31f);
+                        yield return TapDodge(false);
+                    }
+                    Assert.IsTrue(GameManager.Actions.IsDodging(owner.Hash));
+                    _execution.Tick(1f);
+                    yield return new WaitForFixedUpdate();
+                    Assert.IsFalse(_execution.GetPrimary(owner.Hash, out _));
+                    Assert.AreEqual(stamina - GameManager.Data.GetMoveParams(owner.Hash).dodgeStaminaCost,
+                        GameManager.Data.GetVitals(owner.Hash).currentStamina);
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator LightDodge_LateTapWaitsForRecoveryAndTakesPriorityOverQueuedFollowup()
         {

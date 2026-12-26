@@ -18,9 +18,10 @@ namespace Game.Core
                     return null;
                 }
 
+                CurrencyManager.Checkpoint funds = new();
                 try
                 {
-                    SaveSlotData candidate = _saves.CaptureSlot(_slot, forWorker: true);
+                    SaveSlotData candidate = _saves.CaptureSlot(_slot, forWorker: true, funds: funds);
                     if (candidate == null || !IsCurrent(_saves, _store) || canCommit?.Invoke() == false) { return null; }
                     candidate.entries[k_SaveId] = new Snapshot
                     {
@@ -31,13 +32,16 @@ namespace Game.Core
                     {
                         candidate.pendingScreenshot = (byte[])screenshot.Clone();
                     }
-                    return new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit);
+                    PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds);
+                    funds = null;
+                    return pending;
                 }
                 catch (Exception ex)
                 {
                     Debug.LogError($"[ExpeditionCheckpoint] オートセーブの取得に失敗しました: {ex.Message}");
                     return null;
                 }
+                finally { funds?.Dispose(); }
             }
 
             internal bool PublishCommittedSlot(SaveSlotData candidate)
@@ -61,6 +65,7 @@ namespace Game.Core
         {
             private readonly AutosaveTicket _ticket;
             private readonly SaveSlotData _candidate;
+            private readonly CurrencyManager.Checkpoint _funds;
             private readonly Func<bool> _canCommit;
             private readonly Task<SaveDataStore.StagedAutosave> _prepared;
             private Task<bool> _completion;
@@ -76,7 +81,7 @@ namespace Game.Core
             public bool Succeeded { get; private set; }
 
             internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
-                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit)
+                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds)
             {
                 _ticket = ticket;
                 _generation = saves.AutosaveGeneration;
@@ -84,9 +89,11 @@ namespace Game.Core
                 Saves = saves;
                 Store = store;
                 _candidate = candidate;
+                _funds = funds;
                 DiskRevision = diskRevision;
                 _canCommit = canCommit;
-                _prepared = Task.Run(() => store.PrepareAutosave(candidate));
+                SaveDataStore.CheckpointSource source = funds.Source;
+                _prepared = Task.Run(() => store.PrepareAutosave(candidate, source));
             }
 
             /// <summary>ゲームループから呼ぶ。通常のフレームはワーカーを待たない。</summary>
@@ -102,6 +109,7 @@ namespace Game.Core
                 if (_completion == null)
                 {
                     _finished = true;
+                    _funds.Dispose();
                     _prepared.ContinueWith(task =>
                     {
                         if (task.Status == TaskStatus.RanToCompletion)
@@ -146,12 +154,18 @@ namespace Game.Core
                     if (_completion.GetAwaiter().GetResult() && Store.GetSlotRevision(Slot) == DiskRevision + 1)
                     {
                         Succeeded = _ticket.PublishCommittedSlot(_candidate);
+                        if (Succeeded)
+                        {
+                            _candidate.source = _prepared.GetAwaiter().GetResult().Source;
+                            _funds.Commit(_candidate.source);
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     Debug.LogError($"[ExpeditionCheckpoint] オートセーブに失敗しました (slot={Slot}): {ex.Message}");
                 }
+                _funds.Dispose();
                 _finished = true;
                 return true;
             }

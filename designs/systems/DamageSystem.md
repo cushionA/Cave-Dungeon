@@ -25,7 +25,7 @@ Section: 1 — MVP
 
 `DamageReceiver` と純 `HitResolver` でも捕捉済み条件を再確認し、対象外ならHP・アーマー・SP・状態異常・反動・通知を変更しない。直接 `ReceiveDamage` へ渡す旧packetは、明示条件があれば発生元を解決して同じルールを適用し、解決できなければ拒否する。捕捉も明示条件もない旧packetは発生元なしダメージとの互換経路として維持する。通常の近接・弾経路は必ず捕捉済み条件を使う。
 
-近接の回復効果、トラップ発射元の登録、Physicsレイヤー構成の変更は今回追加していない。対象条件は効果の実装を増やすものではない。
+遠征の剣・触媒剣の弱、強、固有技、ガード攻撃、コアによる差し替えと派生、試作盾の打撃の計12技は、対象の `Enemy` と遮蔽の `Default | Ground` を別に指定する。東橋の敵の近接も `Ground` を遮蔽に含む。遠征の壁を挟む場合は近接のダメージ、アーマー削り、状態付与、起爆、命中通知を発生させない。[遮蔽と起爆物のテスト](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)・[実際の遠征の壁でのテスト](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs)
 
 ## 3D飛翔体と反射盾の表示
 
@@ -83,44 +83,20 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | DamageCalculator | ダメージ計算ロジック（純粋関数） | No |
-| DamageReceiver | ダメージ受付・HP適用 | Yes (IDamageable) |
-| StatusEffectManager | 状態異常の蓄積・発症・持続管理 | No (GameManager保持) |
-| ArmorSystem | アーマー値の管理・削り・回復 | No |
-| KnockbackApplier | ノックバック力の適用 | Yes |
+| DamageReceiver | 3Dの被弾受付・現行世代と防御の照合・被弾後の反応と通知 | Yes |
+| HitResolver・HpArmorLogic | ガードと追撃の判定、HP・鎧・スタミナの増減、被弾反応の選択 | No |
+| StatusEffectSystem・StatusEffectStore | 世代付き効果の蓄積・発症・期限・周期、SoAの要約と陣営の同期 | No |
+| GameActionRuntime・CharacterMotor3D | 被弾反応の実行、吹き飛びの移動と着地 | No・Yes |
 
-## ダメージ計算式（参考コード準拠）
-
-通常の3D近接攻撃と直進弾は、`AttackInfo.damageMultiplier` を技倍率として共通の属性別ダメージ計算に渡す。斬撃攻撃力20・斬撃防御力12でほかの補正がない命中は、倍率1.5で18、倍率2で25のHPダメージになる。装備別スキルの攻撃力参照は DF-03 の後続で扱う。 [威力入力の残りの仕様](../../docs/FUTURE_TASKS.md#3d化前のデータフロー整合2026-10-26)
+## ダメージ計算式
 
 ### 1. 各属性ダメージ算出
-```csharp
-static float CalcElementDamage(float atk, float def, float motionValue)
-{
-    if (atk <= 0) return 0;
-    return (atk * atk * motionValue) / (atk + def);
-}
-```
+
+[DamageCalculator](../../Assets/MyAsset/Core/Damage/DamageCalculator.cs) は攻撃側と防御側の倍率をそれぞれ能力値に反映してから、斬撃、打撃、刺突、炎、雷、光、闇を個別に計算する。各攻撃値が0以下ならその属性は0。正の場合は `攻撃値² × 技倍率 ÷ (攻撃値 + max(0, 防御値))` の小数点以下を切り捨て、下限を1とする。斬撃攻撃力20・斬撃防御力12なら、技倍率1.5で18、倍率2で25。
 
 ### 2. 合計ダメージ
-```csharp
-static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
-                               ref DefenseMultiplier atkMul, ref DefenseMultiplier defMul)
-{
-    float total = 0;
-    total += CalcElementDamage(data.damage.physical, defStatus.physical, data.motionValue);
-    total += CalcElementDamage(data.damage.fire, defStatus.fire, data.motionValue);
-    total += CalcElementDamage(data.damage.thunder, defStatus.thunder, data.motionValue);
-    total += CalcElementDamage(data.damage.light, defStatus.light, data.motionValue);
-    total += CalcElementDamage(data.damage.dark, defStatus.dark, data.motionValue);
 
-    total *= atkMul.allMultiplier * defMul.allMultiplier;
-
-    if (defStatus.isStunned)
-        total *= 1.2f;
-
-    return Mathf.CeilToInt(total);
-}
-```
+ガード成功時を除き、属性合計に[状況補正](../../Assets/MyAsset/Core/Damage/SituationalBonusLogic.cs)の最大倍率を一つだけ適用する。既定はカウンター1.3倍、背面1.25倍、追撃1.2倍。追撃対象は怯み、ガード崩れ、行動状態の気絶、状態異常の `Stun`。重複しても追撃は一度だけ。正面から基準10の攻撃を受けると `Stun` 中は12、凍結単独では10。次に被ダメージ倍率と技の軽減を順に適用する。各段階で小数点以下を切り捨てる。
 
 ### 3. ガードダメージ計算
 
@@ -171,6 +147,11 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 - 命中時は技と装備の設定を順に処理する。ガード成功時は `Block` の項目だけを除外する。`Ignore` でも対象の免疫は有効。
 - 蓄積は現在の耐性を適用してから同じ対象・効果の合計を閾値と照合する。到達時に蓄積をリセットして発症する。発症による耐性の自動上昇は実装されていない。
 - [StatusEffectStore](../../Assets/MyAsset/Core/Damage/StatusEffectStore.cs) は同じ対象・効果・付与元への再付与で残り時間を更新し、指定上限まで重複数を増やす。周期の進み具合を引き継ぎ、期限までの回数分だけダメージを計上する。失効・解除後の再付与は1段階から始まる。
+- `Tick` と `TickAll` は [SimulationTime](../../Assets/MyAsset/Core/Common/SimulationTime.cs) の共通境界判定を使う。経過時間と周期の端数を倍精度で積算し、期限を越えた時間は切り捨てる。固定間隔0.02秒で2秒の支援は100回、6秒の混乱は300回で終了し、10秒間・周期2秒の毒は期限ちょうどの5回目まで数える。
+- 持続時間・周期・更新幅は、元の単精度値に戻せる場合だけミリ秒またはマイクロ秒単位の値として積算する。到達判定は入力と同じ単精度で比較する。周期0.3秒なら0.9秒を一度に進めても0.02秒ずつ45回に分けても3回、0.9秒の直前の単精度値では2回になる。
+- [StatusEffectSystem](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs) は同じ更新で失効する全員の明細・要約・戦闘陣営を反映してから通知する。通知中に世代交代した相手への旧通知と周期ダメージは破棄する。被害の消費が終わるまでシステムの更新には再入できない。
+- 周期ダメージは同じ効果行の複数回分を一つにまとめ、最初の周期が早い行から適用する。更新開始から最初の周期までの残り時間を、到達判定と同じ単精度で比較する。同時なら発症順を使う。致死後の行は適用しない。長い更新で複数の行の周期が交互に来る場合も、通知と撃破の判定は行ごとの合計が単位になる。
+- 沈黙・凍結・スタンは発症した時点の対象世代と実行IDを使って中断する。持続が固定間隔以下でも中断は有効。強制反応、表示専用の行動、発射済みの弾、失効後の新たな行動には引き継がない。
 - 一時的な攻撃強化の解除後は装備中の補正だけが残り、装備を外すと素の値へ戻る。耐性装備の着脱で発症済みの効果や蓄積を消さない。
 
 ### 行動とダメージの確認範囲
@@ -189,7 +170,7 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 
 ### 2D版と同じ部分・変わった部分
 
-[2D版の比較元 5dc9fc85](https://github.com/cushionA/Cave-Dungeon/tree/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Core/Damage) と照合すると、`StatusEffectStore`、`CharacterStatusEffects`、`StatusEffectApplicationLogic` の実装は共通。15効果それぞれで閾値100に50を2回、持続2秒、上限2とした比較では、発症・失効・免疫・重複上限・個別解除と各倍率の結果が一致した。倍率用の試験値0.25では、減速は移動0.75倍、加速は移動1.25倍、攻撃強化・防御強化・弱体化はそれぞれ攻撃・防御・被ダメージが1.25倍になる。
+[2D版の比較元 5dc9fc85](https://github.com/cushionA/Cave-Dungeon/tree/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Core/Damage) と照合すると、`StatusEffectStore`、`CharacterStatusEffects`、`StatusEffectApplicationLogic` の比較当時の実装は共通。現在の3D版は上記の期限処理と通知順に従う。15効果それぞれで閾値100に50を2回、持続2秒、上限2とした比較では、発症・失効・免疫・重複上限・個別解除と各倍率の結果が一致した。倍率用の試験値0.25では、減速は移動0.75倍、加速は移動1.25倍、攻撃強化・防御強化・弱体化はそれぞれ攻撃・防御・被ダメージが1.25倍になる。
 
 - 3DではMND成長を発症閾値に反映し、遠征シーンの周期ダメージでシスターのMPバリアを参照する。
 - 2Dの [ActionCatalog](https://github.com/cushionA/Cave-Dungeon/blob/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Runtime/Combat/ActionCatalog.cs#L217) も飛翔体の有無で詠唱を分類していた。今回の変更で「沈黙中は魔法使用不可」という[共通仕様](Common_Section1.md)に合わせた。
@@ -204,22 +185,13 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 [移動制限と速度](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs)、
 [シスターの消滅・復帰](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)。
 
-## データフロー
-```
-DamageDealer → DamageData生成
-    ↓
-DamageReceiver.ReceiveDamage(data)
-    ↓
-1. ガードチェック → ParryGuardSystem に委譲
-2. ガード結果に応じてダメージ計算分岐
-3. DamageCalculator.Compute() → 最終ダメージ
-4. HP適用 → SoAコンテナ書き戻し
-5. アーマー削り → ArmorSystem
-6. 状態異常蓄積 → StatusEffectManager
-7. ノックバック → KnockbackApplier
-8. OnDamageDealt発火
-9. HP <= 0 → OnCharacterDeath発火
-```
+## 3Dのデータフロー
+
+1. [ActionExecutionSystem](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs) は固定更新で予備動作から判定へ入る攻撃について、他の行動の経過を進めてから判定開始を通知する。[GameActionRuntime](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs) は `Active` の公開後に実行と世代を再確認し、有効なら命中判定または発射へ進む。
+2. [DamageReceiver](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) は対象の世代・物理空間・陣営を照合し、行動中の効果とガードの経過を実行器から読む。連続ジャストガードには近接と飛翔体で同じ固定更新の時刻を使い、更新外の直接被弾は `Time.time` を使う。
+3. [HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) がガード、ダメージ、アーマー、被弾反応を解決する。生存中は反応の開始、技と装備の状態付与、混乱中の誤爆集計へ進む。シスターのバリアではMPを精算する。被害量の表示には実際に減った `hpLost`・`mpLost` と被弾時点の `defenderMaxHp` を使い、`totalDamage` の既存の用途と区別する。
+4. 直接被弾と周期ダメージのどちらでも致死時は死亡を確定し、進行所有者が撃破を裁定する。元の世代が有効なら残存する状態効果を消去する。
+5. [GameEvents](../../Assets/MyAsset/Core/GameManager/GameEvents.cs) が被弾を通知し、防御判定があればガード通知、致死なら世代付き死亡通知、互換の死亡通知へ進む。最後に同じ騎士・スロット・ロード世代なら経験値、レベル、通貨の変化を通知する。途中で交代した所有者に再裁定させない。
 
 ## 3Dの被弾反応（#432）
 
@@ -236,13 +208,13 @@ DamageReceiver.ReceiveDamage(data)
 | スーパーアーマー中 | HPもアーマーも減る | 残量0でも技は続く | 効果中は怯まず、終了後は通常の判定に戻る |
 | 無敵・起き上がり中 | 被弾を受け付けない | 削りなし | 効果終了後に通常の判定へ戻る |
 
-怯みから吹き飛びには移行できる。`KnockbackImmunity` は吹き飛びだけを怯みに変換する。着地後の起き上がりが終わると再入力できる。致死時は死亡処理が優先され、被弾反応やアーマー回復は始めない。
+ガード崩れ中の通常追撃はHPを減らし、元の1秒の拘束と残り時間を保つ。ガード崩れと怯みから吹き飛びには移行できる。`KnockbackImmunity` は吹き飛びを怯みに変換する。ガード崩れ中だけは元の拘束を維持する。着地後の起き上がりが終わると再入力できる。致死時は死亡処理が優先され、被弾反応やアーマー回復は始めない。
 
 [遠征モックの被弾テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs) では騎士と敵の役割を入れ替えて確認する。敵の基礎8に削り4、次に40を当てても消費は各4。次に付いた行動アーマー8は同じ削り4を一度耐え、二度目に怯む。[3D受信側テスト](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs) では同一フレームの追撃、中断、吹き飛びと着地、再入力、死亡時の回復停止も扱う。
 
 ## 3Dのアーマー回復
 
-`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛びから復帰すると、そのtickで `maxArmor` まで回復する。
+`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛び・状態異常の `Stun` が重なった場合は、生存したまま最後の一つが終わった時点で `maxArmor` まで回復する。同じ固定更新内で最後の硬直が終わった直後に次の攻撃が当たる場合は、被弾による削りの前に全快させる。更新末に同じ終了を二度処理しない。状態異常は実際の行動状態を上書きしない。凍結単独では全快しない。
 
 `GameManager` は固定tickで行動と飛翔体を進め、観測確定の前に `CharacterActor3D` から `DamageReceiver.TickRecovery` を呼ぶ。tick開始時に捕捉した世代が有効で、個体と受信側が稼働中の場合に処理する。死亡時にアーマー回復処理を停止し、途中で同じハッシュに再登録された個体は次のtickから更新する。
 

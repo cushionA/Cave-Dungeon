@@ -21,6 +21,8 @@ Section: 1 — MVP
 - `MotionPresentationData` はモーション・レイヤー・ブレンド・ループ・マスクを捕捉し、表示時に元SOの値を読み直さない。クリップ・マスク・音はUnityObject参照として保持し、内容の複製やAddressablesの解放管理は行わない。
 - `AttackExecutionSettings` は入力受付窓と空中・落下物理を捕捉する。Playerは受理後に登録済みSOの識別子から取得するため、0秒で実行が完了していても設定を失わない。SOを実行中に編集しても登録済み動作へ反映せず、再読込み・ホットリロードは別途明示的な契約が必要。
 
+[行動実行器](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs) の `Signal` は `HitConfirmed` と `Custom` のみを受け付ける。開始・段階変更・解放・終了は実行器が生成し、攻撃入力は専用の受付で検証する。外部から段階変更を再送して同じ判定を発動させることはできない。[命中と防御の処理順](DamageSystem.md#3dのデータフロー)
+
 2026-10-28のコピー整理は、外部.NET/C#9の純回帰650件と、累積変更C#103ファイル×3構成の構文確認で検証した。Unity型/API・Native SoA・物理/ライフサイクルの実行とProfiler計測は未実施。詳細は[構造体コピーの整理記録](../struct-copy-flow.json)、実行証拠は`/workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*`と`CopyFlow-README.txt`を参照する。
 
 以下の構成表・例にはMVP時の設計案を含む。現在の受付・費用・寿命は上記の共通実行契約を参照する。
@@ -136,9 +138,9 @@ public class AttackMover
 
 ## 3D遠征の剣の連撃と固有技
 
-`AttackInfo.dodgeBufferBeforeRecovery` で地上の通常近接技ごとに後隙からの回避を許し、直前の入力を受け付ける秒数を指定する。0で無効。剣と触媒剣が共有する弱一〜三段で0.12秒。強攻撃、固有技、魔法には設定しない。攻撃受付時の値を使い、回避成立でその連撃を終える。[回避入力の規則](InputSystem.md) と[検証記録](ExpeditionCombatVerification.md)を参照。
+`AttackInfo.dodgeBufferBeforeRecovery` で地上の通常近接技ごとに後隙からの回避を許し、直前の入力を受け付ける秒数を指定する。0で無効。剣と触媒剣が共有する通常弱一〜三段と、残り火・熾火のコアによる[差し替え初段](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset)で0.12秒。片手・両手で共通。強攻撃、固有技、魔法、固有技の派生と共有する「火断ち」には設定しない。攻撃受付時の値を使い、回避成立でその連撃を終える。[回避入力の規則](InputSystem.md) と[検証記録](ExpeditionCombatVerification.md)を参照。
 
-[弱攻撃の入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs) は、攻撃の有効時間と復帰中に次の一回を予約できる。前段が自然に終わった後に次段を実行する。予約していなければ、前段の終了から `inputWindow` 秒まで次段を受け付ける。中断、入力の無効化、持ち替え、コア変更、別の手を使う行動の開始で予約を捨てる。強攻撃が拒否されても弱の予約を保持する。盾なしや両手持ちでガードを押し続けた場合、予約した次段がガードの自動再開に優先する。最終段の後は初段に戻る。
+[弱攻撃の入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs) は、攻撃の有効時間と復帰中に次の一回を予約できる。前段が自然に終わった後に次段を実行する。予約していなければ、前段の終了からその段の実行IDで取得した `AttackExecutionSettings.InputWindow` 秒間だけ次段を受け付ける。受付窓0.6秒は0.02秒の更新30回で閉じる。初段と後続段のどちらも、共有する登録を全て解放して再登録したときに定義の編集を反映する。中断、入力の無効化、持ち替え、コア変更、別の手を使う行動の開始で予約を捨てる。強攻撃が拒否されても弱の予約を保持する。盾なしや両手持ちでガードを押し続けた場合、予約した次段がガードの自動再開に優先する。最終段の後は初段に戻る。
 
 | 遠征の剣の仮設定 | モーション値 | スタミナ | MP | ガード削り | アーマー削り | 踏み込み距離の上限 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -161,7 +163,7 @@ public class AttackMover
 
 ### 遠征で見分ける剣の軌道と敵の構え
 
-通常の弱攻撃は騎士から見て左へ払い、二段目で右へ切り返し、三段目で頭上から前へ振り下ろす。強攻撃は溜めの間、右肩の外に剣を引いたまま保ち、解放時に左へ大きく振る。残り火・熾火のコアを装着した剣は初段を替え、二段目以降は通常の剣と共通。踏み込み斬りは弱三段、火断ちは強の表示を使う。各技の攻撃範囲、威力、削り、消費や踏み込みは技の定義が決める。[剣先の位置と復帰の試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs) では騎士の座標系で軌道を確認する。
+通常の弱攻撃は騎士から見て左へ払い、二段目で右へ切り返し、三段目で頭上から前へ振り下ろす。強攻撃は溜めの間、右肩の外に剣を引いたまま保ち、解放時に左へ大きく振る。残り火・熾火のコアを装着した剣は初段を替える。熾火のコアで剣を両手持ちした場合は三段目も「火断ち」に替える。踏み込み斬りは弱三段、火断ちは強の表示を使う。各技の攻撃範囲、威力、削り、消費や踏み込みは技の定義が決める。[剣先の位置と復帰の試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs) では騎士の座標系で軌道を確認する。
 
 東橋の敵は検証用の待機兵も含む28体すべてが [身体ごとの技と被弾姿勢](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs) を持つ。[表示制御](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs) が予備動作・判定中・復帰の進み具合に合わせて近接と射撃の構えを再生する。`Visual/Body` の回転で子のメッシュを動かす。移動や当たり判定は本体が受け持ち、射出口は `Visual/ShotAnchor` に残す。赤い攻撃予告とHUDは独立して表示する。[橋の確認試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs) は全28体の表示構造を調べ、近接と射撃から1体ずつ選んで構え、打撃または発射、復帰、怯みを確認する。
 

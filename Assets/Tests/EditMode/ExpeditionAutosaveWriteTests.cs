@@ -113,6 +113,34 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void PublishedEntryChangeInvalidatesPendingSaveAndDetachedSlotCannotInvalidateItsSuccessor()
+        {
+            SaveSlotData published = _saves.Save(0);
+            ExpeditionCheckpoint.PendingWrite pending = Ticket().Begin("World", "Entry", s_Vitals);
+            Assert.NotNull(pending);
+            ulong revision = _saves.ActiveSlotContentRevision;
+            published.entries["changed"] = 5;
+            Assert.Greater(_saves.ActiveSlotContentRevision, revision);
+            pending.Finish();
+            Assert.IsFalse(pending.Succeeded);
+            Assert.IsFalse(_store.HasSlotFile(0));
+            Assert.AreEqual(5, _saves.GetSlotData(0).entries["changed"]);
+
+            SaveSlotData next = _saves.Save(0);
+            revision = _saves.ActiveSlotContentRevision;
+            published.entries.Remove("changed");
+            Assert.AreEqual(revision, _saves.ActiveSlotContentRevision);
+            next.entries["new"] = 1;
+            next.entries["new"] = 2;
+            next.entries.Remove("new");
+            Assert.AreEqual(revision + 3UL, _saves.ActiveSlotContentRevision);
+            _saves.SetSlotData(0, next);
+            revision = _saves.ActiveSlotContentRevision;
+            next.timestamp = "modified";
+            Assert.AreEqual(revision + 1UL, _saves.ActiveSlotContentRevision);
+        }
+
+        [Test]
         public void Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit()
         {
             Extension extension = new Extension();

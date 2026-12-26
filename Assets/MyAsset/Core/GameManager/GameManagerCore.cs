@@ -60,7 +60,7 @@ namespace Game.Core
         public GameManagerCore()
         {
             _subManagers = new List<IGameSubManager>();
-            _events = new GameEvents(_actors);
+            _events = new GameEvents(_actors, ActivateProgression);
             Flags = new FlagManager();
             ExpeditionAid = new ExpeditionAidUnlocks(Flags);
             Playthrough = new ExpeditionPlaythrough();
@@ -111,9 +111,9 @@ namespace Game.Core
             }
 
             _data = new SoACharaDataDic(containerCapacity);
-            _statusEffects = new StatusEffectSystem(_data, _events, _actors);
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
+            _statusEffects = new StatusEffectSystem(_data, _events, _actors, _actions);
             _spatial = new CharacterSpatialTable(containerCapacity);
             _data.Spatial = _spatial;
 
@@ -177,13 +177,16 @@ namespace Game.Core
             _statusEffects.Register(hash);
             _equipment.Register(hash);
             _actions.RegisterActor(hash);
-            if (ownsPermanentAbilities && (flags.Feature & CharacterFeature.Player) != 0)
+            if (ownsPermanentAbilities && !_events.ProgressionOwner.IsValid && (flags.Feature & CharacterFeature.Player) != 0)
             {
                 Stats.SetPermanentAbilityOwner(hash, _permanentAbilities);
             }
             if (_actors.IsCurrent(registered)) { _events.FireCharacterRegistered(hash); }
             return index;
         }
+
+        private void ActivateProgression(ActorRef owner) =>
+            Stats.SetPermanentAbilityOwner(owner.Hash, _permanentAbilities, PlayerLevel.Growth);
 
         private void OnSlotLoaded(int _)
         {
@@ -200,17 +203,44 @@ namespace Game.Core
             }
         }
 
-        /// <summary>キャラクター削除</summary>
-        public void UnregisterCharacter(int hash)
+        /// <summary>世代・身体・SoAのいずれも変更していない時点で解除可否を判定する。</summary>
+        public ActorRef EnsureCanUnregisterCharacter(int hash)
         {
             _data.EnsureCanChangeStructure();
+            _equipment.EnsureCanUnregister(hash);
+            if (!_actors.TryGet(hash, out ActorRef actor))
+            {
+                throw new KeyNotFoundException($"Character {hash} is not registered.");
+            }
+            return actor;
+        }
+
+        public void UnregisterCharacter(int hash) => UnregisterCharacter(hash, null);
+
+        /// <summary>世代を失効させた後は、通知の例外でも削除を完了してから呼び出し元へ伝える。</summary>
+        public void UnregisterCharacter(int hash, Action<ActorRef> releaseRuntime)
+        {
+            ActorRef removed = EnsureCanUnregisterCharacter(hash);
             _actors.Unregister(hash);
             _spatial.Remove(hash);
-            _actions.RemoveActor(hash);
-            _statusEffects.Unregister(hash);
-            _equipment.Unregister(hash);
+            Exception failure = null;
+            try { _actions.RemoveActor(hash); }
+            catch (Exception exception) { failure = exception; }
+            try { _statusEffects.Unregister(hash); }
+            catch (Exception exception) { failure ??= exception; }
+            try { _equipment.Unregister(hash); }
+            catch (Exception exception) { failure ??= exception; }
             _data.Remove(hash);
-            _events.FireCharacterRemoved(hash);
+            if (releaseRuntime != null)
+            {
+                try { releaseRuntime(removed); }
+                catch (Exception exception) { failure ??= exception; }
+            }
+            try { _events.UnbindProgression(removed); }
+            catch (Exception exception) { failure ??= exception; }
+            try { _events.FireCharacterRemoved(hash); }
+            catch (Exception exception) { failure ??= exception; }
+            if (failure != null) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw(); }
         }
 
         public void Dispose()

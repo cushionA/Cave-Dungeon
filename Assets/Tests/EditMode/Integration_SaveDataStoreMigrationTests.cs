@@ -122,6 +122,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void SaveDataStoreMigration_NewVersionWithDifferentEntriesShapeBlocksTheOlderBackup()
+        {
+            CharacterVitals vitals = new CharacterVitals { currentHp = 30, maxHp = 100 };
+            Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(new SaveManager(), _v1Store,
+                k_CampScene, k_SavePoint, vitals, out _));
+            string path = SlotFile(0);
+            string backup = File.ReadAllText(path);
+            File.Move(path, path + SaveDataStore.k_BackupExtension);
+            const string future = "{\"slotIndex\":0,\"entries\":[],\"version\":999}";
+            File.WriteAllText(path, future);
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\].+読み込みに失敗しました.+新しい版"));
+            Assert.IsNull(_v1Store.ReadFromDisk(0));
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary(_v1Store).Status);
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Slot(_v1Store).Status);
+            Assert.AreEqual(future, File.ReadAllText(path));
+            Assert.AreEqual(backup, File.ReadAllText(path + SaveDataStore.k_BackupExtension));
+        }
+
+        [Test]
         public void SaveDataStoreMigration_WhenOnlyANewerFileExists_ReturnsNull()
         {
             Assert.IsTrue(_v3Store.TryWriteToDisk(new SaveSlotData(0)));

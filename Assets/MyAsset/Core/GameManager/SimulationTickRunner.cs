@@ -7,6 +7,7 @@ namespace Game.Core
     {
         private bool _running;
         public long TickId { get; private set; }
+        public float? CurrentTime { get; private set; }
 
         public void Run(ISimulationTickWorld world, float deltaTime, float currentTime)
         {
@@ -18,6 +19,7 @@ namespace Game.Core
             }
             if (_running) { throw new InvalidOperationException("A simulation tick cannot run recursively."); }
             _running = true;
+            CurrentTime = currentTime;
             try
             {
                 world.CaptureSimulationActors();
@@ -29,6 +31,7 @@ namespace Game.Core
             }
             finally
             {
+                CurrentTime = null;
                 _running = false;
             }
         }

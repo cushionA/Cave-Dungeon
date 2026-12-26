@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Game.Core;
 using R3;
 using UnityEngine;
@@ -25,7 +26,7 @@ namespace Game.Runtime
         private int _slot;
         private ulong _loadRevision;
         private ulong _selectionRevision;
-        private int _defeatedBalance;
+        private CurrencyManager.DefeatBalance _defeatedBalance;
         private ExpeditionRetry _retry;
         private bool _cancelled;
         private string _loadingTitlePath;
@@ -68,7 +69,7 @@ namespace Game.Runtime
             _slot = _saves.ActiveSlotIndex;
             _loadRevision = _saves.LoadRevision;
             _selectionRevision = _saves.ActiveSlotRevision;
-            _defeatedBalance = GameManager.Currency.Balance;
+            _defeatedBalance = GameManager.Currency.CaptureDefeatBalance();
             ShowMenu();
         }
 
@@ -115,8 +116,15 @@ namespace Game.Runtime
                 return;
             }
 
+            if (!_defeatedBalance.TryResolve(out _))
+            {
+                _button.SetEnabled(false);
+                _status.text = "保存完了を待っています。";
+                StartCoroutine(RetryAfterPendingSave(_button));
+                return;
+            }
             if (!ExpeditionRetry.TryPrepare(checkpoint.Store, _slot, _defeatedBalance,
-                ExpeditionSceneLoading.CanLoadScene, out _retry, out bool hasNoCheckpoint) && !hasNoCheckpoint)
+                ExpeditionSceneLoading.CanLoadScene, out _retry, out bool returnToTitle) && !returnToTitle)
             {
                 _status.text = "再開できるセーブポイントがありません。";
                 return;
@@ -143,6 +151,20 @@ namespace Game.Runtime
                 Debug.LogError($"[ExpeditionDefeat3D] 再挑戦の画面を開けませんでした: {exception.Message}", this);
             }
             FinishRejectedTitle();
+        }
+
+        private IEnumerator RetryAfterPendingSave(Button button)
+        {
+            while (button == _button && isActiveAndEnabled && IsCurrentDefeat())
+            {
+                if (_defeatedBalance.TryResolve(out _))
+                {
+                    button.SetEnabled(true);
+                    BeginRetry();
+                    yield break;
+                }
+                yield return null;
+            }
         }
 
         private void HandleCatalogTitleLoaded(AsyncOperationHandle<SceneInstance> operation)

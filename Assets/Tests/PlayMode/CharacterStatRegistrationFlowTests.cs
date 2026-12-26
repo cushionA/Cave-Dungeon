@@ -48,6 +48,45 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Unregister_FromEquipCallback_PreservesBodyUntilCommittedRemoval()
+        {
+            CharacterActor3D actor = CreateActor(CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            ActorRef original = actor.Actor;
+            int definitions = GameManager.Actions.Execution.DefinitionCount;
+            MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
+            motion.info = new MotionInfo { activeMotionDuration = 1f };
+            _created.Add(motion);
+            Assert.IsTrue(GameManager.Actions.PlayMotion(original.Hash, motion, out long instance));
+            Assert.Throws<System.InvalidOperationException>(() => GameManager.Equipment.Equip(original.Hash,
+                new ReentrantEquipment()));
+            Assert.AreEqual(original, actor.Actor);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(instance, out _));
+            Assert.IsTrue(GameManager.TryGetCharacterBody(actor.Body, out ActorRef body));
+            Assert.AreEqual(original, body);
+            Assert.Throws<System.FormatException>(() => GameManager.Instance.UnregisterCharacter(original.Hash));
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(instance, out _));
+            Assert.AreEqual(definitions, GameManager.Actions.Execution.DefinitionCount);
+            Assert.IsFalse(GameManager.TryGetCharacterBody(actor.Body, out _));
+            Assert.IsFalse(GameManager.IsCharacterValid(original.Hash));
+            actor.enabled = false;
+            actor.enabled = true;
+            Assert.IsTrue(GameManager.TryGetCharacterBody(actor.Body, out body));
+            Assert.AreEqual(actor.Actor, body);
+            Assert.AreNotEqual(original, body);
+        }
+
+        private sealed class ReentrantEquipment : IEquippable
+        {
+            public EquipSlot Slot => EquipSlot.Core;
+            public int Weight => 1;
+            public AbilityFlag GrantedFlags => AbilityFlag.None;
+            public StatusEffectApplicationData[] OnHitEffects => System.Array.Empty<StatusEffectApplicationData>();
+            public void OnEquip(int ownerHash) => GameManager.Instance.UnregisterCharacter(ownerHash);
+            public void OnUnequip(int ownerHash) => throw new System.FormatException();
+        }
+
+        [UnityTest]
         public IEnumerator CharacterStats_RuntimeFactions_UseTheSameRegistrationAndGrowthPath()
         {
             CharacterActor3D player = CreateActor(CharacterBelong.Ally, CharacterFeature.Player);

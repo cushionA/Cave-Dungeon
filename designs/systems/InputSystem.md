@@ -7,6 +7,8 @@
 
 ベルトの選択品を使う入力はキーボードとパッドの両方で `Player/ItemUse` を使う。パッドの B／○ は既存のバインド ID を保ち、以前のキー設定を引き継ぐ。キーボードの C には割り当てない。
 
+[ベルトの入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs) は使用・前・次の押下時に操作者の世代、保存管理者、ロード世代、選択枠の世代を記録する。固定更新までにいずれかが変わればその押下を破棄する。読み込みに失敗し元の状態が維持された場合、予約は有効なままにする。[入力とロードの試験](../../Assets/Tests/PlayMode/PlayerItemInput3DPlayTests.cs)
+
 [PlayerCharacterInput3D](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs) は `PlayerInput.actions` の `Player` マップを取得し、アクションごとに `started`、`performed`、`canceled` のうち必要なイベントを購読する。コールバック内で値を読み、移動ベクトルと入力の予約を保持する。`FixedUpdate` で移動方向をカメラ基準の水平ベクトルに変換し、移動とジャンプを `CharacterMotor3D` に渡す。戦闘入力は `GameActionRuntime` などに渡す。
 
 マップの無効化やフォーカス喪失時は保持・予約入力を消去する。コンポーネントの無効化時は購読も解除する。入力の保持・消費・取消条件を変えるときは、対象操作の `PlayerCharacterInput3D` の部分クラスとテストを確認する。

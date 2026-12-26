@@ -48,6 +48,123 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Expiry_AllAffectedSummariesAndFactionsAreCurrentBeforeFirstNotification()
+        {
+            ActorRegistry actors = new ActorRegistry();
+            using GameEvents events = new GameEvents(actors);
+            using StatusEffectSystem system = new StatusEffectSystem(_data, events, actors);
+            actors.Register(k_TargetHash);
+            system.Register(k_TargetHash);
+            system.Apply(k_TargetHash, new StatusEffectInfo { effect = StatusEffectId.SpeedUp, duration = 2f });
+            for (int hash = 2; hash <= 3; hash++)
+            {
+                _data.Add(hash, _data.GetVitals(k_TargetHash), default,
+                    CharacterFlags.Pack(CharacterBelong.Enemy, CharacterFeature.Minion, AbilityFlag.None), default);
+                actors.Register(hash);
+                system.Register(hash);
+                Assert.IsTrue(system.Apply(hash, new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 6f }));
+            }
+
+            int notifications = 0;
+            bool consistent = true;
+            using System.IDisposable subscription = events.OnCombatFactionChanged.Subscribe(actor =>
+            {
+                notifications++;
+                for (int hash = 2; hash <= 3; hash++)
+                {
+                    consistent &= !_data.GetFlags(hash).IsConfusedEnemy
+                        && !_data.GetStatusEffects(hash).IsActive(StatusEffectId.Confusion)
+                        && system.Store.GetRemainingTime(hash, StatusEffectId.Confusion) == 0f;
+                }
+            });
+
+            for (int step = 1; step <= 300; step++)
+            {
+                system.Tick(0.02f);
+                Assert.AreEqual(step < 100, _data.GetStatusEffects(k_TargetHash).IsActive(StatusEffectId.SpeedUp));
+                Assert.AreEqual(step < 300, _data.GetFlags(2).IsConfusedEnemy);
+                Assert.AreEqual(step < 300, system.Store.GetRemainingTime(3, StatusEffectId.Confusion) > 0f);
+            }
+            Assert.AreEqual(2, notifications);
+            Assert.IsTrue(consistent);
+        }
+
+        [Test]
+        public void Expiry_WhenPreviousCallbackReusesOtherTarget_DoesNotNotifyItsReplacement()
+        {
+            ActorRegistry actors = new ActorRegistry();
+            using GameEvents events = new GameEvents(actors);
+            using StatusEffectSystem system = new StatusEffectSystem(_data, events, actors);
+            _data.Add(2, _data.GetVitals(k_TargetHash), default, _data.GetFlags(k_TargetHash), default);
+            for (int hash = 1; hash <= 2; hash++)
+            {
+                actors.Register(hash);
+                system.Register(hash);
+                system.Apply(hash, new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 1f });
+            }
+            int expired = 0;
+            int replaced = 0;
+            using System.IDisposable subscription = events.OnStatusEffectChanged.Subscribe(change =>
+            {
+                if (change.kind != StatusEffectChangeKind.Expired || ++expired != 1) { return; }
+                replaced = 3 - change.targetHash;
+                system.Unregister(replaced);
+                actors.Unregister(replaced);
+                actors.Register(replaced);
+                system.Register(replaced);
+                system.Apply(replaced, new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 2f });
+            });
+            system.Tick(1f);
+            Assert.AreEqual(1, expired);
+            Assert.AreEqual(2f, system.Store.GetRemainingTime(replaced, StatusEffectId.Freeze));
+        }
+
+        [Test]
+        public void ClearAll_StopsPublishingOldChangesIfFirstNotificationReplacesTheActor()
+        {
+            ActorRegistry actors = new ActorRegistry();
+            actors.Register(k_TargetHash);
+            using GameEvents events = new GameEvents(actors);
+            using StatusEffectSystem system = new StatusEffectSystem(_data, events, actors);
+            system.Register(k_TargetHash);
+            system.Apply(k_TargetHash, new StatusEffectInfo { effect = StatusEffectId.Poison, duration = 1f });
+            system.Apply(k_TargetHash, new StatusEffectInfo { effect = StatusEffectId.Burn, duration = 1f });
+            int cleared = 0;
+            using System.IDisposable subscription = events.OnStatusEffectChanged.Subscribe(change =>
+            {
+                if (change.kind != StatusEffectChangeKind.Cleared || ++cleared != 1) { return; }
+                system.Unregister(k_TargetHash);
+                actors.Unregister(k_TargetHash);
+                actors.Register(k_TargetHash);
+                system.Register(k_TargetHash);
+                system.Apply(k_TargetHash, new StatusEffectInfo { effect = StatusEffectId.Burn, duration = 3f });
+            });
+            system.ClearAll(k_TargetHash);
+            Assert.AreEqual(1, cleared);
+            Assert.AreEqual(3f, system.Store.GetRemainingTime(k_TargetHash, StatusEffectId.Burn));
+        }
+
+        [Test]
+        public void Tick_DamageNotificationCannotReplaceRemainingPeriodicDamage()
+        {
+            using StatusEffectSystem system = new StatusEffectSystem(_data, _events);
+            system.Register(k_TargetHash);
+            StatusEffectInfo poison = new StatusEffectInfo
+                { effect = StatusEffectId.Poison, tickInterval = 1f, duration = 2f, tickDamage = 5f };
+            system.Apply(k_TargetHash, poison, 11);
+            system.Apply(k_TargetHash, poison, 12);
+            int damages = 0;
+            using System.IDisposable subscription = _events.OnDamageDealt.Subscribe(hit =>
+            {
+                if (++damages == 1) { system.Tick(0.25f); }
+            });
+            system.Tick(1f);
+            Assert.AreEqual(2, damages);
+            Assert.AreEqual(90, _data.GetVitals(k_TargetHash).currentHp);
+            Assert.AreEqual(1f, system.Store.GetRemainingTime(k_TargetHash, StatusEffectId.Poison));
+        }
+
+        [Test]
         public void StatusEffectSystem_ApplyAndExpire_UpdatesSharedStateBeforeNotifications()
         {
             using StatusEffectSystem system = new StatusEffectSystem(_data, _events);
@@ -146,9 +263,11 @@ namespace Game.Tests.EditMode
             using StatusEffectSystem system = new StatusEffectSystem(_data, _events);
             system.Register(k_TargetHash);
             int notifications = 0;
-            using System.IDisposable subscription = _events.OnDamageDealt.Subscribe(_ =>
+            using System.IDisposable subscription = _events.OnDamageDealt.Subscribe(change =>
             {
                 notifications++;
+                Assert.AreEqual(100 - expectedHp, change.result.hpLost);
+                Assert.AreEqual(maxHp, change.result.defenderMaxHp);
                 Assert.AreEqual(expectedHp, _data.GetVitals(k_TargetHash).currentHp);
                 Assert.AreEqual(expectedRatio, _data.GetVitals(k_TargetHash).hpRatio);
             });

@@ -637,6 +637,34 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator KeyboardDodge_OverweightEquipmentCannotWrapToLightestSpeed()
+        {
+            _character.dodgeWeightCapacity = 10f;
+            _character.dodgeSpeedByWeightRatio = AnimationCurve.Linear(0f, 1f, 1f, 0.5f);
+            int owner = _knight.Actor.Hash;
+            EquipmentDefinition core = CreateWeightedCore(int.MaxValue);
+            EquipmentDefinition weapon = CreateWeightedCore(1);
+            typeof(EquipmentDefinition).GetField("_slot", System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic).SetValue(weapon, EquipSlot.Weapon);
+            try
+            {
+                GameManager.Equipment.Equip(owner, core);
+                GameManager.Equipment.Equip(owner, weapon);
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+                Assert.That(PlanarSpeed(), Is.EqualTo(k_DodgeSpeed * 0.5f).Within(0.025f));
+            }
+            finally
+            {
+                GameManager.Equipment.Unequip(owner, EquipSlot.Weapon);
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                Object.Destroy(weapon);
+                Object.Destroy(core);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardDodge_UsesTheAuthoredWeightCurveAtStartAndKeepsItsCostAndTiming()
         {
             _character.dodgeWeightCapacity = 10f;

@@ -159,7 +159,8 @@ namespace Game.Core
             int slot = saves.ActiveSlotIndex;
             ulong revision = saves.LoadRevision;
             SaveSlotData candidate;
-            try { candidate = saves.CaptureSlot(slot); }
+            using CurrencyManager.Checkpoint funds = new();
+            try { candidate = saves.CaptureSlot(slot, funds: funds); }
             catch (Exception exception)
             {
                 Debug.LogError($"[ExpeditionCheckpoint] セーブポイントの保存データを準備できませんでした: {exception.Message}");
@@ -176,7 +177,9 @@ namespace Game.Core
             }
             candidate.entries[k_SaveId] = snapshot;
             candidate.pendingScreenshot = screenshot;
-            return saves.TryWriteSlot(slot, candidate, store);
+            if (!saves.TryWriteSlot(slot, candidate, store)) { return false; }
+            funds.Commit(candidate.source);
+            return true;
         }
 
         public static bool TryRestoreCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath, string savePointId,

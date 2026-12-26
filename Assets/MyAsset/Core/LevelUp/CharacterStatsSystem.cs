@@ -28,16 +28,23 @@ namespace Game.Core
                 ? actor.publishedFlags : AbilityFlag.None);
         }
 
-        internal void SetPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities)
+        internal void SetPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities, CharacterGrowth? growth = null)
         {
             int previousOwner = _permanentOwner;
             _permanentOwner = ownerHash;
             _permanentAbilities = abilities;
-            if (Recalculate(ownerHash, false) && TryGetActor(ownerHash, out EquipmentActorState actor))
+            // 所有者が切り替わる場合は、どちらの通知からも両者の確定後の能力が見えるようにする。
+            EquipmentHolder previous = null;
+            if (previousOwner != 0 && previousOwner != ownerHash && _equipment.TryGetMutableHolder(previousOwner, out previous))
+            {
+                Recalculate(previousOwner, false);
+            }
+            if (growth.HasValue) { ApplyGrowth(ownerHash, growth.Value); }
+            else if (Recalculate(ownerHash, false) && TryGetActor(ownerHash, out EquipmentActorState actor))
             {
                 _notifiedFlags[ownerHash] = actor.publishedFlags;
             }
-            if (previousOwner != 0) { Recalculate(previousOwner); }
+            if (previous != null) { PublishChanges(previousOwner, previous); }
         }
 
         internal void RefreshPermanentAbilityOwner()
@@ -60,10 +67,11 @@ namespace Game.Core
 
         public bool Recalculate(int ownerHash) => Recalculate(ownerHash, true);
 
-        internal bool Recalculate(int ownerHash, bool notify)
+        internal bool Recalculate(int ownerHash, bool notify, GripMode? grip = null)
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
                 || !TryGetActor(ownerHash, out EquipmentActorState actor)) { return false; }
+            if (grip.HasValue) { actor.equipment.gripMode = grip.Value; }
             Commit(ownerHash, holder, ref actor);
             if (notify) { PublishChanges(ownerHash, holder); }
             return true;
@@ -85,6 +93,7 @@ namespace Game.Core
                 _world.CommitActor(ownerHash, actor);
                 return true;
             }
+            holder.ThrowIfNotifying();
             Commit(ownerHash, holder, ref actor);
             PublishChanges(ownerHash, holder);
             return true;

@@ -20,7 +20,7 @@ Section: 1 — MVP
 ```csharp
 public class CurrencyManager
 {
-    int CurrentBalance { get; }
+    int Balance { get; }
     bool TrySpend(int amount);      // 残高チェック+消費
     void Add(int amount);           // 通貨追加
     void ApplyDeathPenalty();       // 20%ロスト
@@ -29,11 +29,13 @@ public class CurrencyManager
 
 ## デスペナルティ
 ```
-プレイヤー死亡 → OnCharacterDeath
-    → lostAmount = currentBalance / 5（整数の商）
-    → currentBalance -= lostAmount
-    → 最後のセーブポイントに復帰
+再挑戦 → 最後に確定した保存以降の売却・購入・買戻しを取り消す
+    → 基準額 = 敗北時残高 − 未保存の取引純収支
+    → 復帰額 = 基準額 − 基準額 / 5（整数の商）
+    → チェックポイントの所持品と在庫を復元し、同じ枠へ確定
 ```
+
+未保存の撃破収入などは維持する。残高上限の影響がある場合は、取引を除いた収支を保存時点から順に反映する。取引がない場合の敗北時残高67は54になる。保存後に薬3個を24で売っただけなら、元の薬3個と残高0で再開する。書き込みに失敗しても再試行で罰金を重ねない。[再挑戦](../../Assets/MyAsset/Core/Save/ExpeditionRetry.cs)
 
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |

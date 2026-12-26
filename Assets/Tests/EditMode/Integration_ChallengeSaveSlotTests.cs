@@ -109,8 +109,8 @@ namespace Game.Tests.EditMode
             using GameManagerCore world = new GameManagerCore();
             world.Initialize();
             SaveSlotData empty = world.Saves.Save(k_SlotWithoutChallenge);
-            Assert.That(empty.entries, Contains.Key(_challenges.SaveId));
-            Assert.That(empty.entries, Contains.Key(_leaderboard.SaveId));
+            Assert.IsTrue(empty.entries.ContainsKey(_challenges.SaveId));
+            Assert.IsTrue(empty.entries.ContainsKey(_leaderboard.SaveId));
             world.Challenges.UnlockChallenge(k_ChallengeId);
             world.Leaderboard.UpdateRecord(CreateResult(ChallengeState.Completed));
             world.Leaderboard.UpdateRecord(new ChallengeResult { challengeId = "second", state = ChallengeState.Failed });

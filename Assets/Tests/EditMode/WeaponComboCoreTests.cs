@@ -38,6 +38,19 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ComboManager_RegisteredWindowClosesAtItsFixedStepBoundary()
+        {
+            ComboManager combo = new ComboManager(3);
+            combo.Advance();
+            combo.OpenInputWindow(0.6f);
+            for (int i = 0; i < 29; i++) { combo.Tick(0.02f); }
+            Assert.IsTrue(combo.InInputWindow);
+            combo.Tick(0.02f);
+            Assert.IsFalse(combo.InInputWindow);
+            Assert.AreEqual(0, combo.CurrentStep);
+        }
+
+        [Test]
         public void ComboManager_Tick_WhenWindowExpires_Resets()
         {
             // Arrange

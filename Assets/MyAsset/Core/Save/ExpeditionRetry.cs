@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Game.Core
 {
@@ -25,6 +24,20 @@ namespace Game.Core
             _checkpoint = checkpoint;
             _diskRevision = diskRevision;
             _remainingBalance = defeatedBalance - CurrencyManager.CalculateDeathPenalty(defeatedBalance);
+        }
+
+        /// <summary>敗北時の基準と採用中の保存本文が異なれば、ペナルティを書き込まず枠選択に戻す。</summary>
+        public static bool TryPrepare(SaveDataStore store, int slot, CurrencyManager.DefeatBalance defeat,
+            Func<string, bool> isSupportedScene, out ExpeditionRetry retry, out bool returnToTitle)
+        {
+            retry = null;
+            returnToTitle = false;
+            if (!defeat.TryResolve(out int balance, out SaveDataStore.CheckpointSource source)
+                || !TryPrepare(store, slot, balance, isSupportedScene, out retry, out returnToTitle)) { return false; }
+            if (source != null && source.Matches(retry._checkpoint.Data.source)) { return true; }
+            retry = null;
+            returnToTitle = true;
+            return false;
         }
 
         public static bool TryPrepare(SaveDataStore store, int slot, int defeatedBalance,
@@ -59,24 +72,21 @@ namespace Game.Core
                 || !string.Equals(ScenePath, scenePath, StringComparison.Ordinal)
                 || !string.Equals(SavePointId, savePointId, StringComparison.Ordinal) || !HasUnchangedCheckpoint()) { return false; }
 
-            var candidate = new SaveSlotData(Slot)
-            {
-                timestamp = _checkpoint.Timestamp,
-                entries = new Dictionary<string, object>(_checkpoint.Data.entries),
-            };
+            SaveSlotData candidate = new SaveSlotData(Slot, _checkpoint.Data.entries) { timestamp = _checkpoint.Timestamp };
             candidate.entries[CurrencyManager.k_SaveId] = _remainingBalance;
 
             _applying = true;
             try
             {
                 _completed = ExpeditionCheckpoint.TryRestoreSlot(saves, Slot, candidate, scenePath, savePointId,
-                    out resources, placeKnight, () => HasUnchangedCheckpoint() && _store.TryWriteToDisk(candidate));
+                    out resources, placeKnight, () => _store.TryWriteToDisk(candidate, HasUnchangedCheckpoint));
                 return _completed;
             }
             finally { _applying = false; }
         }
 
         private bool HasUnchangedCheckpoint() => _store.GetSlotRevision(Slot) == _diskRevision
-            && ExpeditionLaunch.TryReadUnchangedSlot(_store, Slot, path => path == ScenePath, _checkpoint, out _);
+            && ExpeditionLaunch.TryReadUnchangedSlot(_store, Slot, path => path == ScenePath, _checkpoint, out ExpeditionSlot current)
+            && _checkpoint.Data.source.Matches(current.Data.source);
     }
 }

@@ -18,8 +18,10 @@ namespace Game.Core
     /// </summary>
     public static class AIEventProjection
     {
+        private const int k_LargeDamageDivisor = 5;
+
         /// <summary>この割合以上の最大HPを一度に削ったダメージを「大ダメージ」とする。</summary>
-        public const float k_LargeDamageRatio = 0.2f;
+        public const float k_LargeDamageRatio = 1f / k_LargeDamageDivisor;
 
         public static void ProjectHit<TSubjects>(AIEventLog log, in DamageResult hit, float time, ref TSubjects subjects)
             where TSubjects : IAIEventSubjects
@@ -97,8 +99,11 @@ namespace Game.Core
             where TSubjects : IAIEventSubjects
         {
             AIEventLabels labels = AIEventLabels.None;
-            if (hit.totalDamage > 0 && subjects.TryGetMaxHp(hit.defenderRef, out int maxHp) && maxHp > 0
-                && hit.totalDamage >= maxHp * k_LargeDamageRatio)
+            // 過剰ダメージと MP バリアの削りは「最大 HP の何割を失ったか」に含めない。
+            int maxHp = hit.defenderMaxHp;
+            int hpLost = maxHp > 0 ? hit.hpLost : hit.totalDamage;
+            if (hpLost > 0 && (maxHp > 0 || subjects.TryGetMaxHp(hit.defenderRef, out maxHp))
+                && maxHp > 0 && (long)hpLost * k_LargeDamageDivisor >= maxHp)
             {
                 labels |= AIEventLabels.LargeDamage;
             }

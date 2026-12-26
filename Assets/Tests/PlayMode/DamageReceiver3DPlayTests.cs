@@ -44,6 +44,82 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GuardBreak_FollowUpProjectileNeitherReplacesNorRestartsOneSecondLock()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(0f, 1f);
+            CharacterActor3D first = CreateActor(_room, CharacterBelong.Enemy, 2f * Vector3.forward);
+            CharacterActor3D second = CreateActor(_room, CharacterBelong.Enemy, 3f * Vector3.forward);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats.guardDirection = GuardDirection.Front;
+            combat.guardStats.guardStrength = 0f;
+            GameManager.Data.SetCombatStats(hash, combat);
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(hash, true, out _));
+            GameManager.Instance.SimulationTick(0.25f, 0.25f);
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentStamina = 3f;
+            Assert.AreEqual(HitReaction.GuardBreak, Shoot(first).hitReaction);
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(hash, out ActionExecution reaction));
+            GameManager.Instance.SimulationTick(0.1f, 0.35f);
+            int hp = GameManager.Data.GetVitals(hash).currentHp;
+            DamageResult follow = Shoot(second);
+            Assert.AreEqual(HitReaction.None, follow.hitReaction);
+            Assert.Greater(follow.totalDamage, 0);
+            Assert.AreEqual(hp - follow.totalDamage, GameManager.Data.GetVitals(hash).currentHp);
+            GameManager.Instance.SimulationTick(0.875f, 1.225f);
+            Assert.AreEqual(ActState.GuardBroken, GameManager.Data.GetFlags(hash).ActState);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(reaction.instanceId, out _));
+            Assert.IsFalse(GameManager.Actions.TrySetGuarding(hash, true, out _));
+            GameManager.Instance.SimulationTick(0.05f, 1.275f);
+            Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(hash).ActState);
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(hash, true, out _));
+
+            DamageResult Shoot(CharacterActor3D source)
+            {
+                DamageData shot = Capture(source, defender);
+                shot.isProjectile = true;
+                shot.guardDamage = 4f;
+                return receiver.ReceiveProjectileDamage3D(shot, source.transform.position, _room.GetPhysicsScene());
+            }
+        }
+
+        private static readonly float[] s_StunDurations = { 0.01f, 0.125f, 0.5f };
+
+        [UnityTest]
+        public IEnumerator ArmorRecovery3D_StunAndFlinchRestoreOnlyOnLastExit(
+            [ValueSource(nameof(s_StunDurations))] float duration)
+        {
+            CharacterActor3D defender = CreateArmoredDefender(0f, 1f);
+            CharacterActor3D attacker = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            GameManager.Data.GetResources(hash).currentArmor = 20f;
+            Assert.IsTrue(GameManager.StatusEffects.Apply(hash,
+                new StatusEffectInfo { effect = StatusEffectId.Stun, duration = duration }));
+            GameManager.Instance.SimulationTick(duration, duration);
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
+            Assert.AreEqual(HitReaction.Flinch, defender.GetComponent<DamageReceiver>()
+                .ReceiveDamage3D(Capture(attacker, defender), attacker.transform.position).hitReaction);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(hash,
+                new StatusEffectInfo { effect = StatusEffectId.Stun, duration = duration }));
+            GameManager.Instance.SimulationTick(0.125f, duration + 0.125f);
+            Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(hash).ActState);
+            Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.25f, duration + 0.375f);
+            Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(hash).ActState);
+            Assert.AreEqual(duration > 0.375f ? 0f : 40f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.125f, duration + 0.5f);
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+        }
+
+        [UnityTest]
         public IEnumerator Damage3D_FrontOnlyGuard_UsesFacingOnTheWorldFloorPlane()
         {
             CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);

@@ -42,6 +42,95 @@ namespace Game.Tests.EditMode
             };
         }
 
+        [TestCase(StatusEffectId.Stun, ActState.Neutral, true, 12, SituationalBonus.StaggerHit)]
+        [TestCase(StatusEffectId.Stun, ActState.Flinch, true, 12, SituationalBonus.StaggerHit)]
+        [TestCase(StatusEffectId.Stun, ActState.GuardBroken, false, 12, SituationalBonus.Backstab)]
+        [TestCase(StatusEffectId.Stun, ActState.Attacking, true, 13, SituationalBonus.Counter)]
+        [TestCase(StatusEffectId.Freeze, ActState.Neutral, true, 10, SituationalBonus.None)]
+        public void Stun_SelectsOneSituationalBonus(StatusEffectId effect, ActState state, bool front,
+            int expected, SituationalBonus bonus)
+        {
+            CharacterVitals vitals = Vitals(20f);
+            CharacterDefenseState defense = default;
+            CharacterFlags flags = default;
+            flags.ActState = state;
+            HitContext context = Context();
+            context.isAttackFromFront = front;
+            StatusEffectStore store = new StatusEffectStore();
+            store.Apply(1, new StatusEffectInfo { effect = effect, duration = 1f });
+            context.targetEffects = store.GetSummary(1);
+            DamageData hit = Attack();
+            hit.damage.slash = 10;
+            DamageResult result = HitResolver.Resolve(hit, ref vitals, Combat(), ref flags, ref defense, context).result;
+            Assert.AreEqual(expected, result.totalDamage);
+            Assert.AreEqual(bonus, result.situationalBonus);
+        }
+
+        [TestCase(false, false, false, ActState.GuardBroken)]
+        [TestCase(true, false, false, ActState.Knockbacked)]
+        [TestCase(true, true, false, ActState.GuardBroken)]
+        [TestCase(false, false, true, ActState.Dead)]
+        public void GuardBroken_FollowUpRespectsKnockbackImmunityAndDeath(bool knockback, bool immune,
+            bool lethal, ActState expected)
+        {
+            CharacterVitals vitals = Vitals(0f);
+            if (lethal) { vitals.currentHp = 1; }
+            int hp = vitals.currentHp;
+            CharacterFlags flags = default;
+            flags.ActState = ActState.GuardBroken;
+            CharacterDefenseState defense = default;
+            HitContext context = Context();
+            context.actionEffects.hasKnockbackImmunity = immune;
+            DamageData hit = Attack();
+            if (knockback) { hit.knockbackForce = Vector2.right; }
+            HitResolution resolution = HitResolver.Resolve(hit, ref vitals, Combat(), ref flags, ref defense, context);
+            Assert.Less(vitals.currentHp, hp);
+            Assert.AreEqual(expected, flags.ActState);
+            Assert.AreEqual(lethal, resolution.result.isKill);
+            if (expected == ActState.GuardBroken) { Assert.AreEqual(HitReaction.None, resolution.result.hitReaction); }
+        }
+
+        [Test]
+        public void ArmorRecovery_ReactionThatEndsBeforeFirstRecoveryTickStillResetsArmor()
+        {
+            CharacterVitals vitals = Vitals(0f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitResolver.Resolve(Attack(), ref vitals, Combat(), ref flags, ref defense, Context());
+            Assert.AreEqual(ActState.Flinch, flags.ActState);
+            HitResolver.TickRecovery(ref vitals, ActState.Neutral, ref defense, 0.5f);
+            Assert.AreEqual(100f, vitals.currentArmor);
+        }
+
+        [TestCase(ActState.Neutral, false, HitReaction.None, 95f)]
+        [TestCase(ActState.Neutral, true, HitReaction.Flinch, 0f)]
+        [TestCase(ActState.Flinch, false, HitReaction.Flinch, 0f)]
+        public void ArmorRecovery_HitBeforeRecoveryTick_ResetsOnlyAfterLastStunEnds(
+            ActState state, bool stunned, HitReaction expectedReaction, float expectedArmor)
+        {
+            CharacterVitals vitals = Vitals(0f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitResolver.Resolve(Attack(), ref vitals, Combat(), ref flags, ref defense, Context());
+            Assert.AreEqual(ActState.Flinch, flags.ActState);
+
+            // 同じ固定更新で行動の経過を進めてから、回復処理より前に次の攻撃が当たる。
+            flags.ActState = state;
+            HitContext context = Context();
+            if (stunned)
+            {
+                StatusEffectStore store = new StatusEffectStore();
+                store.Apply(1, new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 1f });
+                context.targetEffects = store.GetSummary(1);
+            }
+            DamageResult hit = HitResolver.Resolve(Attack(armorDamage: 5f), ref vitals, Combat(),
+                ref flags, ref defense, context).result;
+            Assert.AreEqual(expectedReaction, hit.hitReaction);
+            Assert.AreEqual(expectedArmor, vitals.currentArmor);
+            HitResolver.TickRecovery(ref vitals, flags.ActState, ref defense, 0.02f);
+            Assert.AreEqual(expectedArmor, vitals.currentArmor);
+        }
+
         [TestCase(0f, GuardResult.JustGuard)]
         [TestCase(1f, GuardResult.Guarded)]
         public void GuardHand_ExplicitlyDisabledStopsManualGuardButZeroStrengthAndEmptyHandsCanGuard(
@@ -459,6 +548,20 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1f, second.result.actionArmorDamage);
             Assert.AreEqual(5f, first.result.armorDamage);
             Assert.AreEqual(0f, vitals.currentArmor);
+        }
+
+        [Test]
+        public void HitResolver_LethalOverkill_SeparatesHpLostFromAttackDamage()
+        {
+            CharacterVitals vitals = Vitals();
+            vitals.currentHp = 3;
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            DamageResult result = HitResolver.Resolve(Attack(), ref vitals, Combat(), ref flags, ref defense, Context()).result;
+            Assert.AreEqual(20, result.totalDamage);
+            Assert.AreEqual(3, result.hpLost);
+            Assert.AreEqual(1000, result.defenderMaxHp);
+            Assert.AreEqual(0f, result.mpLost);
         }
 
         [Test]

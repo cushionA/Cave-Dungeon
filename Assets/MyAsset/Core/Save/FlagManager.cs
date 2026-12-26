@@ -50,6 +50,16 @@ namespace Game.Core
             if (changed) { Changed?.Invoke(); }
         }
 
+        /// <summary>受領済みを先に記録し、報酬反映後にだけフラグ変更を公開する。</summary>
+        public bool TryClaimGlobalFlag(string flagId, Action award)
+        {
+            if (award == null || GetGlobalFlag(flagId)) { return false; }
+            _globalFlags[flagId] = true;
+            award();
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>グローバルフラグを取得する。未設定の場合はfalse。</summary>
         public bool GetGlobalFlag(string flagId)
         {

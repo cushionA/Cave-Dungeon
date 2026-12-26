@@ -65,7 +65,9 @@ namespace Game.Core
         public void WriteToDisk(SaveSlotData slotData) => TryWriteToDisk(slotData);
 
         /// <summary>セーブファイルのアトミック書き込みが完了した場合に true を返す。</summary>
-        public bool TryWriteToDisk(SaveSlotData slotData)
+        public bool TryWriteToDisk(SaveSlotData slotData) => TryWriteToDisk(slotData, null);
+
+        internal bool TryWriteToDisk(SaveSlotData slotData, Func<bool> canReplace)
         {
             if (slotData == null)
             {
@@ -73,9 +75,11 @@ namespace Game.Core
             }
 
             string fileJson;
+            CheckpointSource source;
             try
             {
                 fileJson = SerializeSlot(slotData);
+                source = WrittenSource(slotData.slotIndex, fileJson);
             }
             catch (Exception ex)
             {
@@ -100,7 +104,16 @@ namespace Game.Core
                     return false;
                 }
                 bool replaced;
-                try { replaced = ReplacePreparedFile(tempPath, filePath, backupPath); }
+                try
+                {
+                    // 再挑戦候補のシリアライズ中に保存・取込があれば、元ファイルを上書きしない。
+                    if (canReplace != null && !canReplace())
+                    {
+                        TryDeleteTemp(tempPath);
+                        return false;
+                    }
+                    replaced = ReplacePreparedFile(tempPath, filePath, backupPath);
+                }
                 catch (Exception ex)
                 {
                     Debug.LogError($"[SaveDataStore] アトミック置換に失敗しました (slot={slotData.slotIndex}, temp='{tempPath}', dest='{filePath}'): {ex.Message}");
@@ -108,6 +121,7 @@ namespace Game.Core
                     return false;
                 }
                 RecordSlotMutation(filePath);
+                slotData.source = source;
                 CommitScreenshot(filePath, replaced, ScreenshotKey(fileJson), slotData.pendingScreenshot);
                 slotData.pendingScreenshot = null;
                 return true;
@@ -172,13 +186,16 @@ namespace Game.Core
             sourceText = null;
             string filePath = GetSlotFilePath(slotIndex);
             string backupPath = GetBackupFilePath(slotIndex);
+            byte[] primary = null;
 
             // まずメインファイルから読み込みを試みる
             if (File.Exists(filePath))
             {
-                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError, out sourceText, out bool mainIsNewer);
+                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError,
+                    out sourceText, out bool mainIsNewer, out primary);
                 if (mainData != null)
                 {
+                    mainData.source = new CheckpointSource(slotIndex, primary);
                     return mainData;
                 }
 
@@ -199,9 +216,11 @@ namespace Game.Core
             // メインが壊れている/存在しないので .bak からフォールバック
             if (File.Exists(backupPath))
             {
-                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError, out sourceText, out _);
+                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError,
+                    out sourceText, out _, out byte[] backup);
                 if (backupData != null)
                 {
+                    backupData.source = new CheckpointSource(slotIndex, primary, backup);
                     if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
                     return backupData;
                 }
@@ -259,16 +278,20 @@ namespace Game.Core
         /// 成功時は SaveSlotData、失敗時は null を返し errorMessage にエラー内容を格納する。
         /// </summary>
         private SaveSlotData TryReadSlotFile(string filePath, bool forLaunch, out string errorMessage, out string sourceText,
-            out bool isNewerVersion)
+            out bool isNewerVersion, out byte[] hash)
         {
             errorMessage = null;
             sourceText = null;
             isNewerVersion = false;
+            hash = null;
 
             string fileJson;
             try
             {
-                fileJson = File.ReadAllText(filePath);
+                byte[] bytes = File.ReadAllBytes(filePath);
+                hash = ContentHash(bytes);
+                using StreamReader reader = new StreamReader(new MemoryStream(bytes));
+                fileJson = reader.ReadToEnd();
             }
             catch (Exception ex)
             {
@@ -280,6 +303,22 @@ namespace Game.Core
             if (forLaunch) { RecordFullSummary(filePath, fileJson, slot, isNewerVersion); }
             if (slot != null) { sourceText = fileJson; }
             return slot;
+        }
+
+        // 将来版では entries の型が変わり得る。現行の辞書へ変換する前にルートの版を調べる。
+        private static int DeclaredVersion(string fileJson)
+        {
+            using JsonTextReader reader = new JsonTextReader(new StringReader(fileJson));
+            while (reader.Read())
+            {
+                if (reader.Depth != 1 || reader.TokenType != JsonToken.PropertyName) { continue; }
+                if (string.Equals(reader.Value as string, "version", StringComparison.OrdinalIgnoreCase))
+                {
+                    return SaveFileMigrator.NormalizeVersion(reader.ReadAsInt32() ?? 0);
+                }
+                reader.Skip();
+            }
+            return SaveFileMigrator.NormalizeVersion(0);
         }
 
         /// <param name="isNewerVersion">ゲームより新しい版のため読まなかった場合に true。</param>
@@ -296,6 +335,13 @@ namespace Game.Core
             SaveFileData fileData;
             try
             {
+                int declared = DeclaredVersion(fileJson);
+                if (declared > _migrator.CurrentVersion)
+                {
+                    isNewerVersion = true;
+                    errorMessage = $"このゲームより新しい版のセーブです (版 {declared}、対応 {_migrator.CurrentVersion} まで)";
+                    return null;
+                }
                 fileData = JsonConvert.DeserializeObject<SaveFileData>(fileJson);
             }
             catch (Exception ex)
@@ -343,7 +389,8 @@ namespace Game.Core
                 SaveEntryData entryData = kvp.Value;
                 if (entryData == null)
                 {
-                    continue;
+                    errorMessage = $"エントリー'{kvp.Key}'自体がnull";
+                    return null;
                 }
 
                 if (entryData.typeName == "null")

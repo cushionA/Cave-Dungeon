@@ -22,32 +22,9 @@ namespace Game.Core
             in EquipmentStatModifiers core, GripMode grip)
         {
             StatModifier modifiers = AddAttributes(weapon.attributes, shield.attributes, core.attributes);
-            StatModifier attributes = AddAttributes(
-                CharacterStatCalculator.CalculateAttributes(basis, growth), modifiers, default);
+            StatModifier attributes = CalculateAttributes(basis.attributes, growth, modifiers);
 
-            // 基礎VIT/MNDはbasisの最大値に含まれている。追加配分と装備の分だけ導出する。
-            long unequippedMaxHp = (long)basis.maxHp + (long)growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit;
-            int maxHp = ClampStat(unequippedMaxHp + (long)modifiers.vit * LevelUpLogic.k_HpPerVit
-                + weapon.bonusHp + (long)shield.bonusHp + core.bonusHp);
-            // 装備の付け替えだけでは死亡経路を発火しない。HPを持つ個体の上限は1を保つ。
-            // 未設定のHP=0と死亡中のcurrentHp=0は、この処理で復活させない。
-            if (maxHp == 0 && (unequippedMaxHp > 0 || current.currentHp > 0))
-            {
-                maxHp = 1;
-            }
-            int maxMp = ClampStat((long)basis.maxMp
-                + ((long)growth.allocatedStats.mnd + modifiers.mnd) * LevelUpLogic.k_MpPerMnd
-                + weapon.bonusMp + (long)shield.bonusMp + core.bonusMp);
-            // 基礎END込みの作者値に、配分と装備による増減だけを足す。
-            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end
-                + shield.attributes.end + core.attributes.end;
-            float maxStamina = Math.Max(0f, ApplyEndGrowth(
-                basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina,
-                basis.maxStaminaPerEnd, additionalEnd));
-            float recoveryRate = ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, additionalEnd);
-            float maxArmor = Math.Max(0f, basis.maxArmor + weapon.bonusArmor + shield.bonusArmor + core.bonusArmor);
-
-            // 基礎VIT/MNDは作者が設定した防御に含まれる。配分と装備の増減だけを導出する。
+            // 基礎VIT/MNDは作者値に含まれる。配分と装備の合計を上限・防御の両方に使う。
             long additionalVit = (long)growth.allocatedStats.vit + weapon.attributes.vit + shield.attributes.vit + core.attributes.vit;
             long additionalMnd = (long)growth.allocatedStats.mnd + weapon.attributes.mnd + shield.attributes.mnd + core.attributes.mnd;
             double physicalDefense = (double)Math.Max(0, basis.physicalDefensePerVit) * additionalVit;
@@ -72,8 +49,7 @@ namespace Game.Core
             };
             return new EquipmentDerivedStats
             {
-                vitals = ApplyVitalsLimits(current, growth.level, maxHp, maxMp, maxStamina, maxArmor,
-                    recoveryRate, basis.staminaRecoveryDelay),
+                vitals = CalculateVitals(basis, growth, current, additionalVit, additionalMnd, weapon, shield, core),
                 combat = combat,
                 attributeModifiers = modifiers,
                 maxWeightCapacity = CalculateWeightCapacity(basis, growth, weapon, shield, core),
@@ -100,14 +76,17 @@ namespace Game.Core
         {
             return new StatModifier
             {
-                str = first.str + second.str + third.str,
-                dex = first.dex + second.dex + third.dex,
-                intel = first.intel + second.intel + third.intel,
-                vit = first.vit + second.vit + third.vit,
-                mnd = first.mnd + second.mnd + third.mnd,
-                end = first.end + second.end + third.end,
+                str = Sum(first.str, second.str, third.str),
+                dex = Sum(first.dex, second.dex, third.dex),
+                intel = Sum(first.intel, second.intel, third.intel),
+                vit = Sum(first.vit, second.vit, third.vit),
+                mnd = Sum(first.mnd, second.mnd, third.mnd),
+                end = Sum(first.end, second.end, third.end),
             };
         }
+
+        private static int Sum(int first, int second, int third)
+            => (int)Math.Clamp((long)first + second + third, int.MinValue, int.MaxValue);
 
         internal static ElementalStatus AddChannels(in ElementalStatus basis, in ElementalStatus weapon,
             in ElementalStatus shield, in ElementalStatus core, double physicalGrowth = 0, double elementalGrowth = 0)
@@ -143,41 +122,19 @@ namespace Game.Core
 
         internal static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
         {
+            double percent = (double)item.strengthScaling * attributes.str
+                + (double)item.dexterityScaling * attributes.dex + (double)item.intelligenceScaling * attributes.intel;
+            if (percent == 0d) { return item.attackBonus; }
             return new ElementalStatus
             {
-                slash = ScaleAttackChannel(item.attackBonus.slash, item, attributes),
-                strike = ScaleAttackChannel(item.attackBonus.strike, item, attributes),
-                pierce = ScaleAttackChannel(item.attackBonus.pierce, item, attributes),
-                fire = ScaleAttackChannel(item.attackBonus.fire, item, attributes),
-                thunder = ScaleAttackChannel(item.attackBonus.thunder, item, attributes),
-                light = ScaleAttackChannel(item.attackBonus.light, item, attributes),
-                dark = ScaleAttackChannel(item.attackBonus.dark, item, attributes),
+                slash = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.slash, percent),
+                strike = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.strike, percent),
+                pierce = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.pierce, percent),
+                fire = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.fire, percent),
+                thunder = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.thunder, percent),
+                light = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.light, percent),
+                dark = EquipmentStatCalculator.CalculateScaledAttack(item.attackBonus.dark, percent),
             };
-        }
-
-        private static int ScaleAttackChannel(int bonus, in EquipmentStatModifiers item, in StatModifier attributes)
-        {
-            if (item.strengthScaling == 0f && item.dexterityScaling == 0f && item.intelligenceScaling == 0f)
-            {
-                return bonus;
-            }
-            // 単一能力の設定は既存APIへ渡し、演算順・端数処理も維持する。
-            if (item.dexterityScaling == 0f && item.intelligenceScaling == 0f)
-            {
-                return EquipmentStatCalculator.CalculateScaledAttack(bonus, item.strengthScaling, attributes.str);
-            }
-            if (item.strengthScaling == 0f && item.intelligenceScaling == 0f)
-            {
-                return EquipmentStatCalculator.CalculateScaledAttack(bonus, item.dexterityScaling, attributes.dex);
-            }
-            if (item.strengthScaling == 0f && item.dexterityScaling == 0f)
-            {
-                return EquipmentStatCalculator.CalculateScaledAttack(bonus, item.intelligenceScaling, attributes.intel);
-            }
-            float scaling = item.strengthScaling * attributes.str
-                + item.dexterityScaling * attributes.dex + item.intelligenceScaling * attributes.intel;
-            float multiplier = 1.0f + scaling / 100.0f;
-            return (int)(bonus * multiplier);
         }
 
         public static CharacterVitals CreateVitals(in CharacterBaseStats basis, in CharacterGrowth growth)
@@ -192,13 +149,29 @@ namespace Game.Core
 
         public static CharacterVitals RecalculateVitals(in CharacterBaseStats basis,
             in CharacterGrowth growth, in CharacterVitals current)
+            => CalculateVitals(basis, growth, current, growth.allocatedStats.vit, growth.allocatedStats.mnd,
+                default, default, default);
+
+        private static CharacterVitals CalculateVitals(in CharacterBaseStats basis, in CharacterGrowth growth,
+            in CharacterVitals current, long additionalVit, long additionalMnd,
+            in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield, in EquipmentStatModifiers core)
         {
-            return ApplyVitalsLimits(current, growth.level,
-                basis.maxHp + growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit,
-                basis.maxMp + growth.allocatedStats.mnd * LevelUpLogic.k_MpPerMnd,
-                ApplyEndGrowth(basis.maxStamina, basis.maxStaminaPerEnd, growth.allocatedStats.end),
-                basis.maxArmor, ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, growth.allocatedStats.end),
-                basis.staminaRecoveryDelay);
+            int maxHp = ClampStat(basis.maxHp + additionalVit * LevelUpLogic.k_HpPerVit
+                + weapon.bonusHp + shield.bonusHp + core.bonusHp);
+            // 付け替えだけで死亡させず、未設定のHP=0や死亡中のcurrentHp=0は復活させない。
+            long unequippedMaxHp = basis.maxHp + (long)growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit;
+            if (maxHp == 0 && (unequippedMaxHp > 0 || current.currentHp > 0)) { maxHp = 1; }
+            int maxMp = ClampStat(basis.maxMp + additionalMnd * LevelUpLogic.k_MpPerMnd
+                + weapon.bonusMp + shield.bonusMp + core.bonusMp);
+            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end
+                + shield.attributes.end + core.attributes.end;
+            float maxStamina = Math.Max(0f, ApplyEndGrowth(
+                basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina,
+                basis.maxStaminaPerEnd, additionalEnd));
+            float recoveryRate = ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, additionalEnd);
+            float maxArmor = Math.Max(0f, basis.maxArmor + weapon.bonusArmor + shield.bonusArmor + core.bonusArmor);
+            return ApplyVitalsLimits(current, growth.level, maxHp, maxMp, maxStamina, maxArmor,
+                recoveryRate, basis.staminaRecoveryDelay);
         }
 
         private static float ApplyEndGrowth(float baseline, float perPoint, long additionalEnd)
@@ -229,21 +202,9 @@ namespace Game.Core
         }
 
         public static StatModifier CalculateAttributes(in CharacterBaseStats basis, in CharacterGrowth growth) =>
-            CalculateAttributes(basis.attributes, growth);
+            CalculateAttributes(basis.attributes, growth, default);
 
-        internal static StatModifier CalculateAttributes(in StatModifier basis, in CharacterGrowth growth)
-        {
-            return new StatModifier
-            {
-                str = basis.str + growth.allocatedStats.str,
-                dex = basis.dex + growth.allocatedStats.dex,
-                intel = basis.intel + growth.allocatedStats.intel,
-                vit = basis.vit + growth.allocatedStats.vit,
-                mnd = basis.mnd + growth.allocatedStats.mnd,
-                end = basis.end + growth.allocatedStats.end,
-            };
-        }
-
-
+        internal static StatModifier CalculateAttributes(in StatModifier basis, in CharacterGrowth growth,
+            in StatModifier equipment) => AddAttributes(basis, growth.allocatedStats, equipment);
     }
 }

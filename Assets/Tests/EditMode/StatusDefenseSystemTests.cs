@@ -61,6 +61,55 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Silence_ReplacingOwnerOnInterruptionDoesNotCancelTheNewGenerationsCast()
+        {
+            int definition = _world.Actions.RegisterDefinition(new ActionDefinitionData
+            {
+                resources = ActionResources.Hands, gameplay = ActionGameplayFlags.Cast,
+                anticipationDuration = 1f, activeDuration = 0.25f, actState = ActState.Attacking,
+                cancelPoint = -1f, endMode = ActionEndMode.Timed,
+            });
+            ActionRequest request = new ActionRequest { ownerHash = k_TargetHash, definitionId = definition };
+            Assert.IsTrue(_world.Actions.TryStart(request, out long original));
+            int applied = 0;
+            using IDisposable status = _world.Events.OnStatusEffectApplied.Subscribe(_ => applied++);
+            _world.Actions.Changed += change =>
+            {
+                if (change.kind != ActionSignalKind.Interrupted || change.execution.instanceId != original) { return; }
+                _world.UnregisterCharacter(k_TargetHash);
+                Register(k_TargetHash, CharacterBelong.Enemy);
+            };
+
+            Assert.IsTrue(_world.StatusEffects.Apply(k_TargetHash,
+                new StatusEffectInfo { effect = StatusEffectId.Silence, duration = 0.01f }, k_SourceHash));
+            Assert.IsFalse(_world.Actions.TryGetInstance(original, out _));
+            Assert.IsFalse(_world.Actors.IsCurrent(_target));
+            Assert.AreEqual(0, applied);
+            Assert.IsTrue(_world.Actions.TryStart(request, out long current));
+            _world.StatusEffects.Tick(0.02f);
+            _world.Actions.Tick(0.02f);
+            Assert.IsTrue(_world.Actions.TryGetInstance(current, out ActionExecution active));
+            Assert.IsTrue(_world.Actors.IsCurrent(active.ownerRef));
+        }
+
+        [Test]
+        public void PeriodicDamage_LookupReplacesActor_DoesNotDamageTheReplacement()
+        {
+            StatusEffectInfo poison = Info(StatusEffectId.Poison);
+            poison.tickDamage = 10f;
+            poison.tickInterval = 1f;
+            Assert.IsTrue(_world.StatusEffects.Apply(k_TargetHash, poison, k_SourceHash));
+            _world.StatusEffects.Tick(1f, actor =>
+            {
+                _world.UnregisterCharacter(actor.Hash);
+                Register(actor.Hash, CharacterBelong.Enemy);
+                return null;
+            });
+            Assert.IsFalse(_world.Actors.IsCurrent(_target));
+            Assert.AreEqual(100, _world.Data.GetVitals(k_TargetHash).currentHp);
+        }
+
+        [Test]
         public void StatusDefense_DirectAccumulation_CombinesCurrentProfileAndLegacyCutBeforeThreshold()
         {
             SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile

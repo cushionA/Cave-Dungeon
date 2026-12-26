@@ -175,6 +175,12 @@ namespace Game.Runtime
 
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
+            _core.PlayerLevel.SetStatCapsResolver(() =>
+            {
+                ActorRef owner = _core.Events.ProgressionOwner;
+                return _core.Actors.IsCurrent(owner) && _core.Data.GetManaged(owner.Hash) is CharacterActor3D knight
+                    && knight != null && knight.Definition != null ? knight.Definition.statCaps : null;
+            });
             OrdinaryEnemySpawns = new OrdinaryEnemySpawner3D.WorldState(_core.Saves, _core.Events);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
@@ -194,6 +200,8 @@ namespace Game.Runtime
             catch (OperationCanceledException) when (_combatPrefabs3D.IsDisposed) { }
             catch (Exception error) { Debug.LogWarning($"Could not preload 3D combat presentation assets: {error.Message}", this); }
         }
+
+        internal float CombatTime => _simulation.CurrentTime ?? Time.time;
 
         /// <summary>固定更新の移動後に空間情報を採取し、共通の行動と飛翔体を進める。</summary>
         public void SimulationTick(float deltaTime, float currentTime)
@@ -405,26 +413,28 @@ namespace Game.Runtime
             _core.ApplyCharacterGrowth(hash, growth);
         }
 
+        internal void EnsureCanUnregisterCharacter(int hash) => _core.EnsureCanUnregisterCharacter(hash);
+
         public void UnregisterCharacter(int hash)
         {
             if (_core != null && _core.IsInitialized)
             {
-                _core.Data.EnsureCanChangeStructure();
-                if (_core.Actors.TryGet(hash, out ActorRef actor))
+                EnsureCanUnregisterCharacter(hash);
+                if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null && !ReferenceEquals(body.Body, null))
                 {
-                    if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null && !ReferenceEquals(body.Body, null))
-                    {
-                        _characterBodyRefs3D.Remove(body.Body);
-                    }
+                    _characterBodyRefs3D.Remove(body.Body);
                 }
-                _core.UnregisterCharacter(hash);
-                _actions?.ReleaseDefinitions(actor);
-                // 下回ったら再警告できるようフラグ復帰
-                if (_capacityWarningFired && _core.Data != null
-                    && (float)_core.Data.Count / k_InitialContainerCapacity < k_CapacityWarningThreshold)
-                {
-                    _capacityWarningFired = false;
-                }
+                _core.UnregisterCharacter(hash, ReleaseCharacterRuntime);
+            }
+        }
+
+        private void ReleaseCharacterRuntime(ActorRef actor)
+        {
+            _actions?.ReleaseDefinitions(actor);
+            if (_capacityWarningFired && _core.Data != null
+                && (float)_core.Data.Count / k_InitialContainerCapacity < k_CapacityWarningThreshold)
+            {
+                _capacityWarningFired = false;
             }
         }
 

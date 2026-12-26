@@ -210,6 +210,39 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(CooperationWarpDestination.BehindLockedEnemy, loadout.WarpDestination);
         }
 
+        [TestCase(-1, 4202, 0, 0)]
+        [TestCase(4201, -1, 1, 1)]
+        [TestCase(-1, -1, 1, 1)]
+        [TestCase(-1, 4202, 2, 1)]
+        [TestCase(4201, 4201, 1, 0)]
+        [TestCase(4201, 4999, 1, 0)]
+        [TestCase(-2, 4202, 0, 1)]
+        public void Save_OnlyAnExplicitlyEmptyActiveWeaponSlotStaysEmptyAfterLoadAndRollback(
+            int first, int second, int active, int expected)
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4201, ItemCategory.Weapon, 1, 1);
+            world.Inventory.Add(4202, ItemCategory.Weapon, 1, 1);
+            PlayerCombatLoadoutSelection selection = world.CombatLoadout;
+            SaveSlotData slot = world.Saves.Save(0);
+            slot.entries[selection.SaveId] = new JObject
+            {
+                ["initialized"] = true,
+                ["weaponIds"] = new JArray(first, second),
+                ["activeWeaponSlot"] = active,
+            };
+            Assert.IsTrue(world.Saves.Load(0));
+            int weapon = expected == 0 ? first : second;
+            Assert.AreEqual(expected, selection.ActiveWeaponSlot);
+            Assert.AreEqual(weapon, selection.WeaponId);
+
+            ulong revision = selection.CooperationSettingsRevision;
+            Assert.IsFalse(world.Saves.TryLoadSlot(1, new SaveSlotData(1), () => false));
+            Assert.AreEqual(expected, selection.ActiveWeaponSlot);
+            Assert.AreEqual(weapon, selection.WeaponId);
+            Assert.AreEqual(revision, selection.CooperationSettingsRevision);
+        }
+
         [Test]
         public void Save_TwoWeaponSlots_UsesTheOwnedWeaponInTheActiveSlot()
         {

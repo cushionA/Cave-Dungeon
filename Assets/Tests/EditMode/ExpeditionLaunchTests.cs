@@ -149,6 +149,281 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ReadSlot_OuterNullEntryRequiresAnIntactBackupForTheWholeCheckpoint()
+        {
+            using GameManagerCore writer = new GameManagerCore();
+            ItemEntry key = new ItemEntry { itemId = 9130, category = ItemCategory.KeyItem, count = 1, maxStack = 1 };
+            Assert.AreEqual(1, writer.WorldItems.Collect("vault", key));
+            writer.Inventory.Add(4201, ItemCategory.Weapon, 1, 1);
+            writer.Inventory.Add(4101, ItemCategory.Consumable, 3, 10);
+            Assert.IsTrue(writer.CombatLoadout.TryEquipWeapon(4201));
+            Assert.IsTrue(writer.ConsumableBelt.TryAssign(0, 4101));
+            SaveCheckpoint(writer);
+            writer.Flags.SetGlobalFlag("vault.opened", true);
+            SaveCheckpoint(writer);
+            string path = SlotFile(0);
+            JObject file = JObject.Parse(File.ReadAllText(path));
+            file["entries"][writer.Inventory.SaveId] = JValue.CreateNull();
+            string corrupted = file.ToString();
+            File.WriteAllText(path, corrupted);
+
+            using GameManagerCore reader = new GameManagerCore();
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true).Status);
+            Assert.IsTrue(ExpeditionLaunch.TryRestoreCheckpoint(reader.Saves, Read(0), k_CampScene, k_SavePoint, out _, null));
+            Assert.AreEqual(1, reader.Inventory.GetCount(9130, ItemCategory.KeyItem));
+            Assert.AreEqual(0, reader.WorldItems.GetRemaining("vault", key));
+            Assert.AreEqual(4201, reader.CombatLoadout.WeaponId);
+            Assert.AreEqual(4101, reader.ConsumableBelt.GetItemId(0));
+            Assert.IsFalse(reader.Flags.GetGlobalFlag("vault.opened"));
+
+            File.Delete(path + SaveDataStore.k_BackupExtension);
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true).Status);
+            Assert.IsFalse(ExpeditionLaunch.TryRestoreCheckpoint(reader.Saves, Read(0), k_CampScene, k_SavePoint, out _, null));
+            Assert.AreEqual(0, reader.Saves.ActiveSlotIndex);
+            Assert.AreEqual(1UL, reader.Saves.LoadRevision);
+            Assert.AreEqual(1, reader.Inventory.GetCount(9130, ItemCategory.KeyItem));
+            Assert.AreEqual(corrupted, File.ReadAllText(path));
+        }
+
+        [Test]
+        public void ReadSlot_NullPayloadAndMissingKeyRemainDifferentValidEntries()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            SaveCheckpoint(world);
+            SaveSlotData data = _store.ReadFromDisk(0);
+            data.entries["optional"] = null;
+            data.entries.Remove(world.Inventory.SaveId);
+            Assert.IsTrue(_store.TryWriteToDisk(data));
+            ExpeditionSlot slot = Read(0);
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, slot.Status);
+            Assert.IsNull(slot.Data.entries["optional"]);
+            Assert.IsFalse(slot.Data.entries.ContainsKey(world.Inventory.SaveId));
+        }
+
+        [Test]
+        public void ReadSlot_TypedGrowthDataRejectsImplicitJsonNumberConversions()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            SaveTypeRegistry.RegisterType<LevelUpSaveData>();
+            SaveCheckpoint(world);
+            string path = SlotFile(0);
+            JObject file = JObject.Parse(File.ReadAllText(path));
+            file["entries"][world.PlayerLevel.SaveId]["json"] = "{\"level\":2,\"allocatedStats\":{\"vit\":1.5}}";
+            string broken = file.ToString();
+            File.WriteAllText(path, broken);
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Read(0).Status);
+            Assert.AreEqual(broken, File.ReadAllText(path));
+        }
+
+        [Test]
+        public void Retry_CorruptPrimaryCannotPutItsSaleProceedsIntoThePreviousInventory()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4101, ItemCategory.Consumable, 3, 10);
+            SaveCheckpoint(world);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            }
+            SaveCheckpoint(world);
+            Assert.AreEqual(24, world.Currency.RetryBalance);
+            string path = SlotFile(0);
+            string backup = File.ReadAllText(path + SaveDataStore.k_BackupExtension);
+            JObject damaged = JObject.Parse(File.ReadAllText(path));
+            damaged["entries"][world.Inventory.SaveId] = JValue.CreateNull();
+            string primary = damaged.ToString();
+            File.WriteAllText(path, primary);
+
+            Assert.IsFalse(ExpeditionRetry.TryPrepare(_store, 0, world.Currency.CaptureDefeatBalance(),
+                _ => true, out ExpeditionRetry rejected, out bool returnToTitle));
+            Assert.IsTrue(returnToTitle);
+            Assert.IsNull(rejected);
+            Assert.AreEqual(0UL, world.Saves.LoadRevision);
+            Assert.AreEqual(primary, File.ReadAllText(path));
+            Assert.AreEqual(backup, File.ReadAllText(path + SaveDataStore.k_BackupExtension));
+
+            // タイトルからバックアップを明示的に選び直せば、以降はこの保存内容から再挑戦できる。
+            using GameManagerCore resumed = new GameManagerCore();
+            Assert.IsTrue(ExpeditionLaunch.TryRestoreCheckpoint(resumed.Saves, Read(0), k_CampScene, k_SavePoint, out _, null));
+            Assert.AreEqual(0, resumed.Currency.Balance);
+            Assert.AreEqual(3, resumed.Inventory.GetConsumableCount(4101));
+            resumed.Currency.Add(10);
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, resumed.Currency.CaptureDefeatBalance(),
+                _ => true, out ExpeditionRetry retry, out _));
+            Assert.IsTrue(retry.TryRestoreCheckpoint(resumed.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(8, resumed.Currency.Balance);
+            Assert.AreEqual(3, resumed.Inventory.GetConsumableCount(4101));
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, resumed.Currency.CaptureDefeatBalance(),
+                _ => true, out _, out _), "再挑戦で書き戻した本文を次の基準にする");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Retry_ImportWithTheSameTimestampAndBalanceCannotInheritTheDefeatedFunds(bool pendingSave)
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Currency.Add(20);
+            SaveCheckpoint(world);
+            ExpeditionCheckpoint.AutosaveTicket ticket = new ExpeditionCheckpoint.AutosaveTicket(world.Saves, _store);
+            world.Currency.Add(7);
+            string path = SlotFile(0);
+            string original = File.ReadAllText(path);
+            string imported = original.Replace(k_SavePoint, "expedition.other-camp");
+            Assert.AreNotEqual(original, imported);
+            File.WriteAllText(path, imported);
+            if (pendingSave)
+            {
+                ExpeditionCheckpoint.PendingWrite write = ticket.Begin(k_CampScene, k_SavePoint,
+                    new CharacterVitals { currentHp = 50 });
+                Assert.IsNotNull(write);
+                write.Finish();
+                Assert.IsFalse(write.Succeeded);
+            }
+            Assert.IsFalse(ExpeditionRetry.TryPrepare(_store, 0, world.Currency.CaptureDefeatBalance(),
+                _ => true, out ExpeditionRetry retry, out bool returnToTitle));
+            Assert.IsTrue(returnToTitle);
+            Assert.IsNull(retry);
+            Assert.AreEqual(imported, File.ReadAllText(path));
+            Assert.AreEqual(27, world.Currency.Balance);
+        }
+
+        [Test]
+        public void Retry_FailedManualSaveKeepsThePreviousTradeBoundaryAndVisitFlags()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4101, ItemCategory.Consumable, 1, 10);
+            SaveCheckpoint(world);
+            string original = File.ReadAllText(SlotFile(0));
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            Directory.CreateDirectory(SlotFile(0) + SaveDataStore.k_TempExtension);
+            CharacterVitals wounded = new CharacterVitals { currentHp = 10, maxHp = 100 };
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+            Assert.IsFalse(ExpeditionCheckpoint.TrySaveCurrentSlot(world.Saves, _store, k_CampScene,
+                "new-camp", wounded, out _, world.Flags, "new-visit"));
+            Assert.IsFalse(world.Flags.GetGlobalFlag("new-visit"));
+            Assert.AreEqual(original, File.ReadAllText(SlotFile(0)));
+            Assert.AreEqual(8, world.Currency.Balance);
+            Assert.IsTrue(world.Currency.CaptureDefeatBalance().TryResolve(out int balance));
+            Assert.AreEqual(0, balance);
+        }
+
+        [Test]
+        public void Retry_UnsavedSalesAndBuybacksAreCancelledIncludingNewlyCollectedItems()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4101, ItemCategory.Consumable, 3, 10);
+            SaveCheckpoint(world);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, world.InventoryFavorites,
+                    world.ShopBuyback, "entry", 4101, ItemCategory.Consumable, 20));
+            }
+            Assert.AreEqual(24, world.Currency.Balance);
+            Assert.AreEqual(0, world.Currency.RetryBalance);
+            Assert.AreEqual(BuybackResult.Bought,
+                ShopLogic.BuyBack(world.Currency, world.Inventory, world.ShopBuyback, "entry", 0, 10));
+            ItemEntry drop = new ItemEntry { itemId = 9100, category = ItemCategory.Material, count = 1, maxStack = 10 };
+            Assert.AreEqual(1, world.WorldItems.Collect("drop", drop));
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 9100, ItemCategory.Material, 20));
+            Assert.AreEqual(24, world.Currency.Balance);
+            Assert.AreEqual(0, world.Currency.RetryBalance);
+
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, world.Currency.RetryBalance,
+                path => path == k_CampScene, out ExpeditionRetry retry));
+            Assert.IsTrue(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(0, world.Currency.Balance);
+            Assert.AreEqual(3, world.Inventory.GetConsumableCount(4101));
+            Assert.AreEqual(0, world.Inventory.GetCount(9100, ItemCategory.Material));
+            Assert.AreEqual(1, world.WorldItems.GetRemaining("drop", drop));
+            world.ShopBuyback.Synchronize(world.Saves.ActiveSlotRevision, world.Saves.LoadRevision);
+            Assert.AreEqual(0, world.ShopBuyback.Count("entry"));
+        }
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void Retry_PurchaseIsRevertedWithItsStockAndOnePenaltyEvenAfterWriteFailure(int limit)
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Currency.Add(20);
+            SaveCheckpoint(world);
+            Assert.IsTrue(ShopLogic.TryBuy(world.Currency, world.Inventory, world.ShopStock, "entry.4244",
+                limit, 4244, ItemCategory.CompanionMagic, 20, 1));
+            Assert.AreEqual(0, world.Currency.Balance);
+            Assert.AreEqual(20, world.Currency.RetryBalance);
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, world.Currency.RetryBalance,
+                path => path == k_CampScene, out ExpeditionRetry retry));
+            string temp = SlotFile(0) + SaveDataStore.k_TempExtension;
+            Directory.CreateDirectory(temp);
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(0, world.Currency.Balance);
+            Assert.AreEqual(20, world.Currency.RetryBalance);
+            Assert.AreEqual(1, world.Inventory.GetCount(4244, ItemCategory.CompanionMagic));
+            Assert.AreEqual(limit == 1 ? 0 : -1, world.ShopStock.Remaining("entry.4244", limit));
+            Directory.Delete(temp);
+
+            Assert.IsTrue(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(16, world.Currency.Balance);
+            Assert.AreEqual(16, world.Currency.RetryBalance);
+            using GameManagerCore restarted = new GameManagerCore();
+            Assert.IsTrue(ExpeditionLaunch.TryRestoreCheckpoint(restarted.Saves, Read(0), k_CampScene, k_SavePoint, out _, null));
+            Assert.AreEqual(16, restarted.Currency.Balance);
+            Assert.AreEqual(0, restarted.Inventory.GetCount(4244, ItemCategory.CompanionMagic));
+            Assert.AreEqual(limit, restarted.ShopStock.Remaining("entry.4244", limit));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Retry_AutosaveConfirmsOnlyTradesUpToCaptureAndOnlyOnSuccess(bool succeed)
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4101, ItemCategory.Consumable, 2, 10);
+            SaveCheckpoint(world);
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            ExpeditionCheckpoint.AutosaveTicket ticket = new ExpeditionCheckpoint.AutosaveTicket(world.Saves, _store);
+            bool accept = true;
+            ExpeditionCheckpoint.PendingWrite pending = ticket.Begin(k_CampScene, k_SavePoint, new CharacterVitals { currentHp = 80 }, () => accept);
+            Assert.NotNull(pending);
+            accept = succeed;
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            world.Currency.Add(5);
+            CurrencyManager.DefeatBalance atDeath = world.Currency.CaptureDefeatBalance();
+            Assert.IsFalse(atDeath.TryResolve(out _));
+            world.Currency.Add(3);
+            pending.Finish();
+            Assert.AreEqual(succeed, pending.Succeeded);
+            Assert.AreEqual(24, world.Currency.Balance);
+            Assert.AreEqual(succeed ? 16 : 8, world.Currency.RetryBalance);
+            Assert.IsTrue(atDeath.TryResolve(out int baseBalance));
+            Assert.AreEqual(succeed ? 13 : 5, baseBalance);
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, atDeath,
+                path => path == k_CampScene, out ExpeditionRetry retry, out _));
+            Assert.IsTrue(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(succeed ? 11 : 4, world.Currency.Balance);
+            Assert.AreEqual(succeed ? 1 : 2, world.Inventory.GetConsumableCount(4101));
+        }
+
+        [Test]
+        public void Retry_ReplaysOnlyAffordableNonTradeDebitsAndSaturatesIncomeWithoutShopProceeds()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(4101, ItemCategory.Consumable, 2, 10);
+            SaveCheckpoint(world);
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            Assert.IsTrue(world.Currency.TrySpend(7));
+            Assert.AreEqual(0, world.Currency.RetryBalance);
+            world.Currency.Add(int.MaxValue - 4);
+            Assert.IsTrue(ShopLogic.TrySell(world.Currency, world.Inventory, 4101, ItemCategory.Consumable, 20));
+            world.Currency.Add(2);
+            Assert.AreEqual(int.MaxValue, world.Currency.Balance);
+            Assert.AreEqual(int.MaxValue - 2, world.Currency.RetryBalance);
+            Assert.IsTrue(world.Currency.TrySpend(5));
+            Assert.AreEqual(int.MaxValue - 7, world.Currency.RetryBalance);
+            SaveCheckpoint(world);
+            Assert.AreEqual(world.Currency.Balance, world.Currency.RetryBalance);
+        }
+
+        [Test]
         public void Retry_AfterPlacement_DurablyRestoresTheSameSlotWithOnePenalty()
         {
             using var world = new GameManagerCore();
@@ -208,6 +483,32 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(54, world.Currency.Balance);
             Assert.IsFalse(world.Flags.GetGlobalFlag("unsaved"));
             Assert.AreEqual(1UL, world.Saves.LoadRevision);
+        }
+
+        [Test]
+        public void Retry_FileChangedDuringSerializationDoesNotGetReplacedByThePenalty()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Currency.Add(120);
+            SaveCheckpoint(world);
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["probe"] = new ListingThreadProbe();
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, 67, _ => true, out ExpeditionRetry retry));
+            string path = SlotFile(0);
+            JObject imported = JObject.Parse(File.ReadAllText(path));
+            imported["timestamp"] = "external";
+            string replacement = imported.ToString();
+            ListingThreadProbe.WhenWritten = () => File.WriteAllText(path, replacement);
+            try
+            {
+                Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+                Assert.AreEqual(replacement, File.ReadAllText(path));
+                Assert.AreEqual(120, world.Currency.Balance);
+                Assert.AreEqual(0UL, world.Saves.LoadRevision);
+            }
+            finally { ListingThreadProbe.WhenWritten = null; }
         }
 
         [Test]
@@ -342,6 +643,10 @@ namespace Game.Tests.EditMode
         {
             internal static int DeserializedOn;
             internal static Action WhenRead;
+            internal static Action WhenWritten;
+            [System.Runtime.Serialization.OnSerializing]
+            private void Serializing(System.Runtime.Serialization.StreamingContext context) => WhenWritten?.Invoke();
+
             [System.Runtime.Serialization.OnDeserialized]
             private void Deserialized(System.Runtime.Serialization.StreamingContext context)
             {

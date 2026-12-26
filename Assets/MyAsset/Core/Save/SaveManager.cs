@@ -26,6 +26,8 @@ namespace Game.Core
     public class SaveManager : IGameSubManager
     {
         public const int k_MaxSlots = 3;
+        public const string k_StorySaveId = "PixelCrushers.Story";
+        private bool _awaitingStory;
         private const int k_InitOrder = 900;
 
         private enum Operation { None, Capturing, ApplyingLoad, NotifyingLoaded }
@@ -111,6 +113,7 @@ namespace Game.Core
 
             _saveables.Add(saveable);
             _registeredIds.Add(saveable.SaveId);
+            if (saveable.SaveId == k_StorySaveId) { _awaitingStory = false; }
             if (saveable is ISaveableWithOwnedSnapshot) { _detachedProviders.Add(saveable); }
         }
 
@@ -168,7 +171,8 @@ namespace Game.Core
         }
 
         /// <summary>スロットを更新せずに状態を取得する。次周用では周回ごとの項目を除く。</summary>
-        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false, bool forWorker = false)
+        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false, bool forWorker = false,
+            CurrencyManager.Checkpoint funds = null)
         {
             if (_operation != Operation.None || !IsValidSlot(slotIndex)) { return null; }
 
@@ -195,9 +199,17 @@ namespace Game.Core
                     {
                         object value = saveable is ISaveableForDestinationSlot destination
                             ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
+                        if (saveable is CurrencyManager currency) { funds?.Bind(currency); }
                         slotData.entries[captureId] = forWorker && !_detachedProviders.Contains(saveable)
                             ? SaveDataStore.FreezeExtensionEntry(value) : value;
                     }
+                }
+                // 物語の登録が最初のフレーム末尾まで遅れる。復元待ちの原文だけを繰り越す。
+                if (_awaitingStory && !forNextPlaythrough
+                    && LastLoadedSlot.entries.TryGetValue(k_StorySaveId, out object raw))
+                {
+                    captureId = k_StorySaveId;
+                    slotData.entries[k_StorySaveId] = SaveDataStore.FreezeExtensionEntry(raw);
                 }
                 return slotData;
             }
@@ -215,7 +227,8 @@ namespace Game.Core
         /// <summary>候補を復元し、指定した確定処理が成功してからスロット情報を公開する。</summary>
         internal bool TryLoadSlot(int slotIndex, SaveSlotData slotData, Func<bool> commit = null)
         {
-            if (_operation != Operation.None || !IsValidSlot(slotIndex) || slotData?.entries == null) { return false; }
+            if (_operation != Operation.None || !IsValidSlot(slotIndex) || slotData?.entries == null
+                || slotData.slotIndex != slotIndex) { return false; }
 
             _operation = Operation.ApplyingLoad;
             try
@@ -225,6 +238,7 @@ namespace Game.Core
                 ReplaceSlot(slotIndex, slotData);
                 SelectSlot(slotIndex);
                 LastLoadedSlot = slotData;
+                _awaitingStory = !_registeredIds.Contains(k_StorySaveId) && slotData.entries.ContainsKey(k_StorySaveId);
                 LoadRevision++;
 
                 _operation = Operation.NotifyingLoaded;
@@ -281,6 +295,13 @@ namespace Game.Core
 
                 failure = "スロットの確定に失敗しました";
                 accepted = commit == null || commit();
+                if (accepted)
+                {
+                    foreach (LoadParticipant participant in participants)
+                    {
+                        if (participant.Saveable is CurrencyManager currency) { currency.SetLoadedSource(slotData.source); }
+                    }
+                }
                 return accepted;
             }
             catch (Exception exception)
@@ -350,7 +371,7 @@ namespace Game.Core
             SelectSlot(slotIndex);
         }
 
-        /// <summary>スロットデータ取得（表示用）</summary>
+        /// <summary>公開済みのスロット。表示には ExpeditionSlotSummary を使い、項目内のオブジェクトは直接変更しない。</summary>
         public SaveSlotData GetSlotData(int slotIndex)
         {
             if (slotIndex < 0 || slotIndex >= k_MaxSlots)
@@ -364,7 +385,7 @@ namespace Game.Core
         /// <summary>スロットデータを外部から設定（SaveDataStoreからのロード時に使用）</summary>
         public void SetSlotData(int slotIndex, SaveSlotData data)
         {
-            if (_operation != Operation.None || !IsValidSlot(slotIndex))
+            if (_operation != Operation.None || !IsValidSlot(slotIndex) || (data != null && data.slotIndex != slotIndex))
             {
                 return;
             }
@@ -396,8 +417,15 @@ namespace Game.Core
 
         private void ReplaceSlot(int slotIndex, SaveSlotData data)
         {
-            if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
+            if (_slots[slotIndex] != null) { _slots[slotIndex].Changed -= OnSlotChanged; }
             _slots[slotIndex] = data;
+            if (data != null) { data.Changed += OnSlotChanged; }
+            OnSlotChanged(slotIndex);
+        }
+
+        private void OnSlotChanged(int slotIndex)
+        {
+            if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
             _slotRevisions[slotIndex]++;
         }
 
@@ -422,6 +450,7 @@ namespace Game.Core
             if (_operation != Operation.None) { throw new InvalidOperationException("Cannot dispose during a save or load."); }
             Loaded = null;
             LastLoadedSlot = null;
+            _awaitingStory = false;
             LoadRevision = 0;
             _saveables.Clear();
             _registeredIds.Clear();
@@ -430,8 +459,7 @@ namespace Game.Core
             ActiveSlotRevision++;
             for (int i = 0; i < _slots.Length; i++)
             {
-                _slots[i] = null;
-                _slotRevisions[i]++;
+                ReplaceSlot(i, null);
             }
         }
     }

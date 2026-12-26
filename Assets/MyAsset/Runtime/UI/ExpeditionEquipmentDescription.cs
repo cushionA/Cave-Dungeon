@@ -215,7 +215,10 @@ namespace Game.Runtime
                 PlayerCombatLoadout3D.CooperationEffectKind.Warp => "騎士をシスターのそばか、ロックオンした敵の背後へ移す。",
                 PlayerCombatLoadout3D.CooperationEffectKind.ReflectionShield =>
                     $"飛来する弾を反射する。効果時間 {effect.ShieldDuration:0.##} 秒　半径 {effect.ShieldRadius:0.##} m",
-                _ => $"騎士に支援効果を付与する。効果時間 {effect.Status.duration:0.##} 秒",
+                PlayerCombatLoadout3D.CooperationEffectKind.StatusEffect when effect.IsValid =>
+                    $"選択した味方の{(effect.Status.effect == StatusEffectId.DefenseUp ? "防御力" : "攻撃力")}を"
+                    + $"{effect.Status.duration:0.###}秒間{1f + effect.Status.modifier:0.###}倍にする。未設定時は騎士が対象。",
+                _ => "支援効果が未設定です。",
             };
         }
     }

@@ -12,14 +12,23 @@ namespace Game.Core
         public int sourceHash;
         public StatusEffectId effectId;
         public int damage;
+        internal float firstPulseDelay;
+        internal long activationOrder;
     }
 
     public sealed class StatusEffectStore : IStatusEffectWriter
     {
         private readonly Dictionary<int, int> _indices = new Dictionary<int, int>();
-        private readonly List<(int targetHash, StatusEffectId effectId)> _expired = new List<(int, StatusEffectId)>();
+        private readonly List<(int targetHash, ActorRef target, StatusEffectId effectId)> _expired = new();
         private int _count;
         private int _nextInstanceId = 1;
+        private long _nextActivationOrder;
+        private long[] _activationOrders;
+        private static readonly IComparer<StatusEffectTick> s_PulseOrder = Comparer<StatusEffectTick>.Create((left, right) =>
+        {
+            int time = left.firstPulseDelay.CompareTo(right.firstPulseDelay);
+            return time != 0 ? time : left.activationOrder.CompareTo(right.activationOrder);
+        });
         private bool _isTickingAll;
         private int[] _instanceIds;
         private int[] _targetHashes;
@@ -28,16 +37,18 @@ namespace Game.Core
         private ActorRef[] _targetRefs;
         private StatusEffectId[] _effectIds;
         private float[] _accumulations;
-        private float[] _remainingTimes;
-        private float[] _durations;
-        private float[] _tickTimers;
-        private float[] _tickIntervals;
+        private double[] _elapsedTimes;
+        private double[] _durations;
+        private double[] _tickTimers;
+        private double[] _tickIntervals;
         private float[] _modifiers;
         private int[] _tickDamages;
         private int[] _stackCounts;
         private int[] _maxStacks;
 
         public event Action<int, StatusEffectId, StatusEffectChangeKind> Changed;
+        internal event Action<int> PrepareExpiry;
+        internal Func<int, ActorRef> CurrentTarget { get; set; }
 
         public int Count => _count;
         public int ActiveCount => GetActiveCount();
@@ -46,16 +57,17 @@ namespace Game.Core
         {
             int length = Math.Max(1, capacity);
             _instanceIds = new int[length];
+            _activationOrders = new long[length];
             _targetHashes = new int[length];
             _sourceHashes = new int[length];
             _sourceRefs = new ActorRef[length];
             _targetRefs = new ActorRef[length];
             _effectIds = new StatusEffectId[length];
             _accumulations = new float[length];
-            _remainingTimes = new float[length];
-            _durations = new float[length];
-            _tickTimers = new float[length];
-            _tickIntervals = new float[length];
+            _elapsedTimes = new double[length];
+            _durations = new double[length];
+            _tickTimers = new double[length];
+            _tickIntervals = new double[length];
             _modifiers = new float[length];
             _tickDamages = new int[length];
             _stackCounts = new int[length];
@@ -101,7 +113,7 @@ namespace Game.Core
             for (int i = 0; i < _count; i++)
             {
                 if (_targetHashes[i] == targetHash && _effectIds[i] == id && _stackCounts[i] > 0
-                    && (selected < 0 || _remainingTimes[i] > _remainingTimes[selected]))
+                    && (selected < 0 || Remaining(i) > Remaining(selected)))
                 {
                     selected = i;
                 }
@@ -261,12 +273,13 @@ namespace Game.Core
             }
             bool wasActive = _stackCounts[index] > 0;
             int maxStack = Math.Max(1, (int)info.maxStack);
-            float interval = info.tickInterval > 0f ? info.tickInterval : 1f;
-            _tickTimers[index] = wasActive ? _tickTimers[index] / _tickIntervals[index] * interval : 0f;
+            double interval = info.tickInterval > 0f ? SimulationTime.EffectSeconds(info.tickInterval) : 1d;
+            if (!wasActive) { _activationOrders[index] = ++_nextActivationOrder; }
+            _tickTimers[index] = wasActive ? Math.Max(0d, _tickTimers[index]) / _tickIntervals[index] * interval : 0d;
             _tickIntervals[index] = interval;
-            _remainingTimes[index] = info.duration;
-            _durations[index] = info.duration;
-            _tickDamages[index] = (int)Math.Max(0f, info.tickDamage);
+            _elapsedTimes[index] = 0d;
+            _durations[index] = SimulationTime.EffectSeconds(info.duration);
+            _tickDamages[index] = (int)Math.Min(int.MaxValue, Math.Max(0d, info.tickDamage));
             _modifiers[index] = Math.Min(1f, Math.Max(0f, info.modifier));
             _stackCounts[index] = wasActive ? Math.Min(_stackCounts[index] + 1, maxStack) : 1;
             _maxStacks[index] = maxStack;
@@ -275,12 +288,26 @@ namespace Game.Core
             return true;
         }
 
+        private double Remaining(int index) => _durations[index] - _elapsedTimes[index];
+
+        private int AdvanceRow(int index, double deltaTime)
+        {
+            double previous = _elapsedTimes[index];
+            double elapsed = previous + deltaTime;
+            if (SimulationTime.ReachedEffectTime(elapsed, _durations[index])) { elapsed = _durations[index]; }
+            _elapsedTimes[index] = elapsed;
+            _tickTimers[index] += elapsed - previous;
+            double periods = SimulationTime.ConsumePeriods(ref _tickTimers[index], _tickIntervals[index], elapsed);
+            return (int)Math.Min(int.MaxValue, periods * _tickDamages[index] * _stackCounts[index]);
+        }
+
         public int Tick(int targetHash, float deltaTime)
         {
-            if (deltaTime <= 0f)
+            if (deltaTime <= 0f || !IsFinite(deltaTime))
             {
                 return 0;
             }
+            double step = SimulationTime.EffectSeconds(deltaTime);
             int totalDamage = 0;
             ulong expired = 0;
             for (int i = _count - 1; i >= 0; i--)
@@ -289,12 +316,8 @@ namespace Game.Core
                 {
                     continue;
                 }
-                _tickTimers[i] += Math.Min(deltaTime, _remainingTimes[i]);
-                int tickCount = (int)(_tickTimers[i] / _tickIntervals[i]);
-                totalDamage += tickCount * _tickDamages[i] * _stackCounts[i];
-                _tickTimers[i] -= tickCount * _tickIntervals[i];
-                _remainingTimes[i] = Math.Max(0f, _remainingTimes[i] - deltaTime);
-                if (_remainingTimes[i] <= 0f)
+                totalDamage = (int)Math.Min(int.MaxValue, (long)totalDamage + AdvanceRow(i, step));
+                if (Remaining(i) <= 0d)
                 {
                     expired |= 1UL << (int)_effectIds[i];
                     RemoveRow(i);
@@ -316,10 +339,11 @@ namespace Game.Core
         private void TickAllInternal(float deltaTime, List<StatusEffectTick> results)
         {
             results.Clear();
-            if (deltaTime <= 0f)
+            if (deltaTime <= 0f || !IsFinite(deltaTime))
             {
                 return;
             }
+            double step = SimulationTime.EffectSeconds(deltaTime);
             _expired.Clear();
             for (int i = _count - 1; i >= 0; i--)
             {
@@ -327,9 +351,9 @@ namespace Game.Core
                 {
                     continue;
                 }
-                _tickTimers[i] += Math.Min(deltaTime, _remainingTimes[i]);
-                int tickCount = (int)(_tickTimers[i] / _tickIntervals[i]);
-                int damage = tickCount * _tickDamages[i] * _stackCounts[i];
+                // 到達判定と同じ入力精度で並べ、積算の丸め誤差だけで撃破順を変えない。
+                float firstPulseDelay = (float)(_tickIntervals[i] - _tickTimers[i]);
+                int damage = AdvanceRow(i, step);
                 if (damage > 0)
                 {
                     results.Add(new StatusEffectTick
@@ -341,22 +365,32 @@ namespace Game.Core
                         sourceRef = _sourceRefs[i],
                         effectId = _effectIds[i],
                         damage = damage,
+                        firstPulseDelay = firstPulseDelay,
+                        activationOrder = _activationOrders[i],
                     });
                 }
-                _tickTimers[i] -= tickCount * _tickIntervals[i];
-                _remainingTimes[i] = Math.Max(0f, _remainingTimes[i] - deltaTime);
-                if (_remainingTimes[i] <= 0f)
+                if (Remaining(i) <= 0d)
                 {
-                    _expired.Add((_targetHashes[i], _effectIds[i]));
+                    _expired.Add((_targetHashes[i], _targetRefs[i], _effectIds[i]));
                     RemoveRow(i);
                 }
             }
+            // 行ごとの一括ダメージは維持し、詰め替え順には依存させない。
+            if (results.Count > 1) { results.Sort(s_PulseOrder); }
+            // 全員の明細を削除した後、最初の通知の前に全員の要約・陣営も確定する。
             for (int i = 0; i < _expired.Count; i++)
             {
-                (int targetHash, StatusEffectId effectId) = _expired[i];
-                Changed?.Invoke(targetHash, effectId, StatusEffectChangeKind.Expired);
+                if (CanPublish(_expired[i].target)) { PrepareExpiry?.Invoke(_expired[i].targetHash); }
+            }
+            for (int i = 0; i < _expired.Count; i++)
+            {
+                (int hash, ActorRef target, StatusEffectId effect) = _expired[i];
+                if (CanPublish(target)) { Changed?.Invoke(hash, effect, StatusEffectChangeKind.Expired); }
             }
         }
+
+        private bool CanPublish(ActorRef target)
+            => !target.IsValid || CurrentTarget == null || CurrentTarget(target.Hash) == target;
 
         public bool Remove(int targetHash, StatusEffectId id)
         {
@@ -469,10 +503,10 @@ namespace Game.Core
                 sourceRef = _sourceRefs[index],
                 id = _effectIds[index],
                 accumulation = _accumulations[index],
-                remainTime = _remainingTimes[index],
-                duration = _durations[index],
-                tickTimer = _tickTimers[index],
-                tickInterval = _tickIntervals[index],
+                remainTime = (float)Remaining(index),
+                duration = (float)_durations[index],
+                tickTimer = (float)Math.Max(0d, _tickTimers[index]),
+                tickInterval = (float)_tickIntervals[index],
                 tickDamage = _tickDamages[index],
                 modifier = _modifiers[index],
                 stackCount = _stackCounts[index],
@@ -507,7 +541,7 @@ namespace Game.Core
             _sourceRefs[index] = sourceRef;
             _effectIds[index] = id;
             _accumulations[index] = 0f;
-            _remainingTimes[index] = 0f;
+            _elapsedTimes[index] = 0f;
             _durations[index] = 0f;
             _tickTimers[index] = 0f;
             _tickIntervals[index] = 0f;
@@ -528,13 +562,14 @@ namespace Game.Core
                 return;
             }
             _instanceIds[index] = _instanceIds[last];
+            _activationOrders[index] = _activationOrders[last];
             _targetHashes[index] = _targetHashes[last];
             _sourceHashes[index] = _sourceHashes[last];
             _targetRefs[index] = _targetRefs[last];
             _sourceRefs[index] = _sourceRefs[last];
             _effectIds[index] = _effectIds[last];
             _accumulations[index] = _accumulations[last];
-            _remainingTimes[index] = _remainingTimes[last];
+            _elapsedTimes[index] = _elapsedTimes[last];
             _durations[index] = _durations[last];
             _tickTimers[index] = _tickTimers[last];
             _tickIntervals[index] = _tickIntervals[last];
@@ -548,13 +583,14 @@ namespace Game.Core
         private void Resize(int capacity)
         {
             Array.Resize(ref _instanceIds, capacity);
+            Array.Resize(ref _activationOrders, capacity);
             Array.Resize(ref _targetHashes, capacity);
             Array.Resize(ref _sourceHashes, capacity);
             Array.Resize(ref _targetRefs, capacity);
             Array.Resize(ref _sourceRefs, capacity);
             Array.Resize(ref _effectIds, capacity);
             Array.Resize(ref _accumulations, capacity);
-            Array.Resize(ref _remainingTimes, capacity);
+            Array.Resize(ref _elapsedTimes, capacity);
             Array.Resize(ref _durations, capacity);
             Array.Resize(ref _tickTimers, capacity);
             Array.Resize(ref _tickIntervals, capacity);
@@ -566,10 +602,13 @@ namespace Game.Core
 
         private void PublishChanges(int targetHash, ulong changed, StatusEffectChangeKind kind)
         {
+            if (changed == 0) { return; }
+            ActorRef target = CurrentTarget?.Invoke(targetHash) ?? default;
             for (int i = 1; i < (int)StatusEffectId.Count; i++)
             {
                 if ((changed & (1UL << i)) != 0)
                 {
+                    if (CurrentTarget != null && CurrentTarget(targetHash) != target) { break; }
                     Changed?.Invoke(targetHash, (StatusEffectId)i, kind);
                 }
             }

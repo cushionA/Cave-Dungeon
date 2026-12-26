@@ -171,8 +171,7 @@ namespace Game.Runtime
                 loaded = ExpeditionLaunch.TryRestoreCheckpoint(saves, launch.Value, scenePath, savePointId, out restored, Place);
             }
             else { loaded = ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, Store, scenePath, savePointId, out restored, Place); }
-            // Loaded observers apply growth and equipment caps after the checkpoint has been placed.
-            if (loaded && ReferenceEquals(GameManager.Saves, saves) && knight == owner && TryGetKnight(out ActorRef current))
+            if (loaded && TryResolveRestoredKnight(saves, owner, actor, out ActorRef current))
             {
                 SoACharaDataDic data = GameManager.Data;
                 ref CharacterResources resources = ref data.GetResources(current.Hash);
@@ -181,6 +180,26 @@ namespace Game.Runtime
                 if (retry != null) { resources.currentHp = limits.maxHp; }
             }
             return loaded;
+        }
+
+        private bool TryResolveRestoredKnight(SaveManager saves, CharacterActor3D owner, ActorRef original,
+            out ActorRef current)
+        {
+            current = default;
+            if (!ReferenceEquals(GameManager.Saves, saves) || knight != owner || !TryGetKnight(out current)) { return false; }
+            bool hasProgression = owner.TryGetComponent(out PlayerProgression3D progression) && progression.isActiveAndEnabled;
+            if (hasProgression && GameManager.Events.ProgressionOwner != current) { return false; }
+            if (current == original) { return true; }
+
+            // 成長は再登録時に反映済み。通知途中で再接続した装備は今回の Loaded を受け取れない。
+            int slot = saves.ActiveSlotIndex;
+            ulong revision = saves.LoadRevision;
+            if (owner.TryGetComponent(out PlayerCombatLoadout3D loadout) && loadout.isActiveAndEnabled
+                && !loadout.SynchronizeForRestore(current)) { return false; }
+            // 装備の通知先でも再登録・ロードが起こり得る。参照を取り直す前に保存量を転記しない。
+            return ReferenceEquals(GameManager.Saves, saves) && saves.ActiveSlotIndex == slot && saves.LoadRevision == revision
+                && knight == owner && TryGetKnight(out ActorRef verified) && verified == current
+                && (!hasProgression || GameManager.Events.ProgressionOwner == current);
         }
 
         internal bool TryGetKnight(out ActorRef actor)

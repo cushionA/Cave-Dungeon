@@ -9,6 +9,9 @@ namespace Game.Core
         private readonly SoACharaDataDic _data;
         private readonly GameEvents _events;
         private readonly ActorRegistry _actors;
+        private readonly ActionExecutionSystem _actions;
+        private readonly HashSet<int> _pendingFactionChanges = new();
+        private bool _isTicking;
         private readonly List<StatusEffectTick> _ticks = new List<StatusEffectTick>();
         private readonly IDisposable _deathSubscription;
         // 一時的に共闘中の個体だけを数える。効果の残り時間と付与元は Store が管理する。
@@ -16,17 +19,22 @@ namespace Game.Core
 
         public StatusEffectStore Store { get; } = new StatusEffectStore();
 
-        public StatusEffectSystem(SoACharaDataDic data, GameEvents events, ActorRegistry actors = null)
+        public StatusEffectSystem(SoACharaDataDic data, GameEvents events, ActorRegistry actors = null,
+            ActionExecutionSystem actions = null)
         {
             _data = data;
             _events = events;
             _actors = actors;
+            _actions = actions;
+            if (_actors != null) { Store.CurrentTarget = CurrentTarget; }
+            Store.PrepareExpiry += PrepareExpiry;
             Store.Changed += PublishChange;
             _deathSubscription = events.OnCharacterDeath.Subscribe(death => ClearAll(death.deadHash));
         }
 
         public void Register(int hash)
         {
+            _pendingFactionChanges.Remove(hash);
             _data.GetFlags(hash).IsConfusedEnemy = false;
             _data.GetStatusEffects(hash) = Store.GetSummary(hash);
         }
@@ -158,29 +166,47 @@ namespace Game.Core
 
         public void Tick(float deltaTime, Func<ActorRef, CompanionMpManager> findPeriodicDamageBarrier)
         {
+            // Damage 購読からの再入で処理中の結果を消さない。
+            if (_isTicking) { return; }
+            _isTicking = true;
+            try { TickInternal(deltaTime, findPeriodicDamageBarrier); }
+            finally
+            {
+                _pendingFactionChanges.Clear();
+                _isTicking = false;
+            }
+        }
+
+        private bool TryGetLivingTarget(in StatusEffectTick tick, out int hp)
+        {
+            hp = 0;
+            if (tick.targetRef.IsValid && _actors?.IsCurrent(tick.targetRef) != true) { return false; }
+            if (!_data.TryGetValue(tick.targetHash, out int index)) { return false; }
+            hp = _data.GetCharacterResourcesByIndex(index).currentHp;
+            return hp > 0;
+        }
+
+        private void TickInternal(float deltaTime, Func<ActorRef, CompanionMpManager> findPeriodicDamageBarrier)
+        {
             Store.TickAll(deltaTime, _ticks);
             for (int i = 0; i < _ticks.Count; i++)
             {
                 StatusEffectTick tick = _ticks[i];
-                if (tick.targetRef.IsValid && (_actors == null || !_actors.IsCurrent(tick.targetRef))) { continue; }
-                if (!_data.TryGetValue(tick.targetHash, out _))
+                if (!TryGetLivingTarget(tick, out int hp)) { continue; }
+                CompanionMpManager barrier = null;
+                if (findPeriodicDamageBarrier != null)
                 {
-                    continue;
-                }
-                int hp = _data.GetResources(tick.targetHash).currentHp;
-                if (hp <= 0)
-                {
-                    continue;
+                    barrier = findPeriodicDamageBarrier(tick.targetRef);
+                    if (barrier?.IsVanished == true || !TryGetLivingTarget(tick, out hp)) { continue; }
                 }
 
-                CompanionMpManager barrier = findPeriodicDamageBarrier?.Invoke(tick.targetRef);
-                if (barrier != null && barrier.IsVanished) { continue; }
-
+                int maxHp = _data.GetVitalLimits(tick.targetHash).maxHp;
+                float spentMp = 0f;
                 int actualDamage = tick.damage;
                 bool isKill = false;
                 if (barrier != null)
                 {
-                    barrier.ApplyBarrierDamage(actualDamage);
+                    spentMp = barrier.ApplyBarrierDamage(actualDamage);
                 }
                 else
                 {
@@ -188,22 +214,27 @@ namespace Game.Core
                     _data.GetResources(tick.targetHash).currentHp = hp - actualDamage;
                     isKill = actualDamage == hp;
                 }
+                GameEvents.ResolvedDeath death = default;
                 if (isKill)
                 {
                     _data.GetFlags(tick.targetHash).ActState = ActState.Dead;
-                    ClearAll(tick.targetHash);
+                    if (tick.targetRef.IsValid) { death = _events.ResolveDefeat(tick.targetRef, tick.sourceRef); }
+                    if (!tick.targetRef.IsValid || _actors.IsCurrent(tick.targetRef)) { ClearAll(tick.targetHash); }
                 }
                 _events.FireDamageDealt(new DamageResult
                 {
                     attackerRef = tick.sourceRef,
                     defenderRef = tick.targetRef,
                     totalDamage = actualDamage,
+                    defenderMaxHp = maxHp,
+                    hpLost = barrier == null ? actualDamage : 0,
+                    mpLost = spentMp,
                     isKill = isKill,
                     appliedEffect = tick.effectId,
                 }, tick.sourceHash, tick.targetHash);
                 if (isKill)
                 {
-                    if (tick.targetRef.IsValid) { _events.FireCharacterDeath(tick.targetRef, tick.sourceRef); }
+                    if (tick.targetRef.IsValid) { _events.FireResolvedDeath(death); }
                     else { _events.FireCharacterDeath(tick.targetHash, tick.sourceHash); }
                 }
             }
@@ -212,6 +243,8 @@ namespace Game.Core
         public void Dispose()
         {
             _deathSubscription.Dispose();
+            Store.CurrentTarget = null;
+            Store.PrepareExpiry -= PrepareExpiry;
             Store.Changed -= PublishChange;
             _ticks.Clear();
         }
@@ -243,25 +276,50 @@ namespace Game.Core
             else { _confusionFriendlyDamage[target.Hash] = taken + damage; }
         }
 
-        private void SyncConfusion(int hash, ActorRef actor)
+        private ActorRef CurrentTarget(int hash)
+            => _actors != null && _actors.TryGet(hash, out ActorRef actor) ? actor : default;
+
+        private void PrepareExpiry(int hash)
         {
+            if (_data.TryGetValue(hash, out _) && SyncSummary(hash)) { _pendingFactionChanges.Add(hash); }
+        }
+
+        private bool SyncSummary(int hash)
+        {
+            ref CharacterStatusEffects effects = ref _data.GetStatusEffects(hash);
+            bool wasStunned = effects.IsActive(StatusEffectId.Stun);
+            effects = Store.GetSummary(hash);
             ref CharacterFlags flags = ref _data.GetFlags(hash);
-            bool switched = CanSwitchFaction(flags) && _data.GetStatusEffects(hash).IsActive(StatusEffectId.Confusion);
+            bool stunned = effects.IsActive(StatusEffectId.Stun);
+            if (wasStunned != stunned)
+            {
+                HitResolver.SyncArmorStun(ref _data.GetResources(hash), _data.GetVitalLimits(hash).maxArmor,
+                    flags.ActState, ref _data.GetDefenseState(hash), stunned);
+            }
+
+            bool switched = CanSwitchFaction(flags) && effects.IsActive(StatusEffectId.Confusion);
             flags.IsConfusedEnemy = switched;
-            bool changed = switched ? _confusionFriendlyDamage.TryAdd(hash, 0) : _confusionFriendlyDamage.Remove(hash);
-            if (!changed) { return; }
-            if (actor.IsValid) { _events.FireCombatFactionChanged(actor); }
-            if (!switched) { _events.FireConfusionCleared(hash); }
+            return switched ? _confusionFriendlyDamage.TryAdd(hash, 0) : _confusionFriendlyDamage.Remove(hash);
         }
 
         private void PublishChange(int hash, StatusEffectId id, StatusEffectChangeKind kind)
         {
-            ActorRef observedTarget = default;
-            if (_actors != null) { _actors.TryGet(hash, out observedTarget); }
+            ActorRef observedTarget = CurrentTarget(hash);
             if (_data.TryGetValue(hash, out _))
             {
-                _data.GetStatusEffects(hash) = Store.GetSummary(hash);
-                if (id == StatusEffectId.Confusion) { SyncConfusion(hash, observedTarget); }
+                bool factionChanged = SyncSummary(hash);
+                if (_pendingFactionChanges.Remove(hash) || factionChanged)
+                {
+                    if (observedTarget.IsValid) { _events.FireCombatFactionChanged(observedTarget); }
+                    if (observedTarget.IsValid && !_actors.IsCurrent(observedTarget)) { return; }
+                    if (!_data.GetFlags(hash).IsConfusedEnemy) { _events.FireConfusionCleared(hash); }
+                    if (CurrentTarget(hash) != observedTarget) { return; }
+                }
+                if (observedTarget.IsValid && (kind == StatusEffectChangeKind.Applied || kind == StatusEffectChangeKind.Refreshed))
+                {
+                    _actions?.InterruptBlocked(observedTarget, _data.GetStatusEffects(hash));
+                    if (!_actors.IsCurrent(observedTarget)) { return; }
+                }
             }
             _events.FireStatusEffectChanged(hash, id, kind);
             if (kind == StatusEffectChangeKind.Applied

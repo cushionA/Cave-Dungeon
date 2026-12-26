@@ -136,6 +136,8 @@ namespace Game.Tests.PlayMode
             var rear = receiver.ReceiveDamage3D(incoming, behind);
             Assert.AreEqual(GuardResult.Guarded, rear.guardResult);
             Assert.AreEqual(0.25f, rear.guardDamage);
+            Assert.AreEqual(0.25f, rear.mpLost);
+            Assert.AreEqual(0, rear.hpLost);
             Assert.AreEqual(before.currentMp - 6.25f, GameManager.Data.GetVitals(hash).currentMp);
             incoming.guardDamage = 0f;
             var free = receiver.ReceiveDamage3D(incoming, behind);
@@ -187,7 +189,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(incoming, enemy.transform.position).guardResult);
             Assert.AreEqual(mp, GameManager.Data.GetVitals(hash).currentMp);
 
-            GameManager.Data.GetDefenseState(hash).guardElapsedTime = GuardJudgmentLogic.k_JustGuardWindow + 0.1f;
+            GameManager.Actions.Execution.Tick(GuardJudgmentLogic.k_JustGuardWindow + 0.1f);
             GameManager.Data.GetDefenseState(hash).continuousJustGuardUntil = -1f;
             DamageResult guarded = receiver.ReceiveDamage3D(incoming, enemy.transform.position);
             Assert.AreEqual(GuardResult.Guarded, guarded.guardResult);
@@ -390,6 +392,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(GuardResult.GuardBreak, depleted.guardResult);
             Assert.AreEqual(5f, depleted.guardDamage);
             Assert.AreEqual(6, depleted.totalDamage);
+            Assert.AreEqual(5f, depleted.mpLost);
+            Assert.AreEqual(0, depleted.hpLost);
             Assert.AreEqual(HitReaction.None, depleted.hitReaction);
             Assert.IsTrue(GameManager.Data.GetFlags(hash).IsVanished);
             Assert.AreEqual(ActState.AttackPrep, GameManager.Data.GetFlags(hash).ActState);
