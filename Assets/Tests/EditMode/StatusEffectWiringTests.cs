@@ -7,30 +7,6 @@ namespace Game.Tests.EditMode
     [TestFixture]
     public class StatusEffectWiringTests
     {
-        [Test]
-        public void StatusEffect_Stun_RejectsMovementAndCombatInputWithoutConsumingMenuInput()
-        {
-            StatusEffectManager manager = new StatusEffectManager();
-            manager.Apply(new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 5f });
-            MovementInfo input = new MovementInfo
-            {
-                jumpPressed = true, jumpHeld = true, dodgePressed = true, sprintHeld = true,
-                attackInput = AttackInputType.LightAttack, guardHeld = true, menuPressed = true,
-                moveDirection = UnityEngine.Vector2.right
-            };
-
-            MovementInfo restricted = StatusEffectSystem.RestrictInput(input, manager.GetSummary());
-
-            Assert.AreEqual(UnityEngine.Vector2.zero, restricted.moveDirection);
-            Assert.IsFalse(restricted.jumpPressed);
-            Assert.IsFalse(restricted.jumpHeld);
-            Assert.IsFalse(restricted.dodgePressed);
-            Assert.IsFalse(restricted.sprintHeld);
-            Assert.IsFalse(restricted.guardHeld);
-            Assert.IsNull(restricted.attackInput);
-            Assert.IsTrue(restricted.menuPressed);
-        }
-
         private StatusEffectManager _manager;
 
         [SetUp]

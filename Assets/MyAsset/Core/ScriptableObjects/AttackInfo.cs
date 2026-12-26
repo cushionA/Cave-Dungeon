@@ -65,9 +65,6 @@ namespace Game.Core
         [Tooltip("マルチロックの射程。0なら通常の攻撃対象を使用")]
         public float multiLockRange;
 
-        [TitleGroup("攻撃移動")]
-        public AttackContactType contactType;
-
         [TitleGroup("3Dの命中判定")]
         public AttackProfile3D attack3D;
 
@@ -127,12 +124,6 @@ namespace Game.Core
         [DisableIf(nameof(HasAuthoredElements))]
         [Tooltip("基礎値を設定した技では、正の基礎値を持つ属性から自動で決まる。全属性0の技だけ手動で設定する。")]
         public Element attackElement;
-
-        [TitleGroup("コンボ")]
-        public bool isAutoChain;
-
-        [TitleGroup("コンボ")]
-        public bool isChainEndPoint;
 
         [TitleGroup("コンボ")]
         [MinValue(0)]

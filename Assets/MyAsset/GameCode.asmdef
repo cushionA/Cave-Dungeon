@@ -12,8 +12,7 @@
         "UniTask",
         "R3.Unity",
         "LitMotion",
-        "LitMotion.Extensions",
-        "Micosmo.SensorToolkit"
+        "LitMotion.Extensions"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

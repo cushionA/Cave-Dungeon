@@ -1,21 +1,5 @@
 namespace Game.Core
 {
-    public interface IAbility
-    {
-        AbilityType Type { get; }
-        AbilityExclusiveGroup ExclusiveGroup { get; }
-        bool CanExecute();
-        bool IsExecuting { get; }
-        /// <summary>
-        /// ownerHashでSoAコンテナ経由のデータアクセスを初期化する。
-        /// MonoBehaviour参照はRuntime層で別途キャッシュすること。
-        /// </summary>
-        void Initialize(int ownerHash);
-        void Execute(MovementInfo info);
-        void Cancel();
-        void Tick(float deltaTime);
-    }
-
     public interface IInteractable
     {
         InteractionType InteractionType { get; }

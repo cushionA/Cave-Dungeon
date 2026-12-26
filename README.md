@@ -146,24 +146,29 @@ Unity CLI を導入済みならルートで `bash scripts/setup-unity-skills.sh`
 
 ### Codex CloudでのUnity実行
 
-[最新 main の確認](AGENTS.md#クラウドでの実装開始時) を済ませ、[公式 CLI の手順](.claude/rules/unity-hooks.md) で対象の作業ツリーを指定する。
+[最新 main の確認](AGENTS.md#クラウドでの作業開始時) を済ませ、[公式 CLI の手順](.claude/rules/unity-hooks.md) で対象の作業ツリーを指定する。
 
 Codex Cloudの環境編集で、このリポジトリのルートを作業ディレクトリとして次を実行する。Editor版は`ProjectSettings/ProjectVersion.txt`から取得する。
 
 ```bash
+bash scripts/setup-cave-session.sh
 bash scripts/setup-codex-unity.sh
-bash scripts/setup-codex-unity.sh --check
-bash scripts/run-unity-tests.sh All
 ```
 
-Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start skillには、リポジトリ更新後に`--check`で依存と認証を確認し、必要なテストを`run-unity-tests.sh`から実行する手順を設定する。保存後の再公開は利用者が行う。新しいタスクは公開済みのファイルシステムから開始し、既存タスクには環境の再公開が反映されない。[Codex Cloud公式手順](https://learn.chatgpt.com/docs/environments/cloud-environments)
+Install script には上の2行を設定する。最初のコマンドは `~/.local/bin/cave-sync-main` と起動時の案内をリポジトリの外に導入する。ログイン時は clean な `work` と `main` だけを fast-forward する。変更や独自コミットがあればそのまま残す。
+
+Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.md) を設定する。Unity 認証の確認後に `/workspace/.agents/skills/cave-session-start/scripts/check-main.sh` で現在の版を照合する。取得できないときや古いコピーを保護したときの手順は同スキルに従う。Unity のテストは対象を確かめてから `bash scripts/setup-codex-unity.sh --check` と [run-tests](.claude/skills/run-tests/SKILL.md) で行う。
+
+保存後の再公開は利用者が行う。新しいタスクは公開済みのファイルシステムから開始し、既存タスクには環境の再公開が反映されない。[Codex Cloud公式手順](https://learn.chatgpt.com/docs/environments/cloud-environments)
 
 初回導入には次の準備が必要。
 
 - Unity Editorの利用条件への同意を済ませる。スクリプトから同意する場合だけ`UNITY_ACCEPT_EDITOR_TERMS=1`を明示する。
 - クラウド上のマシンでUnityライセンスを認証する。既存認証は`UNITY_LICENSE_MODE=existing`、正式なfloating設定済みなら`floating`、同じマシン用のライセンスファイルを読み込む場合は`file`と`UNITY_LICENSE_FILE`を指定する。Windowsの認証ファイルを別マシンへコピーして使わない。[Unityライセンス手順](https://github.com/Unity-Technologies/skills/blob/main/skills/unity-cli/references/auth-license-cloud.md)
-- 許諾済みのOdin、SensorToolkit、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。既存のアーカイブに含まれるAnyPortraitとProCamera2Dのフォルダーおよび`.meta`は読み飛ばす。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
+- 許諾済みのOdin、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。復元時は AnyPortrait、ProCamera2D、SensorToolkit、2D デモとその専用素材を `.meta` ごと除外する。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
+
+手動導入や以前の作業コピーでは、[復元処理の除外一覧](scripts/setup-codex-unity.sh) にあるフォルダーとファイルを `.meta` とともにプロジェクトから外す。特に Quest Machine の Demo は Physics 2D を要求するため、本体だけを導入する。Quest Machine の Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。
 
 各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
@@ -188,7 +193,6 @@ GitHub Actions の PR CI では、静的検査と補助ツールのテストを�
 | LitMotion | Tweenアニメーション |
 | Addressables | アセット管理 |
 | Input System | 入力管理 |
-| SensorToolkit | 検知・認識システム |
 
 ## ドキュメント
 

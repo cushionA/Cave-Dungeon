@@ -25,7 +25,7 @@ namespace Game.Runtime
                 || bullet.appearDelay != 0f || bullet.moveStartDelay != 0f
                 || bullet.moveType != BulletMoveType.Straight || !(bullet.speed > 0f) || !(bullet.lifeTime > 0f)
                 || !float.IsFinite(bullet.speed * bullet.lifeTime) || bullet.hitLimit != 1
-                || bullet.features != BulletFeature.None || bullet.spawnOffset != Vector2.zero) { return false; }
+                || bullet.features != BulletFeature.None) { return false; }
 
             profile = bullet;
             projectilePrefab = GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab);

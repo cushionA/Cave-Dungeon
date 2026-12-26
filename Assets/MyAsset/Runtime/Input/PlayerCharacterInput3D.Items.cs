@@ -25,7 +25,6 @@ namespace Game.Runtime
 
         private PlayerItemUse3D _itemUse;
         private InputAction _itemUseAction;
-        private InputAction _padItemUseAction;
         private InputAction _previousItemAction;
         private InputAction _nextItemAction;
         private readonly Queue<ItemPress> _pendingItemInputs = new Queue<ItemPress>(4);
@@ -33,8 +32,6 @@ namespace Game.Runtime
         private void BindItems(InputActionMap map)
         {
             BindItemAction(ref _itemUseAction, map?.FindAction("ItemUse"), QueueItemUse);
-            // Native 3D uses the otherwise unconsumed B/○ binding, leaving keyboard C and 2D bindings as authored.
-            BindItemAction(ref _padItemUseAction, map?.FindAction("Crouch"), QueueGamepadItemUse);
             BindItemAction(ref _previousItemAction, map?.FindAction("Previous"), QueuePreviousItem);
             BindItemAction(ref _nextItemAction, map?.FindAction("Next"), QueueNextItem);
         }
@@ -47,11 +44,6 @@ namespace Game.Runtime
         }
 
         private void QueueItemUse(InputAction.CallbackContext context) => QueueItemPress(context.action, ItemPressKind.Use);
-
-        private void QueueGamepadItemUse(InputAction.CallbackContext context)
-        {
-            if (context.control?.device is Gamepad) { QueueItemUse(context); }
-        }
 
         // ガードを押している間は、消耗品ベルトではなく仲間の戦術プリセットを切り替える。
         private void QueuePreviousItem(InputAction.CallbackContext context)
@@ -74,7 +66,7 @@ namespace Game.Runtime
 
         private void CancelItemInputIfDisabled(object action)
         {
-            if (ReferenceEquals(action, _itemUseAction) || ReferenceEquals(action, _padItemUseAction)
+            if (ReferenceEquals(action, _itemUseAction)
                 || ReferenceEquals(action, _previousItemAction) || ReferenceEquals(action, _nextItemAction))
             {
                 _pendingItemInputs.Clear();

@@ -16,8 +16,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void GateCondition_AbilityGate_ChecksAbility()
         {
-            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.WallKick };
-            CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.WallKick);
+            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.GlideFloat };
+            CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.GlideFloat);
 
             bool result = GateConditionChecker.Evaluate(def, flags, null, null);
             Assert.IsTrue(result);
@@ -26,7 +26,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void GateCondition_AbilityGate_MissingAbility_Fails()
         {
-            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.WallKick };
+            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.GlideFloat };
             CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.None);
 
             bool result = GateConditionChecker.Evaluate(def, flags, null, null);

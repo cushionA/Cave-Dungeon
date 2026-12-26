@@ -16,7 +16,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator CombatControls_SkillAloneStartsWeaponArtWithoutGuardOrSpell()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             int owner = _knight.Actor.Hash;
             Assert.IsTrue(_knight.Motor.IsGrounded);
             SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
@@ -32,7 +31,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator CombatControls_GuardingDoesNotTurnHeavyIntoAnArt()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             int owner = _knight.Actor.Hash;
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
@@ -52,7 +50,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator CameraLock_TapTracksAndStrafesWithoutChangingGripThenUnlocks()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Vector3 start = _knight.transform.position;
             CharacterActor3D target = CreateTarget(start + new Vector3(1.5f, 0f, 3f));
             yield return null;
@@ -94,7 +91,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordLight_LockedStrafeAndBackstepKeepTheStandingDistance()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
             yield return null;
             TapLock();
@@ -125,7 +121,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_FreeStickTurnsTheStepOnlyUntilActive()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
             Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view);
@@ -162,7 +157,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_LateReversalHitsBehindAndNeverHitsInFront()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 forward = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
             Vector3 start = _knight.transform.position;
@@ -196,7 +190,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_LockedAttackIgnoresStickEvenIfLockIsReleased()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
             yield return null;
             TapLock();
@@ -220,7 +213,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_HeavyIgnoresDriftCanTurnBehindAndFreezesAtCharge()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
             _knight.transform.rotation = Quaternion.LookRotation(front);
@@ -253,7 +245,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_EachLightComboStageTakesItsOwnStickDirection()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             _knight.transform.rotation = Quaternion.LookRotation(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view));
             SendPad(new GamepadState().WithButton(GamepadButton.West));
@@ -278,7 +269,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_GuardPointWithImmediateArmorKeepsItsFacing()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             GamepadState guard = new GamepadState().WithButton(GamepadButton.LeftShoulder);
@@ -299,7 +289,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordSteer_EmberFollowUpCanTurnInItsOwnWindup()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Assert.IsTrue(_loadout.TryEquipCore(4212));
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
             AttackInfo art = _loadout.ResolveTechnique(_knight.Actor);

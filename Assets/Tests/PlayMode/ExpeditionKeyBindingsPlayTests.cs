@@ -291,10 +291,10 @@ namespace Game.Tests.PlayMode
         {
             var kb = _settings.GetBindings(false);
             var pad = _settings.GetBindings(true);
-            Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/Crouch"], "<Keyboard>/c").id));
+            Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonEast").id));
             Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/Map"], "<Keyboard>/m").id));
             Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/Look"], "<Pointer>/delta").id));
-            Assert.AreEqual("アイテム使用", pad.Single(b => b.Id == Find(_actions["Player/Crouch"], "<Gamepad>/buttonEast").id).Label);
+            Assert.AreEqual("アイテム使用", pad.Single(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonEast").id).Label);
             InputAction move = _actions["Player/Move"];
             InputAction look = _actions["Player/Look"];
             Assert.IsTrue(_settings.BeginRebind(Find(move, "<Gamepad>/leftStick").id, null));

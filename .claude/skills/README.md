@@ -8,7 +8,7 @@ Codex と Claude Code で共有する手順と Claude Code 固有のスキルを
 | 実体 | 相対リンクを置く場所 | 対象 |
 |---|---|---|
 | `.agents/skills/<name>` | `.claude/skills/<name>` | 下表の Unity 公式 9 件 |
-| `.claude/skills/<name>` | `.agents/skills/<name>` | run-tests、validate-scene、playtest、build-game |
+| `.claude/skills/<name>` | `.agents/skills/<name>` | [cave-session-start](cave-session-start/SKILL.md)、run-tests、validate-scene、playtest、build-game |
 
 公式ファイルとそのリンクは Git の管理対象から外す。新規環境では `bash scripts/setup-unity-skills.sh` を実行する。Cloud の通常のセットアップでも実行される。Unity CLI の管理記録は Codex 側だけにあるため、Claude Code 側は untracked と表示されることがある。リンク先の実体が同じことを検査する。
 

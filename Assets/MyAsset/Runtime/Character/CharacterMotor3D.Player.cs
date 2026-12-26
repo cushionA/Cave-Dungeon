@@ -43,7 +43,7 @@ namespace Game.Runtime
                 return multiplier;
             }
 
-            // 直前に実際に走った方向への跳躍だけが助走を引き継ぐ。壁蹴り・崖からの落下には加算しない。
+            // 直前に実際に走った方向への跳躍だけが助走を引き継ぐ。崖からの落下には加算しない。
             if (owner.IsValid && _runUp.Owner == owner && _playerJump.Owner == owner
                 && (launchSpeed > 0f || (!jumpAccepted && !IsGrounded))
                 && Vector3.Dot(Velocity, _runUp.Direction) > 0f)

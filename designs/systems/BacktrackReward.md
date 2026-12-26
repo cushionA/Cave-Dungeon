@@ -50,8 +50,8 @@ GameManager.Events.OnBacktrackRewardCollected?.Invoke(rewardId);
 ## データフロー
 
 ```
-プレイヤーが新能力を獲得（例: 壁蹴り）
-    → GameManager.Events.OnAbilityAcquired(AbilityFlag.WallKick)
+プレイヤーが新能力を獲得（例: 滑空）
+    → GameManager.Events.OnAbilityAcquired(AbilityFlag.GlideFloat)
     → BacktrackRewardManager.ReevaluateAll(currentAbilities)
         → 全BacktrackEntryを走査
         → requiredAbility がcurrentAbilitiesに含まれる & 未回収
@@ -101,7 +101,7 @@ public struct BacktrackRewardData
     public string loreText;                 // Lore時
 
     [Header("表示")]
-    public string locationHint;             // マップ上のヒント「壁蹴りで到達できる高台」
+    public string locationHint;             // マップ上のヒント「滑空で到達できる高台」
     public Vector2 mapPosition;             // マップ上の座標
 }
 ```

@@ -31,26 +31,6 @@ namespace Game.Core
             _data.GetStatusEffects(hash) = Store.GetSummary(hash);
         }
 
-        public static MovementInfo RestrictInput(MovementInfo input, in CharacterStatusEffects effects)
-        {
-            if (effects.BlocksMovement)
-            {
-                input.moveDirection = default;
-                input.jumpPressed = false;
-                input.jumpHeld = false;
-                input.dodgePressed = false;
-                input.sprintHeld = false;
-            }
-            if (effects.BlocksActions)
-            {
-                input.attackInput = null;
-                input.guardHeld = false;
-                input.cooperationPressed = false;
-                input.interactPressed = false;
-            }
-            return input;
-        }
-
         public void Unregister(int hash)
         {
             ClearAll(hash);

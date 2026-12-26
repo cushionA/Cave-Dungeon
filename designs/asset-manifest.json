@@ -699,39 +699,6 @@
     "status": "pending"
   },
   {
-    "id": "ph-bolt3d-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） Bolt3D_Motion。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-boss-slam-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） BossSlam。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-boss-slam-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） BossSlam_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
-      "object": "PLACEHOLDER_BossSlam",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
     "id": "ph-bridge-burst3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
@@ -818,45 +785,6 @@
       "object": "Cave Sentinel encounter",
       "component": "BossEncounter3D",
       "property": "challenge"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-character-animator-controller",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "AnimatorController",
-    "description": "仮のアニメーターコントローラー CharacterAnimator。参照元は Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset ほか20箇所",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CharacterAnimator.controller",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset",
-      "object": "PLACEHOLDER_BossSlam_Motion",
-      "component": "MotionDefinition",
-      "property": "info.preMotionClip"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-companion-attack-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） CompanionAttack。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-companion-attack-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） CompanionAttack_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
-      "object": "PLACEHOLDER_CompanionAttack",
-      "component": "AttackInfo",
-      "property": "motion"
     },
     "status": "pending"
   },
@@ -978,30 +906,6 @@
     "description": "仮のプレハブ EmberFlaskVfx3D。シーン・アセットからのシリアライズされた参照はない",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab",
-    "status": "pending"
-  },
-  {
-    "id": "ph-enemy-attack-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） EnemyAttack。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-enemy-attack-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） EnemyAttack_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
-      "object": "PLACEHOLDER_EnemyAttack",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
     "status": "pending"
   },
   {
@@ -1245,15 +1149,6 @@
     "status": "pending"
   },
   {
-    "id": "ph-ground-burst-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） GroundBurst。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset",
-    "status": "pending"
-  },
-  {
     "id": "ph-group-battle-enemy-melee3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
@@ -1454,183 +1349,6 @@
       "object": "Expedition story",
       "component": "ExpeditionQuestGiver",
       "property": "quest"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-multi-lock-shot-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） MultiLockShot。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MultiLockShot.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-multi-lock-test-ally-info-asset",
-    "feature": "CharacterStats_SharedRegistration",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） MultiLockTestAllyInfo。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MultiLockTestAllyInfo.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo1-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） PlayerCombo1。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo1-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） PlayerCombo1_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
-      "object": "PLACEHOLDER_PlayerCombo1",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo2-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） PlayerCombo2。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo2-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） PlayerCombo2_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
-      "object": "PLACEHOLDER_PlayerCombo2",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo3-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） PlayerCombo3。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-combo3-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） PlayerCombo3_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
-      "object": "PLACEHOLDER_PlayerCombo3",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-heavy-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） PlayerHeavy。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-heavy-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） PlayerHeavy_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
-      "object": "PLACEHOLDER_PlayerHeavy",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-slash-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） PlayerSlash。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
-    "status": "pending"
-  },
-  {
-    "id": "ph-player-slash-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） PlayerSlash_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
-      "object": "PLACEHOLDER_PlayerSlash",
-      "component": "AttackInfo",
-      "property": "motion"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-projectile-dot-asset",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "Sprite",
-    "description": "仮のスプライト ProjectileDot。参照元は Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
-    "priority": "high",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
-      "object": "PLACEHOLDER_ProjectileDot",
-      "component": "SpriteRenderer",
-      "property": "m_Sprite"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-projectile-dot-prefab",
-    "feature": "ActionSystem_SharedExecution",
-    "type": "Prefab",
-    "description": "仮のプレハブ ProjectileDot。シーン・アセットからのシリアライズされた参照はない",
-    "priority": "high",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
-    "status": "pending"
-  },
-  {
-    "id": "ph-projectile-warning-motion-asset",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ProjectileWarning_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset ほか1箇所",
-    "priority": "low",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileWarning_Motion.asset",
-    "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset",
-      "object": "PLACEHOLDER_GroundBurst",
-      "component": "AttackInfo",
-      "property": "motion"
     },
     "status": "pending"
   },

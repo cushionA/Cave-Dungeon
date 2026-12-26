@@ -154,8 +154,7 @@ public enum AttackContactType : byte
 public enum AbilityFlag : uint
 {
     None          = 0,
-    WallKick      = 1 << 0,   // 壁蹴り
-    WallCling     = 1 << 1,   // 壁張り付き
+    // 下位2ビットは廃止済み。保存データの互換性のため番号は再利用しない。
     DoubleJump    = 1 << 2,   // 二段ジャンプ
     AirDash       = 1 << 3,   // 空中ダッシュ
     Swim          = 1 << 4,   // 水中移動
@@ -620,7 +619,7 @@ public class CoreData : ScriptableObject, IEquippable
     public ElementalStatus defenseBonus;
 
     [Header("特殊効果")]
-    public AbilityFlag grantedFlags;       // 壁蹴り可能、等
+    public AbilityFlag grantedFlags;       // 通路の開通条件など
     public PassiveEffect[] passiveEffects; // パッシブ効果リスト
 
     [Header("基礎アーマー")]

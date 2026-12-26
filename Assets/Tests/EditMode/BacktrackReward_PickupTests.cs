@@ -15,13 +15,13 @@ namespace Game.Tests.EditMode
                 {
                     rewardId = "r1",
                     rewardType = BacktrackRewardType.Currency,
-                    requiredAbility = AbilityFlag.WallKick,
+                    requiredAbility = AbilityFlag.GlideFloat,
                     currencyAmount = 500
                 }
             });
 
             BacktrackPickupLogic pickup = new BacktrackPickupLogic(manager);
-            bool result = pickup.TryCollect("r1", AbilityFlag.WallKick);
+            bool result = pickup.TryCollect("r1", AbilityFlag.GlideFloat);
 
             Assert.IsTrue(result);
             Assert.IsTrue(manager.IsCollected("r1"));
@@ -36,7 +36,7 @@ namespace Game.Tests.EditMode
                 new BacktrackRewardData
                 {
                     rewardId = "r1",
-                    requiredAbility = AbilityFlag.WallKick
+                    requiredAbility = AbilityFlag.GlideFloat
                 }
             });
 

@@ -181,17 +181,12 @@ namespace Game.Tests.EditMode
         [Test]
         public void TargetSelector_SortByTargetingCount_RequiresSharedRelations()
         {
-            ref CharacterFlags f1 = ref _data.GetFlags(_enemy1Hash);
-            f1.RecognizeObjectType = 0b1111; // 4ビット
-            ref CharacterFlags f2 = ref _data.GetFlags(_enemy2Hash);
-            f2.RecognizeObjectType = 0b0001; // 1ビット
-
             List<int> candidates = new List<int> { _enemy1Hash, _enemy2Hash };
 
             int result = TargetSelector.SortAndPick(
                 TargetSortKey.TargetingCount, true, _ownerHash, candidates, _data, 0f);
 
-            Assert.AreEqual(0, result, "認識bitsは狙われ人数ではない。関係を持たない互換APIは標的を返さない。");
+            Assert.AreEqual(0, result, "関係を持たない互換APIは標的を返さない。");
         }
 
         // --- SortByLastAttacker ---

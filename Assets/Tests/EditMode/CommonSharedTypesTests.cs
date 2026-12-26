@@ -78,15 +78,14 @@ namespace Game.Tests.EditMode
         [Test]
         public void AbilityFlag_Flags_MergeAndCheckCorrectly()
         {
-            AbilityFlag weaponFlags = AbilityFlag.WallKick;
-            AbilityFlag coreFlags = AbilityFlag.DoubleJump | AbilityFlag.WallCling;
+            AbilityFlag weaponFlags = AbilityFlag.GlideFloat;
+            AbilityFlag coreFlags = AbilityFlag.DoubleJump | AbilityFlag.Swim;
             AbilityFlag merged = weaponFlags | coreFlags;
 
-            Assert.IsTrue(merged.HasFlag(AbilityFlag.WallKick));
+            Assert.IsTrue(merged.HasFlag(AbilityFlag.GlideFloat));
             Assert.IsTrue(merged.HasFlag(AbilityFlag.DoubleJump));
-            Assert.IsTrue(merged.HasFlag(AbilityFlag.WallCling));
+            Assert.IsTrue(merged.HasFlag(AbilityFlag.Swim));
             Assert.IsFalse(merged.HasFlag(AbilityFlag.AirDash));
-            Assert.IsFalse(merged.HasFlag(AbilityFlag.Swim));
         }
 
         [Test]

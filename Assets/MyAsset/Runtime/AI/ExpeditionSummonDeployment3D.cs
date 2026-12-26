@@ -552,7 +552,7 @@ namespace Game.Runtime
                 || (definition.feature & CharacterFeature.Summon) == 0
                 || (definition.feature & (CharacterFeature.Player | CharacterFeature.Companion)) != 0) { return false; }
             // 実体化に先立ち、登録が使う防御データの検証も済ませる。
-            try { definition.CreateRegistration(Physics.gravity.magnitude); }
+            try { definition.CreateRegistration(); }
             catch (ArgumentException) { return false; }
             return true;
         }

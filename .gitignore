@@ -6,6 +6,9 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+# 2D モジュールを使わなくても Editor が起動時に再生成する設定
+/ProjectSettings/Physics2DSettings.asset
+/ProjectSettings/PhysicsCoreProjectSettings2D.asset
 *.csproj
 *.sln
 *.suo
@@ -79,25 +82,36 @@ Assets/AnyPortrait.meta
 Assets/AssetInventory/
 Assets/DarkTonic/
 Assets/Destructible 2D/
+Assets/Destructible 2D.meta
 Assets/DTT/
 Assets/DTT.meta
 Assets/FunkyCode/
+Assets/FunkyCode.meta
 Assets/Hovl Studio/
 Assets/Plugins/CW/
+Assets/Plugins/CW.meta
 Assets/Plugins/DarkTonic/
 Assets/Plugins/Editor/
+Assets/Plugins/Editor.meta
 Assets/Plugins/Febucci/
+Assets/Plugins/Febucci.meta
 Assets/Plugins/Pixel Crushers/
 Assets/Plugins/RelationsInspector/
+Assets/Plugins/RelationsInspector.meta
 Assets/Plugins/Sirenix/
 Assets/ProCamera2D/
 Assets/ProCamera2D.meta
 Assets/SensorToolkit/
+Assets/SensorToolkit.meta
 Assets/Sprite Shaders Ultimate/
+Assets/Sprite Shaders Ultimate.meta
 Assets/ThirdParty/Plugins/Febucci/
+Assets/ThirdParty/Plugins/Febucci.meta
 Assets/ThirdParty/Plugins/Sirenix/
 Assets/ThirdParty/UltimateTextDamage/
+Assets/ThirdParty/UltimateTextDamage.meta
 Assets/Resources/MasterAudio/
+Assets/Resources/MasterAudio.meta
 Packages/com.febucci.text-animator-unity/
 Packages/com.singularitygroup.hotreload/
 
@@ -106,7 +120,9 @@ Assets/Packages/
 
 # 有料アセットが生成するEditor/Gizmos/Resources
 Assets/Editor Default Resources/
+Assets/Editor Default Resources.meta
 Assets/Gizmos/
+Assets/Gizmos.meta
 Assets/UI Toolkit/
 
 # Unity生成ログ・セットアップメモ

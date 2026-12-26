@@ -19,9 +19,6 @@ namespace Game.Tests.PlayMode
         private const string k_PhysicsStepMarker = "FixedUpdate.PhysicsFixedUpdate";
         private const float k_PreviousMaximumDelta = 0.33333334f;
         private const float k_MaximumDelta = 0.1f;
-        private const int k_FirstLegacyLayer = 10;
-        private const int k_LastLegacyLayer = 14;
-        private const int k_LayerCount = 32;
         private const int k_StallMilliseconds = 150;
 
         private Scene _scene;
@@ -41,15 +38,6 @@ namespace Game.Tests.PlayMode
                         $"3D gameplay contact {gameplayLayers[i]} ↔ {gameplayLayers[j]}");
                 }
             }
-
-            for (int first = k_FirstLegacyLayer; first <= k_LastLegacyLayer; first++)
-            {
-                for (int second = 0; second < k_LayerCount; second++)
-                {
-                    Assert.IsTrue(Physics.GetIgnoreLayerCollision(first, second),
-                        $"Legacy 2D layer {first} in the 3D matrix, paired with {second}");
-                }
-            }
         }
 
         [UnityTest, Performance, Explicit("Injects main-thread stalls to measure fixed-step catch-up.")]
@@ -60,30 +48,18 @@ namespace Game.Tests.PlayMode
             float originalMaximumDelta = Time.maximumDeltaTime;
             int originalFrameRate = Application.targetFrameRate;
             int originalVSync = QualitySettings.vSyncCount;
-            bool[,] originalLegacyPairs = new bool[k_LastLegacyLayer - k_FirstLegacyLayer + 1, k_LayerCount];
-            for (int first = k_FirstLegacyLayer; first <= k_LastLegacyLayer; first++)
-            {
-                for (int second = 0; second < k_LayerCount; second++)
-                {
-                    originalLegacyPairs[first - k_FirstLegacyLayer, second] = Physics.GetIgnoreLayerCollision(first, second);
-                }
-            }
-
             try
             {
                 QualitySettings.vSyncCount = 0;
                 Application.targetFrameRate = 60;
                 Time.maximumDeltaTime = k_PreviousMaximumDelta;
-                ApplyLegacyPairs((_, _) => false);
                 yield return SamplePolicy("Previous");
 
                 Time.maximumDeltaTime = k_MaximumDelta;
-                ApplyLegacyPairs((_, _) => true);
                 yield return SamplePolicy("Current");
             }
             finally
             {
-                ApplyLegacyPairs((first, second) => originalLegacyPairs[first - k_FirstLegacyLayer, second]);
                 Time.maximumDeltaTime = originalMaximumDelta;
                 Application.targetFrameRate = originalFrameRate;
                 QualitySettings.vSyncCount = originalVSync;
@@ -96,22 +72,6 @@ namespace Game.Tests.PlayMode
             if (_scene.isLoaded) { yield return SceneManager.UnloadSceneAsync(_scene); }
             TestSceneHelper.Cleanup();
             yield return null;
-        }
-
-        private static void ApplyLegacyPairs(System.Func<int, int, bool> ignore)
-        {
-            for (int first = k_FirstLegacyLayer; first <= k_LastLegacyLayer; first++)
-            {
-                for (int second = 0; second < k_LayerCount; second++)
-                {
-                    if (second >= k_FirstLegacyLayer && second < first) { continue; }
-                    bool desired = ignore(first, second);
-                    if (Physics.GetIgnoreLayerCollision(first, second) != desired)
-                    {
-                        Physics.IgnoreLayerCollision(first, second, desired);
-                    }
-                }
-            }
         }
 
         private IEnumerator SamplePolicy(string name)

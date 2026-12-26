@@ -32,10 +32,10 @@ namespace Game.Tests.EditMode
         [Test]
         public void GateController_ShowsHint_WhenClosed()
         {
-            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.WallKick };
+            GateDefinition def = new GateDefinition { gateType = GateType.Ability, requiredAbility = AbilityFlag.GlideFloat };
             GateStateController gate = new GateStateController(def);
 
-            Assert.IsTrue(gate.HintText.Contains("WallKick"));
+            Assert.IsTrue(gate.HintText.Contains("GlideFloat"));
         }
 
         [Test]

@@ -77,23 +77,23 @@ namespace Game.Tests.EditMode
             EquipmentHolder holder = new EquipmentHolder(k_Owner);
             MutableItem weapon = new MutableItem
             {
-                Slot = EquipSlot.Weapon, Weight = 5, GrantedFlags = AbilityFlag.WallKick,
+                Slot = EquipSlot.Weapon, Weight = 5, GrantedFlags = AbilityFlag.GlideFloat,
                 OnHitEffects = new[] { Effect(StatusEffectId.Poison) },
             };
             holder.Equip(weapon);
 
             weapon.Weight = 40;
-            weapon.GrantedFlags = AbilityFlag.WallCling;
+            weapon.GrantedFlags = AbilityFlag.Swim;
             weapon.OnHitEffects = new[] { Effect(StatusEffectId.Burn) };
 
             Assert.AreEqual(5, holder.GetTotalWeight());
-            Assert.AreEqual(AbilityFlag.WallKick, holder.GetCombinedAbilityFlags());
+            Assert.AreEqual(AbilityFlag.GlideFloat, holder.GetCombinedAbilityFlags());
             Assert.AreEqual(StatusEffectId.Poison, holder.GetOnHitEffects(AttackEquipmentSource.Weapon)[0].info.effect);
 
             // 付け直すと、その時点の定義を写し取る。
             Assert.AreSame(weapon, holder.Equip(weapon));
             Assert.AreEqual(40, holder.GetTotalWeight());
-            Assert.AreEqual(AbilityFlag.WallCling, holder.GetCombinedAbilityFlags());
+            Assert.AreEqual(AbilityFlag.Swim, holder.GetCombinedAbilityFlags());
             Assert.AreEqual(StatusEffectId.Burn, holder.GetOnHitEffects(AttackEquipmentSource.Weapon)[0].info.effect);
             Assert.AreEqual(2, weapon.EquipCount);
             Assert.AreEqual(1, weapon.UnequipCount);

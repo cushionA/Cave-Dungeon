@@ -62,7 +62,7 @@ namespace Game.Tests.EditMode
             {
                 info.statusResistance = 0.35f;
 
-                CharacterRegistration registration = info.CreateRegistration(9.81f);
+                CharacterRegistration registration = info.CreateRegistration();
 
                 Assert.AreEqual(0.35f, registration.baseStats.combat.statusDefense.thresholdMultiplierBonus, 0.00001f);
                 Assert.AreEqual(135f, registration.baseStats.combat.statusDefense.Resolve(StatusEffectId.Poison).threshold, 0.00001f);
@@ -81,8 +81,8 @@ namespace Game.Tests.EditMode
                 info.statusResistance = 0.2f;
                 info.statusDefense = Profile(0.3f, 0.1f, 180f, true, 0.3f);
 
-                CharacterRegistration first = info.CreateRegistration(9.81f);
-                CharacterRegistration second = info.CreateRegistration(9.81f);
+                CharacterRegistration first = info.CreateRegistration();
+                CharacterRegistration second = info.CreateRegistration();
 
                 Assert.AreEqual(0.3f, first.baseStats.combat.statusDefense.commonReduction, 0.00001f);
                 Assert.AreEqual(0.5f, first.baseStats.combat.statusDefense.thresholdMultiplierBonus, 0.00001f);
@@ -103,7 +103,7 @@ namespace Game.Tests.EditMode
             try
             {
                 info.statusDefense = Profile(0.2f, 0.1f, 160f, true);
-                CharacterRegistration registration = info.CreateRegistration(9.81f);
+                CharacterRegistration registration = info.CreateRegistration();
                 info.statusDefense = Profile(0.9f, 0.9f, 900f, false);
                 info.statusResistance = 0.8f;
 
@@ -123,7 +123,7 @@ namespace Game.Tests.EditMode
             try
             {
                 info.statusResistance = value;
-                Assert.Catch<ArgumentException>(() => info.CreateRegistration(9.81f));
+                Assert.Catch<ArgumentException>(() => info.CreateRegistration());
             }
             finally { UnityEngine.Object.DestroyImmediate(info); }
         }

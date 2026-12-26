@@ -36,7 +36,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DodgeCancel_ReversedFullChargeDodgesInTheNewDirectionAndNeverSwings()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
             Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view);
@@ -74,7 +73,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DodgeCancel_KeyboardTapAsSoonAsChargingInterruptsHeldHeavy()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
             try
@@ -138,7 +136,6 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
             yield return Press(GamepadButton.RightTrigger);
             long cast = AnticipatingInstance();
-            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             var input = _knight.GetComponent<PlayerInput>();
             InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftStick));
             yield return null;
@@ -162,7 +159,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DodgeCancel_KeyboardAfterLockRelease_StopsTheBoltBeforeItFires()
         {
-            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             var player = _knight.GetComponent<PlayerInput>();
             var target = PrepareSpellTarget(player, _knight.transform.position);
             int hp = Hp(target);
@@ -218,7 +214,10 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(AnimationPhase.Charging, held.phase);
 
             GameManager.Data.GetResources(owner).currentStamina = stamina;
-            yield return SetTrigger(false);
+            SendPad(new GamepadState());
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution released));
+            Assert.AreEqual(AnimationPhase.Active, released.phase);
             yield return TapDodge(false);
             Assert.IsFalse(GameManager.Actions.IsDodging(owner));
             Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution strike));
@@ -229,7 +228,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator LightDodge_LateTapWaitsForRecoveryAndTakesPriorityOverQueuedFollowup()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             int owner = _knight.Actor.Hash;
             yield return Press(GamepadButton.West);
             long attack = AnticipatingInstance();
@@ -283,10 +281,10 @@ namespace Game.Tests.PlayMode
         private IEnumerator TapDodge(bool holdTrigger)
         {
             var state = new GamepadState { rightTrigger = holdTrigger ? 1f : 0f };
-            InputSystem.QueueStateEvent(_pad, state.WithButton(GamepadButton.LeftStick));
-            InputSystem.Update();
-            InputSystem.QueueStateEvent(_pad, state.WithButton(GamepadButton.LeftStick, false));
-            InputSystem.Update();
+            SendPad(state.WithButton(GamepadButton.LeftStick));
+            Assert.IsTrue(_pad.leftStickButton.isPressed);
+            SendPad(state.WithButton(GamepadButton.LeftStick, false));
+            Assert.IsFalse(_pad.leftStickButton.isPressed);
             yield return new WaitForFixedUpdate();
         }
     }

@@ -847,37 +847,6 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator UnsupportedConditionPicker_HidesObjectConditionsExceptOnSavedRules()
-        {
-            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
-            CompanionAISettingsController panel = CreatePanel();
-            yield return null;
-            sister.SetAIConfig(NewTactic("Inspect unsupported conditions"));
-            panel.OpenFor(sister);
-            yield return null;
-
-            MethodInfo buildRow = typeof(CompanionAISettingsController).GetMethod("BuildConditionRow", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(buildRow);
-            VisualElement newRow = (VisualElement)buildRow.Invoke(panel, new object[] { default(AICondition), null });
-            Root.Add(newRow);
-            List<string> newChoices = newRow.Q<DropdownField>(className: "condition-row__type").choices;
-            foreach (AIConditionType type in new[] { AIConditionType.ObjectNearby })
-            {
-                string label = ConditionTypeMetadata.GetLabel(type);
-                StringAssert.EndsWith("（未対応・無効）", label);
-                Assert.That(newChoices, Has.None.StartsWith(label.Replace("（未対応・無効）", string.Empty)), type.ToString());
-
-                VisualElement savedRow = (VisualElement)buildRow.Invoke(panel,
-                    new object[] { new AICondition { conditionType = type }, (Action<AICondition>)(_ => { }) });
-                Root.Add(savedRow);
-                DropdownField savedPicker = savedRow.Q<DropdownField>(className: "condition-row__type");
-                Assert.AreEqual(label, savedPicker.value, type.ToString());
-                Assert.AreEqual(label, savedPicker.choices[savedPicker.choices.Count - 1]);
-                Assert.AreEqual(1, savedPicker.choices.Count(choice => choice.Contains("未対応・無効")));
-            }
-        }
-
-        [UnityTest]
         public IEnumerator RuleProbability_SetOnTheTacticsTable_DrivesTheSisterDecisionsInThe3DLoop(
             [Values(0, 50, 100)] int probability)
         {

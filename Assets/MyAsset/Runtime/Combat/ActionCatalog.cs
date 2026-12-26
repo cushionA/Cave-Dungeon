@@ -16,7 +16,6 @@ namespace Game.Runtime
             public readonly bool projectile;
             public readonly ActionVariant variant;
             public readonly AttackEquipmentSource equipmentSource;
-            public readonly AttackContactType contactType;
             public readonly float spreadAngle;
             public readonly float multiLockRange;
             public readonly AttackProfile3D attack3D;
@@ -33,7 +32,7 @@ namespace Game.Runtime
                 AttackExecutionSettings attackSettings = default, AttackMotionData attack = default,
                 MagicDefinition magic = default, bool isAttack = false, bool projectile = false,
                 ActionVariant variant = ActionVariant.Default, AttackEquipmentSource equipmentSource = default,
-                AttackContactType contactType = default, float spreadAngle = 0f, float multiLockRange = 0f,
+                float spreadAngle = 0f, float multiLockRange = 0f,
                 AttackProfile3D attack3D = default, ElementalStatus authoredBaseDamage = default,
                 AttackEquipmentSource? authoredEquipmentDamageSource = null,
                 AttackAttributeScaling authoredAttributeScaling = default)
@@ -45,7 +44,6 @@ namespace Game.Runtime
                 this.projectile = projectile;
                 this.variant = variant;
                 this.equipmentSource = equipmentSource;
-                this.contactType = contactType;
                 this.spreadAngle = spreadAngle;
                 this.multiLockRange = multiLockRange;
                 this.attack3D = attack3D;
@@ -61,7 +59,7 @@ namespace Game.Runtime
 
             public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default)
                 => new Entry(data, presentation, attackSettings, _attack, _magic, isAttack, projectile,
-                    variant, equipmentSource, contactType, spreadAngle, multiLockRange, attack3D, authoredBaseDamage,
+                    variant, equipmentSource, spreadAngle, multiLockRange, attack3D, authoredBaseDamage,
                     authoredEquipmentDamageSource, authoredAttributeScaling);
 
             // packetは実行ごとに書換える。カタログ内部の配列は渡さない。
@@ -342,7 +340,7 @@ namespace Game.Runtime
                 },
             };
             return new Entry(data, presentation, AttackExecutionSettings.Capture(attack), hit, magic,
-                true, projectile, equipmentSource: attack.equipmentSource, contactType: attack.contactType,
+                true, projectile, equipmentSource: attack.equipmentSource,
                 spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D,
                 authoredBaseDamage: attack.baseDamage,
                 authoredEquipmentDamageSource: attack.useEquipmentDamageSource ? attack.equipmentSource : null,
@@ -468,7 +466,6 @@ namespace Game.Runtime
                 || !Finite(attack.aerialMoveDirection.x) || !Finite(attack.aerialMoveDirection.y)
                 || !Finite(attack.knockbackInfo.force.x) || !Finite(attack.knockbackInfo.force.y)
                 || !Enum.IsDefined(typeof(AttackEquipmentSource), attack.equipmentSource)
-                || !Enum.IsDefined(typeof(AttackContactType), attack.contactType)
                 || !Enum.IsDefined(typeof(MagicType), attack.magicType))
             {
                 throw new ArgumentException("Invalid attack timing, damage or movement settings.", nameof(attack));

@@ -186,7 +186,7 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem || action == InstantAction.InteractObject)
+                if (action == InstantAction.UseItem)
                 {
                     continue;
                 }

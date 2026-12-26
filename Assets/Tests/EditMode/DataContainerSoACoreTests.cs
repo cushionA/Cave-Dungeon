@@ -129,7 +129,6 @@ namespace Game.Tests.EditMode
             MoveParams move = new MoveParams
             {
                 moveSpeed = 5f,
-                jumpForce = 10f,
                 dashSpeed = 8f,
                 weightRatio = 1f
             };
@@ -158,7 +157,6 @@ namespace Game.Tests.EditMode
 
             MoveParams storedMove = dic.GetMoveParams(hash);
             Assert.AreEqual(5f, storedMove.moveSpeed, 0.001f);
-            Assert.AreEqual(10f, storedMove.jumpForce, 0.001f);
 
             dic.Dispose();
         }

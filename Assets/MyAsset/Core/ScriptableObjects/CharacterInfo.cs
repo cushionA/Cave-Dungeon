@@ -269,7 +269,7 @@ namespace Game.Core
         [MinValue(0)]
         public int[] statCaps = new int[] { 99, 99, 99, 99, 99, 99 };
 
-        public CharacterRegistration CreateRegistration(float gravityMagnitude)
+        public CharacterRegistration CreateRegistration()
         {
             // 旧scalarは共通閾値倍率への互換入力。作者データへ書き戻さず一度だけ合成する。
             StatusEffectDefenseProfile registeredDefense = StatusEffectDefenseProfile.Combine(statusDefense,
@@ -303,7 +303,6 @@ namespace Game.Core
                     movement = new MoveParams
                     {
                         moveSpeed = moveSpeed,
-                        jumpForce = (float)Math.Sqrt(2f * jumpHeight * gravityMagnitude * GameConstants.k_GravityScale),
                         dashSpeed = dashSpeed,
                         jumpStaminaCost = jumpStaminaCost,
                         dodgeStaminaCost = dodgeStaminaCost,

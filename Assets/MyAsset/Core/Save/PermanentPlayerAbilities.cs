@@ -16,12 +16,13 @@ namespace Game.Core
 
         public PermanentPlayerAbilities(SaveManager saves) => _saves = saves;
 
-        public bool CanGrant(AbilityFlag flags) => !_saves.IsApplyingLoad && (_savedFlags & flags) != flags;
+        public bool CanGrant(AbilityFlag flags) => !_saves.IsApplyingLoad
+            && (_savedFlags & flags) != flags.WithoutRetiredBits();
 
         public bool Grant(AbilityFlag flags)
         {
             if (!CanGrant(flags)) { return false; }
-            _savedFlags |= flags;
+            _savedFlags |= flags.WithoutRetiredBits();
             PublishedFlags = _savedFlags;
             return true;
         }
@@ -39,13 +40,14 @@ namespace Game.Core
         private static AbilityFlag ReadFlags(object data)
         {
             if (data is JValue value && value.Type == JTokenType.Integer) { data = value.Value; }
-            return data switch
+            AbilityFlag flags = data switch
             {
                 uint number => (AbilityFlag)number,
                 int number when number >= 0 => (AbilityFlag)number,
                 long number when number >= 0 && number <= uint.MaxValue => (AbilityFlag)number,
                 _ => throw new FormatException("恒久能力の記録が無効です。"),
             };
+            return flags.WithoutRetiredBits();
         }
     }
 }

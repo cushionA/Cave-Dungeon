@@ -394,7 +394,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredCollisionWall_JumpInputKicksAwayOnlyWhenOwnedAndAfterLanding()
+        public IEnumerator AuthoredCollisionWall_AirborneJumpInputDoesNotLaunchWithRetiredBits()
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -417,41 +417,13 @@ namespace Game.Tests.PlayMode
             // 作者配置の Collision wall の西面に、通常ジャンプで触れる。
             Place(motor, new Vector3(4.55f, 0.12f, -3.4f));
             motor.Simulate(Vector3.right, true, k_Step);
+            // 以前の装備に下位 2 ビットが残っていても、空中のジャンプ入力で再加速しない。
+            GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags = (AbilityFlag)3;
             TouchWall(motor);
-            yield return PressWallJump(keyboard, input);
+            float verticalSpeed = motor.Velocity.y;
+            yield return PressJump(keyboard, input);
             Assert.That(motor.Velocity.x, Is.EqualTo(0f).Within(0.1f));
-            input.SwitchCurrentActionMap("UI");
-            input.SwitchCurrentActionMap("Player");
-
-            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
-            try
-            {
-                SetField(core, "_slot", EquipSlot.Core);
-                SetField(core, "_grantedFlags", AbilityFlag.WallKick);
-                GameManager.Equipment.Equip(knight.Actor.Hash, core);
-                Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags);
-
-                TouchWall(motor);
-                yield return PressWallJump(keyboard, input);
-                Assert.That(motor.Velocity.x, Is.LessThan(-7.5f));
-                Assert.That(motor.Velocity.y, Is.GreaterThan(9f));
-
-                TouchWall(motor);
-                yield return PressWallJump(keyboard, input);
-                Assert.That(motor.Velocity.x, Is.EqualTo(0f).Within(0.1f), "空中で同じ壁を連続して蹴れない");
-
-                for (int i = 0; i < 100 && !motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
-                Assert.IsTrue(motor.IsGrounded);
-                motor.Simulate(Vector3.right, true, k_Step);
-                TouchWall(motor);
-                yield return PressWallJump(keyboard, input);
-                Assert.That(motor.Velocity.x, Is.LessThan(-7.5f), "着地後の空中では同じ壁を蹴れる");
-            }
-            finally
-            {
-                GameManager.Equipment.Unequip(knight.Actor.Hash, EquipSlot.Core);
-                Object.Destroy(core);
-            }
+            Assert.That(motor.Velocity.y, Is.LessThanOrEqualTo(verticalSpeed + 0.01f));
         }
 
         private static void TouchWall(CharacterMotor3D motor)
@@ -465,7 +437,7 @@ namespace Game.Tests.PlayMode
             Assert.That(motor.Collisions & CollisionFlags.Sides, Is.EqualTo(CollisionFlags.Sides));
         }
 
-        private static IEnumerator PressWallJump(Keyboard keyboard, PlayerInput input)
+        private static IEnumerator PressJump(Keyboard keyboard, PlayerInput input)
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             InputSystem.Update();
@@ -473,14 +445,6 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
-        }
-
-        private static void SetField(object target, string name, object value)
-        {
-            System.Reflection.FieldInfo field = target.GetType().GetField(name,
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            Assert.IsNotNull(field, name);
-            field.SetValue(target, value);
         }
 
         private CharacterActor3D FindActor(string name) => _scene.GetRootGameObjects()

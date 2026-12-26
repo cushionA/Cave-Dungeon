@@ -77,7 +77,6 @@ namespace Game.Tests.PlayMode
         {
             Assert.IsTrue(_loadout.TryEquipWeapon(weapon));
             Assert.IsTrue(_loadout.TryAssignSpell(0, k_FlameCircleId));
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             PlayerInput player = _knight.GetComponent<PlayerInput>();
             InputAction light = player.actions["Player/Attack"];
             InputAction heavy = player.actions["Player/HeavyAttack"];

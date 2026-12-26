@@ -201,13 +201,6 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ConditionTypeMetadata_GetWidgetKind_BitmaskTypes_ReturnsIntegerBitmask()
-        {
-            Assert.AreEqual(ConditionTypeMetadata.WidgetKind.IntegerBitmask,
-                ConditionTypeMetadata.GetWidgetKind(AIConditionType.ObjectNearby));
-        }
-
-        [Test]
         public void ConditionTypeMetadata_EventFired_CountsDamageTakenInTheLastFiveSecondsByDefault()
         {
             Assert.AreEqual(ConditionTypeMetadata.WidgetKind.EventCount,
@@ -261,7 +254,7 @@ namespace Game.Tests.EditMode
         }
 
         [TestCase(AIConditionType.ProjectileNear)]
-        [TestCase(AIConditionType.ObjectNearby)]
+        [TestCase((AIConditionType)9)]
         public void ConditionTypeMetadata_UnsupportedIn3D_IsMarkedAsInactive(AIConditionType type)
         {
             Assert.IsTrue(ConditionTypeMetadata.IsUnsupportedIn3D(type));
@@ -274,7 +267,7 @@ namespace Game.Tests.EditMode
         {
             foreach (AIConditionType type in (AIConditionType[])System.Enum.GetValues(typeof(AIConditionType)))
             {
-                bool expected = type == AIConditionType.ProjectileNear || type == AIConditionType.ObjectNearby;
+                bool expected = type == AIConditionType.ProjectileNear;
                 Assert.AreEqual(expected, ConditionTypeMetadata.IsUnsupportedIn3D(type), type.ToString());
             }
         }
@@ -315,18 +308,7 @@ namespace Game.Tests.EditMode
         public void ConditionTypeMetadata_GetDefaultCompareOp_Bitmask_ReturnsHasAny()
         {
             Assert.AreEqual(CompareOp.HasAny,
-                ConditionTypeMetadata.GetDefaultCompareOp(AIConditionType.ObjectNearby));
-            Assert.AreEqual(CompareOp.HasAny,
                 ConditionTypeMetadata.GetDefaultCompareOp(AIConditionType.NearbyFaction));
-        }
-
-        [Test]
-        public void ConditionTypeMetadata_GetBitLabels_SelfActState_ReturnsEmpty()
-        {
-            // SelfActState は EnumSelect に移行したのでビットラベルは返さない
-            string[] labels = ConditionTypeMetadata.GetBitLabels(AIConditionType.SelfActState);
-            Assert.IsNotNull(labels);
-            Assert.AreEqual(0, labels.Length);
         }
 
         [Test]
@@ -396,15 +378,13 @@ namespace Game.Tests.EditMode
         public void ConditionTypeMetadata_SupportsNumericCompare_BitmaskAndNone_False()
         {
             Assert.IsFalse(ConditionTypeMetadata.SupportsNumericCompare(AIConditionType.NearbyFaction));
-            Assert.IsFalse(ConditionTypeMetadata.SupportsNumericCompare(AIConditionType.ObjectNearby));
             Assert.IsFalse(ConditionTypeMetadata.SupportsNumericCompare(AIConditionType.None));
         }
 
         [Test]
-        public void ConditionTypeMetadata_IsBitmask_FlagsAndBitmask_True()
+        public void ConditionTypeMetadata_IsBitmask_FactionFlags_True()
         {
             Assert.IsTrue(ConditionTypeMetadata.IsBitmask(AIConditionType.NearbyFaction));
-            Assert.IsTrue(ConditionTypeMetadata.IsBitmask(AIConditionType.ObjectNearby));
             // SelfActState は EnumSelect に移行したため bitmask ではない（別テストで検証）
         }
 

@@ -12,7 +12,7 @@ namespace Game.Tests.EditMode
             {
                 gateId = "g1",
                 gateType = GateType.Ability,
-                requiredAbility = AbilityFlag.WallKick
+                requiredAbility = AbilityFlag.GlideFloat
             };
             GateStateController gate = new GateStateController(def);
             GateHintDisplay display = new GateHintDisplay();
@@ -22,7 +22,7 @@ namespace Game.Tests.EditMode
             display.ShowHint(gate);
 
             Assert.IsNotNull(receivedHint);
-            Assert.IsTrue(receivedHint.Contains("WallKick"));
+            Assert.IsTrue(receivedHint.Contains("GlideFloat"));
         }
 
         [Test]

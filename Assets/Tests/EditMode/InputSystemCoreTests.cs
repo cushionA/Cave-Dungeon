@@ -37,21 +37,5 @@ namespace Game.Tests.EditMode
             Assert.Greater(result.x, 0f);
             Assert.Greater(result.y, 0f);
         }
-
-        [Test]
-        public void InputConverter_ConvertAttackInput_WhenAirborne_ReturnsAerialType()
-        {
-            // Act: 空中でLightAttack
-            AttackInputType? aerialLight = InputConverter.ConvertAttackInput(AttackButtonId.Light, isAirborne: true, isCharging: false);
-            // Act: 空中でHeavyAttack
-            AttackInputType? aerialHeavy = InputConverter.ConvertAttackInput(AttackButtonId.Heavy, isAirborne: true, isCharging: false);
-
-            // Assert
-            Assert.AreEqual(AttackInputType.AerialLight, aerialLight);
-            Assert.AreEqual(AttackInputType.AerialHeavy, aerialHeavy);
-        }
-
-        // InputBuffer クラス自体をデッドコードとして削除したため、関連テストも撤去。
-        // 先行入力を導入する場合は PlayerInputHandler に統合した上で再度テストを書く。
     }
 }

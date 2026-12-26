@@ -70,7 +70,7 @@ namespace Game.Tests.EditMode
             equipment.Register(k_Owner);
             TestEquipment first = new TestEquipment
             {
-                Slot = EquipSlot.Weapon, Weight = 5, GrantedFlags = AbilityFlag.WallKick,
+                Slot = EquipSlot.Weapon, Weight = 5, GrantedFlags = AbilityFlag.GlideFloat,
                 StatModifiers = new EquipmentStatModifiers
                 {
                     attributes = new StatModifier { str = 40, vit = 1 },
@@ -79,7 +79,7 @@ namespace Game.Tests.EditMode
             };
             TestEquipment second = new TestEquipment
             {
-                Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.WallCling,
+                Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.Swim,
                 StatModifiers = new EquipmentStatModifiers
                 {
                     attributes = new StatModifier { str = 90 },
@@ -97,7 +97,7 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(8f, world.Actors[k_Owner].equipment.totalWeight);
                 Assert.AreEqual(68, world.Actors[k_Owner].combat.attack.slash);
                 Assert.AreEqual(100, world.Actors[k_Owner].vitals.maxHp);
-                Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallCling, world.Actors[k_Owner].publishedFlags);
+                Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.Swim, world.Actors[k_Owner].publishedFlags);
                 equipment.Unequip(k_Owner, EquipSlot.Weapon);
                 Assert.AreEqual(0f, world.Actors[k_Owner].equipment.totalWeight);
                 Assert.AreEqual(43, world.Actors[k_Owner].combat.attack.slash);
@@ -190,11 +190,11 @@ namespace Game.Tests.EditMode
             FakeWorld world = CreateWorld();
             using EquipmentStore equipment = new EquipmentStore(world: world);
             equipment.Register(k_Owner);
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.WallKick });
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Core, Weight = 2, GrantedFlags = AbilityFlag.WallKick });
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.GlideFloat });
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Core, Weight = 2, GrantedFlags = AbilityFlag.GlideFloat });
             Assert.AreEqual(5f, world.Actors[k_Owner].equipment.totalWeight);
             equipment.Unequip(k_Owner, EquipSlot.Weapon);
-            Assert.AreEqual(AbilityFlag.WallKick, world.Actors[k_Owner].publishedFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(2f, world.Actors[k_Owner].equipment.totalWeight);
             equipment.Unequip(k_Owner, EquipSlot.Core);
             Assert.AreEqual(AbilityFlag.None, world.Actors[k_Owner].publishedFlags);
@@ -206,10 +206,10 @@ namespace Game.Tests.EditMode
             FakeWorld world = CreateWorld(AbilityFlag.DoubleJump);
             using EquipmentStore equipment = new EquipmentStore(world: world);
             equipment.Register(k_Owner);
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, GrantedFlags = AbilityFlag.WallKick });
-            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallKick | AbilityFlag.WallCling));
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, GrantedFlags = AbilityFlag.GlideFloat });
+            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.GlideFloat | AbilityFlag.Swim));
             equipment.Unequip(k_Owner, EquipSlot.Weapon);
-            AbilityFlag expected = AbilityFlag.DoubleJump | AbilityFlag.WallKick | AbilityFlag.WallCling;
+            AbilityFlag expected = AbilityFlag.DoubleJump | AbilityFlag.GlideFloat | AbilityFlag.Swim;
             Assert.AreEqual(expected, world.Actors[k_Owner].intrinsicFlags);
             Assert.AreEqual(expected, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(AbilityFlag.None, world.Actors[k_Owner].equipment.activeFlags);
@@ -227,8 +227,8 @@ namespace Game.Tests.EditMode
             using IDisposable equipmentSubscription = events.OnEquipmentChanged.Subscribe(change =>
             {
                 Assert.AreEqual(k_Owner, change.ownerHash);
-                Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallKick, world.Actors[k_Owner].publishedFlags);
-                Assert.AreEqual(AbilityFlag.WallKick, world.Actors[k_Owner].equipment.activeFlags);
+                Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.GlideFloat, world.Actors[k_Owner].publishedFlags);
+                Assert.AreEqual(AbilityFlag.GlideFloat, world.Actors[k_Owner].equipment.activeFlags);
                 Assert.AreEqual(9f, world.Actors[k_Owner].equipment.totalWeight);
                 equipmentNotifications++;
             });
@@ -238,13 +238,13 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(9f, world.Actors[k_Owner].equipment.totalWeight);
                 flagNotifications++;
             });
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Shield, Weight = 9, GrantedFlags = AbilityFlag.WallKick });
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Shield, Weight = 9, GrantedFlags = AbilityFlag.GlideFloat });
             Assert.AreEqual(1, equipmentNotifications);
             Assert.AreEqual(1, flagNotifications);
             Assert.IsFalse(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.DoubleJump));
-            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallKick));
+            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.GlideFloat));
             Assert.AreEqual(1, flagNotifications);
-            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallCling));
+            Assert.IsTrue(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.Swim));
             Assert.AreEqual(2, flagNotifications);
         }
 
@@ -254,7 +254,7 @@ namespace Game.Tests.EditMode
             FakeWorld world = CreateWorld();
             using EquipmentStore equipment = new EquipmentStore(world: world);
             equipment.Register(k_Owner);
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.WallKick });
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.GlideFloat });
             equipment.Unregister(k_Owner);
             Assert.AreEqual(0f, world.Actors[k_Owner].equipment.totalWeight);
             Assert.AreEqual(AbilityFlag.None, world.Actors[k_Owner].publishedFlags);
@@ -271,12 +271,12 @@ namespace Game.Tests.EditMode
             FakeWorld world = CreateWorld(AbilityFlag.DoubleJump);
             EquipmentStore equipment = new EquipmentStore(world: world);
             equipment.Register(k_Owner);
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Core, Weight = 6, GrantedFlags = AbilityFlag.WallKick });
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Core, Weight = 6, GrantedFlags = AbilityFlag.GlideFloat });
             equipment.Dispose();
             equipment.Dispose();
             Assert.AreEqual(AbilityFlag.DoubleJump, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(0f, world.Actors[k_Owner].equipment.totalWeight);
-            Assert.IsFalse(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.WallCling));
+            Assert.IsFalse(equipment.GrantAbilityFlags(k_Owner, AbilityFlag.Swim));
             Assert.Throws<KeyNotFoundException>(() => equipment.GetHolder(k_Owner));
         }
 
@@ -301,12 +301,12 @@ namespace Game.Tests.EditMode
             });
             equipment.Equip(k_Owner, new TestEquipment
             {
-                Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.WallKick,
+                Slot = EquipSlot.Weapon, Weight = 8, GrantedFlags = AbilityFlag.GlideFloat,
                 StatModifiers = new EquipmentStatModifiers { attackBonus = new ElementalStatus { slash = 20 } },
             });
             Assert.AreEqual(AbilityFlag.DoubleJump, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(0f, world.Actors[k_Owner].equipment.totalWeight);
-            CollectionAssert.DoesNotContain(notified, AbilityFlag.DoubleJump | AbilityFlag.WallKick);
+            CollectionAssert.DoesNotContain(notified, AbilityFlag.DoubleJump | AbilityFlag.GlideFloat);
             CollectionAssert.AreEqual(new[] { 43, 43 }, notifiedAttack);
         }
 
@@ -323,12 +323,12 @@ namespace Game.Tests.EditMode
             {
                 if (change.slot == EquipSlot.Weapon)
                 {
-                    equipment.Equip(change.ownerHash, new TestEquipment { Slot = EquipSlot.Core, Weight = 2, GrantedFlags = AbilityFlag.WallKick });
+                    equipment.Equip(change.ownerHash, new TestEquipment { Slot = EquipSlot.Core, Weight = 2, GrantedFlags = AbilityFlag.GlideFloat });
                 }
             });
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.WallKick });
-            CollectionAssert.AreEqual(new[] { AbilityFlag.WallKick }, notified);
-            Assert.AreEqual(AbilityFlag.WallKick, world.Actors[k_Owner].publishedFlags);
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.GlideFloat });
+            CollectionAssert.AreEqual(new[] { AbilityFlag.GlideFloat }, notified);
+            Assert.AreEqual(AbilityFlag.GlideFloat, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(5f, world.Actors[k_Owner].equipment.totalWeight);
         }
 
@@ -346,11 +346,11 @@ namespace Game.Tests.EditMode
             using IDisposable equipmentSubscription = events.OnEquipmentChanged.Subscribe(change =>
             {
                 equipment.Unregister(change.ownerHash);
-                world.Actors[change.ownerHash] = new EquipmentActorState { intrinsicFlags = AbilityFlag.WallCling };
+                world.Actors[change.ownerHash] = new EquipmentActorState { intrinsicFlags = AbilityFlag.Swim };
                 equipment.Register(change.ownerHash);
             });
-            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.WallKick });
-            Assert.AreEqual(AbilityFlag.WallCling, world.Actors[k_Owner].publishedFlags);
+            equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, Weight = 3, GrantedFlags = AbilityFlag.GlideFloat });
+            Assert.AreEqual(AbilityFlag.Swim, world.Actors[k_Owner].publishedFlags);
             Assert.AreEqual(0f, world.Actors[k_Owner].equipment.totalWeight);
             Assert.IsEmpty(notified);
             Assert.AreEqual(0, statsNotifications);

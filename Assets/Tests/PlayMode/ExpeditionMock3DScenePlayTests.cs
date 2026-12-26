@@ -15,6 +15,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -74,6 +75,51 @@ namespace Game.Tests.PlayMode
             T device = InputSystem.AddDevice<T>();
             _devicesBeforeLoad.Add(device);
             return device;
+        }
+
+        private static void AssertPostProcessingAvailable()
+        {
+            var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            Assert.IsNotNull(pipeline);
+            var renderer = pipeline.rendererDataList[0] as UniversalRendererData;
+            Assert.IsNotNull(renderer);
+            Assert.IsNotNull(renderer.postProcessData, "遠征カメラのポストプロセスに必要なデータがありません");
+        }
+
+        [UnityTest]
+        public IEnumerator ExpeditionCamera_UsesUniversalRendererAndDrawsTheMine()
+        {
+            yield return LoadMock(makeActive: true);
+            Camera camera = Find<Camera>("Main Camera");
+            Assert.IsInstanceOf<UniversalRenderer>(camera.GetUniversalAdditionalCameraData().scriptableRenderer);
+            AssertPostProcessingAvailable();
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Assert.Ignore("描画の検証には Graphics Device が必要です。");
+            }
+
+            RenderTexture previousTarget = camera.targetTexture;
+            RenderTexture previousActive = RenderTexture.active;
+            RenderTexture target = RenderTexture.GetTemporary(160, 90, 24, RenderTextureFormat.ARGB32);
+            Texture2D pixels = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                Color32[] colors = pixels.GetPixels32();
+                Assert.That(colors.Distinct().Take(16).Count(), Is.EqualTo(16), "描画が単色になっている");
+                Assert.That(colors.Count(c => c.r > 245 && c.g < 10 && c.b > 245),
+                    Is.LessThan(colors.Length / 10), "エラーシェーダーの色が広がっている");
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(pixels);
+            }
         }
 
         [UnityTest]

@@ -413,6 +413,22 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator NativeKnightGrant_LoadDropsRetiredBitsAndPreservesActiveAbilities()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player,
+                Vector3.zero, withProgression: true);
+            SaveManager saves = GameManager.Saves;
+            SaveSlotData old = new SaveSlotData(0);
+            old.entries["PermanentPlayerAbilities"] = 3u | 4u | 32u;
+            saves.SetSlotData(0, old);
+            Assert.IsTrue(saves.Load(0));
+            AbilityFlag expected = AbilityFlag.DoubleJump | AbilityFlag.GlideFloat;
+            Assert.AreEqual(expected, GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags);
+            Assert.AreEqual((uint)expected, saves.Save(1).entries["PermanentPlayerAbilities"]);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator NativeKnightGrant_RestoresOnlyTheLoadedSlotsAbilitiesForTheCurrentActor()
         {
             CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player,
@@ -432,16 +448,16 @@ namespace Game.Tests.PlayMode
                 basis.abilityFlags = AbilityFlag.Swim;
                 GameManager.Data.SetBaseStats(original.Hash, basis);
                 SetField(core, "_slot", EquipSlot.Core);
-                SetField(core, "_grantedFlags", AbilityFlag.WallKick | AbilityFlag.AirDash);
+                SetField(core, "_grantedFlags", AbilityFlag.GlideFloat | AbilityFlag.AirDash);
                 GameManager.Equipment.Equip(original.Hash, core);
 
-                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(bystander.Actor.Hash, AbilityFlag.GlideFloat));
-                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
-                Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(bystander.Actor.Hash, AbilityFlag.AirDash));
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.GlideFloat));
+                Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.GlideFloat));
                 Assert.IsTrue(disk.TryWriteToDisk(saves.Save(1)));
 
                 Assert.IsTrue(saves.Load(0), "旧スロットもロードできる");
-                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick | AbilityFlag.AirDash,
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.GlideFloat | AbilityFlag.AirDash,
                     GameManager.Data.GetFlags(original.Hash).AbilityFlags);
                 Assert.AreSame(core, GameManager.Equipment.Unequip(original.Hash, EquipSlot.Core));
                 Assert.AreEqual(AbilityFlag.Swim, GameManager.Data.GetFlags(original.Hash).AbilityFlags);
@@ -452,7 +468,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(restored);
                 saves.SetSlotData(1, restored);
                 Assert.IsTrue(saves.Load(1));
-                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.GlideFloat,
                     GameManager.Data.GetFlags(original.Hash).AbilityFlags);
 
                 foreach (object invalid in new object[] { "invalid", -1L, (long)uint.MaxValue + 1 })
@@ -463,7 +479,7 @@ namespace Game.Tests.PlayMode
                     LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
                         @"\[SaveManager\].*スロットの事前検証に失敗しました"));
                     Assert.IsFalse(saves.Load(0));
-                    Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                    Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.GlideFloat,
                         GameManager.Data.GetFlags(original.Hash).AbilityFlags);
                 }
 
@@ -472,8 +488,8 @@ namespace Game.Tests.PlayMode
                     CharacterFeature.Player, Vector3.zero, withProgression: true);
                 Assert.AreNotEqual(original, replacement.Actor);
                 Assert.IsFalse(GameManager.Actors.IsCurrent(original));
-                Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
-                Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(bystander.Actor.Hash).AbilityFlags);
+                Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
+                Assert.AreEqual(AbilityFlag.AirDash, GameManager.Data.GetFlags(bystander.Actor.Hash).AbilityFlags);
                 Assert.IsTrue(saves.Load(2));
                 Assert.AreEqual(AbilityFlag.DoubleJump, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
                 yield return null;
@@ -490,7 +506,7 @@ namespace Game.Tests.PlayMode
             CharacterBaseStats basis = GameManager.Data.GetBaseStats(previousRef.Hash);
             basis.abilityFlags = AbilityFlag.Swim;
             GameManager.Data.SetBaseStats(previousRef.Hash, basis);
-            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.GlideFloat));
             GameManager.Saves.Save(0);
 
             CharacterActor3D successor = CreateActor("Successor knight", CharacterBelong.Ally,
@@ -498,12 +514,12 @@ namespace Game.Tests.PlayMode
             ActorRef successorRef = successor.Actor;
             Assert.IsTrue(GameManager.Actors.IsCurrent(previousRef));
             Assert.AreNotEqual(previousRef, successorRef);
-            Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
             Assert.AreEqual(AbilityFlag.Swim, GameManager.Data.GetFlags(previousRef.Hash).AbilityFlags);
             Assert.Throws<ArgumentException>(() => GameManager.Instance.RegisterCharacter(previous, _definitions[0]));
-            Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.WallKick));
+            Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.GlideFloat));
 
-            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.GlideFloat));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.AirDash));
             Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.DoubleJump));
             previous.gameObject.SetActive(false);
             Assert.IsFalse(GameManager.Actors.IsCurrent(previousRef));
@@ -511,9 +527,9 @@ namespace Game.Tests.PlayMode
             GameManager.Saves.Save(1);
 
             Assert.IsTrue(GameManager.Saves.Load(0));
-            Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
             Assert.IsTrue(GameManager.Saves.Load(1));
-            Assert.AreEqual(AbilityFlag.WallKick | AbilityFlag.DoubleJump | AbilityFlag.AirDash,
+            Assert.AreEqual(AbilityFlag.GlideFloat | AbilityFlag.DoubleJump | AbilityFlag.AirDash,
                 GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
             yield return null;
         }

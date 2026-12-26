@@ -297,7 +297,7 @@ namespace Game.Tests.EditMode
         }
 
         [TestCase(AIConditionType.NearbyHostileProjectileCount)]
-        [TestCase(AIConditionType.ObjectNearby)]
+        [TestCase((AIConditionType)9)]
         [TestCase(AIConditionType.EventFired)]
         public void JudgmentRule_UnknownCondition_DoesNotMatchZero(AIConditionType conditionType)
         {

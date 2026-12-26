@@ -136,7 +136,6 @@ namespace Game.Core
                     if (filter.distanceRange.y <= 0f) { filter.distanceRange.y = 10f; }
                     return TryCount(filter, nearbyOwner, true, ref world, out value);
                 case AIConditionType.ProjectileNear:
-                case AIConditionType.ObjectNearby:
                     // 判断側では観測していない。条件は常に不成立として扱う。
                     return false;
                 case AIConditionType.NearbyHostileProjectileCount:

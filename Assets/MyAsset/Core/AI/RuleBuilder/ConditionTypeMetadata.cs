@@ -17,8 +17,6 @@ namespace Game.Core
             Integer,
             /// <summary>CharacterBelong ビットフラグ選択</summary>
             FactionFlags,
-            /// <summary>Flag 系 整数入力（オブジェクトビット / イベントビット）</summary>
-            IntegerBitmask,
             /// <summary>
             /// 単一選択の Enum（非 [Flags] な enum の生値を operandA に直接格納する）。
             /// 例: ActState は Neutral=0/Running=1/Jumping=2 … の連番値で比較するため
@@ -38,7 +36,7 @@ namespace Game.Core
         /// 戦術卓の新規選択から外し、保存済みの設定でだけ「未対応・無効」と表示する。
         /// </summary>
         public static bool IsUnsupportedIn3D(AIConditionType type) =>
-            type is AIConditionType.ProjectileNear or AIConditionType.ObjectNearby;
+            type == AIConditionType.ProjectileNear || !System.Enum.IsDefined(typeof(AIConditionType), type);
 
         /// <summary>
         /// 指定条件タイプに対応する入力ウィジェット種別を返す。
@@ -65,9 +63,6 @@ namespace Game.Core
 
                 case AIConditionType.NearbyFaction:
                     return WidgetKind.FactionFlags;
-
-                case AIConditionType.ObjectNearby:
-                    return WidgetKind.IntegerBitmask;
 
                 case AIConditionType.EventFired:
                     return WidgetKind.EventCount;
@@ -102,11 +97,10 @@ namespace Game.Core
                 case AIConditionType.NearbyFaction:  return "周囲の陣営";
                 case AIConditionType.ProjectileNear: return "近接飛翔体（旧条件・無効）";
                 case AIConditionType.NearbyHostileProjectileCount: return "周囲の敵対飛翔体数";
-                case AIConditionType.ObjectNearby:   return "周囲のオブジェクト（未対応・無効）";
                 case AIConditionType.DamageScore:    return "ダメージスコア";
                 case AIConditionType.EventFired:     return "出来事の回数";
                 case AIConditionType.SelfActState:   return "自身の行動状態";
-                default:                             return "不明";
+                default:                             return "不明な条件（未対応・無効）";
             }
         }
 
@@ -143,8 +137,6 @@ namespace Game.Core
                     return "旧データの距離条件です。現在は成立しません";
                 case AIConditionType.NearbyHostileProjectileCount:
                     return $"自分の周囲{AIObservationContext.NearbyHostileProjectileRadius:0}m以内にある敵対飛翔体の数を比較します";
-                case AIConditionType.ObjectNearby:
-                    return "周囲のオブジェクトを調べる条件です。3D遠征ではオブジェクトを観測していないため成立しません";
                 case AIConditionType.DamageScore:
                     return "対象から受けた累積ダメージスコアと比較します";
                 case AIConditionType.EventFired:
@@ -152,7 +144,7 @@ namespace Game.Core
                 case AIConditionType.SelfActState:
                     return "シスターが現在どの行動状態にあるかを調べます";
                 default:
-                    return "";
+                    return "未対応の条件は成立しません";
             }
         }
 
@@ -188,7 +180,7 @@ namespace Game.Core
 
         /// <summary>
         /// この条件タイプが比較演算子(CompareOp)による選択をサポートするか。
-        /// IntegerBitmask/FactionFlags は HasFlag/HasAny の2択のみ。
+        /// FactionFlags は HasFlag/HasAny の2択のみ。
         /// Ratio/Integer/ResourceAmount は数値比較をサポートする。
         /// None は非表示。
         /// </summary>
@@ -204,41 +196,7 @@ namespace Game.Core
         public static bool IsBitmask(AIConditionType type)
         {
             WidgetKind kind = GetWidgetKind(type);
-            return kind == WidgetKind.FactionFlags || kind == WidgetKind.IntegerBitmask;
-        }
-
-        /// <summary>
-        /// IntegerBitmask 系条件のビットごとの日本語ラベル一覧。
-        /// 配列の長さ = 表示するチェックボックス数。
-        /// ラベルは Architect/05_AIシステム.md および Architect/参考コード/AIコード/BrainStatus.cs に定義された
-        /// RecognizeObjectType の項目に準拠する（本家 enum が Game.Core に昇格したら差し替える）。
-        /// </summary>
-        public static string[] GetBitLabels(AIConditionType type)
-        {
-            switch (type)
-            {
-                case AIConditionType.ObjectNearby:
-                    // Architect/参考コード BrainStatus.cs:230-246 の RecognizeObjectType (12bit) 準拠。
-                    // ゲーム実装側で enum 定義されたら切り替える。
-                    return new string[]
-                    {
-                        "アイテム",         // bit0
-                        "プレイヤー陣営",   // bit1
-                        "敵陣営",           // bit2
-                        "同類キャラ",       // bit3
-                        "危険物",           // bit4
-                        "バフエリア",       // bit5
-                        "デバフエリア",     // bit6
-                        "草",               // bit7
-                        "焚火",             // bit8
-                        "ダメージエリア",   // bit9
-                        "破壊可オブジェクト", // bit10
-                        "よじ登りポイント", // bit11
-                    };
-
-                default:
-                    return new string[0];
-            }
+            return kind == WidgetKind.FactionFlags;
         }
 
         /// <summary>
@@ -257,7 +215,6 @@ namespace Game.Core
                 case WidgetKind.Integer:
                     return CompareOp.LessEqual;
                 case WidgetKind.FactionFlags:
-                case WidgetKind.IntegerBitmask:
                     return CompareOp.HasAny;
                 case WidgetKind.EnumSelect:
                     return CompareOp.Equal;

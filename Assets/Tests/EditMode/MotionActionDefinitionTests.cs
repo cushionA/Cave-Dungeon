@@ -86,12 +86,11 @@ namespace Game.Tests.EditMode
             attack.movement = new ActionMovementProfile { speed = 4f, duration = 0.25f };
 
             ActionDefinition action = attack;
-            AttackMotionData runtime = CombatDataHelper.BuildMotionData(attack);
 
             Assert.AreEqual(0f, action.GetMotion().preMotionDuration);
             Assert.AreEqual(0.5f, action.cancelPoint);
-            Assert.AreEqual(1f, runtime.attackMoveDistance);
-            Assert.AreEqual(0.25f, runtime.attackMoveDuration);
+            Assert.AreEqual(4f, action.movement.speed);
+            Assert.AreEqual(0.25f, action.movement.duration);
         }
     }
 }

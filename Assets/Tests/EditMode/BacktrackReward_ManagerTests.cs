@@ -13,8 +13,8 @@ namespace Game.Tests.EditMode
                 {
                     rewardId = "reward_01",
                     rewardType = BacktrackRewardType.Item,
-                    requiredAbility = AbilityFlag.WallKick,
-                    locationHint = "壁蹴りで到達できる高台"
+                    requiredAbility = AbilityFlag.GlideFloat,
+                    locationHint = "滑空で到達できる高台"
                 },
                 new BacktrackRewardData
                 {
@@ -27,8 +27,8 @@ namespace Game.Tests.EditMode
                 {
                     rewardId = "reward_03",
                     rewardType = BacktrackRewardType.AbilityOrb,
-                    requiredAbility = AbilityFlag.WallKick | AbilityFlag.AirDash,
-                    locationHint = "壁蹴り+エアダッシュで到達"
+                    requiredAbility = AbilityFlag.GlideFloat | AbilityFlag.AirDash,
+                    locationHint = "滑空+エアダッシュで到達"
                 }
             };
         }
@@ -76,18 +76,18 @@ namespace Game.Tests.EditMode
             BacktrackRewardManager manager = new BacktrackRewardManager();
             manager.RegisterRewards("area_01", CreateTestRewards());
 
-            // WallKickのみ所持 → reward_01だけアクセス可能
-            BacktrackRewardData[] available = manager.GetAvailableRewards("area_01", AbilityFlag.WallKick);
+            // GlideFloatのみ所持 → reward_01だけアクセス可能
+            BacktrackRewardData[] available = manager.GetAvailableRewards("area_01", AbilityFlag.GlideFloat);
             Assert.AreEqual(1, available.Length);
             Assert.AreEqual("reward_01", available[0].rewardId);
 
-            // WallKick + DoubleJump → reward_01, reward_02がアクセス可能
-            available = manager.GetAvailableRewards("area_01", AbilityFlag.WallKick | AbilityFlag.DoubleJump);
+            // GlideFloat + DoubleJump → reward_01, reward_02がアクセス可能
+            available = manager.GetAvailableRewards("area_01", AbilityFlag.GlideFloat | AbilityFlag.DoubleJump);
             Assert.AreEqual(2, available.Length);
 
             // 全能力 → 全3つアクセス可能
             available = manager.GetAvailableRewards("area_01",
-                AbilityFlag.WallKick | AbilityFlag.DoubleJump | AbilityFlag.AirDash);
+                AbilityFlag.GlideFloat | AbilityFlag.DoubleJump | AbilityFlag.AirDash);
             Assert.AreEqual(3, available.Length);
         }
     }

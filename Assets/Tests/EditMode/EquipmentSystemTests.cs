@@ -87,13 +87,13 @@ namespace Game.Tests.EditMode
             {
                 Slot = EquipSlot.Weapon,
                 Weight = 5,
-                GrantedFlags = AbilityFlag.WallKick,
+                GrantedFlags = AbilityFlag.GlideFloat,
             };
             MockEquippable shield = new MockEquippable
             {
                 Slot = EquipSlot.Shield,
                 Weight = 8,
-                GrantedFlags = AbilityFlag.WallCling,
+                GrantedFlags = AbilityFlag.Swim,
             };
             MockEquippable core = new MockEquippable
             {
@@ -109,7 +109,7 @@ namespace Game.Tests.EditMode
             AbilityFlag combined = holder.GetCombinedAbilityFlags();
 
             // Assert
-            AbilityFlag expected = AbilityFlag.WallKick | AbilityFlag.WallCling | AbilityFlag.DoubleJump;
+            AbilityFlag expected = AbilityFlag.GlideFloat | AbilityFlag.Swim | AbilityFlag.DoubleJump;
             Assert.AreEqual(expected, combined);
         }
 
@@ -122,7 +122,7 @@ namespace Game.Tests.EditMode
             {
                 Slot = EquipSlot.Weapon,
                 Weight = 5,
-                GrantedFlags = AbilityFlag.WallKick,
+                GrantedFlags = AbilityFlag.GlideFloat,
             };
             MockEquippable newWeapon = new MockEquippable
             {

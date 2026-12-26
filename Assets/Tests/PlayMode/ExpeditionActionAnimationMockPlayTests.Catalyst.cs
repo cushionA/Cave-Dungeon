@@ -16,7 +16,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Catalyst_OrdinarySwordCannotCastWithOldInputAndKeepsHeavy()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Assert.IsTrue(_loadout.TryAssignSpell(0, k_FlameCircleId));
             Assert.IsNull(_loadout.ResolveSpellAttack());
             SendPad(new GamepadState { leftTrigger = 1f });
@@ -32,7 +31,6 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Catalyst_SwordHasIndependentArtAndCastsOnlyWithHeavy()
         {
-            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
             Assert.IsTrue(_loadout.TryAssignSpell(0, k_FlameCircleId));
             Assert.IsNotNull(_loadout.ResolveWeaponAttack());

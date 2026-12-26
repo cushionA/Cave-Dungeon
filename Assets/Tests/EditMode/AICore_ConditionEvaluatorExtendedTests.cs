@@ -134,24 +134,6 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(ConditionEvaluator.Evaluate(condition, _ownerHash, _enemyHash, _data, 0f));
         }
 
-        // --- ObjectNearby: 現時点ではスタブ(0を返す) ---
-
-        [Test]
-        public void ConditionEvaluator_ObjectNearby_ReturnsZero_WhenNotImplemented()
-        {
-            AICondition condition = new AICondition
-            {
-                conditionType = AIConditionType.ObjectNearby,
-                compareOp = CompareOp.Greater,
-                operandA = 0,
-            };
-
-            float value = ConditionEvaluator.GetConditionValue(
-                condition, _ownerHash, _enemyHash, _data, 0f);
-
-            Assert.AreEqual(0f, value, "ObjectNearby: ランタイム依存のためスタブ値0");
-        }
-
         // --- EventFired: 旧経路では出来事の記録を読まない ---
 
         [Test]

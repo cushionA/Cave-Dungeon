@@ -8,7 +8,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void BacktrackMapMarker_NotAccessible_IsHidden()
         {
-            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.WallKick);
+            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.GlideFloat);
 
             BacktrackMarkerState state = marker.GetState(AbilityFlag.None, false);
             Assert.AreEqual(BacktrackMarkerState.Hidden, state);
@@ -17,18 +17,18 @@ namespace Game.Tests.EditMode
         [Test]
         public void BacktrackMapMarker_Accessible_IsVisible()
         {
-            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.WallKick);
+            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.GlideFloat);
 
-            BacktrackMarkerState state = marker.GetState(AbilityFlag.WallKick, false);
+            BacktrackMarkerState state = marker.GetState(AbilityFlag.GlideFloat, false);
             Assert.AreEqual(BacktrackMarkerState.Available, state);
         }
 
         [Test]
         public void BacktrackMapMarker_Collected_IsCompleted()
         {
-            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.WallKick);
+            BacktrackMapMarker marker = new BacktrackMapMarker("r1", AbilityFlag.GlideFloat);
 
-            BacktrackMarkerState state = marker.GetState(AbilityFlag.WallKick, true);
+            BacktrackMarkerState state = marker.GetState(AbilityFlag.GlideFloat, true);
             Assert.AreEqual(BacktrackMarkerState.Collected, state);
         }
     }

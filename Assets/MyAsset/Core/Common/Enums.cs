@@ -32,57 +32,24 @@ namespace Game.Core
         TwoHanded,
     }
 
-    public enum SkillSource : byte
-    {
-        Weapon,
-        Shield,
-    }
-
-    public enum PerformanceType : byte
-    {
-        DodgeSpeed,
-        StaminaRecovery,
-        AttackSpeed,
-        DodgeDistance,
-    }
-
     [Flags]
     public enum AbilityFlag : uint
     {
         None       = 0,
-        WallKick   = 1 << 0,
-        WallCling  = 1 << 1,
+        // 保存済みの下位 2 ビットは廃止。既存の能力値は詰め直さない。
         DoubleJump = 1 << 2,
         AirDash    = 1 << 3,
         Swim       = 1 << 4,
         GlideFloat = 1 << 5,
     }
 
-    // ===== 攻撃ボタン識別 =====
-
-    /// <summary>
-    /// 物理ボタンの識別子。PlayerInputHandler内部で使用。
-    /// </summary>
-    public enum AttackButtonId : byte
+    internal static class AbilityFlagExtensions
     {
-        Light = 0,
-        Heavy = 1,
-        Skill = 2,
+        // 旧セーブや装備に残る廃止済みビットを公開しない。
+        internal static AbilityFlag WithoutRetiredBits(this AbilityFlag flags) => flags & ~(AbilityFlag)3u;
     }
 
     // ===== 攻撃 =====
-
-    public enum AttackInputType : byte
-    {
-        LightAttack,
-        HeavyAttack,
-        ChargeLight,
-        ChargeHeavy,
-        DropAttack,
-        Skill,
-        AerialLight,
-        AerialHeavy,
-    }
 
     [Flags]
     public enum AttackFeature : ushort
@@ -100,13 +67,6 @@ namespace Game.Core
         NegativeEffect = 1 << 9,
         BackAttack     = 1 << 10,
         JustGuardImmune = 1 << 11,
-    }
-
-    public enum AttackContactType : byte
-    {
-        PassThrough,
-        StopOnHit,
-        Carry,
     }
 
     // ===== 行動特殊効果 =====
@@ -158,14 +118,6 @@ namespace Game.Core
         Both,       // 前後両方ガード
     }
 
-    public enum GuardType : byte
-    {
-        Small,
-        Normal,
-        Tower,
-        Wall,
-    }
-
     public enum GuardResult : byte
     {
         NoGuard,
@@ -196,26 +148,6 @@ namespace Game.Core
         Boss      = 1 << 6,
         Ghost     = 1 << 7,
         Flying    = 1 << 8,
-    }
-
-    // ===== Ability =====
-
-    public enum AbilityType : byte
-    {
-        Movement,
-        Attack,
-        Guard,
-        Dodge,
-        Interaction,
-        Skill,
-    }
-
-    public enum AbilityExclusiveGroup : byte
-    {
-        None,
-        Movement,
-        Aerial,
-        Combat,
     }
 
     // ===== キャラクターランク =====
@@ -326,9 +258,7 @@ namespace Game.Core
         WarpToTarget,
         WarpBehind,
         UseItem,
-        /// <summary>廃止（2Dのギミック操作）。保存済みの番号を保つため欠番として残す。</summary>
-        InteractObject,
-        BodySlam,
+        BodySlam = 5, // 保存済みの行動番号 4 は欠番。
         ShootExplosive,
         /// <summary>シスターがつながったレバーの操作地点まで行って引く（#327）。</summary>
         PullLever,
@@ -447,8 +377,7 @@ namespace Game.Core
         Distance,
         NearbyFaction,
         ProjectileNear = 8, // 旧保存データの距離条件。現在の観測では評価しない。
-        ObjectNearby,
-        DamageScore,
+        DamageScore = 10, // 保存済みの条件番号 9 は欠番。
         EventFired,
         SelfActState,
         TargetLineOfSight,

@@ -22,7 +22,7 @@ namespace Game.Tests.EditMode
 
             public EquipSlot Slot => EquipSlot.Core;
             public int Weight => 2;
-            public AbilityFlag GrantedFlags => AbilityFlag.WallKick;
+            public AbilityFlag GrantedFlags => AbilityFlag.GlideFloat;
             public StatusEffectApplicationData[] OnHitEffects => Array.Empty<StatusEffectApplicationData>();
             public EquipmentStatModifiers StatModifiers => new EquipmentStatModifiers
             {
@@ -85,16 +85,16 @@ namespace Game.Tests.EditMode
             using IDisposable subscription = events.OnCharacterStatsChanged.Subscribe(owner =>
             {
                 Assert.AreEqual(1, owner);
-                Assert.AreEqual(AbilityFlag.WallKick, world.Actor.publishedFlags);
+                Assert.AreEqual(AbilityFlag.GlideFloat, world.Actor.publishedFlags);
                 Assert.AreEqual(notifications == 0 ? 30 : 20, world.Actor.combat.attack.slash);
                 notifications++;
             });
 
-            Assert.IsTrue(equipment.Stats.GrantAbilityFlags(1, AbilityFlag.WallKick));
+            Assert.IsTrue(equipment.Stats.GrantAbilityFlags(1, AbilityFlag.GlideFloat));
             equipment.Unequip(1, EquipSlot.Core);
 
-            Assert.AreEqual(AbilityFlag.WallKick, world.Actor.intrinsicFlags);
-            Assert.AreEqual(AbilityFlag.WallKick, world.Actor.publishedFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, world.Actor.intrinsicFlags);
+            Assert.AreEqual(AbilityFlag.GlideFloat, world.Actor.publishedFlags);
             Assert.AreEqual(2, notifications);
             IReadOnlyEquipmentHolder view = equipment.GetHolder(1);
             Assert.IsFalse(view.HasCore);

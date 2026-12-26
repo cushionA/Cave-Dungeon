@@ -9,12 +9,12 @@ namespace Game.Tests.EditMode
         // --- maxHitCount制御 ---
 
         [Test]
-        public void HitboxLogic_MaxHitCount1_StopsAfterOneHit()
+        public void AttackHitTracker_MaxHitCount1_StopsAfterOneHit()
         {
-            HitboxLogic logic = new HitboxLogic(1);
+            AttackHitTracker logic = new AttackHitTracker(1);
 
-            bool first = logic.TryRegisterHit(100);
-            bool second = logic.TryRegisterHit(200);
+            bool first = logic.TryRegisterHit(new ActorRef(100, 1));
+            bool second = logic.TryRegisterHit(new ActorRef(200, 1));
 
             Assert.IsTrue(first, "最初のヒットは成功するべき");
             Assert.IsFalse(second, "maxHitCount=1で2ヒット目は失敗するべき");
@@ -22,26 +22,26 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void HitboxLogic_MaxHitCount3_AllowsThreeHits()
+        public void AttackHitTracker_MaxHitCount3_AllowsThreeHits()
         {
-            HitboxLogic logic = new HitboxLogic(3);
+            AttackHitTracker logic = new AttackHitTracker(3);
 
-            Assert.IsTrue(logic.TryRegisterHit(100));
-            Assert.IsTrue(logic.TryRegisterHit(200));
-            Assert.IsTrue(logic.TryRegisterHit(300));
-            Assert.IsFalse(logic.TryRegisterHit(400));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1)));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(200, 1)));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(300, 1)));
+            Assert.IsFalse(logic.TryRegisterHit(new ActorRef(400, 1)));
             Assert.AreEqual(3, logic.HitCount);
         }
 
         // --- 同一ターゲット重複防止 ---
 
         [Test]
-        public void HitboxLogic_SameTarget_BlocksDuplicate()
+        public void AttackHitTracker_SameTarget_BlocksDuplicate()
         {
-            HitboxLogic logic = new HitboxLogic(5);
+            AttackHitTracker logic = new AttackHitTracker(5);
 
-            bool first = logic.TryRegisterHit(100);
-            bool duplicate = logic.TryRegisterHit(100);
+            bool first = logic.TryRegisterHit(new ActorRef(100, 1));
+            bool duplicate = logic.TryRegisterHit(new ActorRef(100, 1));
 
             Assert.IsTrue(first);
             Assert.IsFalse(duplicate, "同一ターゲットは重複ヒットしない");
@@ -51,51 +51,51 @@ namespace Game.Tests.EditMode
         // --- Reset後の再攻撃 ---
 
         [Test]
-        public void HitboxLogic_AfterReset_AllowsReHit()
+        public void AttackHitTracker_AfterReset_AllowsReHit()
         {
-            HitboxLogic logic = new HitboxLogic(1);
+            AttackHitTracker logic = new AttackHitTracker(1);
 
-            Assert.IsTrue(logic.TryRegisterHit(100));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1)));
             Assert.IsTrue(logic.IsExhausted);
 
             logic.Reset(2);
 
             Assert.IsFalse(logic.IsExhausted);
             Assert.AreEqual(0, logic.HitCount);
-            Assert.IsTrue(logic.TryRegisterHit(100), "Reset後は同一ターゲットに再ヒット可能");
-            Assert.IsTrue(logic.TryRegisterHit(200));
-            Assert.IsFalse(logic.TryRegisterHit(300), "新maxHitCount=2で3ヒット目は失敗");
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1)), "Reset後は同一ターゲットに再ヒット可能");
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(200, 1)));
+            Assert.IsFalse(logic.TryRegisterHit(new ActorRef(300, 1)), "新maxHitCount=2で3ヒット目は失敗");
         }
 
         // --- 0ヒット上限 ---
 
         [Test]
-        public void HitboxLogic_ZeroMaxHitCount_AlwaysExhausted()
+        public void AttackHitTracker_ZeroMaxHitCount_AlwaysExhausted()
         {
-            HitboxLogic logic = new HitboxLogic(0);
+            AttackHitTracker logic = new AttackHitTracker(0);
 
             Assert.IsTrue(logic.IsExhausted);
-            Assert.IsFalse(logic.TryRegisterHit(100));
+            Assert.IsFalse(logic.TryRegisterHit(new ActorRef(100, 1)));
         }
 
         // --- HitCount追跡 ---
 
         [Test]
-        public void HitboxLogic_HitCount_TracksCorrectly()
+        public void AttackHitTracker_HitCount_TracksCorrectly()
         {
-            HitboxLogic logic = new HitboxLogic(10);
+            AttackHitTracker logic = new AttackHitTracker(10);
 
-            logic.TryRegisterHit(1);
-            logic.TryRegisterHit(2);
-            logic.TryRegisterHit(3);
+            logic.TryRegisterHit(new ActorRef(1, 1));
+            logic.TryRegisterHit(new ActorRef(2, 1));
+            logic.TryRegisterHit(new ActorRef(3, 1));
 
             Assert.AreEqual(3, logic.HitCount);
         }
 
         [Test]
-        public void HitboxLogic_ReusedTargetHash_CountsEachGenerationOnce()
+        public void AttackHitTracker_ReusedTargetHash_CountsEachGenerationOnce()
         {
-            HitboxLogic logic = new HitboxLogic(3);
+            AttackHitTracker logic = new AttackHitTracker(3);
             ActorRef first = new ActorRef(10, 1);
             ActorRef replacement = new ActorRef(10, 2);
 
@@ -185,23 +185,23 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void HitboxLogic_WhenReset_SwitchesBetweenLegacyAndRepeatPolicies()
+        public void AttackHitTracker_WhenReset_SwitchesBetweenLegacyAndRepeatPolicies()
         {
             HitRepeatSettings repeat = new HitRepeatSettings { maxHitsPerTarget = 2, interval = 0.25f };
-            HitboxLogic logic = new HitboxLogic(-1);
+            AttackHitTracker logic = new AttackHitTracker(-1);
             Assert.IsTrue(logic.IsExhausted);
-            Assert.IsFalse(logic.TryRegisterHit(100));
+            Assert.IsFalse(logic.TryRegisterHit(new ActorRef(100, 1)));
 
             logic.Reset(1, repeat);
-            Assert.IsTrue(logic.TryRegisterHit(100, 1.0));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1), 1.0));
             Assert.IsFalse(logic.IsExhausted);
-            Assert.IsTrue(logic.TryRegisterHit(100, 1.25));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1), 1.25));
             Assert.IsTrue(logic.IsExhausted);
 
             logic.Reset(1);
             Assert.AreEqual(0, logic.HitCount);
-            Assert.IsTrue(logic.TryRegisterHit(100));
-            Assert.IsFalse(logic.TryRegisterHit(100, 1.25));
+            Assert.IsTrue(logic.TryRegisterHit(new ActorRef(100, 1)));
+            Assert.IsFalse(logic.TryRegisterHit(new ActorRef(100, 1), 1.25));
             Assert.IsTrue(logic.IsExhausted);
         }
     }
