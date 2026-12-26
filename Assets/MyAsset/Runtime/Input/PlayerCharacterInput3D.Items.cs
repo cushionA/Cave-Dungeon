@@ -48,12 +48,12 @@ namespace Game.Runtime
         // ガードを押している間は、消耗品ベルトではなく仲間の戦術プリセットを切り替える。
         private void QueuePreviousItem(InputAction.CallbackContext context)
         {
-            if (!TryQueueTacticPresetStep(-1)) { QueueItemPress(context.action, ItemPressKind.Previous); }
+            if (!TryQueueTacticPresetStep(-1, context.control.device)) { QueueItemPress(context.action, ItemPressKind.Previous); }
         }
 
         private void QueueNextItem(InputAction.CallbackContext context)
         {
-            if (!TryQueueTacticPresetStep(1)) { QueueItemPress(context.action, ItemPressKind.Next); }
+            if (!TryQueueTacticPresetStep(1, context.control.device)) { QueueItemPress(context.action, ItemPressKind.Next); }
         }
 
         private void QueueItemPress(InputAction action, ItemPressKind kind)

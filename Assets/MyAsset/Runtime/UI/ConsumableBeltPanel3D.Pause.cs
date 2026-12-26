@@ -140,6 +140,7 @@ namespace Game.Runtime
             });
 
             VisualElement column = new VisualElement();
+            column.AddToClassList("expedition-menu-panel");
             column.style.minWidth = 220f;
             column.style.paddingLeft = column.style.paddingRight = 16f;
             column.style.paddingTop = column.style.paddingBottom = 12f;

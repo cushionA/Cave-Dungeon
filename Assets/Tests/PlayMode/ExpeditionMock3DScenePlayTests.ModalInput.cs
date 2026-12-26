@@ -110,6 +110,45 @@ namespace Game.Tests.PlayMode
             yield return Step(GamepadButton.DpadRight, second, "探索");
             yield return Step(GamepadButton.DpadLeft, first, "護衛");
 
+            // 移動中にガードと同時押しで戦術を変え、ガードの解放と同時押しでベルトを動かす。
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            guard.leftStick = Vector2.up;
+            yield return Step(GamepadButton.DpadRight, second, "探索");
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadLeft));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(second, sister.GetAIConfig().configId);
+            Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+
+            // トリガーを少し緩めても、解放閾値を超えている間は戦術操作を続ける。
+            InputAction guardAction = knight.GetComponent<PlayerInput>().actions["Player/Guard"];
+            int binding = guardAction.GetBindingIndex(group: "Gamepad");
+            guardAction.ApplyBindingOverride(binding, "<Gamepad>/leftTrigger");
+            try
+            {
+                beltSlot = GameManager.ConsumableBelt.ActiveIndex;
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f });
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                guard = new GamepadState { leftTrigger = .45f };
+                yield return Step(GamepadButton.DpadLeft, first, "護衛");
+                Assert.IsTrue(guardAction.IsPressed());
+                // 物理更新を挟まずに解放して浅く押し直しても、再押下まではベルトを操作する。
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .30f });
+                InputSystem.Update();
+                Assert.IsFalse(guardAction.IsPressed());
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.DpadRight));
+                InputSystem.Update();
+                Assert.IsFalse(guardAction.IsPressed());
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(first, sister.GetAIConfig().configId);
+                Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+                Assert.IsFalse(GameManager.Data.GetDefenseState(knight.Actor.Hash).isGuarding);
+            }
+            finally { guardAction.RemoveBindingOverride(binding); }
+
             IEnumerator Step(GamepadButton button, string expectedId, string name)
             {
                 GamepadState pressed = guard;

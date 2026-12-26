@@ -133,16 +133,20 @@ namespace Game.Tests.PlayMode
                 InputSystem.QueueStateEvent(_pad, pressed ? state.WithButton(GamepadButton.DpadUp) : state);
                 InputSystem.Update();
             }
-            foreach (Vector2 direction in directions)
+            foreach (bool simultaneous in new[] { false, true })
             {
-                Pad(direction, false);
-                Pad(direction, true);
-                Pad(Vector2.zero, false);
-                yield return new WaitForFixedUpdate();
-                yield return new WaitForFixedUpdate();
-                int slot = System.Array.IndexOf(directions, direction);
-                Assert.AreEqual(config.shortcutModeBindings[slot], _companion.ActiveModeIndex);
-                Assert.IsFalse(_companion.IsCooperating);
+                foreach (Vector2 direction in directions)
+                {
+                    if (!simultaneous) { Pad(direction, false); }
+                    Pad(direction, true);
+                    Pad(Vector2.zero, false);
+                    yield return new WaitForFixedUpdate();
+                    yield return new WaitForFixedUpdate();
+                    int slot = System.Array.IndexOf(directions, direction);
+                    Assert.AreEqual(config.shortcutModeBindings[slot], _companion.ActiveModeIndex,
+                        $"direction={direction}, simultaneous={simultaneous}");
+                    Assert.IsFalse(_companion.IsCooperating);
+                }
             }
 
             _input.SwitchCurrentActionMap("UI");

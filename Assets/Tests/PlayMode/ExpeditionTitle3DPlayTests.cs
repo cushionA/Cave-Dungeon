@@ -142,6 +142,12 @@ namespace Game.Tests.PlayMode
             WriteCheckpoint(1, k_Point, playSeconds: 3723f);
             yield return LoadTitle();
 
+            yield return null;
+            Button settings = TitleRoot().Q<Button>("title-config-open");
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(Slot(0), settings.parent);
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(Slot(1), settings.parent);
+            ExpeditionMenuSkinPlayTests.AssertReadableMenuButton(settings, settings.parent);
+
             string saved = Slot(1).parent.Q<Label>().text;
             Assert.That(saved, Does.EndWith("　1:02　坑道の入口"));
             Assert.That(Slot(0).parent.Q<Label>().text, Does.EndWith("空きスロット"));

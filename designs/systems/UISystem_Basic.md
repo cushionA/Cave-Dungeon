@@ -57,6 +57,10 @@ Section: 1 — MVP
 - HPバーの更新はイベント駆動（毎フレームポーリングしない）
 - スタミナバーは変動が速いため、SmoothDampで滑らかに追従
 
+## 3D遠征のメニュー
+
+タイトルのスロットと設定、ポーズ、消耗品ベルトのボタンは、動的に生成するときも[共通スキン](../../Assets/MyAsset/UI/ExpeditionMenuSkin.uss)の `expedition-menu-panel` の内側で `expedition-menu-button` を使う。文字と背景のコントラスト比は4.5以上とする。[タイトルの検証](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)と[ポーズ中の検証](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs)は、画面に反映された文字色・背景色を使って判定する。
+
 ## 3D遠征の常時表示
 
 - 騎士と同行するシスターのHP・MPと状態効果、騎士のスタミナ、共有の所持金を現在の戦闘・保存データから表示する。シスターの表示は配置された本人を参照する。MPの補充に使う総MPは紫のゲージと残量・上限で示す。撤退中も表示を続け、連携案内を隠し、復帰までの秒数を切り上げて表示する。

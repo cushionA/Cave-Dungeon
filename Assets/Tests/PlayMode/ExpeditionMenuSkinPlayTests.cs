@@ -92,6 +92,13 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        internal static void AssertReadableMenuButton(Button button, VisualElement panel)
+        {
+            IResolvedStyle style = button.resolvedStyle;
+            AssertReadable(style.color, style.backgroundColor, panel.resolvedStyle.backgroundColor, button.name);
+            Assert.IsTrue(button.ClassListContains("expedition-menu-button"), button.name);
+        }
+
         private static void AssertReadable(Color foreground, Color surface, Color panel, string context)
         {
             Color background = Color.Lerp(panel, surface, surface.a);

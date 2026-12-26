@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace Game.Tests.PlayMode
 {
@@ -315,6 +316,217 @@ namespace Game.Tests.PlayMode
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Assert.Greater(Vector3.Dot(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view), _knight.Motor.Facing), .999f);
             SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator GuardLight_PadPressTogetherWhileMoving_UsesShieldAttack() => CheckGuardChangeWithAttack(false, true);
+
+        [UnityTest]
+        public IEnumerator GuardLight_MousePressTogetherWhileMoving_UsesShieldAttack() => CheckGuardChangeWithAttack(true, true);
+
+        [UnityTest]
+        public IEnumerator GuardLight_PartlyReleasedTriggerKeepsShieldAttack()
+        {
+            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            InputAction guard = _knight.GetComponent<PlayerInput>().actions["Player/Guard"];
+            int binding = guard.GetBindingIndex(group: "Gamepad");
+            guard.ApplyBindingOverride(binding, "<Gamepad>/leftTrigger");
+            try
+            {
+                SendPad(new GamepadState { leftTrigger = 1f });
+                yield return new WaitForFixedUpdate();
+                int owner = _knight.Actor.Hash;
+                Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+                SendPad(new GamepadState { leftTrigger = .30f });
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(guard.IsPressed());
+                Assert.IsFalse(GameManager.Data.GetDefenseState(owner).isGuarding);
+                SendPad(new GamepadState { leftTrigger = 1f });
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+                SendPad(new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.West));
+                Assert.IsTrue(guard.IsPressed());
+                Assert.IsFalse(_pad.leftTrigger.isPressed);
+                yield return new WaitForFixedUpdate();
+                AnticipatingInstance();
+                _execution.Tick(.15f);
+                GameManager.Actions.Tick();
+                Assert.IsTrue(_execution.EvaluateEffects(owner).hasGuardAttackEffect);
+            }
+            finally
+            {
+                SendPad(default);
+                guard.RemoveBindingOverride(binding);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuardLight_ReleaseWithAttack_StartsNormalLight() => CheckGuardChangeWithAttack(false, false);
+
+        private IEnumerator CheckGuardChangeWithAttack(bool useMouse, bool guard)
+        {
+            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            Keyboard keys = null;
+            Mouse mouse = null;
+            try
+            {
+                if (useMouse)
+                {
+                    keys = InputSystem.AddDevice<Keyboard>();
+                    mouse = InputSystem.AddDevice<Mouse>();
+                    _knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
+                    InputSystem.Update();
+                }
+                else
+                {
+                    SendPad(new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.LeftShoulder, !guard));
+                }
+                yield return new WaitForFixedUpdate();
+                int owner = _knight.Actor.Hash;
+                Assert.AreEqual(!guard, GameManager.Data.GetDefenseState(owner).isGuarding);
+                Assert.Greater(_knight.Motor.Velocity.sqrMagnitude, 0f);
+                CharacterActor3D target = CreateTarget(_knight.transform.position + _knight.Motor.Facing * 1.7f);
+                float stamina = GameManager.Data.GetResources(owner).currentStamina;
+                if (useMouse)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left).WithButton(MouseButton.Right));
+                    InputSystem.Update();
+                }
+                else
+                {
+                    SendPad(new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.West)
+                        .WithButton(GamepadButton.LeftShoulder, guard));
+                }
+                yield return new WaitForFixedUpdate();
+                AnticipatingInstance();
+                _execution.Tick(.15f);
+                GameManager.Actions.Tick();
+                Assert.AreEqual(guard, _execution.EvaluateEffects(owner).hasGuardAttackEffect);
+                Assert.AreEqual(stamina - (guard ? 7f : 5f), GameManager.Data.GetResources(owner).currentStamina);
+                Assert.Less(Hp(target), 100);
+            }
+            finally
+            {
+                if (keys != null && keys.added) { InputSystem.RemoveDevice(keys); }
+                if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SwordSteer_KeyboardSideStepWithAttack_HitsOnceInTheInitialDirection()
+        {
+            Keyboard keys = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                _knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+                Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+                Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view);
+                Vector3 start = _knight.transform.position;
+                CharacterActor3D target = CreateTarget(start + right * 2.05f);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.D, Key.Enter));
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                AnticipatingInstance();
+                Assert.Greater(Vector3.Dot(_knight.Motor.Facing, right), .999f);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.A));
+                InputSystem.Update();
+                for (int step = 0; step < 12; step++)
+                {
+                    _execution.Tick(Time.fixedDeltaTime);
+                    GameManager.Actions.Tick();
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.Greater(Vector3.Dot(_knight.Motor.Facing, right), .999f);
+                Assert.AreEqual(1f, Vector3.Dot(_knight.transform.position - start, right), .03f);
+                Assert.AreEqual(85, Hp(target));
+            }
+            finally
+            {
+                if (keys.added) { InputSystem.RemoveDevice(keys); }
+                if (mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CameraLock_CloseTargetKeepsViewWhileAltIsHeld()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                PlayerInput input = _knight.GetComponent<PlayerInput>();
+                input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+                CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * .72f);
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Middle));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update();
+                yield return new WaitForSeconds(.5f);
+                PlayerCharacterInput3D adapter = _knight.GetComponent<PlayerCharacterInput3D>();
+                Assert.AreEqual(target.Actor, adapter.CameraLockTarget);
+                Quaternion locked = input.camera.transform.rotation;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftAlt));
+                InputSystem.Update();
+                yield return new WaitForSeconds(.2f);
+                Assert.AreEqual(target.Actor, adapter.CameraLockTarget);
+                Assert.Less(Quaternion.Angle(locked, input.camera.transform.rotation), .1f);
+            }
+            finally
+            {
+                if (keyboard.added) { InputSystem.RemoveDevice(keyboard); }
+                if (mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CameraLock_CloseTargetFreezesViewInUiAndRestoresItInGameplay()
+        {
+            PlayerInput input = _knight.GetComponent<PlayerInput>();
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * .72f);
+            yield return null;
+            TapLock();
+            yield return new WaitForSeconds(.5f);
+            PlayerCharacterInput3D adapter = _knight.GetComponent<PlayerCharacterInput3D>();
+            Assert.AreEqual(target.Actor, adapter.CameraLockTarget);
+            Quaternion locked = input.camera.transform.rotation;
+            input.SwitchCurrentActionMap("UI");
+            yield return new WaitForSeconds(.2f);
+            Assert.IsFalse(adapter.CameraLockTarget.IsValid);
+            Assert.Less(Quaternion.Angle(locked, input.camera.transform.rotation), .1f);
+            input.SwitchCurrentActionMap("Player");
+            yield return new WaitForSeconds(.5f);
+            Assert.Greater(Quaternion.Angle(locked, input.camera.transform.rotation), 10f);
+        }
+
+        [UnityTest]
+        public IEnumerator CameraLock_CloseEnemyStaysAboveTheKnightAndUnlockRestoresTheView()
+        {
+            Camera view = _knight.GetComponent<PlayerInput>().camera;
+            Vector3 origin = _knight.transform.position;
+            CharacterActor3D enemy = CreateTarget(origin + Vector3.forward * .72f);
+            yield return null;
+            TapLock();
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForSeconds(.5f);
+            Assert.AreEqual(enemy.Actor, _knight.GetComponent<PlayerCharacterInput3D>().CameraLockTarget);
+
+            // 正面の敵と騎士の頭が重なると、近距離で敵の動作を読めない。
+            Vector3 knightTop = view.WorldToViewportPoint(origin + Vector3.up * _knight.Body.height);
+            Vector3 enemyTop = view.WorldToViewportPoint(enemy.transform.position + Vector3.up * enemy.Body.height);
+            Assert.Greater(enemyTop.y - knightTop.y, .04f);
+            Assert.That(view.WorldToViewportPoint(origin).y, Is.InRange(.03f, .45f));
+            float raised = view.transform.position.y;
+
+            TapLock();
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForSeconds(.5f);
+            Assert.IsFalse(_knight.GetComponent<PlayerCharacterInput3D>().CameraLockTarget.IsValid);
+            Assert.Less(view.transform.position.y, raised - .5f);
         }
 
         private void TapLock()

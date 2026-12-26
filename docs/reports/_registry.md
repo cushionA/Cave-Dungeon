@@ -65,6 +65,7 @@
 
 ### experiments/
 
+- [2026-12-26 3D遠征の試遊　移動と同時押し、全機能の確認](experiments/2026-12-26_3d-playtest.md)
 - [2026-12-24 東橋の試遊記録 08　背後への反転と溜め中の回避](experiments/2026-12-24_expedition-reversal.md)
 - [2026-12-24 東橋の試遊記録 07　左スティックの向き直しと追尾弾の発射](experiments/2026-12-24_expedition-aim.md)
 - [2026-12-24 東橋の試遊記録 06　シスターのMP、射線と反撃、弱攻撃からの回避](experiments/2026-12-24_expedition-tempo.md)
