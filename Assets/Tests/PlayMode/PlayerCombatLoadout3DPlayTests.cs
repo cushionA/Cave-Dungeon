@@ -5,6 +5,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -1112,6 +1113,82 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TrySwitchGrip(owner));
             Assert.IsTrue(GameManager.Actions.TrySetGuarding(owner.Hash, true, out _));
             Assert.IsTrue(GameManager.Data.GetDefenseState(owner.Hash).isGuarding);
+        }
+
+        [UnityTest]
+        public IEnumerator WeaponChange_RejectedDefinition_KeepsPreviousEquipmentOwnedUntilDisable()
+        {
+            const int firstId = 1917, nextId = 1918;
+            EquipmentDefinition first = CreateGear(EquipSlot.Weapon, 0);
+            EquipmentDefinition invalid = CreateGear(EquipSlot.Weapon, 0);
+            SetField(invalid, "_statModifiers", new EquipmentStatModifiers
+                { statusDefense = new StatusEffectDefenseProfile { commonReduction = float.NaN } });
+            AttackInfo attack = CreateProjectile("Sword", AttackCategory.Ranged);
+            PlayerCombatLoadout3D loadout = CreateKnight(new[] { Weapon(firstId, first, attack), Weapon(nextId, invalid, attack) });
+            GameManager.Inventory.Add(firstId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(nextId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, nextId));
+            yield return new WaitForFixedUpdate();
+            IReadOnlyEquipmentHolder holder = GameManager.Equipment.GetHolder(_knight.Actor.Hash);
+            Assert.Throws<System.ArgumentException>(() => loadout.TrySelectWeaponSlot(1));
+            Assert.AreSame(first, holder.Weapon);
+            loadout.enabled = false;
+            Assert.IsNull(holder.Weapon);
+        }
+
+        [UnityTest]
+        public IEnumerator WeaponChange_FromTwoHanded_ClampsOnceAndPublishesFinalShieldAndVitals()
+        {
+            const int firstId = 1914, secondId = 1915, shieldId = 1916;
+            EquipmentDefinition first = CreateGear(EquipSlot.Weapon, 0);
+            EquipmentDefinition second = CreateGear(EquipSlot.Weapon, 0, weight: 8);
+            SetField(second, "_statModifiers", new EquipmentStatModifiers
+                { bonusHp = -30, bonusMp = -20, bonusStamina = -30f });
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0, AbilityFlag.GlideFloat, weight: 3);
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers
+            {
+                bonusHp = 30, bonusMp = 20, bonusStamina = 30f, overridesGuard = true,
+                guardStats = new GuardStats { guardStrength = 42f },
+            });
+            PlayerCombatLoadout3D.ShieldOption left = new();
+            SetField(left, "itemId", shieldId);
+            SetField(left, "equipment", shield);
+            AttackInfo attack = CreateProjectile("Sword", AttackCategory.Ranged);
+            PlayerCombatLoadout3D loadout = CreateKnight(new[] { Weapon(firstId, first, attack), Weapon(secondId, second, attack) },
+                shields: new[] { left });
+            GameManager.Inventory.Add(firstId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(secondId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, secondId));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            yield return new WaitForFixedUpdate();
+            ActorRef owner = _knight.Actor;
+            Assert.IsTrue(loadout.TrySwitchGrip(owner));
+            Assert.AreEqual(100, Hp(_knight));
+            List<string> observed = new List<string>();
+            bool isConsistent = true;
+            using System.IDisposable slots = GameManager.Events.OnEquipmentChanged.Subscribe(change => Observe(change.slot.ToString()));
+            using System.IDisposable flags = GameManager.Events.OnAbilityFlagsChanged.Subscribe(_ => Observe("flags"));
+            using System.IDisposable stats = GameManager.Events.OnCharacterStatsChanged.Subscribe(_ => Observe("stats"));
+
+            Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
+            Assert.AreEqual(100, Hp(_knight));
+            Assert.IsTrue(isConsistent);
+            CollectionAssert.AreEqual(new[] { "Weapon", "flags", "stats" }, observed);
+
+            void Observe(string change)
+            {
+                observed.Add(change);
+                CharacterVitals vitals = GameManager.Data.GetVitals(owner.Hash);
+                EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(owner.Hash);
+                isConsistent &= equipment.gripMode == GripMode.OneHanded && equipment.totalWeight == 11f
+                    && equipment.activeFlags == AbilityFlag.GlideFloat
+                    && GameManager.Data.GetCombatStats(owner.Hash).guardStats.guardStrength == 42f
+                    && ReferenceEquals(GameManager.Equipment.GetHolder(owner.Hash).Shield, shield)
+                    && vitals.maxHp == 100 && vitals.currentHp == 100 && vitals.currentMp == 50f && vitals.currentStamina == 100f;
+            }
         }
 
         [UnityTest]

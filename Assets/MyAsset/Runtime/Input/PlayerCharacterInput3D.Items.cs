@@ -14,12 +14,23 @@ namespace Game.Runtime
             public readonly InputAction Action;
             public readonly ActorRef Owner;
             public readonly ItemPressKind Kind;
+            private readonly SaveManager _saves;
+            private readonly ulong _loadRevision;
+            private readonly ulong _slotRevision;
+
+            public bool IsCurrent => ReferenceEquals(_saves, GameManager.Saves)
+                && _loadRevision == (_saves?.LoadRevision ?? 0)
+                && _slotRevision == (_saves?.ActiveSlotRevision ?? 0)
+                && _saves?.IsApplyingLoad != true;
 
             public ItemPress(InputAction action, ActorRef owner, ItemPressKind kind)
             {
                 Action = action;
                 Owner = owner;
                 Kind = kind;
+                _saves = GameManager.Saves;
+                _loadRevision = _saves?.LoadRevision ?? 0;
+                _slotRevision = _saves?.ActiveSlotRevision ?? 0;
             }
         }
 
@@ -58,7 +69,7 @@ namespace Game.Runtime
 
         private void QueueItemPress(InputAction action, ItemPressKind kind)
         {
-            if (TryGetItemRequester(out ActorRef owner))
+            if (GameManager.Saves?.IsApplyingLoad != true && TryGetItemRequester(out ActorRef owner))
             {
                 _pendingItemInputs.Enqueue(new ItemPress(action, owner, kind));
             }
@@ -81,7 +92,7 @@ namespace Game.Runtime
         {
             while (_pendingItemInputs.TryDequeue(out ItemPress press))
             {
-                if (!press.Action.enabled || !TryGetItemRequester(out ActorRef owner) || owner != press.Owner) { continue; }
+                if (!press.IsCurrent || !press.Action.enabled || !TryGetItemRequester(out ActorRef owner) || owner != press.Owner) { continue; }
                 switch (press.Kind)
                 {
                     case ItemPressKind.Use:

@@ -1,4 +1,5 @@
 using System;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Game.Core
@@ -7,6 +8,7 @@ namespace Game.Core
     /// LevelUpLogicのセーブデータ。
     /// </summary>
     [Serializable]
+    [JsonConverter(typeof(LevelUpSaveDataReader))]
     public struct LevelUpSaveData
     {
         public int level;
@@ -15,11 +17,51 @@ namespace Game.Core
         public StatModifier allocatedStats;
     }
 
+    // Json.NET の暗黙の文字列・小数変換で破損した値が正常な割り振りに見えないようにする。
+    internal sealed class LevelUpSaveDataReader : JsonConverter<LevelUpSaveData>
+    {
+        public override bool CanWrite => false;
+
+        public override void WriteJson(JsonWriter writer, LevelUpSaveData value, JsonSerializer serializer)
+            => throw new NotSupportedException();
+
+        public override LevelUpSaveData ReadJson(JsonReader reader, Type objectType, LevelUpSaveData existingValue,
+            bool hasExistingValue, JsonSerializer serializer)
+        {
+            JObject json = JObject.Load(reader);
+            JToken allocated = json["allocatedStats"];
+            if (allocated != null && allocated.Type != JTokenType.Object)
+            {
+                throw new JsonSerializationException("成長データの能力配分が不正です。");
+            }
+            return new LevelUpSaveData
+            {
+                level = ReadInt(json, "level"),
+                currentExp = ReadInt(json, "currentExp"),
+                availablePoints = ReadInt(json, "availablePoints"),
+                allocatedStats = new StatModifier
+                {
+                    str = ReadInt(allocated, "str"), dex = ReadInt(allocated, "dex"),
+                    intel = ReadInt(allocated, "intel"), vit = ReadInt(allocated, "vit"),
+                    mnd = ReadInt(allocated, "mnd"), end = ReadInt(allocated, "end"),
+                },
+            };
+        }
+
+        private static int ReadInt(JToken parent, string name)
+        {
+            JToken field = parent?[name];
+            if (field == null) { return 0; }
+            if (field.Type != JTokenType.Integer) { throw new JsonSerializationException($"成長データの{name}が整数ではありません。"); }
+            return (int)field;
+        }
+    }
+
     /// <summary>
     /// Handles experience accumulation, level-up judgment, stat point allocation,
     /// and vitals recalculation.
     /// </summary>
-    public class LevelUpLogic : ISaveableWithMissingEntry
+    public class LevelUpLogic : ISaveableWithMissingEntry, ISaveableLoadPreflight
     {
         public const int k_PointsPerLevel = 3;
         public const int k_HpPerVit = 10;
@@ -49,6 +91,10 @@ namespace Game.Core
         private StatModifier _allocatedStats;
         private readonly int _initialLevel;
         private readonly LevelUpConfig _config;
+        private Func<int[]> _resolveStatCaps;
+
+        /// <summary>復元時の現世代の騎士から、ポイント割り振りと同じ順の上限を取得する。</summary>
+        public void SetStatCapsResolver(Func<int[]> resolveStatCaps) => _resolveStatCaps = resolveStatCaps;
 
         public int CurrentExp => _currentExp;
         public int Level => _level;
@@ -93,12 +139,11 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// Returns the experience required to reach the next level.
-        /// Simple formula: level * 100.
+        /// 次のレベルに必要な経験値。上限到達後は次のレベルがないため 0。
         /// </summary>
         public int GetExpForNextLevel()
         {
-            return (int)Math.Min((long)_level * 100, int.MaxValue);
+            return _level >= MaxLevel ? 0 : (int)Math.Min((long)_level * 100, int.MaxValue);
         }
 
         /// <summary>
@@ -130,6 +175,15 @@ namespace Game.Core
             return levelsGained;
         }
 
+        /// <summary>装備・素体の能力値を含めず、現在の配分と残りポイントだけで判定する。</summary>
+        public bool CanAllocatePoint(StatType stat, int[] statCaps = null)
+        {
+            if (_availablePoints <= 0 || (int)stat > (int)StatType.End) { return false; }
+            int allocated = GetAllocatedValue(stat);
+            return allocated < int.MaxValue
+                && (statCaps == null || statCaps.Length < 6 || allocated < statCaps[(int)stat]);
+        }
+
         /// <summary>
         /// Allocates one stat point to the specified stat.
         /// Returns true if allocation succeeded, false if no points available
@@ -142,22 +196,7 @@ namespace Game.Core
         /// </param>
         public bool AllocatePoint(StatType stat, int[] statCaps = null)
         {
-            if (_availablePoints <= 0)
-            {
-                return false;
-            }
-
-            // 上限チェック（statCaps が与えられた場合のみ）
-            if (statCaps != null && statCaps.Length >= 6)
-            {
-                int currentValue = GetAllocatedValue(stat);
-                int capIndex = (int)stat;
-                if (capIndex >= 0 && capIndex < statCaps.Length && currentValue >= statCaps[capIndex])
-                {
-                    return false;
-                }
-            }
-
+            if (!CanAllocatePoint(stat, statCaps)) { return false; }
             _availablePoints--;
 
             switch (stat)
@@ -330,25 +369,46 @@ namespace Game.Core
             };
         }
 
-        void ISaveable.Deserialize(object data)
+        private static LevelUpSaveData ReadSaveData(object data) => data switch
         {
-            LevelUpSaveData saveData;
-            if (data is LevelUpSaveData direct)
+            LevelUpSaveData direct => direct,
+            JObject json => json.ToObject<LevelUpSaveData>(),
+            _ => throw new FormatException("成長データの形式が不正です。"),
+        };
+
+        void ISaveableLoadPreflight.ValidateLoad(object data)
+        {
+            LevelUpSaveData saved = ReadSaveData(data);
+            int maxLevel = MaxLevel;
+            if (saved.level < 1 || saved.level > maxLevel || saved.currentExp < 0
+                || saved.currentExp >= Math.Min((long)saved.level * 100, int.MaxValue)
+                || (saved.level == maxLevel && saved.currentExp != 0) || saved.availablePoints < 0)
             {
-                saveData = direct;
-            }
-            else if (data is JObject jObj)
-            {
-                saveData = jObj.ToObject<LevelUpSaveData>();
-            }
-            else
-            {
-                return;
+                throw new FormatException("成長データのレベル、経験値または未使用ポイントが不正です。");
             }
 
-            _level = Math.Max(1, saveData.level);
-            _currentExp = Math.Max(0, saveData.currentExp);
-            _availablePoints = Math.Max(0, saveData.availablePoints);
+            int[] caps = _resolveStatCaps?.Invoke();
+            StatModifier stats = saved.allocatedStats;
+            int[] points = { stats.str, stats.dex, stats.intel, stats.vit, stats.mnd, stats.end };
+            long total = saved.availablePoints;
+            for (int i = 0; i < points.Length; i++)
+            {
+                if (points[i] < 0 || (caps != null && caps.Length >= points.Length && points[i] > Math.Max(0, caps[i])))
+                {
+                    throw new FormatException($"成長データの{(StatType)i}の配分が不正です。");
+                }
+                total += points[i];
+            }
+            // 初期ポイントを持たない旧形式と、全振り直しによる level × 3 の両方を許す。
+            if (total > (long)saved.level * k_PointsPerLevel) { throw new FormatException("成長ポイントの総量が上限を超えています。"); }
+        }
+
+        void ISaveable.Deserialize(object data)
+        {
+            LevelUpSaveData saveData = ReadSaveData(data);
+            _level = saveData.level;
+            _currentExp = saveData.currentExp;
+            _availablePoints = saveData.availablePoints;
             _allocatedStats = saveData.allocatedStats;
         }
     }

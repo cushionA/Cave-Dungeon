@@ -14,6 +14,7 @@ namespace Game.Core
             public bool[] pendingTransitions;
             public Vector2? bufferedAttackDirection;
             public bool deferFirstAdvance;
+            public double fixedElapsed;
             public bool fromAttackInput;
             public bool hitConfirmed;
             public bool chargeReady;
@@ -41,6 +42,7 @@ namespace Game.Core
         private readonly Queue<QueuedRequest> _requests = new Queue<QueuedRequest>();
         private readonly List<QueuedRequest> _tickRequests = new List<QueuedRequest>();
         private readonly List<long> _tickInstances = new List<long>();
+        private readonly List<long> _tickActivations = new List<long>();
         private int _nextDefinitionId = 1;
         private int _nextDefinitionVersion = 1;
         private int _nextActorVersion = 1;
@@ -223,7 +225,7 @@ namespace Game.Core
                 }
                 if (!request.forced && actor.flags.IsVanished
                     && !IsCostFreeRequiredContinuation(request, definition)) { return false; }
-                if (!request.forced && (Blocked(definition, actor) || IsActionBlockingReaction(actor.flags.ActState)))
+                if (!request.forced && (Blocked(definition, actor.statusEffects) || IsActionBlockingReaction(actor.flags.ActState)))
                 {
                     return false;
                 }
@@ -464,9 +466,19 @@ namespace Game.Core
                 if (pair.Value.deferFirstAdvance) { pair.Value.deferFirstAdvance = false; }
                 else { _tickInstances.Add(pair.Key); }
             }
+            // 攻撃の判定開始を通知する前に、他の行動の防御時間・無敵時間も同じ時点まで進める。
+            _tickActivations.Clear();
             for (int i = 0; i < _tickInstances.Count; i++)
             {
-                Advance(_tickInstances[i], deltaTime);
+                Advance(_tickInstances[i], deltaTime, _tickActivations);
+            }
+            for (int i = 0; i < _tickActivations.Count; i++)
+            {
+                long id = _tickActivations[i];
+                if (!_instances.TryGetValue(id, out Instance state) || state.execution.phase != AnimationPhase.Active
+                    || !CanApplyExecutionEffects(id)) { continue; }
+                Notify(state, ActionSignalKind.PhaseChanged);
+                Advance(id, 0f);
             }
             PruneCompletedSources();
         }
@@ -515,10 +527,33 @@ namespace Game.Core
             return End(instanceId, ActionSignalKind.Interrupted);
         }
 
+        internal void InterruptBlocked(ActorRef owner, in CharacterStatusEffects effects)
+        {
+            if (!effects.BlocksCasting || _actorRegistry?.IsCurrent(owner) != true
+                || !_activeByOwner.TryGetValue(owner.Hash, out List<Instance> active)) { return; }
+
+            // 中断通知の購読者が開始する行動や同一ハッシュの再登録先を巻き込まない。
+            Span<long> blocked = active.Count <= 16 ? stackalloc long[active.Count] : new long[active.Count];
+            int count = 0;
+            foreach (Instance state in active)
+            {
+                ref readonly ActionExecution current = ref state.execution;
+                if (current.ownerRef == owner && !current.forced && !current.definition.motionOnly
+                    && Blocked(current.definition, effects)) { blocked[count++] = current.instanceId; }
+            }
+            using GroupMutation mutation = new GroupMutation(this);
+            for (int i = 0; i < count && _actorRegistry.IsCurrent(owner); i++)
+            {
+                End(blocked[i], ActionSignalKind.Interrupted);
+            }
+        }
+
         public bool Signal(long instanceId, ActionSignalKind kind, int signalId = 0)
         {
+            // フェーズや終了の再送で、判定・消費・派生を重複させない。
+            if (kind != ActionSignalKind.HitConfirmed && kind != ActionSignalKind.Custom) { return false; }
             using GroupMutation mutation = new GroupMutation(this);
-            if (!_instances.TryGetValue(instanceId, out Instance state))
+            if (!_instances.TryGetValue(instanceId, out Instance state) || !CanApplyExecutionEffects(instanceId))
             {
                 return false;
             }
@@ -833,9 +868,10 @@ namespace Game.Core
             _tickRequests.Clear();
             _tickRequestIndex = 0;
             _tickInstances.Clear();
+            _tickActivations.Clear();
         }
 
-        private void Advance(long id, float deltaTime)
+        private void Advance(long id, float deltaTime, List<long> pendingActivations = null)
         {
             if (!_instances.TryGetValue(id, out Instance state))
             {
@@ -852,7 +888,7 @@ namespace Game.Core
                 if (!_world.TryGetActor(active.ownerHash, out ActionActorState actor)
                     || ((actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead)
                         && active.definition.actState != ActState.Dead)
-                    || (!active.forced && Blocked(active.definition, actor)))
+                    || (!active.forced && Blocked(active.definition, actor.statusEffects)))
                 {
                     End(id, ActionSignalKind.Interrupted);
                     return;
@@ -885,9 +921,13 @@ namespace Game.Core
             {
                 if (active.definition.endMode == ActionEndMode.Timed && active.definition.durationMode == ActionDurationMode.Fixed)
                 {
-                    deltaTime = Math.Min(deltaTime, Math.Max(0f, active.definition.duration - active.elapsed));
+                    double elapsed = state.fixedElapsed + deltaTime;
+                    float duration = active.definition.duration;
+                    state.fixedElapsed = SimulationTime.Reached(elapsed, duration) ? duration : elapsed;
+                    deltaTime = Math.Min(deltaTime, Math.Max(0f, duration - active.elapsed));
+                    state.execution.elapsed = (float)state.fixedElapsed;
                 }
-                state.execution.elapsed += deltaTime;
+                else { state.execution.elapsed += deltaTime; }
             }
             state.execution.phaseElapsed += deltaTime;
             while (_instances.TryGetValue(id, out state))
@@ -907,7 +947,15 @@ namespace Game.Core
                         if (active.holdForCharge && !active.released)
                         {
                             state.execution.elapsed -= remaining;
+                            state.fixedElapsed = state.execution.elapsed;
                             ChangePhase(state, AnimationPhase.Charging, remaining);
+                        }
+                        else if (pendingActivations != null && !active.definition.motionOnly
+                            && (active.definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast)) != 0)
+                        {
+                            ChangePhase(state, AnimationPhase.Active, remaining, notify: false);
+                            pendingActivations.Add(id);
+                            return;
                         }
                         else { ChangePhase(state, AnimationPhase.Active, remaining); }
                         break;
@@ -974,7 +1022,7 @@ namespace Game.Core
             }
         }
 
-        private void ChangePhase(Instance state, AnimationPhase phase, float elapsed)
+        private void ChangePhase(Instance state, AnimationPhase phase, float elapsed, bool notify = true)
         {
             state.execution.phase = phase;
             state.execution.phaseElapsed = elapsed;
@@ -982,7 +1030,7 @@ namespace Game.Core
             {
                 CommitDerivedState(state.execution.ownerHash, !AffectsActState(state.execution.definition));
             }
-            Notify(state, ActionSignalKind.PhaseChanged);
+            if (notify) { Notify(state, ActionSignalKind.PhaseChanged); }
         }
 
         private bool End(long id, ActionSignalKind kind)
@@ -1156,11 +1204,11 @@ namespace Game.Core
             return !existing.forced && definition.priority >= existing.definition.priority && existing.canCancel;
         }
 
-        private static bool Blocked(ActionDefinitionSnapshot definition, in ActionActorState actor)
+        private static bool Blocked(ActionDefinitionSnapshot definition, in CharacterStatusEffects effects)
         {
-            return actor.statusEffects.BlocksActions
-                || ((definition.gameplay & ActionGameplayFlags.Cast) != 0 && actor.statusEffects.BlocksCasting)
-                || ((definition.gameplay & ActionGameplayFlags.Move) != 0 && actor.statusEffects.BlocksMovement);
+            return effects.BlocksActions
+                || ((definition.gameplay & ActionGameplayFlags.Cast) != 0 && effects.BlocksCasting)
+                || ((definition.gameplay & ActionGameplayFlags.Move) != 0 && effects.BlocksMovement);
         }
 
         /// <summary>被弾や起き上がりの最中は任意の新規行動を開始できない。</summary>

@@ -14,6 +14,152 @@ namespace Game.Tests.EditMode
                 tickDamage = 1f, tickInterval = 1f, modifier = 0.25f,
             };
 
+        [TestCase(false, 1, 10f)]
+        [TestCase(true, 1, 10f)]
+        [TestCase(false, 500, 0.02f)]
+        [TestCase(true, 500, 0.02f)]
+        [TestCase(false, 100, 0.1f)]
+        [TestCase(true, 100, 0.1f)]
+        public void Poison_DurationAndFinalPulseAreIndependentOfPartition(bool all, int steps, float step)
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            info.duration = 10f;
+            info.tickInterval = 2f;
+            info.tickDamage = 5f;
+            Assert.IsTrue(store.Apply(20, info));
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            int total = 0;
+            for (int i = 1; i <= steps; i++)
+            {
+                if (all)
+                {
+                    store.TickAll(step, ticks);
+                    foreach (StatusEffectTick tick in ticks) { total += tick.damage; }
+                }
+                else { total += store.Tick(20, step); }
+                Assert.AreEqual(5 * (i * 5 / steps), total, $"step {i}");
+                Assert.AreEqual(i < steps, store.IsActive(20, info.effect));
+            }
+            Assert.AreEqual(0, store.Tick(20, 2f));
+        }
+
+        [TestCase(10f, 1)]
+        [TestCase(0.02f, 500)]
+        [TestCase(0.016666668f, 600)]
+        public void Poison_ManyDecimalPeriodsStillIncludeTheFinalPulse(float dt, int count)
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            info.duration = 10f;
+            info.tickInterval = 0.1f;
+            store.Apply(20, info);
+            int total = 0;
+            for (int i = 0; i < count; i++) { total += store.Tick(20, dt); }
+            Assert.AreEqual(100, total);
+            Assert.AreEqual(0, store.Count);
+        }
+
+        [Test]
+        public void TickAll_VeryFrequentDamageIsSaturatedAndAggregatedOncePerRow()
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            info.tickInterval = 1e-12f;
+            store.Apply(20, info);
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            store.TickAll(1f, ticks);
+            Assert.AreEqual(1, ticks.Count);
+            Assert.AreEqual(int.MaxValue, ticks[0].damage);
+        }
+
+        [TestCase(1f, 11)]
+        [TestCase(0.25f, 12)]
+        public void TickAll_EarliestPulseThenOnsetOrderIsStableAcrossRemoval(float secondInterval, int expectedFirst)
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            store.Apply(99, info);
+            store.Apply(20, info, 11);
+            info.tickInterval = secondInterval;
+            store.Apply(20, info, 12);
+            store.ClearAll(99);
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            store.TickAll(1f, ticks);
+            Assert.AreEqual(2, ticks.Count);
+            Assert.AreEqual(expectedFirst, ticks[0].sourceHash);
+            Assert.AreEqual(1 + (int)(1f / secondInterval), ticks[0].damage + ticks[1].damage);
+        }
+
+        [TestCase(false, 0.9f)]
+        [TestCase(true, 0.9f)]
+        [TestCase(false, 2f)]
+        [TestCase(true, 2f)]
+        public void Poison_DecimalMultipleIncludesThirdPulseOnlyAtBoundary(bool all, float duration)
+        {
+            StatusEffectInfo info = Info();
+            info.duration = duration;
+            info.tickInterval = 0.3f;
+            info.tickDamage = 5f;
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            int Advance(StatusEffectStore store, float dt)
+            {
+                if (!all) { return store.Tick(20, dt); }
+                store.TickAll(dt, ticks);
+                return ticks.Count == 0 ? 0 : ticks[0].damage;
+            }
+
+            foreach ((float step, int count) in new[] { (0.9f, 1), (0.3f, 3), (0.02f, 45) })
+            {
+                StatusEffectStore store = new StatusEffectStore();
+                Assert.IsTrue(store.Apply(20, info));
+                int total = 0;
+                for (int i = 0; i < count; i++) { total += Advance(store, step); }
+                Assert.AreEqual(15, total, $"step {step}");
+                Assert.AreEqual(duration > 0.9f, store.IsActive(20, info.effect));
+                total += Advance(store, 1.1f);
+                Assert.AreEqual(duration > 0.9f ? 30 : 15, total);
+                Assert.AreEqual(0, store.Count);
+            }
+
+            StatusEffectStore split = new StatusEffectStore();
+            Assert.IsTrue(split.Apply(20, info));
+            const float before = 0.8999999f; // 0.9f の直前の float
+            Assert.AreEqual(10, Advance(split, before));
+            Assert.IsTrue(split.IsActive(20, info.effect));
+            Assert.AreEqual(5, Advance(split, 0.9f - before));
+            Assert.AreEqual(duration > 0.9f, split.IsActive(20, info.effect));
+        }
+
+        [Test]
+        public void Poison_RepresentableTimeImmediatelyBeforeDeadlineDoesNotExpireOrTick()
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            store.Apply(20, Info());
+            const float before = 0.99999994f;
+            Assert.AreEqual(0, store.Tick(20, before));
+            Assert.IsTrue(store.IsActive(20, StatusEffectId.Poison));
+            Assert.AreEqual(1, store.Tick(20, 1f - before));
+            Assert.AreEqual(0, store.Count);
+        }
+
+        [Test]
+        public void Poison_RefreshScalesPartialPeriodAndOvershootIsClippedToExpiry()
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            info.duration = 2.5f;
+            info.tickInterval = 2f;
+            store.Apply(20, info);
+            for (int i = 0; i < 50; i++) { Assert.AreEqual(0, store.Tick(20, 0.02f)); }
+            info.tickInterval = 1f;
+            store.Apply(20, info);
+            Assert.AreEqual(0, store.Tick(20, 0.49999f));
+            Assert.AreEqual(1, store.Tick(20, 0.00001f));
+            Assert.AreEqual(2, store.Tick(20, 10f));
+            Assert.AreEqual(0, store.Count);
+        }
+
         [TestCase("duration", float.NaN)]
         [TestCase("duration", float.PositiveInfinity)]
         [TestCase("duration", float.NegativeInfinity)]

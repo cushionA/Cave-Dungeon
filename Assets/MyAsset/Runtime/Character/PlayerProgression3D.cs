@@ -24,7 +24,7 @@ namespace Game.Runtime
         private SaveManager _saves;
         private LevelUpLogic _level;
         private IDisposable _registration;
-        private IDisposable _deaths;
+        private ActorRef _registered;
 
         public int Level => _level?.Level ?? 1;
         public int CurrentExp => _level?.CurrentExp ?? 0;
@@ -44,23 +44,25 @@ namespace Game.Runtime
             _saves = GameManager.Saves;
             _level = GameManager.PlayerLevel;
             _registration = _events.OnCharacterRegistered.Subscribe(OnCharacterRegistered);
-            _deaths = _events.OnCharacterDeathResolved.Subscribe(OnDeathResolved);
             _saves.Loaded += OnSaveLoaded;
-            ApplyGrowth();
+            BindOwner();
         }
 
         private void OnDisable()
         {
             _registration?.Dispose();
-            _deaths?.Dispose();
+            _events?.UnbindProgression(_registered);
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             _registration = null;
-            _deaths = null;
+            _registered = default;
             _world = null;
             _events = null;
             _saves = null;
             _level = null;
         }
+
+        public bool CanAllocatePoint(StatType stat) => TryReadAvailablePlayer(out _)
+            && _level.CanAllocatePoint(stat, _actor.Definition.statCaps);
 
         public bool TryAllocatePoint(StatType stat)
         {
@@ -76,10 +78,7 @@ namespace Game.Runtime
                 || !TryReadAvailablePlayer(out ActorRef player)) { return false; }
             FlagManager flags = GameManager.Flags;
             string key = k_ExplorationFlagPrefix + rewardId.Trim();
-            if (flags.GetGlobalFlag(key)) { return false; }
-            flags.SetGlobalFlag(key, true);
-            Award(player, experience);
-            return true;
+            return flags.TryClaimGlobalFlag(key, () => Award(player, experience)?.Invoke());
         }
 
         private bool TryReadPlayer(out ActorRef player)
@@ -87,15 +86,25 @@ namespace Game.Runtime
             player = default;
             if (_world == null || _world != GameManager.Instance || _actor == null || _level == null) { return false; }
             player = _actor.Actor;
-            return player.IsValid && (GameManager.Data.GetFlags(player.Hash).Feature & CharacterFeature.Player) != 0;
+            return player.IsValid && player == _registered && player == _events.ProgressionOwner
+                && (GameManager.Data.GetFlags(player.Hash).Feature & CharacterFeature.Player) != 0;
         }
 
-        private bool TryReadAvailablePlayer(out ActorRef player) => TryReadPlayer(out player) && _actor.IsAlive
+        private bool TryReadAvailablePlayer(out ActorRef player) => TryReadPlayer(out player) && !_saves.IsApplyingLoad && _actor.IsAlive
             && !GameManager.Data.GetFlags(player.Hash).IsVanished;
 
         private void OnCharacterRegistered(int hash)
         {
-            if (hash == _actor.ObjectHash) { ApplyGrowth(); }
+            if (hash == _actor.ObjectHash) { BindOwner(); }
+        }
+
+        private void BindOwner()
+        {
+            ActorRef owner = _actor.Actor;
+            if (!owner.IsValid || (GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Player) == 0) { return; }
+            _registered = owner;
+            _events.BindProgression(owner, OnDeathResolved);
+            ApplyGrowth();
         }
 
         private void OnSaveLoaded(int _) => ApplyGrowth();
@@ -105,10 +114,10 @@ namespace Game.Runtime
             if (TryReadPlayer(out ActorRef player)) { _world.ApplyCharacterGrowth(player.Hash, _level.Growth); }
         }
 
-        private void OnDeathResolved(ActorDeathEvent death)
+        private Action OnDeathResolved(ActorDeathEvent death)
         {
-            if (!TryReadPlayer(out ActorRef player) || _saves.IsApplyingLoad
-                || !GameManager.Actors.IsCurrent(death.Dead)) { return; }
+            if (!TryReadPlayer(out ActorRef player)
+                || !GameManager.Actors.IsCurrent(death.Dead)) { return null; }
 
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags dead = data.GetFlags(death.Dead.Hash);
@@ -117,25 +126,20 @@ namespace Game.Runtime
                 || data.GetManaged(death.Dead.Hash) is not CharacterActor3D defeated || defeated == null
                 || defeated.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
                 || !defeated.TryGetComponent(out DefeatExperience3D reward)
-                || !reward.TryClaim(death.Dead, out int experience)) { return; }
+                || !reward.TryClaim(death.Dead, out int experience)) { return null; }
 
-            if (!GameManager.Actors.IsCurrent(death.Killer) || !IsPartyKiller(death.Killer, player)) { return; }
+            // 部外者の撃破・復元中の撃破も結果を確定し、別の攻撃者による再通知を防ぐ。
+            if (_saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(death.Killer) || !IsPartyKiller(death.Killer, player)) { return null; }
             CharacterBelong killerBelong = data.GetFlags(death.Killer.Hash).OriginalBelong;
             if ((killerBelong & CharacterBelong.Ally) == 0 || !AttackTargetRules.CanAffect(death.Killer, killerBelong,
-                death.Dead, dead.OriginalBelong, AttackTargetRelation.Hostile)) { return; }
+                death.Dead, dead.OriginalBelong, AttackTargetRelation.Hostile)) { return null; }
 
-            ulong revision = _saves.LoadRevision;
             CurrencyManager currency = GameManager.Currency;
             int previousBalance = currency.Balance;
             currency.Add(reward.RollCurrency());
             int earnedCurrency = currency.Balance - previousBalance;
-            // 経験値の通知でスロットが変わる前に、撃破時のスロットで拾得品を登録する。
             reward.SpawnItemDrops();
-            if (experience > 0) { Award(player, experience); }
-            if (earnedCurrency > 0 && TryReadPlayer(out ActorRef current) && current == player && _saves.LoadRevision == revision)
-            {
-                _events.FireCurrencyChanged(earnedCurrency, currency.Balance);
-            }
+            return Award(player, experience, earnedCurrency, currency.Balance);
         }
 
         private bool IsPartyKiller(ActorRef killer, ActorRef player)
@@ -150,19 +154,26 @@ namespace Game.Runtime
             return false;
         }
 
-        private void Award(ActorRef player, int experience)
+        // 能力と残高は被弾通知前に確定する。表示用の通知だけを死亡通知の後に渡す。
+        private Action Award(ActorRef player, int experience, int earnedCurrency = 0, int total = 0)
         {
-            if (_level.Level >= _level.MaxLevel) { return; }
-            ulong revision = _saves.LoadRevision;
-            int gained = _level.AddExp(experience);
+            if (_level.Level >= _level.MaxLevel) { experience = 0; }
+            if (experience <= 0 && earnedCurrency <= 0) { return null; }
+            SaveManager saves = _saves;
+            ulong revision = saves.LoadRevision;
+            ulong selection = saves.ActiveSlotRevision;
+            int gained = experience > 0 ? _level.AddExp(experience) : 0;
             int newLevel = _level.Level;
             if (gained > 0) { ApplyGrowth(); }
-            if (!TryReadPlayer(out ActorRef current) || current != player || _saves.LoadRevision != revision) { return; }
-            _events.FireExpGained(player.Hash, experience);
-            if (gained > 0 && TryReadPlayer(out current) && current == player && _saves.LoadRevision == revision)
+
+            bool IsCurrent() => saves == _saves && saves.LoadRevision == revision && saves.ActiveSlotRevision == selection
+                && TryReadPlayer(out ActorRef current) && current == player;
+            return () =>
             {
-                _events.FireLevelUp(player.Hash, newLevel);
-            }
+                if (experience > 0 && IsCurrent()) { _events.FireExpGained(player.Hash, experience); }
+                if (gained > 0 && IsCurrent()) { _events.FireLevelUp(player.Hash, newLevel); }
+                if (earnedCurrency > 0 && IsCurrent()) { _events.FireCurrencyChanged(earnedCurrency, total); }
+            };
         }
     }
 }

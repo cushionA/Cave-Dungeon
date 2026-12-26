@@ -18,7 +18,7 @@ namespace Game.Core
         ///   1. ガードブレイク → HitReaction.GuardBreak
         ///   2. ガード成功 → HitReaction.None
         ///   3. SuperArmor → HitReaction.None
-        ///   4. ヒットスタン中（Flinch/GuardBroken/Stunned）+ 吹き飛ばし → Knockback（KnockbackImmunity時はFlinch）
+        ///   4. ヒットスタン中 + 吹き飛ばし → Knockback。通常の怯みでガード崩れを置き換えない。
         ///   5. アーマー > 0 → HitReaction.None
         ///   6. 吹き飛ばし力あり → Knockback（KnockbackImmunity時はFlinch）
         ///   7. それ以外 → Flinch
@@ -51,11 +51,11 @@ namespace Game.Core
             }
 
             // 4. ヒットスタン中に吹き飛ばし攻撃 → アーマー無視でKnockback
-            bool isInHitstun = currentState == ActState.Flinch
-                || currentState == ActState.GuardBroken
-                || currentState == ActState.Stunned;
-
-            if (isInHitstun && hasKnockbackForce)
+            if (currentState == ActState.GuardBroken && (!hasKnockbackForce || hasKnockbackImmunity))
+            {
+                return HitReaction.None;
+            }
+            if (IsInHitstun(currentState) && hasKnockbackForce)
             {
                 if (hasKnockbackImmunity)
                 {

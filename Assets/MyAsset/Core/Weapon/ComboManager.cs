@@ -7,7 +7,8 @@ namespace Game.Core
     {
         private int _currentStep;
         private int _maxSteps;
-        private float _inputWindowTimer;
+        private double _inputWindowElapsed;
+        private float _inputWindowDuration;
         private bool _inInputWindow;
         private bool _chainQueued;
 
@@ -19,7 +20,7 @@ namespace Game.Core
         {
             _maxSteps = maxSteps;
             _currentStep = 0;
-            _inputWindowTimer = 0f;
+            _inputWindowElapsed = 0d;
             _inInputWindow = false;
             _chainQueued = false;
         }
@@ -45,7 +46,8 @@ namespace Game.Core
         /// <param name="duration">入力受付時間（秒）。</param>
         public void OpenInputWindow(float duration)
         {
-            _inputWindowTimer = duration;
+            _inputWindowElapsed = 0d;
+            _inputWindowDuration = duration;
             _inInputWindow = true;
             _chainQueued = false;
         }
@@ -61,9 +63,9 @@ namespace Game.Core
                 return;
             }
 
-            _inputWindowTimer -= deltaTime;
+            _inputWindowElapsed += deltaTime;
 
-            if (_inputWindowTimer <= 0f)
+            if (SimulationTime.Reached(_inputWindowElapsed, _inputWindowDuration))
             {
                 Reset();
             }
@@ -75,7 +77,7 @@ namespace Game.Core
         public void Reset()
         {
             _currentStep = 0;
-            _inputWindowTimer = 0f;
+            _inputWindowElapsed = 0d;
             _inInputWindow = false;
             _chainQueued = false;
         }

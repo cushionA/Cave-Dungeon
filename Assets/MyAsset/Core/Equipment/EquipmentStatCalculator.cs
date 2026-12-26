@@ -25,9 +25,13 @@ namespace Game.Core
         /// <param name="statValue">対応能力値(str/dex/intel)</param>
         /// <returns>スケーリング後の攻撃力（整数切り捨て）</returns>
         public static int CalculateScaledAttack(int baseAttack, float scalingFactor, int statValue)
+            => CalculateScaledAttack(baseAttack, (double)scalingFactor * statValue);
+
+        internal static int CalculateScaledAttack(int baseAttack, double scalingPercent)
         {
-            double attackPercent = 100d + (double)scalingFactor * statValue;
-            return (int)(baseAttack * attackPercent / 100d);
+            if (!double.IsFinite(scalingPercent)) { return baseAttack; }
+            double scaled = baseAttack * (100d + scalingPercent) / 100d;
+            return (int)Math.Clamp(scaled, int.MinValue, int.MaxValue);
         }
 
         /// <summary>

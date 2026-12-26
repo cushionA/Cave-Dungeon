@@ -34,15 +34,19 @@ namespace Game.Core
             public EquipmentStatModifiers statModifiers;
             public StatusEffectApplicationData[] onHitEffects;
 
-            public static EquippedEntry Capture(IEquippable item)
+            public static EquippedEntry Capture(IEquippable item, EquipSlot slot)
             {
+                if (item == null) { return Empty; }
+                if (item.Slot != slot) { throw new ArgumentException("装備の種類が変更先の枠と一致しません。", nameof(item)); }
+                EquipmentStatModifiers modifiers = item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
+                modifiers.statusDefense.Validate();
                 StatusEffectApplicationData[] effects = item.OnHitEffects;
                 return new EquippedEntry
                 {
                     item = item,
                     weight = item.Weight,
                     grantedFlags = item.GrantedFlags.WithoutRetiredBits(),
-                    statModifiers = item is IEquipmentStatsProvider provider ? provider.StatModifiers : default,
+                    statModifiers = modifiers,
                     onHitEffects = effects == null || effects.Length == 0
                         ? Array.Empty<StatusEffectApplicationData>()
                         : (StatusEffectApplicationData[])effects.Clone(),
@@ -60,7 +64,6 @@ namespace Game.Core
         private EquippedEntry _core = EquippedEntry.Empty;
         private readonly int _ownerHash;
         private bool _isNotifying;
-        private int _slotChangeCount;
         private StatusEffectApplicationData[] _weaponCombinedEffects = Array.Empty<StatusEffectApplicationData>();
         private StatusEffectApplicationData[] _shieldCombinedEffects = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _coreEffectView = Array.Empty<StatusEffectApplicationData>();
@@ -80,95 +83,101 @@ namespace Game.Core
         /// <summary>OnEquip / OnUnequip の通知中か。通知中の着脱は拒否される。</summary>
         public bool IsNotifying => _isNotifying;
 
-        /// <summary>スロットの中身を確定した回数。通知が例外で抜けたときに、スロットが変わったかを判別する。</summary>
-        internal int SlotChangeCount => _slotChangeCount;
-
         public EquipmentHolder(int ownerHash)
         {
             _ownerHash = ownerHash;
         }
 
-        /// <summary>
-        /// 指定スロットに装備をセットする。装着時の定義を写し取り、状態を確定してから
-        /// 前の装備のOnUnequip、新装備のOnEquipの順に呼ぶ。
-        /// </summary>
-        /// <param name="item">装備するアイテム</param>
-        /// <returns>前の装備（なければnull）</returns>
-        /// <exception cref="InvalidOperationException">OnEquip / OnUnequip の通知中に呼ばれた</exception>
-        public IEquippable Equip(IEquippable item)
+        internal readonly struct Changes
         {
-            if (item == null)
+            public readonly IEquippable PreviousWeapon;
+            public readonly IEquippable PreviousShield;
+            public readonly IEquippable PreviousCore;
+            public readonly bool WeaponChanged;
+            public readonly bool ShieldChanged;
+            public readonly bool CoreChanged;
+            public bool Any => WeaponChanged || ShieldChanged || CoreChanged;
+
+            public Changes(EquipmentHolder holder, IEquippable weapon, IEquippable shield, IEquippable core,
+                EquipSlot? refresh)
             {
-                throw new ArgumentNullException(nameof(item));
-            }
-            ThrowIfNotifying();
-            EquippedEntry entry = EquippedEntry.Capture(item);
-            entry.statModifiers.statusDefense.Validate();
-
-            IEquippable previous;
-            switch (item.Slot)
-            {
-                case EquipSlot.Weapon:
-                    previous = _weapon.item;
-                    _weapon = entry;
-                    break;
-
-                case EquipSlot.Shield:
-                    previous = _shield.item;
-                    _shield = entry;
-                    break;
-
-                case EquipSlot.Core:
-                    previous = _core.item;
-                    _core = entry;
-                    break;
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(item), $"Unknown EquipSlot: {item.Slot}");
+                PreviousWeapon = holder.Weapon;
+                PreviousShield = holder.SelectedShield;
+                PreviousCore = holder.Core;
+                WeaponChanged = refresh == EquipSlot.Weapon || !ReferenceEquals(weapon, PreviousWeapon);
+                ShieldChanged = refresh == EquipSlot.Shield || !ReferenceEquals(shield, PreviousShield);
+                CoreChanged = refresh == EquipSlot.Core || !ReferenceEquals(core, PreviousCore);
             }
 
-            _slotChangeCount++;
-            RebuildEffectSnapshots();
-            Notify(previous, item);
-            return previous;
+            public IEquippable Previous(EquipSlot slot) => slot switch
+            {
+                EquipSlot.Weapon => PreviousWeapon,
+                EquipSlot.Shield => PreviousShield,
+                EquipSlot.Core => PreviousCore,
+                _ => throw new ArgumentOutOfRangeException(nameof(slot)),
+            };
         }
 
-        /// <summary>
-        /// 指定スロットの装備を外す。状態を確定してからOnUnequipを呼ぶ。
-        /// </summary>
-        /// <param name="slot">外すスロット</param>
-        /// <returns>外した装備（なければnull）</returns>
-        /// <exception cref="InvalidOperationException">OnEquip / OnUnequip の通知中に呼ばれた</exception>
-        public IEquippable Unequip(EquipSlot slot)
+        public IEquippable Equip(IEquippable item)
+        {
+            if (item == null) { throw new ArgumentNullException(nameof(item)); }
+            return ChangeSlot(item.Slot, item);
+        }
+
+        public IEquippable Unequip(EquipSlot slot) => ChangeSlot(slot, null);
+
+        private IEquippable ChangeSlot(EquipSlot slot, IEquippable item)
+        {
+            Changes changes = ReplaceSlot(slot, item);
+            NotifyChanges(changes);
+            return changes.Previous(slot);
+        }
+
+        internal Changes ReplaceSlot(EquipSlot slot, IEquippable item)
+        {
+            // 明示的な再装着では同じ定義でも写しを取り直す。
+            EquipSlot? refresh = item == null ? null : slot;
+            return slot switch
+            {
+                EquipSlot.Weapon => ReplaceLoadout(item, SelectedShield, Core, refresh),
+                EquipSlot.Shield => ReplaceLoadout(Weapon, item, Core, refresh),
+                EquipSlot.Core => ReplaceLoadout(Weapon, SelectedShield, item, refresh),
+                _ => throw new ArgumentOutOfRangeException(nameof(slot)),
+            };
+        }
+
+        internal Changes ReplaceLoadout(IEquippable weapon, IEquippable shield, IEquippable core, EquipSlot? refresh = null)
         {
             ThrowIfNotifying();
-            IEquippable removed;
+            Changes changes = new Changes(this, weapon, shield, core, refresh);
+            if (!changes.Any) { return changes; }
 
-            switch (slot)
-            {
-                case EquipSlot.Weapon:
-                    removed = _weapon.item;
-                    _weapon = EquippedEntry.Empty;
-                    break;
-
-                case EquipSlot.Shield:
-                    removed = _shield.item;
-                    _shield = EquippedEntry.Empty;
-                    break;
-
-                case EquipSlot.Core:
-                    removed = _core.item;
-                    _core = EquippedEntry.Empty;
-                    break;
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(slot), $"Unknown EquipSlot: {slot}");
-            }
-
-            if (removed != null) { _slotChangeCount++; }
+            // どの枠で検証に失敗しても、それ以前の枠の写しを失わない。
+            EquippedEntry nextWeapon = changes.WeaponChanged ? EquippedEntry.Capture(weapon, EquipSlot.Weapon) : _weapon;
+            EquippedEntry nextShield = changes.ShieldChanged ? EquippedEntry.Capture(shield, EquipSlot.Shield) : _shield;
+            EquippedEntry nextCore = changes.CoreChanged ? EquippedEntry.Capture(core, EquipSlot.Core) : _core;
+            _weapon = nextWeapon;
+            _shield = nextShield;
+            _core = nextCore;
             RebuildEffectSnapshots();
-            Notify(removed, null);
-            return removed;
+            return changes;
+        }
+
+        internal void NotifyChanges(in Changes changes, bool isRemovingOwner = false)
+        {
+            if (!changes.Any) { return; }
+            Exception failure = null;
+            _isNotifying = true;
+            try
+            {
+                if (changes.WeaponChanged) { Notify(changes.PreviousWeapon, Weapon, ref failure); }
+                // 登録解除は従来の武器→盾→コア、装備選択は武器→コア→盾の順を守る。
+                if (isRemovingOwner && changes.ShieldChanged) { Notify(changes.PreviousShield, SelectedShield, ref failure); }
+                if (changes.CoreChanged) { Notify(changes.PreviousCore, Core, ref failure); }
+                if (!isRemovingOwner && changes.ShieldChanged) { Notify(changes.PreviousShield, SelectedShield, ref failure); }
+            }
+            finally { _isNotifying = false; }
+            if (failure != null) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw(); }
         }
 
         /// <summary>装着時に写し取った数値補正。空のスロットは補正なし。</summary>
@@ -183,7 +192,7 @@ namespace Game.Core
             }
         }
 
-        private void ThrowIfNotifying()
+        internal void ThrowIfNotifying()
         {
             if (_isNotifying)
             {
@@ -192,31 +201,13 @@ namespace Game.Core
             }
         }
 
-        private void Notify(IEquippable removed, IEquippable added)
+        private void Notify(IEquippable removed, IEquippable added, ref Exception failure)
         {
-            _isNotifying = true;
-            try
-            {
-                // スロットは確定済み。前の装備の OnUnequip が例外で抜けても、新しい装備の OnEquip は呼ぶ。
-                try
-                {
-                    if (removed != null)
-                    {
-                        removed.OnUnequip(_ownerHash);
-                    }
-                }
-                finally
-                {
-                    if (added != null)
-                    {
-                        added.OnEquip(_ownerHash);
-                    }
-                }
-            }
-            finally
-            {
-                _isNotifying = false;
-            }
+            // 確定した枠は戻さない。旧装備の通知が失敗しても次の装備と残りの枠へ通知する。
+            try { if (removed != null) { removed.OnUnequip(_ownerHash); } }
+            catch (Exception exception) { failure ??= exception; }
+            try { if (added != null) { added.OnEquip(_ownerHash); } }
+            catch (Exception exception) { failure ??= exception; }
         }
 
         public IReadOnlyList<StatusEffectApplicationData> GetOnHitEffects(AttackEquipmentSource source)
@@ -265,6 +256,7 @@ namespace Game.Core
         /// <summary>
         /// 全装備の合計重量（装着時の値）を返す。
         /// </summary>
-        public int GetTotalWeight() => _weapon.weight + (IsTwoHanded ? 0 : _shield.weight) + _core.weight;
+        public int GetTotalWeight() => (int)Math.Clamp(
+            (long)_weapon.weight + (IsTwoHanded ? 0 : _shield.weight) + _core.weight, int.MinValue, int.MaxValue);
     }
 }

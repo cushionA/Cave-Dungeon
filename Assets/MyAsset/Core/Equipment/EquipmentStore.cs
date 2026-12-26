@@ -32,33 +32,29 @@ namespace Game.Core
             }
         }
 
-        public void Unregister(int ownerHash)
+        internal void EnsureCanUnregister(int ownerHash)
         {
-            if (!_holders.TryGetValue(ownerHash, out EquipmentHolder holder))
-            {
-                return;
-            }
-            if (holder.IsNotifying)
+            if (_holders.TryGetValue(ownerHash, out EquipmentHolder holder) && holder.IsNotifying)
             {
                 // 着脱通知の中から登録を外すと、通知中の装備が外れたことにならないまま持ち主が消える。
                 throw new InvalidOperationException(
                     "装備の着脱通知（OnEquip / OnUnequip）の中から、その持ち主の登録を外すことはできません。");
             }
-            _holders.Remove(ownerHash);
+        }
+
+        public void Unregister(int ownerHash)
+        {
+            EnsureCanUnregister(ownerHash);
+            if (!_holders.TryGetValue(ownerHash, out EquipmentHolder holder)) { return; }
+            EquipmentHolder.Changes changes = holder.ReplaceLoadout(null, null, null);
             Stats.Unregister(ownerHash);
-            // 1つの OnUnequip が例外で抜けても、残りのスロットを外してから最初の例外を伝える。
-            Exception failure = null;
-            UnequipForUnregister(holder, EquipSlot.Weapon, ref failure);
-            UnequipForUnregister(holder, EquipSlot.Shield, ref failure);
-            UnequipForUnregister(holder, EquipSlot.Core, ref failure);
-            if (!_holders.ContainsKey(ownerHash))
+            // 通知中も同じ持ち主への再入を検出できるよう、空の登録を最後まで保つ。
+            try
             {
                 Stats.ClearEquipment(ownerHash);
+                holder.NotifyChanges(changes, isRemovingOwner: true);
             }
-            if (failure != null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-            }
+            finally { _holders.Remove(ownerHash); }
         }
 
         /// <summary>着脱を公開しない装備の読み取り専用view。</summary>
@@ -66,71 +62,61 @@ namespace Game.Core
 
         public IEquippable Equip(int ownerHash, IEquippable item)
         {
-            EquipmentHolder holder = _holders[ownerHash];
-            int changeCount = holder.SlotChangeCount;
-            IEquippable previous;
-            try
-            {
-                previous = holder.Equip(item);
-            }
-            catch
-            {
-                PublishAfterFailedChange(ownerHash, holder, changeCount, item?.Slot ?? default);
-                throw;
-            }
-            if (!IsCurrentHolder(ownerHash, holder)) { return previous; }
-            Stats.Recalculate(ownerHash, false);
-            _events?.FireEquipmentChanged(ownerHash, item.Slot);
-            Stats.PublishChanges(ownerHash, holder);
-            return previous;
+            if (item == null) { throw new ArgumentNullException(nameof(item)); }
+            return ChangeSlot(ownerHash, item.Slot, item);
         }
 
-        public IEquippable Unequip(int ownerHash, EquipSlot slot)
+        public IEquippable Unequip(int ownerHash, EquipSlot slot) => ChangeSlot(ownerHash, slot, null);
+
+        private IEquippable ChangeSlot(int ownerHash, EquipSlot slot, IEquippable item)
         {
             EquipmentHolder holder = _holders[ownerHash];
-            int changeCount = holder.SlotChangeCount;
-            IEquippable removed;
-            try
-            {
-                removed = holder.Unequip(slot);
-            }
-            catch
-            {
-                PublishAfterFailedChange(ownerHash, holder, changeCount, slot);
-                throw;
-            }
-            if (removed != null && IsCurrentHolder(ownerHash, holder))
-            {
-                Stats.Recalculate(ownerHash, false);
-                _events?.FireEquipmentChanged(ownerHash, slot);
-                Stats.PublishChanges(ownerHash, holder);
-            }
-            return removed;
+            EquipmentHolder.Changes changes = holder.ReplaceSlot(slot, item);
+            if (changes.Any) { CommitChanges(ownerHash, holder, changes, null); }
+            return changes.Previous(slot);
         }
 
-        /// <summary>
-        /// 着脱通知が例外で抜けても、スロットは確定済みのことがある。能力値をスロットに合わせる。
-        /// スロットが変わっていれば、成功時と同じく変更通知も出してから例外を伝える。
-        /// </summary>
-        private void PublishAfterFailedChange(int ownerHash, EquipmentHolder holder, int changeCountBefore, EquipSlot slot)
+        /// <summary>選択中の全枠と持ち方を一括反映する。同じ定義の枠は装着時の写しを保つ。</summary>
+        public void ApplyLoadout(int ownerHash, IEquippable weapon, IEquippable shield, IEquippable core, GripMode grip)
+        {
+            if (grip != GripMode.OneHanded && grip != GripMode.TwoHanded)
+            {
+                throw new ArgumentOutOfRangeException(nameof(grip));
+            }
+            EquipmentHolder holder = _holders[ownerHash];
+            EquipmentHolder.Changes changes = holder.ReplaceLoadout(weapon, shield, core);
+            if (!changes.Any && holder.IsTwoHanded == (grip == GripMode.TwoHanded)) { return; }
+            CommitChanges(ownerHash, holder, changes, grip);
+        }
+
+        private void CommitChanges(int ownerHash, EquipmentHolder holder, in EquipmentHolder.Changes changes, GripMode? grip)
         {
             if (!IsCurrentHolder(ownerHash, holder)) { return; }
-            Stats.Recalculate(ownerHash, false);
-            if (holder.SlotChangeCount == changeCountBefore) { return; }
-            _events?.FireEquipmentChanged(ownerHash, slot);
-            Stats.PublishChanges(ownerHash, holder);
+            if (grip.HasValue) { holder.IsTwoHanded = grip.Value == GripMode.TwoHanded; }
+            Stats.Recalculate(ownerHash, false, grip);
+            IEquippable committedCore = holder.Core;
+            IEquippable committedShield = holder.SelectedShield;
+            try { holder.NotifyChanges(changes); }
+            finally
+            {
+                // 着脱フックが例外でも確定済みの変更を公開する。購読から再登録された世代には送らない。
+                if (changes.WeaponChanged) { PublishSlot(ownerHash, holder, EquipSlot.Weapon); }
+                // 先の通知から置き換えられた枠は、置き換えた処理が既に通知している。
+                if (changes.CoreChanged && ReferenceEquals(holder.Core, committedCore))
+                {
+                    PublishSlot(ownerHash, holder, EquipSlot.Core);
+                }
+                if (changes.ShieldChanged && ReferenceEquals(holder.SelectedShield, committedShield))
+                {
+                    PublishSlot(ownerHash, holder, EquipSlot.Shield);
+                }
+                Stats.PublishChanges(ownerHash, holder);
+            }
         }
 
-        private static void UnequipForUnregister(EquipmentHolder holder, EquipSlot slot, ref Exception failure)
+        private void PublishSlot(int ownerHash, EquipmentHolder holder, EquipSlot slot)
         {
-            try
-            {
-                holder.Unequip(slot);
-            }
-            catch (Exception exception)
-            {
-                failure ??= exception;
-            }
+            if (_events != null && IsCurrentHolder(ownerHash, holder)) { _events.FireEquipmentChanged(ownerHash, slot); }
         }
 
         /// <summary>互換入口。恒久能力の原本と再導出はStatsが所有する。</summary>

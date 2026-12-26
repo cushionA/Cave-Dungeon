@@ -15,6 +15,8 @@ Section: 3 — 世界の広がり
 | [CharacterInfo](../../Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs) | 通常の耐性と閾値を使う。`confusionBreakDamage` が正なら味方から巻き込まれて受けた直接ダメージを合算し、設定値で解除する。0なら誤爆による解除はない |
 | [PartyManager](../../Assets/MyAsset/Core/Common/Section3Utilities.cs) | 一時的に味方になる敵を同時3体までに制限する。持続更新や別の付与元が同じ対象に重ねても1体と数える |
 
+[遠征 HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は混乱を登録世代ごとに1件表示する。撃破・怯みなどの一時表示が残っていても3人分を表示できる。再接続時はその時点の混乱を全員分取り直す。再付与では増やさず、陣営が戻った時点、死亡時、登録世代の交代時に旧表示を取り除く。
+
 ## 戦闘とAI
 
 - [StatusEffectSystem](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs) だけが共通の `StatusEffectStore` で持続を管理する。敵の雑兵だけが戦闘所属を変える。ボスと中ボスは免疫。騎士・シスター・召喚中の味方・NPCは陣営を変えない。

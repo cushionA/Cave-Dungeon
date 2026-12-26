@@ -154,7 +154,9 @@ namespace Game.Runtime
         private Label _guardLabel, _chargeLabel;
         private VisualElement _chargePanel, _chargeFill;
         private VisualElement _reactionLayer;
-        private readonly EnemyReaction[] _reactions = new EnemyReaction[ActionTargetSelection.MaxTargets];
+        // 混乱は持続する状態。短い撃破・被弾表示との合計がロック数を超えても、各世代に一つの表示を保つ。
+        private EnemyReaction[] _reactions = new EnemyReaction[PartyManager.k_MaxConfusedEnemies];
+        private readonly List<int> _reactionOwners = new();
 
         private struct EnemyReaction
         {
@@ -280,7 +282,14 @@ namespace Game.Runtime
                 _reactions[i].label?.RemoveFromHierarchy();
                 _reactions[i] = default;
             }
-            if (_damageEvents != null) { _damageEvents.OnDamageDealtEvent += RecordCombatHit; }
+            if (_damageEvents == null) { return; }
+            _damageEvents.OnDamageDealtEvent += RecordCombatHit;
+            _reactionOwners.Clear();
+            GameManager.Data.GetAllHashes(_reactionOwners);
+            foreach (int hash in _reactionOwners)
+            {
+                if (GameManager.Actors.TryGet(hash, out ActorRef actor)) { TrackConfusion(actor); }
+            }
         }
 
         private void RecordCombatHit(DamageResult hit, int attackerHash, int defenderHash)
@@ -317,7 +326,11 @@ namespace Game.Runtime
                 if (_reactions[i].target == target) { slot = i; break; }
                 if (slot < 0 && !_reactions[i].target.IsValid) { slot = i; }
             }
-            if (slot < 0) { return; }
+            if (slot < 0)
+            {
+                slot = _reactions.Length;
+                Array.Resize(ref _reactions, slot * 2);
+            }
             ref EnemyReaction reaction = ref _reactions[slot];
             if (reaction.label == null)
             {
@@ -364,13 +377,13 @@ namespace Game.Runtime
                     };
                 }
                 Label label = reaction.label;
-                if (caption == null || !live)
+                if (caption == null)
                 {
                     reaction.target = default;
                     Show(label, false);
                     continue;
                 }
-                if (camera == null || _reactionLayer.panel == null
+                if (!live || camera == null || _reactionLayer.panel == null
                     || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
                 {
                     Show(label, false);

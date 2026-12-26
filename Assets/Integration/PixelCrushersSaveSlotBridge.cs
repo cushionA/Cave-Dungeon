@@ -20,7 +20,7 @@ namespace Game.Runtime
     public sealed class PixelCrushersSaveSlotBridge : MonoBehaviour, IResetOnNextPlaythrough,
         ISaveableLoadPreflight, ISaveableWithLoadRollback, ISaveableWithDetachedJson, IExpeditionQuestJournalSource
     {
-        public const string k_SaveId = "PixelCrushers.Story";
+        public const string k_SaveId = SaveManager.k_StorySaveId;
         private const int k_Version = 1;
 
         [SerializeField, Tooltip("保存する Quest Journal。Include In Saved Game Data を有効にする。")]

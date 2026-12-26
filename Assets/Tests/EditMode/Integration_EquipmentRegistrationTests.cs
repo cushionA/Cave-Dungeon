@@ -12,12 +12,14 @@ namespace Game.Tests.EditMode
         private sealed class TestEquipment : IEquippable, IEquipmentStatsProvider
         {
             public EquipSlot Slot { get; set; } = EquipSlot.Core;
-            public int Weight => 6;
+            public int Weight { get; set; } = 6;
             public AbilityFlag GrantedFlags => AbilityFlag.GlideFloat;
             public EquipmentStatModifiers StatModifiers { get; set; }
             public StatusEffectApplicationData[] OnHitEffects => Array.Empty<StatusEffectApplicationData>();
-            public void OnEquip(int ownerHash) { }
-            public void OnUnequip(int ownerHash) { }
+            public Action<int> EquipCallback { get; set; }
+            public Action<int> UnequipCallback { get; set; }
+            public void OnEquip(int ownerHash) => EquipCallback?.Invoke(ownerHash);
+            public void OnUnequip(int ownerHash) => UnequipCallback?.Invoke(ownerHash);
         }
 
         private const int k_Owner = 11;
@@ -35,6 +37,169 @@ namespace Game.Tests.EditMode
                 growth = new CharacterGrowth { level = 1 },
                 flags = CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.None),
             };
+        }
+
+        [Test]
+        public void Unregister_FromEquipCallback_PreservesEveryRegistrationUntilExplicitRemoval()
+        {
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(2);
+            core.RegisterCharacter(k_Owner, Registration(AbilityFlag.DoubleJump));
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef actor));
+            long action = BeginAction(core, actor);
+            core.StatusEffects.Apply(k_Owner, new StatusEffectInfo
+                { effect = StatusEffectId.AttackUp, duration = 10f, modifier = 0.5f });
+            int removals = 0;
+            using IDisposable subscription = core.Events.OnCharacterRemoved.Subscribe(_ => removals++);
+            TestEquipment item = new TestEquipment { EquipCallback = core.UnregisterCharacter };
+
+            Assert.Throws<InvalidOperationException>(() => core.Equipment.Equip(k_Owner, item));
+
+            Assert.IsTrue(core.Actors.IsCurrent(actor));
+            Assert.IsTrue(core.Spatial.TryGetSlot(actor, out _));
+            Assert.IsTrue(core.Actions.TryGetInstance(action, out _));
+            Assert.IsTrue(core.StatusEffects.Store.IsActive(k_Owner, StatusEffectId.AttackUp));
+            Assert.AreSame(item, core.Equipment.GetHolder(k_Owner).Core);
+            Assert.AreEqual(6f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
+            Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.GlideFloat, core.Data.GetFlags(k_Owner).AbilityFlags);
+            Assert.AreEqual(0, removals);
+            core.UnregisterCharacter(k_Owner);
+            Assert.AreEqual(1, removals);
+            core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
+            Assert.IsFalse(core.Actors.IsCurrent(actor));
+            Assert.IsFalse(core.Equipment.GetHolder(k_Owner).HasCore);
+        }
+
+        [Test]
+        public void Unregister_UnequipThrows_FinishesRemovalBeforeRethrowAndAllowsReuse()
+        {
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(2);
+            core.RegisterCharacter(k_Owner, Registration(AbilityFlag.DoubleJump));
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef actor));
+            long action = BeginAction(core, actor);
+            core.StatusEffects.Apply(k_Owner, new StatusEffectInfo
+                { effect = StatusEffectId.AttackUp, duration = 10f, modifier = 0.5f });
+            FormatException failure = new FormatException();
+            core.Equipment.Equip(k_Owner, new TestEquipment { Slot = EquipSlot.Weapon, UnequipCallback = _ => throw failure });
+            int remainingRemoved = 0;
+            core.Equipment.Equip(k_Owner, new TestEquipment { UnequipCallback = _ => remainingRemoved++ });
+            int removals = 0;
+            bool rowGone = false;
+            using IDisposable subscription = core.Events.OnCharacterRemoved.Subscribe(hash =>
+            {
+                rowGone = !core.Data.TryGetValue(hash, out _);
+                removals++;
+            });
+
+            Assert.AreSame(failure, Assert.Throws<FormatException>(() => core.UnregisterCharacter(k_Owner)));
+            Assert.AreEqual(1, remainingRemoved);
+            Assert.AreEqual(1, removals);
+            Assert.IsTrue(rowGone);
+            Assert.IsFalse(core.Actors.IsCurrent(actor));
+            Assert.IsFalse(core.Spatial.TryGetSlot(actor, out _));
+            Assert.IsFalse(core.Actions.TryGetInstance(action, out _));
+            Assert.IsFalse(core.StatusEffects.Store.IsActive(k_Owner, StatusEffectId.AttackUp));
+            core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef current));
+            Assert.AreNotEqual(actor, current);
+            Assert.AreEqual(0f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
+            Assert.IsFalse(core.Equipment.GetHolder(k_Owner).HasCore);
+        }
+
+        private static long BeginAction(GameManagerCore core, ActorRef actor)
+        {
+            int id = core.Actions.RegisterDefinition(new ActionDefinitionData
+            {
+                activeDuration = 1f, cancelAfter = 0f, cancelPoint = -1f,
+                endMode = ActionEndMode.Timed, actState = ActState.Attacking, resources = ActionResources.Hands,
+            });
+            Assert.IsTrue(core.Actions.TryStart(new ActionRequest { ownerHash = actor.Hash, ownerRef = actor, definitionId = id },
+                out long instance));
+            return instance;
+        }
+
+        [TestCase(5, 0, 0f, 100, 105)]
+        [TestCase(5, 0, 1f, 100, 105)]
+        [TestCase(3, 2, 1f, 100, 105)]
+        [TestCase(3, 2, 1f, -100, -105)]
+        [TestCase(3, 2, 1f, -31, -32)]
+        [TestCase(3, 2, 1f, 31, 32)]
+        public void AttackScaling_DerivedActivationAndAuthoredBaseUseSameTruncation(int str, int dex,
+            float dexterityScaling, int bonus, int expected)
+        {
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(1);
+            CharacterRegistration registration = Registration(AbilityFlag.None);
+            registration.baseStats.combat.attack.slash = 200;
+            registration.baseStats.attributes = new StatModifier { str = str, dex = dex };
+            core.RegisterCharacter(k_Owner, registration);
+            ElementalStatus channels = new ElementalStatus { slash = bonus };
+            core.Equipment.Equip(k_Owner, new TestEquipment
+            {
+                Slot = EquipSlot.Weapon,
+                StatModifiers = new EquipmentStatModifiers
+                {
+                    attackBonus = channels, strengthScaling = 1f, dexterityScaling = dexterityScaling,
+                },
+            });
+            StatModifier attributes = core.Data.GetAttributes(k_Owner);
+            AttackAttributeScaling skill = new AttackAttributeScaling { strength = 1f, dexterity = dexterityScaling };
+            Assert.AreEqual(200 + expected, core.Data.GetCombatStats(k_Owner).attack.slash);
+            core.Equipment.CaptureAttackBonuses(k_Owner, AttackEquipmentSource.Weapon, attributes, GripMode.OneHanded,
+                out ElementalStatus weapon, out _);
+            Assert.AreEqual(expected, weapon.slash);
+            Assert.AreEqual(expected, skill.Apply(channels, attributes).slash);
+
+            Assert.IsTrue(core.Stats.SetGripMode(k_Owner, GripMode.TwoHanded));
+            int twoHanded = (int)(bonus * (100d + str * 3 / 2 + dexterityScaling * dex) / 100d);
+            Assert.AreEqual(200 + twoHanded, core.Data.GetCombatStats(k_Owner).attack.slash);
+            core.Equipment.CaptureAttackBonuses(k_Owner, AttackEquipmentSource.Weapon, attributes, GripMode.TwoHanded,
+                out weapon, out _);
+            Assert.AreEqual(twoHanded, weapon.slash);
+            Assert.AreEqual(expected, skill.Apply(channels, core.Data.GetAttributes(k_Owner)).slash);
+        }
+
+        [Test]
+        public void LargeStats_RegistrationGrowthAndMultipleSlots_SaturateAfterCancellation()
+        {
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(1);
+            CharacterRegistration registration = Registration(AbilityFlag.None);
+            registration.baseStats.maxHp = int.MaxValue;
+            registration.baseStats.maxMp = int.MaxValue;
+            registration.baseStats.baseEquipmentWeightCapacity = 20f;
+            registration.baseStats.attributes = All(int.MaxValue);
+            registration.growth.allocatedStats = All(1);
+            core.RegisterCharacter(k_Owner, registration);
+            Assert.AreEqual(int.MaxValue, core.Data.GetVitals(k_Owner).currentHp);
+            Assert.AreEqual((float)int.MaxValue, core.Data.GetVitals(k_Owner).currentMp);
+            Assert.AreEqual(All(int.MaxValue), core.Data.GetAttributes(k_Owner));
+            core.Data.GetResources(k_Owner).currentHp = 0;
+            Equip(EquipSlot.Weapon, int.MaxValue);
+            Equip(EquipSlot.Shield, 1);
+            Assert.AreEqual(All(int.MaxValue), core.Data.GetEquipmentStatus(k_Owner).attributeModifiers);
+            Assert.AreEqual(All(int.MaxValue), core.Data.GetAttributes(k_Owner));
+            Assert.AreEqual(int.MaxValue, core.Data.GetVitals(k_Owner).maxHp);
+            Assert.AreEqual(int.MaxValue, core.Data.GetVitals(k_Owner).maxMp);
+            Assert.AreEqual(0, core.Data.GetVitals(k_Owner).currentHp);
+            Assert.AreEqual(int.MaxValue, core.Equipment.GetHolder(k_Owner).GetTotalWeight());
+            Assert.Greater(core.Data.GetEquipmentStatus(k_Owner).weightRatio, 1f);
+
+            Equip(EquipSlot.Core, -int.MaxValue);
+            Assert.AreEqual(All(1), core.Data.GetEquipmentStatus(k_Owner).attributeModifiers);
+            Assert.AreEqual(1, core.Equipment.GetHolder(k_Owner).GetTotalWeight());
+            Equip(EquipSlot.Shield, -2);
+            Assert.AreEqual(All(int.MaxValue - 1), core.Data.GetAttributes(k_Owner));
+            Assert.AreEqual(int.MaxValue - 10, core.Data.GetVitals(k_Owner).maxHp);
+            Assert.AreEqual(0, core.Data.GetVitals(k_Owner).currentHp);
+
+            static StatModifier All(int value) => new StatModifier
+                { str = value, dex = value, intel = value, vit = value, mnd = value, end = value };
+            void Equip(EquipSlot slot, int value) => core.Equipment.Equip(k_Owner, new TestEquipment
+            {
+                Slot = slot, Weight = value, StatModifiers = new EquipmentStatModifiers { attributes = All(value) },
+            });
         }
 
         [Test]

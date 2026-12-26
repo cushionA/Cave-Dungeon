@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -382,6 +383,73 @@ namespace Game.Tests.PlayMode
                 combat.statusDefense.defenseUp.immune = immune;
                 GameManager.Data.SetCombatStats(recipient.Hash, combat);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Cooperation_LoadPreflightFailureKeepsPendingInput()
+            => CheckInputAcrossLoad(preflightFailure: true, writeFailure: false);
+
+        [UnityTest]
+        public IEnumerator Cooperation_NextCycleWriteFailureRestoresRevisionAndKeepsPendingInput()
+            => CheckInputAcrossLoad(preflightFailure: false, writeFailure: true);
+
+        [UnityTest]
+        public IEnumerator Cooperation_ConfirmedLoadCancelsPendingInput()
+            => CheckInputAcrossLoad(preflightFailure: false, writeFailure: false);
+
+        private IEnumerator CheckInputAcrossLoad(bool preflightFailure, bool writeFailure)
+        {
+            const int ward = 7301;
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(ward, StatusEffectId.DefenseUp, startingOwned: true) });
+            SetField(_loadout, "startingCooperationId", ward);
+            yield return null;
+            Assert.AreEqual(ward, _loadout.CurrentCooperationId);
+            SaveManager saves = GameManager.Saves;
+            SaveSlotData candidate = saves.Save(0);
+            if (preflightFailure) { candidate.entries["LevelUpLogic"] = "invalid"; }
+            PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
+            ulong revision = selection.CooperationSettingsRevision;
+            ulong load = saves.LoadRevision;
+            int notifications = 0;
+            int starts = 0;
+            saves.Loaded += _ => notifications++;
+            ActorRef sister = _companion.GetComponent<CharacterActor3D>().Actor;
+            using System.IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(notification =>
+            {
+                if (notification.kind == ActionSignalKind.Started && notification.execution.ownerRef == sister
+                    && notification.execution.targetRef == _knight.Actor) { starts++; }
+            });
+
+            TapKeyboard();
+            if (writeFailure)
+            {
+                string directory = Path.Combine(Path.GetTempPath(), "NextCycle-" + System.Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Path.Combine(directory, "saves", "slot_0.json.tmp"));
+                try
+                {
+                    GameManager.NextPlaythrough.MarkCleared();
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+                    Assert.IsFalse(GameManager.NextPlaythrough.TryBeginNextPlaythrough(0, load, 1,
+                        "Assets/Scenes/ExpeditionMock3DScene.unity", new SaveDataStore(directory)));
+                }
+                finally { Directory.Delete(directory, true); }
+            }
+            else
+            {
+                if (preflightFailure)
+                {
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SaveManager\].*スロットの事前検証に失敗しました"));
+                }
+                Assert.AreEqual(!preflightFailure, saves.Load(0));
+            }
+            bool confirmed = !preflightFailure && !writeFailure;
+            Assert.AreEqual(confirmed ? 1 : 0, notifications);
+            Assert.AreEqual(confirmed ? load + 1 : load, saves.LoadRevision);
+            Assert.AreEqual(confirmed ? revision + 1 : revision, selection.CooperationSettingsRevision);
+            Assert.AreEqual(ward, _loadout.CurrentCooperationId);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(confirmed ? 0 : 1, starts);
         }
 
         [UnityTest]

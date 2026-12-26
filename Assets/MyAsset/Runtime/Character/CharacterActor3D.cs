@@ -101,9 +101,10 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            SyncDeathCollision(false);
             GameManager world = _world;
             ActorRef actor = Actor;
+            if (world != null && actor.IsValid) { world.EnsureCanUnregisterCharacter(actor.Hash); }
+            SyncDeathCollision(false);
             _world = null;
             ReleaseAnimation();
             if (world != null && actor.IsValid)

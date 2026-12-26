@@ -18,7 +18,7 @@ namespace Game.Core
         public static bool TryBuy(CurrencyManager currency, InventoryManager inventory,
             int itemId, ItemCategory category, int price, int maxStack)
         {
-            if (IsAlreadyOwnedUniqueItem(inventory, itemId, category) || !currency.TrySpend(price))
+            if (IsAlreadyOwnedUniqueItem(inventory, itemId, category) || !currency.TrySpendInShop(price))
             {
                 return false;
             }
@@ -27,7 +27,7 @@ namespace Game.Core
             if (added <= 0)
             {
                 // スタック上限等で追加できなかった場合、通貨を返却
-                currency.Add(price);
+                currency.AddFromShop(price);
                 return false;
             }
 
@@ -66,7 +66,7 @@ namespace Game.Core
             }
 
             int sellPrice = CalculateSellPrice(buyPrice);
-            currency.Add(sellPrice);
+            currency.AddFromShop(sellPrice);
             return true;
         }
 
@@ -89,10 +89,10 @@ namespace Game.Core
             if (index < 0 || index >= buyback.Count(storeKey)) { return BuybackResult.NoEntry; }
             ShopBuyback.Entry entry = buyback.Get(storeKey, index);
             // 売値0の品（安い品の端数切り捨て）は、支払いなしで戻す。
-            if (entry.Price > 0 && !currency.TrySpend(entry.Price)) { return BuybackResult.NotEnoughFunds; }
+            if (entry.Price > 0 && !currency.TrySpendInShop(entry.Price)) { return BuybackResult.NotEnoughFunds; }
             if (inventory.Add(entry.ItemId, entry.Category, 1, maxStack) <= 0)
             {
-                if (entry.Price > 0) { currency.Add(entry.Price); }
+                if (entry.Price > 0) { currency.AddFromShop(entry.Price); }
                 return BuybackResult.NoSpace;
             }
             buyback.RemoveAt(storeKey, index);

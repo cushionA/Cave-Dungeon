@@ -118,6 +118,32 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PendingBeltInputs_WhenSaveChangesBeforeFixedUpdate_AreDiscardedOnlyOnSuccess()
+        {
+            SaveManager saves = GameManager.Saves;
+            saves.Save(1);
+            saves.Save(0);
+            TapKey(Key.Digit2);
+            TapKey(Key.R);
+            Assert.IsTrue(saves.Load(1));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, GameManager.ConsumableBelt.ActiveIndex);
+            Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
+            Assert.AreEqual(2, Count(k_SecondItem));
+
+            TapKey(Key.R);
+            saves.SetActiveSlot(0);
+            saves.SetActiveSlot(1);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
+
+            TapKey(Key.R);
+            Assert.IsFalse(saves.Load(2));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
+        }
+
+        [UnityTest]
         public IEnumerator Gamepad_SelectionWrapsAndBUses_StaleRAndKeyboardCDoNotUse()
         {
             TapKey(Key.C);

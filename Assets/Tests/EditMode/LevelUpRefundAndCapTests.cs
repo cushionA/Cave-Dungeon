@@ -10,6 +10,35 @@ namespace Game.Tests.EditMode
     /// </summary>
     public class LevelUpRefundAndCapTests
     {
+        [Test]
+        public void LevelAndPointLimits_UseActiveConfigAndOnlyAllocatedPoints()
+        {
+            LevelUpConfig config = ScriptableObject.CreateInstance<LevelUpConfig>();
+            try
+            {
+                config.maxLevel = 2;
+                LevelUpLogic logic = new LevelUpLogic(1, config);
+                int[] caps = { 2, 0, 0, 1, 0, 0 };
+                Assert.AreEqual(100, logic.GetExpForNextLevel());
+                Assert.IsFalse(logic.CanAllocatePoint(StatType.Vit, caps));
+                Assert.AreEqual(1, logic.AddExp(200));
+                Assert.AreEqual(0, logic.GetExpForNextLevel());
+                Assert.IsFalse(logic.CanAllocatePoint((StatType)255, caps));
+                Assert.IsTrue(logic.CanAllocatePoint(StatType.Vit, caps));
+                Assert.IsTrue(logic.AllocatePoint(StatType.Vit, caps));
+                Assert.IsFalse(logic.CanAllocatePoint(StatType.Vit, caps));
+                Assert.IsFalse(logic.AllocatePoint(StatType.Vit, caps));
+                Assert.AreEqual(2, logic.AvailablePoints);
+                Assert.IsTrue(logic.CanAllocatePoint(StatType.Str, caps));
+                Assert.IsTrue(logic.AllocatePoint(StatType.Str, caps));
+                Assert.IsTrue(logic.AllocatePoint(StatType.Str, caps));
+                Assert.IsFalse(logic.CanAllocatePoint(StatType.Str));
+                Assert.IsTrue(logic.RefundStatus(StatType.Vit, 1));
+                Assert.IsTrue(logic.CanAllocatePoint(StatType.Vit, caps));
+            }
+            finally { Object.DestroyImmediate(config); }
+        }
+
         // ─────────────────────────────────────────────
         //  Refund API テスト
         // ─────────────────────────────────────────────

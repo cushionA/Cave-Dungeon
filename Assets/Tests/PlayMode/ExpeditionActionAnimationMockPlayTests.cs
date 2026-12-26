@@ -100,6 +100,109 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ExpeditionMelee_ActualArenaWallStopsBothDirections()
+        {
+            BoxCollider[] boxes = _mock.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BoxCollider>()).ToArray();
+            BoxCollider wall = boxes.Single(collider => collider.name == "Arena wall" && collider.bounds.center.x > 0f);
+            BoxCollider boundary = boxes.Single(collider => collider.name == "West boundary north");
+            bool boundaryEnabled = boundary.enabled;
+            Assert.AreEqual(LayerMask.NameToLayer("Ground"), wall.gameObject.layer);
+            Assert.AreEqual(0.22f, wall.bounds.size.x, 0.001f);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, new Vector3(6f, 0f, 19.8f), Quaternion.LookRotation(Vector3.right));
+            CharacterActor3D enemy = CreateTarget(new Vector3(7.6f, 0f, 19.8f), armor: 200f);
+            enemy.transform.rotation = Quaternion.LookRotation(Vector3.left);
+            AttackInfo enemyStrike = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset");
+            AttackInfo knightStrike = _loadout.ResolveWeaponAttack();
+            int hits = 0;
+
+            void CountContact(DamageResult result, int source, int target)
+            {
+                if (target == _knight.Actor.Hash || target == enemy.Actor.Hash) { hits++; }
+            }
+
+            GameManager.Events.OnDamageDealtEvent += CountContact;
+            try
+            {
+                // 同じ射線上の隣室の境界壁（x=7.1）を両条件で外し、Arena wall だけを切り替える。
+                boundary.enabled = false;
+                foreach (bool blocked in new[] { true, false })
+                {
+                    wall.enabled = blocked;
+                    Physics.SyncTransforms();
+                    Check(_knight, enemy, knightStrike, blocked);
+                    Check(enemy, _knight, enemyStrike, blocked);
+                }
+            }
+            finally
+            {
+                wall.enabled = true;
+                boundary.enabled = boundaryEnabled;
+                GameManager.Events.OnDamageDealtEvent -= CountContact;
+            }
+            yield break;
+
+            void Check(CharacterActor3D source, CharacterActor3D target, AttackInfo move, bool blocked)
+            {
+                int hash = target.Actor.Hash;
+                int hp = Hp(target);
+                float armor = GameManager.Data.GetVitals(hash).currentArmor;
+                int before = hits;
+                Assert.IsTrue(GameManager.Actions.Execute3D(source, move, out _));
+                _execution.Tick(2f);
+                Assert.AreEqual(blocked ? 0 : 1, hits - before);
+                Assert.AreEqual(blocked, Hp(target) == hp);
+                if (blocked)
+                {
+                    Assert.AreEqual(armor, GameManager.Data.GetVitals(hash).currentArmor);
+                    Assert.AreEqual(0, GameManager.Data.GetStatusEffects(hash).ActiveCount);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LightCombo_EachStepUsesItsRegisteredWindowAfterSourceEdit()
+        {
+            PlayerCombatLoadout3D.WeaponOption option = _loadout.FindWeapon(k_CatalystSword);
+            FieldInfo gear = typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            EquipmentDefinition source = option.Equipment;
+            EquipmentDefinition weapon = Object.Instantiate(source);
+            AttackInfo[] chain = weapon.ResolveWeaponActions(null).lightCombo;
+            chain[0] = Object.Instantiate(chain[0]);
+            chain[1] = Object.Instantiate(chain[1]);
+            gear.SetValue(option, weapon);
+            try
+            {
+                Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+                Assert.AreSame(chain, _loadout.ResolveWeaponActions().lightCombo);
+                CharacterActor3D other = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
+                for (int i = 0; i < 2; i++)
+                {
+                    chain[i].inputWindow = 0.6f;
+                    Assert.IsTrue(GameManager.Actions.Execute3D(other, chain[i], out _));
+                    _execution.Tick(1f);
+                    chain[i].inputWindow = 0.05f;
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return Press(GamepadButton.West);
+                    Assert.IsTrue(_execution.GetPrimary(_knight.Actor.Hash, out ActionExecution swing));
+                    Assert.AreEqual(chain[i].staminaCost, swing.definition.staminaCost);
+                    _execution.Tick(1f);
+                    for (int step = 0; step < 10; step++) { yield return new WaitForFixedUpdate(); }
+                }
+            }
+            finally
+            {
+                gear.SetValue(option, source);
+                Object.Destroy(chain[0]);
+                Object.Destroy(chain[1]);
+                Object.Destroy(weapon);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator WeaponAnimation_WhenSwappedDuringSwordStrike_FinishesSwordThenFiresAnimatedCrossbow()
         {
             Assert.AreEqual(k_SwordId, _loadout.CurrentWeaponId);

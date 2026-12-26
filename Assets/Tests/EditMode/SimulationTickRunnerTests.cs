@@ -44,6 +44,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void SimulationTick_SharesTheSuppliedCombatTimeOnlyUntilTheTickEnds()
+        {
+            World world = new World();
+            SimulationTickRunner runner = new SimulationTickRunner();
+            world.onAdvance = () =>
+            {
+                Assert.AreEqual(10f, runner.CurrentTime);
+                Assert.Throws<InvalidOperationException>(() => runner.Run(world, 0.02f, 100f));
+                Assert.AreEqual(10f, runner.CurrentTime);
+                throw new InvalidOperationException("test failure");
+            };
+            Assert.Throws<InvalidOperationException>(() => runner.Run(world, 0.02f, 10f));
+            Assert.IsNull(runner.CurrentTime);
+            world.onAdvance = () => Assert.AreEqual(11f, runner.CurrentTime);
+            runner.Run(world, 0.02f, 11f);
+            Assert.IsNull(runner.CurrentTime);
+        }
+
+        [Test]
         public void SimulationTick_UpdatesSharedActionsWithTheCurrentPoseInOrder()
         {
             World world = new World { nextFeet = new Vector3(1f, 2f, 3f) };

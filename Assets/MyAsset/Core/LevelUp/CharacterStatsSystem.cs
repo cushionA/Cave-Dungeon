@@ -60,10 +60,11 @@ namespace Game.Core
 
         public bool Recalculate(int ownerHash) => Recalculate(ownerHash, true);
 
-        internal bool Recalculate(int ownerHash, bool notify)
+        internal bool Recalculate(int ownerHash, bool notify, GripMode? grip = null)
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
                 || !TryGetActor(ownerHash, out EquipmentActorState actor)) { return false; }
+            if (grip.HasValue) { actor.equipment.gripMode = grip.Value; }
             Commit(ownerHash, holder, ref actor);
             if (notify) { PublishChanges(ownerHash, holder); }
             return true;
@@ -85,6 +86,7 @@ namespace Game.Core
                 _world.CommitActor(ownerHash, actor);
                 return true;
             }
+            holder.ThrowIfNotifying();
             Commit(ownerHash, holder, ref actor);
             PublishChanges(ownerHash, holder);
             return true;

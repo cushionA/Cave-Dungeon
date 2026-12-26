@@ -230,11 +230,8 @@ namespace Game.Runtime
             _weaponVisualOwner = default;
             _shownWeapon = null;
             _weaponVisualDeferredBy = 0;
-            ApplyEquipment(equipmentOwner, null, ref _appliedWeapon, EquipSlot.Weapon);
-            ApplyEquipment(equipmentOwner, null, ref _appliedCore, EquipSlot.Core);
-            ApplyEquipment(equipmentOwner, null, ref _selectedShield, EquipSlot.Shield);
-            ResetGrip(equipmentOwner);
-            SynchronizeShieldVisual(default, null);
+            ApplyEquipment(equipmentOwner, null, null, null, GripMode.OneHanded);
+            if (!_equipmentOwner.IsValid) { SynchronizeShieldVisual(default, null); }
         }
 
         public bool OwnsWeapon(int itemId) => FindWeapon(itemId) != null && Owns(itemId, ItemCategory.Weapon);
@@ -301,17 +298,12 @@ namespace Game.Runtime
             GripMode next = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode == GripMode.OneHanded
                 ? GripMode.TwoHanded : GripMode.OneHanded;
             // 持ち方の変更は能力値の再導出を通し、両手持ちの攻撃力（STR 1.5 倍）を反映する。
-            if (!GameManager.Equipment.Stats.SetGripMode(owner.Hash, next)) { return false; }
-            _input?.ClearPendingWeaponInput();
-            return Synchronize();
-        }
-
-        private static void ResetGrip(ActorRef owner)
-        {
-            if (owner.IsValid && GameManager.Actors?.IsCurrent(owner) == true)
+            if (!GameManager.Equipment.Stats.SetGripMode(owner.Hash, next) || !isActiveAndEnabled || _actor.Actor != owner)
             {
-                GameManager.Equipment.Stats.SetGripMode(owner.Hash, GripMode.OneHanded);
+                return false;
             }
+            if (_input != null) { _input.ClearPendingWeaponInput(); }
+            return Synchronize();
         }
 
         private bool IsEquipmentChangeLocked()
@@ -476,6 +468,13 @@ namespace Game.Runtime
             Synchronize();
         }
 
+        internal bool SynchronizeForRestore(ActorRef expected)
+        {
+            if (_actor == null || _actor.Actor != expected) { return false; }
+            _shouldResetGrip = true;
+            return Synchronize() && _equipmentOwner == expected;
+        }
+
         private bool Synchronize()
         {
             if (!isActiveAndEnabled || _actor == null) { return false; }
@@ -502,38 +501,34 @@ namespace Game.Runtime
             }
             int weaponId = selection.WeaponId;
             WeaponOption weapon = Owns(weaponId, ItemCategory.Weapon) ? FindWeapon(weaponId) : null;
-            if (!ReferenceEquals(_gripWeapon, weapon))
+            bool hasWeaponChanged = !ReferenceEquals(_gripWeapon, weapon);
+            if (hasWeaponChanged)
             {
                 _gripWeapon = weapon;
-                _input?.ClearPendingWeaponInput();
                 _shouldResetGrip = true;
             }
-            ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
-            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
-            SynchronizeWeaponVisual(owner, weapon);
-            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int coreId = selection.CoreId;
             EquipmentDefinition core = Owns(coreId, ItemCategory.Core) ? FindCore(coreId)?.Equipment : null;
-            if (_appliedCore != core) { _input?.ClearPendingWeaponInput(); }
-            ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
-            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
             GripMode grip = _shouldResetGrip ? GripMode.OneHanded : GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
             ShieldOption selected = Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
             ShieldOption shield = grip == GripMode.TwoHanded ? null : selected;
-            if (!ReferenceEquals(_shownShield, shield) || (shield != null && _selectedShield != shield.Equipment))
+            if (_input != null && (hasWeaponChanged || _appliedCore != core || !ReferenceEquals(_shownShield, shield)
+                || (shield != null && _selectedShield != shield.Equipment)))
             {
-                _input?.ClearPendingWeaponInput();
+                _input.ClearPendingWeaponInput();
             }
-            ApplyEquipment(owner, selected?.Equipment, ref _selectedShield, EquipSlot.Shield);
+            // 武器と同時に片手へ戻すときも、最終的に有効な盾を含めた上限だけで現在量を制限する。
+            ApplyEquipment(owner, weapon?.Equipment, selected?.Equipment, core, grip);
+            if (!isActiveAndEnabled || _actor.Actor != owner || !ReferenceEquals(_gripWeapon, weapon)
+                || _selectedShield != selected?.Equipment || _appliedCore != core || CurrentGrip != grip
+                || selection.WeaponId != weaponId || selection.ShieldId != shieldId || selection.CoreId != coreId)
+            {
+                return false;
+            }
+            _shouldResetGrip = false;
+            SynchronizeWeaponVisual(owner, weapon);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
-            // 片手に戻す前に盾を更新する。旧盾の最大HP補正が一瞬でも戻ると現在HPが削られる。
-            if (_shouldResetGrip)
-            {
-                _shouldResetGrip = false;
-                ResetGrip(owner);
-                if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
-            }
             SynchronizeShieldVisual(owner, shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             if (!baseStance.IsEmpty && _actor.AnimationController != null && _weaponVisualDeferredBy == 0)
@@ -573,19 +568,49 @@ namespace Game.Runtime
                 if (visual == null || visual == gameObject || !visual.transform.IsChildOf(transform)) { continue; }
                 bool visible = visual == selected;
                 if (visual.activeSelf != visible) { visual.SetActive(visible); }
+                if (_weaponVisualOwner != owner || !ReferenceEquals(_shownWeapon, weapon)) { return; }
             }
         }
 
-        private static void ApplyEquipment(ActorRef owner, EquipmentDefinition desired, ref EquipmentDefinition applied, EquipSlot slot)
+        private void ApplyEquipment(ActorRef owner, EquipmentDefinition weapon, EquipmentDefinition shield,
+            EquipmentDefinition core, GripMode grip)
         {
-            EquipmentDefinition previous = applied;
-            applied = desired;
+            EquipmentDefinition previousWeapon = _appliedWeapon;
+            EquipmentDefinition previousShield = _selectedShield;
+            EquipmentDefinition previousCore = _appliedCore;
+            _appliedWeapon = weapon;
+            _selectedShield = shield;
+            _appliedCore = core;
             if (!owner.IsValid || GameManager.Actors?.IsCurrent(owner) != true) { return; }
+
             EquipmentStore store = GameManager.Equipment;
             IReadOnlyEquipmentHolder holder = store.GetHolder(owner.Hash);
-            IEquippable equipped = slot switch { EquipSlot.Weapon => holder.Weapon, EquipSlot.Shield => holder.SelectedShield, _ => holder.Core };
-            if (desired != null && !ReferenceEquals(desired, equipped)) { store.Equip(owner.Hash, desired); }
-            if (desired == null && previous != null && ReferenceEquals(previous, equipped)) { store.Unequip(owner.Hash, slot); }
+            IEquippable nextWeapon = Resolve(weapon, previousWeapon, holder.Weapon);
+            IEquippable nextShield = Resolve(shield, previousShield, holder.SelectedShield);
+            IEquippable nextCore = Resolve(core, previousCore, holder.Core);
+            if (ReferenceEquals(nextWeapon, holder.Weapon) && ReferenceEquals(nextShield, holder.SelectedShield)
+                && ReferenceEquals(nextCore, holder.Core) && GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode == grip)
+            {
+                return;
+            }
+            try { store.ApplyLoadout(owner.Hash, nextWeapon, nextShield, nextCore, grip); }
+            catch
+            {
+                // 通知からの無効化に備えて先に保持した参照は、検証で枠が変わらなかったときだけ戻す。
+                if (_equipmentOwner == owner && _appliedWeapon == weapon && _selectedShield == shield && _appliedCore == core
+                    && (!ReferenceEquals(holder.Weapon, nextWeapon) || !ReferenceEquals(holder.SelectedShield, nextShield)
+                        || !ReferenceEquals(holder.Core, nextCore)))
+                {
+                    _appliedWeapon = previousWeapon;
+                    _selectedShield = previousShield;
+                    _appliedCore = previousCore;
+                }
+                throw;
+            }
+
+            // 選択のない枠は、このコンポーネントが装着した品だけを外す。
+            static IEquippable Resolve(EquipmentDefinition desired, EquipmentDefinition previous, IEquippable current)
+                => desired != null ? desired : ReferenceEquals(previous, current) ? null : current;
         }
 
         private void SynchronizeShieldVisual(ActorRef owner, ShieldOption shield)

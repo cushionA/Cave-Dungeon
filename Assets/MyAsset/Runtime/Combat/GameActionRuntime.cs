@@ -449,6 +449,17 @@ namespace Game.Runtime
                     spatial.transform.rotation = Quaternion.LookRotation(new Vector3(current.direction.x, 0f, current.direction.y));
                     GameManager.SampleCharacterSpatial(spatial);
                 }
+                if (notification.kind == ActionSignalKind.PhaseChanged && current.phase == AnimationPhase.Active
+                    && _combat.ContainsKey(current.instanceId))
+                {
+                    // Active を命中より先に公開。同期購読で中断・世代交代された判定は開始しない。
+                    SyncDefense(owner);
+                    _events.FireActionExecution(notification);
+                    if (spatial != null && Execution.CanApplyExecutionEffects(current.instanceId)
+                        && Execution.TryGetInstance(current.instanceId, out ActionExecution live)
+                        && live.phase == AnimationPhase.Active) { HandleSpatialExecution(notification, spatial); }
+                    return;
+                }
                 HandleSpatialExecution(notification, spatial);
             }
             SyncDefense(owner);

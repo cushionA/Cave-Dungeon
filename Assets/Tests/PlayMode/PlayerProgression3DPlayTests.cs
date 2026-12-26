@@ -171,6 +171,117 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DefeatExperience_DuringHandover_OnlyTheSuccessorSettlesEachGeneration()
+        {
+            CharacterActor3D former = CreateActor("Former", CharacterBelong.Ally, CharacterFeature.Player, Vector3.left * 2f, true);
+            CharacterActor3D current = CreateActor("Current", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero, true);
+            CharacterActor3D enemy = CreateActor("Carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = enemy.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"":150, ""currencyMin"":15, ""currencyMax"":15,
+                ""itemDrops"":[{""entry"":{""itemId"":5012, ""dropRate"":1, ""minCount"":1, ""maxCount"":1},
+                    ""category"":3, ""maxStack"":4}]
+            }", reward);
+            yield return null;
+            List<(int, int)> owners = new List<(int, int)>();
+            using IDisposable exp = GameManager.Events.OnExpGained.Subscribe(value => owners.Add(value));
+            PlayerProgression3D old = former.GetComponent<PlayerProgression3D>();
+            Assert.IsTrue(Strike(current, enemy).isKill);
+            GameManager.Events.FireCharacterDeath(enemy.Actor, former.Actor);
+            GameManager.Events.FireCharacterDeath(enemy.Actor, current.Actor);
+            CollectionAssert.AreEqual(new[] { (current.Actor.Hash, 150) }, owners);
+            Assert.AreEqual(1, GameManager.Data.GetGrowth(former.Actor.Hash).level);
+            Assert.AreEqual(2, GameManager.Data.GetGrowth(current.Actor.Hash).level);
+            Assert.AreEqual(15, GameManager.Currency.Balance);
+            Assert.AreEqual(1, CountDrops());
+            Assert.IsFalse(old.TryAwardExploration("foreign", 100));
+            Assert.IsFalse(old.TryAllocatePoint(StatType.Vit));
+
+            // 順序を反転しても、旧個体の再接続で進行管理を奪えない。
+            old.enabled = false;
+            old.enabled = true;
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            Assert.IsTrue(Strike(current, enemy).isKill);
+            GameManager.Events.FireCharacterDeath(enemy.Actor, current.Actor);
+            CollectionAssert.AreEqual(new[] { (current.Actor.Hash, 150), (current.Actor.Hash, 150) }, owners);
+            Assert.AreEqual(30, GameManager.Currency.Balance);
+            Assert.AreEqual(2, CountDrops());
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatExperience_DamageSubscriberFailsAndNextLoads_DoesNotPayTheOtherSlot()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero, true);
+            CharacterActor3D enemy = CreateActor("Carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = enemy.gameObject.AddComponent<DefeatExperience3D>();
+            SetField(reward, "experience", 25);
+            SetField(reward, "currencyMin", 15);
+            SetField(reward, "currencyMax", 15);
+            yield return null;
+            SaveManager saves = GameManager.Saves;
+            saves.Save(1);
+            saves.Save(0);
+            GameEvents events = GameManager.Events;
+            bool loaded = false;
+            int beforeLoad = -1, deaths = 0, lateRewards = 0;
+            using IDisposable xp = events.OnExpGained.Subscribe(_ => lateRewards++);
+            using IDisposable money = events.OnCurrencyChanged.Subscribe(_ => lateRewards++);
+            void Fail(DamageResult result, int attacker, int defender) => throw new InvalidOperationException("hit-observer");
+            void Switch(DamageResult result, int attacker, int defender)
+            {
+                beforeLoad = GameManager.Currency.Balance;
+                loaded = saves.Load(1);
+            }
+            using IDisposable sub = events.OnCharacterDeathResolved.Subscribe(_ => deaths++);
+            events.OnDamageDealtEvent += Fail;
+            events.OnDamageDealtEvent += Switch;
+            try
+            {
+                LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("hit-observer"));
+                Assert.IsTrue(Strike(knight, enemy).isKill);
+                Assert.AreEqual(1, deaths);
+                Assert.AreEqual(15, beforeLoad);
+                Assert.Zero(lateRewards);
+                Assert.IsTrue(loaded);
+                Assert.AreEqual(0, GameManager.Currency.Balance);
+                Assert.AreEqual(0, knight.GetComponent<PlayerProgression3D>().CurrentExp);
+            }
+            finally
+            {
+                events.OnDamageDealtEvent -= Fail;
+                events.OnDamageDealtEvent -= Switch;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Discovery_FlagObserverLoads_OnlyTheOriginalSlotReceivesExperience()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero, true);
+            yield return null;
+            PlayerProgression3D progression = knight.GetComponent<PlayerProgression3D>();
+            GameManager.Saves.Save(1);
+            GameManager.Saves.Save(0);
+            int beforeLoad = -1;
+            bool loaded = false;
+            void Switch()
+            {
+                GameManager.Flags.Changed -= Switch;
+                beforeLoad = progression.CurrentExp;
+                loaded = GameManager.Saves.Load(1);
+            }
+            GameManager.Flags.Changed += Switch;
+            try
+            {
+                Assert.IsTrue(progression.TryAwardExploration("seen", 25));
+                Assert.IsTrue(loaded);
+                Assert.AreEqual(25, beforeLoad);
+                Assert.AreEqual(0, progression.CurrentExp);
+            }
+            finally { GameManager.Flags.Changed -= Switch; }
+        }
+
+        [UnityTest]
         public IEnumerator DefeatExperience_WhenDamageResolvesDuringSlotApply_DoesNotChangeRestoredRewards()
         {
             CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);

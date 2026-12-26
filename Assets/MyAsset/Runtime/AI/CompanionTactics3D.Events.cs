@@ -25,7 +25,7 @@ namespace Game.Runtime
             {
                 belong = default;
                 SoACharaDataDic data = GameManager.Data;
-                if (!actor.IsValid || data == null || !data.TryGetValue(actor.Hash, out int index)) { return false; }
+                if (GameManager.Actors?.IsCurrent(actor) != true || data == null || !data.TryGetValue(actor.Hash, out int index)) { return false; }
                 belong = data.GetCharacterFlagsByIndex(index).Belong;
                 return true;
             }
@@ -34,7 +34,7 @@ namespace Game.Runtime
             {
                 maxHp = 0;
                 SoACharaDataDic data = GameManager.Data;
-                if (!actor.IsValid || data == null || !data.TryGetValue(actor.Hash, out int index)) { return false; }
+                if (GameManager.Actors?.IsCurrent(actor) != true || data == null || !data.TryGetValue(actor.Hash, out int index)) { return false; }
                 maxHp = data.GetCharacterVitalLimitsByIndex(index).maxHp;
                 return true;
             }

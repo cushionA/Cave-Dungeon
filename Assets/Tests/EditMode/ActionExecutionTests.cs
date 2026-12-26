@@ -54,6 +54,76 @@ namespace Game.Tests.EditMode
             }, out instance);
         }
 
+        [Test]
+        public void Signal_ExternalCallersCannotReplayLifecycleOrBypassAttackInput()
+        {
+            Assert.IsTrue(Start(_system.RegisterDefinition(Definition()), out long id));
+            List<ActionSignalKind> signals = new List<ActionSignalKind>();
+            _system.Changed += change => signals.Add(change.kind);
+            foreach (ActionSignalKind kind in Enum.GetValues(typeof(ActionSignalKind)))
+            {
+                bool permitted = kind == ActionSignalKind.HitConfirmed || kind == ActionSignalKind.Custom;
+                Assert.AreEqual(permitted, _system.Signal(id, kind), kind.ToString());
+            }
+            CollectionAssert.AreEquivalent(new[] { ActionSignalKind.HitConfirmed, ActionSignalKind.Custom }, signals);
+            Assert.IsTrue(_system.TryGetInstance(id, out _));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ActiveNotification_OtherActorsHaveAdvancedDefenseRegardlessOfStartOrder(bool attackFirst)
+        {
+            const int defender = 20;
+            _world.actors[defender] = _world.actors[k_Owner];
+            _system.RegisterActor(defender);
+            ActionDefinitionData guard = Definition();
+            guard.gameplay = ActionGameplayFlags.Guard;
+            guard.actState = ActState.Guarding;
+            guard.effects = new[] { new ActionEffect { type = ActionEffectType.Invincible, duration = 0.125f } };
+            ActionDefinitionData attack = Definition();
+            attack.anticipationDuration = 0.25f;
+            int attackId = _system.RegisterDefinition(attack);
+            if (attackFirst) { Assert.IsTrue(Start(attackId, out _)); }
+            Assert.IsTrue(_system.TryStart(new ActionRequest
+            {
+                ownerHash = defender, definitionId = _system.RegisterDefinition(guard),
+                direction = Vector2.right, speedMultiplier = 1f,
+            }, out _));
+            if (!attackFirst) { Assert.IsTrue(Start(attackId, out _)); }
+            bool invincible = true;
+            CharacterDefenseState atHit = default;
+            _system.Changed += change =>
+            {
+                if (change.execution.ownerHash != k_Owner || change.kind != ActionSignalKind.PhaseChanged
+                    || change.execution.phase != AnimationPhase.Active) { return; }
+                _system.SyncDefense(defender, ref atHit);
+                invincible = _system.EvaluateEffects(defender).isInvincible;
+            };
+            _system.Tick(0.25f);
+            Assert.IsFalse(invincible);
+            Assert.IsTrue(atHit.isGuarding);
+            Assert.AreEqual(0.25f, atHit.guardElapsedTime);
+        }
+
+        [TestCase(ActState.GuardBroken, 1f, 50)]
+        [TestCase(ActState.Flinch, 0.3f, 15)]
+        public void ForcedReaction_EndsAtTheExactFixedStep(ActState reaction, float duration, int steps)
+        {
+            ActionDefinitionData definition = Definition(ActionResources.All);
+            definition.gameplay = ActionGameplayFlags.None;
+            definition.actState = reaction;
+            definition.activeDuration = 0f;
+            definition.durationMode = ActionDurationMode.Fixed;
+            definition.duration = duration;
+            Assert.IsTrue(Start(_system.RegisterDefinition(definition), out long id, forced: true));
+            for (int step = 1; step < steps; step++) { _system.Tick(0.02f); }
+            Assert.IsTrue(_system.TryGetInstance(id, out _));
+            Assert.AreEqual(reaction, _world.actors[k_Owner].flags.ActState);
+            _system.Tick(0.02f);
+            Assert.IsFalse(_system.TryGetInstance(id, out _));
+            Assert.AreEqual(ActState.Neutral, _world.actors[k_Owner].flags.ActState);
+        }
+
         [TestCase(ActionEffectType.Armor)]
         [TestCase(ActionEffectType.SuperArmor)]
         public void WindupTurn_FirstArmorStartClosesTurnEvenAfterTheEffectExpires(ActionEffectType type)

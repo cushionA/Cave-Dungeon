@@ -2,6 +2,7 @@ using System;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Game.Core;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -136,6 +137,88 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(revision, _saveManager.LoadRevision);
             Assert.AreEqual(0, notifications);
             Assert.AreSame(rejected, _saveManager.GetSlotData(1));
+        }
+
+        [Test]
+        public void SaveManager_RejectsForeignSlotNumbersBeforeReplacingOrApplyingTheCurrentSlot()
+        {
+            MockSaveable participant = new MockSaveable { SaveId = "first", Value = 10 };
+            _saveManager.Register(participant);
+            SaveSlotData original = _saveManager.Save(0);
+            SaveSlotData other = new SaveSlotData(1);
+            other.entries[participant.SaveId] = 20;
+            _saveManager.SetSlotData(0, other);
+            Assert.AreSame(original, _saveManager.GetSlotData(0));
+            Assert.IsFalse(_saveManager.TryLoadSlot(0, other));
+            Assert.AreEqual(0, participant.DeserializationCount);
+            Assert.AreEqual(0UL, _saveManager.LoadRevision);
+        }
+
+        [Test]
+        public void PlayerLevel_InvalidPresentEntryFailsBeforeAnyParticipantOrSlotIsChanged()
+        {
+            MockSaveable first = new MockSaveable { SaveId = "first", Value = 10 };
+            LevelUpLogic growth = new LevelUpLogic();
+            growth.SetStatCapsResolver(() => new[] { 99, 99, 99, 1, 99, 99 });
+            _saveManager.Register(first);
+            _saveManager.Register(growth);
+            growth.AddExp(120);
+            Assert.IsTrue(growth.AllocatePoint(StatType.Vit));
+            SaveSlotData original = _saveManager.Save(0);
+            Assert.IsTrue(_saveManager.Load(0));
+            int calls = first.DeserializationCount;
+            int loaded = 0;
+            _saveManager.Loaded += _ => loaded++;
+            foreach (object invalid in new object[]
+            {
+                null, "invalid", new JObject { ["level"] = "2" },
+                new LevelUpSaveData { level = 0 }, new LevelUpSaveData { level = growth.MaxLevel + 1 },
+                new LevelUpSaveData { level = 1, currentExp = -1 },
+                new LevelUpSaveData { level = 2, currentExp = 200 },
+                new LevelUpSaveData { level = growth.MaxLevel, currentExp = 1 },
+                new LevelUpSaveData { level = 1, availablePoints = -1 },
+                new LevelUpSaveData { level = 1, allocatedStats = new StatModifier { end = -1 } },
+                new LevelUpSaveData { level = 1, allocatedStats = new StatModifier { vit = 100 } },
+                new LevelUpSaveData { level = 2, allocatedStats = new StatModifier { vit = 2 } },
+                new LevelUpSaveData { level = 2, availablePoints = 5, allocatedStats = new StatModifier { str = 2 } },
+                new LevelUpSaveData { level = 2, availablePoints = int.MaxValue, allocatedStats = new StatModifier { dex = 2 } },
+            })
+            {
+                SaveSlotData candidate = new SaveSlotData(1);
+                candidate.entries[first.SaveId] = 12;
+                candidate.entries[growth.SaveId] = invalid;
+                LogAssert.Expect(LogType.Error, new Regex(@"\[SaveManager\].*スロットの事前検証に失敗しました"));
+                Assert.IsFalse(_saveManager.TryLoadSlot(1, candidate));
+                Assert.AreEqual(calls, first.DeserializationCount);
+                Assert.AreEqual(2, growth.Level);
+                Assert.AreEqual(1, growth.AllocatedStats.vit);
+                Assert.AreEqual(2, growth.AvailablePoints);
+                Assert.AreEqual(20, growth.CurrentExp);
+                Assert.AreSame(original, _saveManager.LastLoadedSlot);
+                Assert.AreEqual(0, _saveManager.ActiveSlotIndex);
+                Assert.AreEqual(1UL, _saveManager.LoadRevision);
+                Assert.AreEqual(0, loaded);
+            }
+        }
+
+        [Test]
+        public void PlayerLevel_AcceptsLegacyMissingAndRefundedPointBudgets()
+        {
+            LevelUpLogic growth = new LevelUpLogic();
+            _saveManager.Register(growth);
+            SaveSlotData legacy = new SaveSlotData(1);
+            legacy.entries[growth.SaveId] = new JObject { ["level"] = 2, ["availablePoints"] = 2 };
+            Assert.IsTrue(_saveManager.TryLoadSlot(1, legacy));
+            Assert.AreEqual(2, growth.AvailablePoints);
+            growth.RefundAllStatusPoints();
+            Assert.IsTrue(growth.AllocatePoint(StatType.Mnd));
+            _saveManager.Save(2);
+            Assert.IsTrue(_saveManager.TryLoadSlot(0, new SaveSlotData(0)));
+            Assert.AreEqual(1, growth.Level);
+            Assert.AreEqual(0, growth.AvailablePoints);
+            Assert.IsTrue(_saveManager.Load(2));
+            Assert.AreEqual(5, growth.AvailablePoints);
+            Assert.AreEqual(1, growth.AllocatedStats.mnd);
         }
 
         [Test]

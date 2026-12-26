@@ -227,6 +227,78 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Title_ContinueKeepsTheEmptyActiveHandSelectedInThePreparationMenu()
+        {
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must start.");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Scene scene = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(scene, "[PLACEHOLDER] Knight");
+            UIDocument document = Find<UIDocument>(scene, "Expedition loadout and growth");
+            ExpeditionLoadoutPanel3D preparation = document.GetComponent<ExpeditionLoadoutPanel3D>();
+            yield return WaitFor(() => preparation.HasPreparationTemplates, "The new expedition must load the preparation menu.");
+            preparation.Open();
+            VisualElement menu = document.rootVisualElement;
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-weapon-slot-0"));
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-weapon-clear"));
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-weapon-slot-1"));
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-weapon-4202"));
+            Assert.That(menu.Q<Button>("loadout-weapon-slot-0").text, Does.Contain("（使用中）"));
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-close"));
+            Assert.AreEqual(-1, knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId);
+            float weight = GameManager.Data.GetEquipmentStatus(knight.Actor.Hash).totalWeight;
+            ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>(scene, "[PLACEHOLDER] Expedition save point");
+            knight.transform.position = point.transform.Find("Resume anchor").position;
+            Physics.SyncTransforms();
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+
+            yield return UnloadWorld();
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "Continue must reload the saved equipment.");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            scene = SceneManager.GetActiveScene();
+            knight = Find<CharacterActor3D>(scene, "[PLACEHOLDER] Knight");
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            Assert.AreEqual(0, loadout.ActiveWeaponSlot);
+            Assert.AreEqual(-1, loadout.CurrentWeaponId);
+            Assert.AreEqual(4202, loadout.GetWeaponId(1));
+            Assert.IsNull(loadout.ResolveWeaponAttack());
+            Assert.IsNull(GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
+            Assert.IsFalse(loadout.Weapons.Any(option => option.Visual != null && option.Visual.activeSelf));
+            Assert.AreEqual(weight, GameManager.Data.GetEquipmentStatus(knight.Actor.Hash).totalWeight);
+            document = Find<UIDocument>(scene, "Expedition loadout and growth");
+            preparation = document.GetComponent<ExpeditionLoadoutPanel3D>();
+            yield return WaitFor(() => preparation.HasPreparationTemplates, "Continue must load the preparation menu.");
+            preparation.Open();
+            menu = document.rootVisualElement;
+            Assert.That(menu.Q<Button>("loadout-weapon-slot-0").text, Does.Contain("（使用中）"));
+            ConfigPanelTestInput.Submit(menu.Q<Button>("loadout-close"));
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(knight.Actor.Hash, true, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator Title_InvalidGrowthReturnsToTitleWithoutChangingEitherFile()
+        {
+            WriteCheckpoint(2, k_Point);
+            SaveSlotData saved = _store.ReadFromDisk(2);
+            saved.entries["LevelUpLogic"] = new LevelUpSaveData { level = 1, allocatedStats = new StatModifier { vit = 100 } };
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+            string main = File.ReadAllText(SlotFile(2));
+            string backup = File.ReadAllText(SlotFile(2) + SaveDataStore.k_BackupExtension);
+            yield return LoadTitle();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SaveManager\].*スロットの事前検証に失敗しました"));
+            Submit(Slot(2));
+            yield return WaitFor(() => TitleRoot().Q<Label>("expedition-title-status").text == "このスロットを開けませんでした。",
+                "Invalid level data must reject the entire expedition.");
+            Assert.IsFalse(FindLoadedExpedition().isLoaded);
+            Assert.IsNull(GameManager.Instance);
+            Assert.AreEqual(main, File.ReadAllText(SlotFile(2)));
+            Assert.AreEqual(backup, File.ReadAllText(SlotFile(2) + SaveDataStore.k_BackupExtension));
+        }
+
+        [UnityTest]
         public IEnumerator Title_WhenSavedPointIsNotAuthored_ReturnsToTitleWithoutOverwritingTheSlot()
         {
             WriteCheckpoint(2, "missing.authored.point");
@@ -393,11 +465,14 @@ namespace Game.Tests.PlayMode
             UIDocument squadDocument = Find<UIDocument>(originalWorld, "Expedition squad panel");
             yield return WaitFor(() => squadDocument.visualTreeAsset != null, "The reinforcement menu template should load.");
             yield return UniTask.ToCoroutine(defeatedManager.PreloadCombatAssetsAsync);
+            Assert.AreEqual(1, GameManager.Inventory.Add(4101, ItemCategory.Consumable, 1, 10));
+            int savedPotions = GameManager.Inventory.GetConsumableCount(4101);
             List<ExpeditionSummonDeployment3D.DeployedSummon> priorSummons = PrepareRosterBeforeDefeat(originalWorld);
             ActorRef oldOpponent = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Drill opponent").Actor;
             Assert.IsTrue(GameManager.Actors.IsCurrent(oldOpponent));
             string original = File.ReadAllText(SlotFile(1));
             GameManager.Currency.Add(67);
+            Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, GameManager.Inventory, 4101, ItemCategory.Consumable, 20));
             Transform originalBody = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight").transform.Find("Knight pose");
             Quaternion standing = originalBody.localRotation;
             (ActorRef fallen, ActorRef previousBoss) = DefeatKnight(originalWorld);
@@ -408,7 +483,7 @@ namespace Game.Tests.PlayMode
 
             Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
             Assert.That(Quaternion.Angle(defeatedPose, originalBody.localRotation), Is.LessThan(1f));
-            Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(75));
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
             Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
                 .rootVisualElement.Q<Button>("expedition-defeat-retry");
@@ -453,6 +528,7 @@ namespace Game.Tests.PlayMode
             Assert.That(Vector3.Distance(resumed.transform.position, anchor.position), Is.LessThan(0.08f));
             Assert.That(resetBoss.Actor, Is.Not.EqualTo(previousBoss));
             Assert.That(resetBoss.IsAlive, Is.True);
+            Assert.AreEqual(savedPotions, GameManager.Inventory.GetConsumableCount(4101));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
             Assert.That(_store.ReadFromDisk(1).entries[GameManager.Currency.SaveId], Is.EqualTo(54));
             Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(unrelatedSlot));

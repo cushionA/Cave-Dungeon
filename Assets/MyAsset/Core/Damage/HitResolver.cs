@@ -100,6 +100,7 @@ namespace Game.Core
                 armorBreak = attack.isProjectile ? 0f : armorBreak * (1f - attack.justGuardResistance / 100f);
             }
 
+            int hpBefore = vitals.currentHp;
             (int actualDamage, bool isKill, bool _) = HpArmorLogic.ApplyDamage(
                 ref vitals.currentHp, ref vitals.currentArmor, damage, armorBreak, ref actionArmor,
                 applyHpDamage: !context.usesMpBarrier);
@@ -115,7 +116,8 @@ namespace Game.Core
                 actualDamage = (int)Math.Min(int.MaxValue, Math.Ceiling(barrierDamage));
             }
             bool depletesBarrier = barrierDamage > 0f && barrierDamage >= vitals.currentMp;
-            bool interrupt = !depletesBarrier && actionArmorBefore > 0f && actionArmorDamage > 0f && actionArmor <= 0f
+            bool interrupt = !depletesBarrier && currentState != ActState.GuardBroken
+                && actionArmorBefore > 0f && actionArmorDamage > 0f && actionArmor <= 0f
                 && !effects.hasSuperArmor && !GuardJudgmentLogic.IsGuardSucceeded(guard.result);
             bool hasKnockback = attack.knockbackForce.sqrMagnitude > 0.01f;
             HitReaction reaction = depletesBarrier ? HitReaction.None : HitReactionLogic.Determine(effects.hasSuperArmor,
@@ -126,6 +128,8 @@ namespace Game.Core
                 reaction = hasKnockback && !effects.hasKnockbackImmunity ? HitReaction.Knockback : HitReaction.Flinch;
             }
             ApplyReaction(ref flags, reaction, isKill, wasInFlinch);
+            // 長い更新で反応終了まで進んでも、最初の回復判定で復帰を見落とさない。
+            if (HitReactionLogic.IsArmorResetStun(flags.ActState)) { defense.previousActState = flags.ActState; }
             if (damage > 0)
             {
                 defense.armorRecoveryTimer = defense.armorRecoveryDelay;
@@ -138,6 +142,7 @@ namespace Game.Core
                 {
                     actionInstanceId = attack.actionInstanceId,
                     totalDamage = actualDamage, guardResult = guard.result,
+                    hpLost = hpBefore - vitals.currentHp, defenderMaxHp = limits.maxHp,
                     hitReaction = reaction, situationalBonus = bonus, isKill = isKill,
                     armorDamage = armorBefore - vitals.currentArmor,
                     actionArmorDamage = actionArmorDamage, guardDamage = guardLoss,
@@ -171,7 +176,7 @@ namespace Game.Core
         }
 
         public static void TickRecovery(ref CharacterResources vitals, float maxArmor, ActState currentState,
-            ref CharacterDefenseState defense, float deltaTime)
+            ref CharacterDefenseState defense, float deltaTime, bool statusStunned = false)
         {
             if (vitals.currentHp > 0 && defense.armorRecoveryRate > 0f)
             {
@@ -185,11 +190,21 @@ namespace Game.Core
                         defense.armorRecoveryRate, deltaTime);
                 }
             }
-            if (HitReactionLogic.ShouldResetArmorOnStunExit(defense.previousActState, currentState))
+            SyncArmorStun(ref vitals, maxArmor, currentState, ref defense, statusStunned);
+        }
+
+        internal static void SyncArmorStun(ref CharacterResources vitals, float maxArmor, ActState currentState,
+            ref CharacterDefenseState defense, bool statusStunned)
+        {
+            // 状態異常と被弾反応のどちらも終わったときだけ全快。実際の行動や死亡状態には書き戻さない。
+            bool alive = vitals.currentHp > 0 && currentState != ActState.Dead;
+            ActState recoveryState = alive && statusStunned && !HitReactionLogic.IsArmorResetStun(currentState)
+                ? ActState.Stunned : currentState;
+            if (alive && HitReactionLogic.ShouldResetArmorOnStunExit(defense.previousActState, recoveryState))
             {
                 vitals.currentArmor = maxArmor;
             }
-            defense.previousActState = currentState;
+            defense.previousActState = recoveryState;
         }
 
         private static int CalculateDamage(in DamageData attack, in CombatValues combat, ActState currentState,
@@ -210,7 +225,8 @@ namespace Game.Core
             {
                 (float multiplier, SituationalBonus selected) = SituationalBonusLogic.Evaluate(
                     SituationalBonusLogic.IsTargetAttacking(currentState), !context.isAttackFromFront,
-                    HitReactionLogic.IsInHitstun(currentState), context.bonusConfig);
+                    HitReactionLogic.IsInHitstun(currentState) || context.targetEffects.IsActive(StatusEffectId.Stun),
+                    context.bonusConfig);
                 if (multiplier > 1f)
                 {
                     damage = ScaleDamage(damage, multiplier);

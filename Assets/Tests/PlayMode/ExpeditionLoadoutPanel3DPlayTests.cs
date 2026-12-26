@@ -58,6 +58,46 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GrowthTab_AtLevelCap_OnlyAllocatedPointsLimitEachButton()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+            EnableBatchInput();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            InputActionAsset actions = InputActionAsset.FromJson(AssetDatabase.LoadAssetAtPath<InputActionAsset>(
+                "Assets/InputSystem_Actions.inputactions").ToJson());
+            _assets.Add(actions);
+            PlayerCombatLoadout3D loadout = CreateKnight(actions, out CharacterActor3D knight, out PlayerInput input,
+                out PlayerProgression3D growth);
+            _knightObject.SetActive(true);
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            UIDocument document = CreatePanel(loadout);
+            yield return null;
+
+            Assert.IsTrue(growth.TryAwardExploration("growth-ui-cap", 1000000));
+            Assert.AreEqual(99, growth.Level);
+            for (int i = 0; i < 99; i++) { Assert.IsTrue(growth.TryAllocatePoint(StatType.Vit)); }
+            EquipmentDefinition gear = Gear(EquipSlot.Core);
+            SetField(gear, "_statModifiers", new EquipmentStatModifiers { attributes = new StatModifier { str = 100, vit = -5 } });
+            GameManager.Equipment.Equip(knight.Actor.Hash, gear);
+            Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
+            yield return null;
+            VisualElement root = document.rootVisualElement;
+            Submit(root, "loadout-tab-growth");
+            Assert.AreEqual("Lv. 99", root.Query<Label>().ToList().Find(label => label.text?.StartsWith("Lv. ") == true).text);
+            Assert.AreEqual("残り 195 pt", root.Q<Label>("loadout-points").text);
+            Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
+            Assert.IsTrue(root.Q<Button>("loadout-stat-Str").enabledInHierarchy);
+            Submit(root, "loadout-stat-Str");
+            Assert.AreEqual(1, growth.AllocatedStats.str);
+            Assert.AreEqual(194, growth.AvailablePoints);
+            Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
+        }
+
+        [UnityTest]
         public IEnumerator GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp()
         {
             TestSceneHelper.Cleanup();

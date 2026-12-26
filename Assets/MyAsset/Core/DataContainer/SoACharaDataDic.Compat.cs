@@ -279,16 +279,9 @@ namespace Game.Core
         public StatModifier GetAttributes(int hash)
         {
             int index = GetIndex(hash);
-            StatModifier attributes = CharacterStatCalculator.CalculateAttributes(
-                _storage.GetCharacterInnateCombatInputsByIndex(index).Attributes, _storage.GetCharacterGrowthByIndex(index));
-            StatModifier equipment = _storage.GetEquipmentStatusByIndex(index).attributeModifiers;
-            attributes.str += equipment.str;
-            attributes.dex += equipment.dex;
-            attributes.intel += equipment.intel;
-            attributes.vit += equipment.vit;
-            attributes.mnd += equipment.mnd;
-            attributes.end += equipment.end;
-            return attributes;
+            return CharacterStatCalculator.CalculateAttributes(
+                _storage.GetCharacterInnateCombatInputsByIndex(index).Attributes, _storage.GetCharacterGrowthByIndex(index),
+                _storage.GetEquipmentStatusByIndex(index).attributeModifiers);
         }
 
         public ref CharacterDefenseState GetDefenseState(int hash)

@@ -342,6 +342,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(coldSaves.Load(1));
             Assert.AreEqual(previousRevision, coldSaves.LoadRevision);
             Assert.AreSame(saved, coldSaves.LastLoadedSlot);
+            // 復元後、遅延登録されるまでの保存でも元の物語を失わない。
+            Assert.AreEqual(saved.entries[k_StoryKey], coldSaves.Save(1).entries[k_StoryKey]);
 
             CreateVendorStory();
             yield return null;
@@ -378,6 +380,7 @@ namespace Game.Tests.PlayMode
             corrupt.entries[k_StoryKey] = malformed;
             saves.SetSlotData(0, corrupt);
             Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(malformed, saves.Save(0).entries[k_StoryKey]);
 
             LogAssert.Expect(LogType.Error, new Regex(@"PixelCrushers\.Story.*起動時復元に失敗しました"));
             CreateVendorStory();
