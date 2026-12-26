@@ -168,7 +168,7 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 - 許諾済みのOdin、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。復元時は AnyPortrait、ProCamera2D、SensorToolkit、2D デモとその専用素材を `.meta` ごと除外する。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
 
-手動導入や以前の作業コピーでは、[復元処理の除外一覧](scripts/setup-codex-unity.sh) にあるフォルダーとファイルを `.meta` とともにプロジェクトから外す。特に Quest Machine の Demo は Physics 2D を要求するため、本体だけを導入する。Quest Machine の Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。
+Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
 
 各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
@@ -177,6 +177,14 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 2026-11-06にはUnity 6000.6.8f1、Odin Inspector/Validator 4.1.0.0、AnyPortrait 1.7.0と正式UPM更新後の環境で、EditMode 2,097件・PlayMode 223件がすべて成功した。第三者アセットの実体はGitへ含めていない。
 
 テストのXML・Editorログ・CLI結果は実行ごとに別ディレクトリへ保存する。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`で制限時間、`UNITY_TEST_RESULTS_DIR`で保存先を指定できる。XML未生成・0件・失敗は成功として扱わない。ローカルのシェル検証だけでクラウド上のEditor起動成功とは扱わず、環境編集で認証とテストを確認してから再公開する。
+
+#### 旧2Dアセットの退避
+
+通常のセットアップと `bash scripts/setup-codex-unity.sh --check` は、[アーカイブ復元時の除外一覧](scripts/setup-codex-unity.sh) と同じ条件で作業コピーを調べる。対象のフォルダー、ファイル、単独で残った `.meta` を検出すると、該当パスを表示して終了する。セットアップはこれらを自動で削除・移動しない。
+
+1. Unity Editor を閉じ、プロジェクト外の非公開領域に空の退避先を用意する。
+2. 表示された各パスを `Assets/` からの階層を保って移動する。例えば `Assets/Plugins/Pixel Crushers/Quest Machine/Demo` と `Demo.meta` が表示された場合は、この2つを退避し、Quest Machine 本体を残す。`.meta` だけが表示された場合はそのファイルを退避する。配布物や退避したファイルは Git に追加しない。
+3. 初回のセットアップが途中で止まった場合は `bash scripts/setup-codex-unity.sh` を再実行する。対象の作業コピーで `bash scripts/setup-codex-unity.sh --check` が `Ready` を返すことを確認する。
 
 ### Unity の全件回帰
 

@@ -57,9 +57,8 @@ print(match.group(1))
 PY
 )"
 
-if [[ -n "$assets_archive" && "$check_only" == false ]]; then
-    [[ -f "$assets_archive" ]] || fail 'The injected private asset archive is not a readable file.'
-    python3 - "$project_root" "$assets_archive" <<'PY'
+if "$check_only"; then assets_archive=''; fi
+python3 - "$project_root" "$assets_archive" <<'PY'
 import pathlib, shutil, sys, tarfile
 root = pathlib.Path(sys.argv[1]).resolve()
 retired = tuple(pathlib.PurePosixPath('Assets') / name for name in (
@@ -75,6 +74,19 @@ retired = tuple(pathlib.PurePosixPath('Assets') / name for name in (
     'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest HUD.prefab',
     'Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest Journal UI.prefab'))
 retired_meta = {pathlib.PurePosixPath(str(base) + '.meta') for base in retired}
+# Check the working copy even when no archive is being restored.
+remaining = [path for path in sorted((*retired, *retired_meta))
+             if (root / path).exists() or (root / path).is_symlink()]
+if remaining:
+    print('[unity-setup] 旧2Dアセットまたは .meta が作業コピーに残っています。', file=sys.stderr)
+    for path in remaining:
+        print(f'  {path}', file=sys.stderr)
+    raise SystemExit('[unity-setup] README.md の「旧2Dアセットの退避」に従い、表示されたパスをプロジェクト外へ移してください。')
+
+if not sys.argv[2]:
+    raise SystemExit(0)
+if not pathlib.Path(sys.argv[2]).is_file():
+    raise SystemExit('[unity-setup] The injected private asset archive is not a readable file.')
 allowed = tuple(pathlib.PurePosixPath(value) for value in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix',
     'Assets/Plugins/DarkTonic', 'Assets/Plugins/Pixel Crushers',
@@ -114,7 +126,6 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
                 shutil.copyfileobj(source, output)
 print('[unity-setup] Restored the injected local asset archive.')
 PY
-fi
 
 python3 - "$project_root" <<'PY'
 import pathlib, sys
