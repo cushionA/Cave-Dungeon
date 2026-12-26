@@ -122,6 +122,27 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(second, sister.GetAIConfig().configId);
             Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
 
+            // トリガーを少し緩めても、解放閾値を超えている間は戦術操作を続ける。
+            InputAction guardAction = knight.GetComponent<PlayerInput>().actions["Player/Guard"];
+            int binding = guardAction.GetBindingIndex(group: "Gamepad");
+            guardAction.ApplyBindingOverride(binding, "<Gamepad>/leftTrigger");
+            try
+            {
+                beltSlot = GameManager.ConsumableBelt.ActiveIndex;
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f });
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                guard = new GamepadState { leftTrigger = .45f };
+                yield return Step(GamepadButton.DpadLeft, first, "護衛");
+                Assert.IsTrue(guardAction.IsPressed());
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadRight));
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(first, sister.GetAIConfig().configId);
+                Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+            }
+            finally { guardAction.RemoveBindingOverride(binding); }
+
             IEnumerator Step(GamepadButton button, string expectedId, string name)
             {
                 GamepadState pressed = guard;

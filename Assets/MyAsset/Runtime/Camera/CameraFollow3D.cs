@@ -43,7 +43,7 @@ namespace Game.Runtime
                 return;
             }
 
-            Vector2 look = _orbitInput.ReadCameraLook(out bool captureMouse, out Game.Core.ActorRef focus);
+            Vector2 look = _orbitInput.ReadCameraLook(out bool captureMouse, out Game.Core.ActorRef focus, out bool canRotate);
             SetCapture(captureMouse && Application.isFocused && !Application.isBatchMode);
             Vector3 pivot = _target.position;
             float blend = 1f - Mathf.Exp(-12f * Time.deltaTime);
@@ -67,7 +67,8 @@ namespace Game.Runtime
                 _yaw += look.x;
                 _pitch = Mathf.Clamp(_pitch - look.y, -24f, 62f);
             }
-            _closeLockPitch = Mathf.Lerp(_closeLockPitch, closePitch, blend);
+            // 照準やUI操作で視点を止めている間は、近距離の補正角も保持する。
+            if (canRotate) { _closeLockPitch = Mathf.Lerp(_closeLockPitch, closePitch, blend); }
             Quaternion rotation = Quaternion.Euler(Mathf.Min(62f, _pitch + _closeLockPitch), _yaw, 0f);
             Vector3 back = rotation * Vector3.back;
             float limit = _offset.magnitude;

@@ -18,3 +18,8 @@
 - 前進しない剣は `AuthoredScene_LeftMouseButton_StartsOneSwordAttackAndDamagesTheTarget` で確認する。一律に向きを変えると固定カメラの移動方向へ攻撃がそれ、正面の標的のHPは50のまま。前進する技だけに絞ると再び命中した。
 - `CameraLock_CloseEnemyStaysAboveTheKnightAndUnlockRestoresTheView` では、密着で敵が騎士の背中に隠れる。近距離のロック中に見下ろすようにし、東橋中央で敵の上端が騎士より画面高の4%以上上に出たのは0/59から59/59。解除後の角度も復帰した。
 - `Title_SlotLabelShowsSavedPlayTimeAndAuthoredLocationOnlyOnTheSavedSlot` と `PauseMenu_BeltAndSettingsReturnToThePause_AndResumeRestoresTimeAndInput` では、空きスロットと再開のボタンのコントラスト比が1.65と1.77。共通のパネルとボタンのクラスを付け、タイトル・ポーズ・ベルトで4.5以上を確認した。[試遊記録](../../../../docs/reports/experiments/2026-12-26_3d-playtest.md)
+
+### PR #479 の追加検証（基準 `a9c9b0c3`）
+
+- `CameraLock_CloseTarget*` で密着中に左Altを保持するか、UIに切り替える。初版では0.2秒で約20.5度動いた。視点停止中は補正角を保持し、どちらも変化は0.1度未満になった。
+- `GuardLight_PartlyReleasedTriggerKeepsShieldAttack` と `AuthoredTactics_GuardAndDpad*` でガードを左トリガーへ変更し、全押しから45%まで緩める。初版では盾の効果が出ず戦術も変わらなかった。保持中は解放閾値で判定するとガード攻撃と戦術切り替えが成功し、解放時のベルト操作も復帰した。

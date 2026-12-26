@@ -73,9 +73,13 @@ namespace Game.Runtime
         internal Vector2 ReadCameraLook(out bool captureMouse) => ReadCameraLook(out captureMouse, out _);
 
         internal Vector2 ReadCameraLook(out bool captureMouse, out ActorRef focus)
+            => ReadCameraLook(out captureMouse, out focus, out _);
+
+        internal Vector2 ReadCameraLook(out bool captureMouse, out ActorRef focus, out bool canRotate)
         {
             focus = default;
             captureMouse = false;
+            canRotate = false;
             if (!isActiveAndEnabled || _look == null || !_look.enabled || _playerInput.currentActionMap != _gameplayMap
                 || !_playerInput.inputIsActive || _actor == null || !_actor.IsAlive || Time.timeScale == 0f
                 || _fieldOrderIssuer.IsValid) { return Vector2.zero; }
@@ -87,6 +91,7 @@ namespace Game.Runtime
                 captureMouse = true;
             }
             if (_multiLockButton != null) { return Vector2.zero; }
+            canRotate = true;
             focus = CameraLockTarget;
             if (focus.IsValid) { return Vector2.zero; }
             Vector2 look = _look.ReadValue<Vector2>();
@@ -285,11 +290,17 @@ namespace Game.Runtime
         private bool IsGuardPressedWith(InputDevice device)
         {
             if (_guard == null || !_guard.enabled || _actor == null) { return false; }
+            // 入力アクションが保持中のトリガーは、押下より低い解放閾値までガードを維持する。
+            if (_heldGuardOwner == _actor.Actor && _guard.activeControl is ButtonControl held
+                && held.ReadValue() > held.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold)
+            {
+                return true;
+            }
             // 同じ状態イベントで弱攻撃やベルト操作が先に通知されても、今回のガードの押下・解放を使う。
             foreach (InputControl control in _guard.controls)
             {
-                if (control is not ButtonControl button || !button.isPressed) { continue; }
-                if (_heldGuardOwner == _actor.Actor || (button.device == device && button.wasPressedThisFrame)) { return true; }
+                if (control is ButtonControl button && button.device == device
+                    && button.isPressed && button.wasPressedThisFrame) { return true; }
             }
             return false;
         }
