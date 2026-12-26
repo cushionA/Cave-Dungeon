@@ -117,6 +117,8 @@ namespace Game.Core
         public long replaceGroupId;
         public bool detached;
         public CatalystModifiers? catalyst;
+        /// <summary>固有技とその入力派生で、攻撃補正と命中時効果を供給する手。</summary>
+        public AttackEquipmentSource? techniqueHand;
         public bool holdForCharge;
         public float chargeMultiplier;
     }
@@ -160,6 +162,7 @@ namespace Game.Core
         public bool holdForCharge;
         public bool released;
         public long sourceInstanceId;
+        public AttackEquipmentSource? techniqueHand;
         public ActionDefinitionSnapshot definition;
     }
 

@@ -281,7 +281,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void EquipmentDerivedStats_GuardOverride_OnlyAcceptsOptedInShield()
+        public void EquipmentDerivedStats_UnconfiguredShield_KeepsBasisEvenWithWeaponAndCoreOverrides()
         {
             CharacterBaseStats basis = Basis();
             EquipmentStatModifiers weapon = new EquipmentStatModifiers { overridesGuard = true, guardStats = new GuardStats { slashCut = 0.9f } };
@@ -296,6 +296,37 @@ namespace Game.Tests.EditMode
             result = EquipmentStatCalculator.Calculate(basis, default, default, weapon, shield, core);
             Assert.AreEqual(shield.guardStats, result.combat.guardStats);
             Assert.AreEqual(0.35f, result.combat.knockbackResistance);
+        }
+
+        [Test]
+        public void GuardHand_ChangingOnlyWeaponGuard_AffectsOnlyTwoHandedGuard()
+        {
+            CharacterBaseStats basis = Basis();
+            EquipmentStatModifiers weapon = new EquipmentStatModifiers { overridesGuard = true };
+            EquipmentStatModifiers shield = new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                guardStats = new GuardStats { guardStrength = 27, slashCut = 0.7f, guardDirection = GuardDirection.Both },
+                bonusHp = 20, attributes = new StatModifier { dex = 4 },
+            };
+            foreach (float strength in new[] { 3f, 5f })
+            {
+                weapon.guardStats = new GuardStats
+                {
+                    guardStrength = strength, slashCut = 0.1f * strength, fireCut = 0.4f, statusCut = 0.6f,
+                    guardDirection = GuardDirection.Back, horizontalGuardAngle3D = 60f,
+                };
+                EquipmentDerivedStats held = CharacterStatCalculator.CalculateDerived(basis, default, default, weapon, shield, default);
+                Assert.AreEqual(shield.guardStats, held.combat.guardStats);
+                Assert.AreEqual(120, held.vitals.maxHp);
+                EquipmentDerivedStats both = CharacterStatCalculator.CalculateDerived(basis, default, default, weapon, shield, default, GripMode.TwoHanded);
+                Assert.AreEqual(weapon.guardStats, both.combat.guardStats);
+                Assert.AreEqual(100, both.vitals.maxHp);
+                Assert.AreEqual(0, both.attributeModifiers.dex);
+                Assert.AreEqual(basis.combat.guardStats, EquipmentStatCalculator.Calculate(basis, default, default, weapon, default, default).combat.guardStats);
+                Assert.AreEqual(basis.combat.guardStats, CharacterStatCalculator.CalculateDerived(
+                    basis, default, default, default, shield, default, GripMode.TwoHanded).combat.guardStats);
+            }
         }
     }
 }

@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
@@ -671,13 +672,32 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwordTechnique_KeyboardAndMouseSwitchFromShieldToWeaponAndBack() => CheckGripTechniques(true);
 
-        private IEnumerator CheckGripTechniques(bool useKeyboard)
+        [UnityTest]
+        public IEnumerator SwordTechnique_IronShieldKeepsGuardWhileUsingSwordOnGamepad() => CheckGripTechniques(false, true);
+
+        [UnityTest]
+        public IEnumerator SwordTechnique_IronShieldKeepsGuardWhileUsingSwordOnKeyboardAndMouse() => CheckGripTechniques(true, true);
+
+        private IEnumerator CheckGripTechniques(bool useKeyboard, bool isIronShield = false)
         {
-            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
-            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            int shieldId = isIronShield ? k_StanceIronShield : k_StancePracticeShield;
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(shieldId));
+            PlayerCombatLoadout3D.WeaponOption sword = _loadout.FindWeapon(k_SwordId);
+            EquipmentDefinition original = sword.Equipment;
+            EquipmentDefinition guardedSword = Object.Instantiate(original);
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            FieldInfo gear = typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment", fields);
+            EquipmentStatModifiers stats = original.StatModifiers;
+            stats.overridesGuard = true;
+            stats.guardStats = new GuardStats { guardStrength = 4, slashCut = 0.25f };
+            typeof(EquipmentDefinition).GetField("_statModifiers", fields).SetValue(guardedSword, stats);
+            gear.SetValue(sword, guardedSword);
             int owner = _knight.Actor.Hash;
-            var target = CreateTarget(_knight.transform.position + Vector3.forward * 1.35f, maxHp: 1000);
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 1.35f, 1000, s_DrillDefense, 500f);
+            target.transform.rotation = Quaternion.LookRotation(Vector3.back);
             _knight.transform.rotation = Quaternion.identity;
+            Physics.SyncTransforms();
             Keyboard keyboard = null;
             Mouse mouse = null;
             PlayerInput player = _knight.GetComponent<PlayerInput>();
@@ -695,7 +715,13 @@ namespace Game.Tests.PlayMode
                     yield return null;
                     Assert.AreEqual("Keyboard&Mouse", player.currentControlScheme);
                 }
-                int shieldDamage = 0;
+                Assert.AreSame(guardedSword, _loadout.ActiveWeapon);
+                AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash, guardDamage = 6 };
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(target.ObjectHash, motion, new ElementalStatus { slash = 20 },
+                    GameManager.Data, GameManager.Actors, out AttackContext source));
+                DamageData hit = CombatDataHelper.BuildDamageData(target.ObjectHash, owner, motion, source.AttackStats);
+                source.ApplyTo(ref hit, _knight.Actor);
+                DamageReceiver receiver = _knight.GetComponent<DamageReceiver>();
                 for (int i = 0; i < 3; i++)
                 {
                     bool twoHanded = i == 1;
@@ -719,33 +745,49 @@ namespace Game.Tests.PlayMode
                     }
                     Assert.AreEqual(twoHanded ? GripMode.TwoHanded : GripMode.OneHanded,
                         GameManager.Data.GetEquipmentStatus(owner).gripMode);
-                    float mana = GameManager.Data.GetVitals(owner).currentMp;
-                    float stamina = GameManager.Data.GetVitals(owner).currentStamina;
+                    bool isSwordArt = twoHanded || isIronShield;
+                    AttackInfo technique = _loadout.ResolveTechnique(_knight.Actor);
+                    Assert.AreSame(isSwordArt ? _loadout.ResolveWeaponActions().technique : _loadout.FindShield(shieldId).Technique, technique);
+                    Assert.AreEqual(!twoHanded, _leftArm.Find("Practice shield").gameObject.activeSelf);
+                    Assert.AreEqual(twoHanded ? 0 : isIronShield ? 4 : 0, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+                    CharacterVitals before = GameManager.Data.GetVitals(owner);
                     int hp = Hp(target);
                     Send(guard: true);
                     yield return new WaitForFixedUpdate();
                     Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding, $"持ち替え {i} 回後");
+                    Assert.IsFalse(_loadout.TrySwitchGrip(_knight.Actor));
+                    _execution.Tick(0.25f);
+                    GameManager.Actions.Tick();
+                    DamageResult blocked = receiver.ReceiveDamage3D(hit, target.Body.bounds.center);
+                    Assert.AreEqual(GuardResult.Guarded, blocked.guardResult);
+                    Assert.AreEqual(twoHanded ? 2 : isIronShield ? 4 : 6, blocked.guardDamage);
+                    Assert.AreEqual(twoHanded ? 12 : isIronShield ? 6 : 16, blocked.totalDamage);
+                    Assert.AreEqual(before.currentHp - blocked.totalDamage, Hp(_knight));
+                    Assert.AreEqual(before.currentStamina - blocked.guardDamage, GameManager.Data.GetVitals(owner).currentStamina);
                     Send(guard: true, skill: true);
                     yield return new WaitForFixedUpdate();
                     Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution art));
-                    Assert.AreEqual(twoHanded ? 5 : 0, art.definition.mpCost);
-                    Assert.AreEqual(twoHanded ? 12 : 5, art.definition.staminaCost);
+                    Assert.AreEqual(isSwordArt ? 5 : 0, art.definition.mpCost);
+                    Assert.AreEqual(isSwordArt ? 12 : 5, art.definition.staminaCost);
                     Assert.IsFalse(_loadout.TrySwitchGrip(_knight.Actor));
                     Send();
                     _execution.Tick(art.definition.anticipationDuration + 0.01f);
                     int damage = hp - Hp(target);
-                    Assert.Greater(damage, 0);
-                    if (i == 0) { shieldDamage = damage; }
-                    else if (i == 1) { Assert.Greater(damage, shieldDamage); }
-                    else { Assert.AreEqual(shieldDamage, damage); }
-                    Assert.AreEqual(mana - art.definition.mpCost, GameManager.Data.GetVitals(owner).currentMp);
-                    Assert.AreEqual(stamina - art.definition.staminaCost, GameManager.Data.GetVitals(owner).currentStamina);
+                    Assert.AreEqual(isSwordArt ? 20 : 2, damage);
+                    CharacterVitals after = GameManager.Data.GetVitals(owner);
+                    Assert.AreEqual(before.currentMp - art.definition.mpCost, after.currentMp);
+                    Assert.AreEqual(before.currentStamina - blocked.guardDamage - art.definition.staminaCost, after.currentStamina);
+                    Debug.Log($"[ExpeditionGuard] {player.currentControlScheme} shield={shieldId} grip={_loadout.CurrentGrip} " +
+                        $"guard={GameManager.Data.GetCombatValues(owner).guardStats.guardStrength} art={technique.attackName} dealt={damage} " +
+                        $"HP={before.currentHp}->{after.currentHp} MP={before.currentMp}->{after.currentMp} ST={before.currentStamina}->{after.currentStamina}");
                     _execution.Tick(1f);
                     Assert.IsFalse(_execution.TryGetInstance(art.instanceId, out _));
                 }
             }
             finally
             {
+                gear.SetValue(sword, original);
+                Object.Destroy(guardedSword);
                 gripAction.performed -= RecordGrip;
                 if (keyboard != null && keyboard.added) { InputSystem.RemoveDevice(keyboard); }
                 if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }

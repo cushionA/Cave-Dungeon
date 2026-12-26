@@ -16,6 +16,7 @@ namespace Game.Core
         public float strengthScaling;
         public float dexterityScaling;
         public float intelligenceScaling;
+        /// <summary>片手時は盾、両手時は武器の設定を使う。無効なら素体値。明示的な禁止は GuardDirection.None。</summary>
         public bool overridesGuard;
         public GuardStats guardStats;
         /// <summary>共通・効果別の蓄積軽減率と閾値への加算補正、免疫の付与。</summary>

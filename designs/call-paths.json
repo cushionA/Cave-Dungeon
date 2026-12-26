@@ -8631,6 +8631,11 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.BeginQueuedAttack",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.Execute3D / HandleSpatialExecution",
           "kind": "call"
@@ -8646,6 +8651,16 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.CaptureAttackBonuses",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.ApplyDamage",
           "kind": "output"
@@ -8658,25 +8673,30 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。片手の試作盾は盾打撃、鉄盾と両手持ちは武器技。装備の消費、命中効果、溜めと不成立時のガード維持を確認した。ガード中の強攻撃は盾技に変わらない。",
+      "notes": "Unity 6000.7.0f1、Linux。片手で試作盾は盾打撃、武器技優先の鉄盾・左手が空・両手持ちでは武器技。優先設定だけを変えても防御は左手のまま。固有技の補正と命中時効果は選んだ手とコアから取る。消費・溜め、技なしの不発、ガード中の強攻撃も確認。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "28cc2739b7083e05912893d15f6a25a624f425d1050b3c56cb8c0d22509dca68",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "bf19a568b9524b72415bf32fdf9c45d5fdd17e880526af40fc085529d456e2f7",
-        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6574450a77bb2df53511ea32e5fd4745bafb9995ff7b7df08355a50fa2ea864e",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "fba3f5ba20a4523e3e599d44619af385f1ddec827fbaae6e11eb49c6a61db90e",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "fedb0f9baa74edea8d119b79de642cc182d7d6e8ff6cc462ea2575cf20715a1b",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "36b4556bf981cb51284ab8594506caf7d3c75db821f9b365c9071d40c81c7c34",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "3e46cb6ee71ad1917ec176e093e7429e8328907ca5ec04e6610976981e7f85d1",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "57464257a46dd0c1cda92289a69372c9580772f0377fdad75066d32c6cbf3402",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "055ea46ab1e143c01b2a2e4e57753c8ffa2522203cb4c1edd725a30da985a30f",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "24e12fdc77d03719153fd72fd5ccbac64d993234cb52a89de01bb9b4c051095b",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "559cd0005178b4be01159827a5fa2cbadd2001285564fcdc5091cc0f6673bb3c",
+        "Assets/InputSystem_Actions.inputactions": "2dcdae4b667a3f9163c1c27e296baa360c0a53ed9031eb406df70335c5f27443",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "b2600d7a8d7845de9052c01bb7ee939300da64b3bcf17050597292514fb90802",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "72ebbc032b0d3ad5ecff4da0147606da836fa6489f4d240c5cd042cf617cacf6",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "403e95e6756b160c9d211a797a8e545755c7526f926a8c4c5f09783947d2480b",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "2ab69761a1c9427f8e7ea3f5fee655fe03eaf5b726d044b428abb070aadf8ab2",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "a3350b13ea0bd66ad0298bb2e17b9900f39ab2fb318a53015acb24d7940cf8f0",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "dcebd0c138a1bf0591549fe794f0dfb1f3ce5ba24af46eac1b8663e8ae010d8b",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "3f03f29a665c74da61c472611155b485b19222d8f894d083b5c4f337e9e31ed6",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "10bc916f5d771e17f9ab5cf985d70d65794decfd1190a1572f54c4bf4d75e4ed",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "b02ef7fab4f38688631213dd56fd954bceab7aac3f2d847cb61c28033b0b2378",
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "7f004ecd54ec10dd03b5c00d61f0caf083cbd558175dd2aa047324c523a6021c",
-        "designs/systems/WeaponSystem.md": "63970ecddb787fae955ed9ca6631db7a0e3969938dafbb1aee7b704a82f49dec"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c4a0c445987faab9bb77d03eb4079127ae2a811bd3da8dc37ab1c9fbb91741e6",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "57464257a46dd0c1cda92289a69372c9580772f0377fdad75066d32c6cbf3402",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "bb047eefd50c5edeb25b7ae7e5f1abdb9b252f68a2a3550aa98afcb51fdfe812",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs": "e9625f6a037705c5f91a134c55103a8878ee25c8c4bb5190932bfe07cfa995eb",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "40f081225d0b6134cbd7061e6e5d6598faec3917c45aa9de490d009f5e7cedbe"
       }
     }
   },
@@ -8942,36 +8962,54 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
-          "symbol": "EquipmentStatus.gripMode",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
-          "symbol": "EquipmentStore.Equip / Unequip",
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.SetGripMode / Commit",
           "kind": "update"
         },
         {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs",
+          "symbol": "EquipmentHolder.SelectedShield / Shield / GetTotalWeight / GetCombinedAbilityFlags",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.gripMode / totalWeight / activeFlags",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual",
+          "symbol": "PlayerCombatLoadout3D.Synchronize / SynchronizeShieldVisual",
           "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs",
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。武器装備時にG／右スティック押し込み長押しで持ち方を切り替える。短押しでは持ち方を変えずにロックオンする。両手で盾を停止し、片手で復元する。装備変更とロード時の片手復帰、占有中の拒否も検証した。",
+      "notes": "Unity 6000.7.0f1、Linux。G／右スティック押し込み長押しで持ち替え、短押しでロックオン。盾の選択を残して補正・重量・フラグ・命中時効果と表示を一時停止し、片手に戻しても累積しない。武器変更、ロード、再登録、行動中の拒否、コア解除も検証。両手持ちで選んだ盾をロードや無効化で外す際、旧盾の最大HP補正で現在HPが減らないことも確認。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "28cc2739b7083e05912893d15f6a25a624f425d1050b3c56cb8c0d22509dca68",
+        "Assets/InputSystem_Actions.inputactions": "2dcdae4b667a3f9163c1c27e296baa360c0a53ed9031eb406df70335c5f27443",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "b2600d7a8d7845de9052c01bb7ee939300da64b3bcf17050597292514fb90802",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "72ebbc032b0d3ad5ecff4da0147606da836fa6489f4d240c5cd042cf617cacf6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f74453ccf75fcd33639b0531465c37887cb246d8475068a9e4376d2227081794",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "a3350b13ea0bd66ad0298bb2e17b9900f39ab2fb318a53015acb24d7940cf8f0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "e5cc72e141e8db95e209c3052ee17129f288547188a289534a099240c997e8f4",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "3f03f29a665c74da61c472611155b485b19222d8f894d083b5c4f337e9e31ed6",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "fba3f5ba20a4523e3e599d44619af385f1ddec827fbaae6e11eb49c6a61db90e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "36b4556bf981cb51284ab8594506caf7d3c75db821f9b365c9071d40c81c7c34",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "055ea46ab1e143c01b2a2e4e57753c8ffa2522203cb4c1edd725a30da985a30f",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "24e12fdc77d03719153fd72fd5ccbac64d993234cb52a89de01bb9b4c051095b",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "559cd0005178b4be01159827a5fa2cbadd2001285564fcdc5091cc0f6673bb3c"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "b02ef7fab4f38688631213dd56fd954bceab7aac3f2d847cb61c28033b0b2378",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "bb047eefd50c5edeb25b7ae7e5f1abdb9b252f68a2a3550aa98afcb51fdfe812",
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "ca68492024e88d2fa22b35d41339ea97f3e6b83657dfdfd757d10ccf7fdd4e56",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "b8311efd8aee1986cbe39a78ac7b45ec8d3197599a4544dc3c1e11a8926fd5c1",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "b0b0f3e7e0e118bc0ab85cc788d7541a57c8b8ab06396e3828777eef9fdc491a"
       }
     }
   },
@@ -9020,16 +9058,16 @@
         "Assets/Tests/EditMode/GripComboTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。右スティック押し込み長押しで持ち方を変えたとき、武器攻撃力の補正に使うSTRだけを1.5倍にし、実ダメージまで反映する。武器変更とセーブ復帰で元の片手相当に戻る。",
+      "notes": "Unity 6000.7.0f1、Linux。両手持ちで左手の能力加算を除き、右手の武器の攻撃補正だけ筋力1.5倍。コアの係数、技の能力係数、表示する筋力を維持する。片手と両手の往復、武器変更とセーブ復帰、実ダメージを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "d83d57ab1a7862d04f6b4fdd1f6403b303a788b38ed4d6b666ec3334ff0fde42",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "72ebbc032b0d3ad5ecff4da0147606da836fa6489f4d240c5cd042cf617cacf6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f74453ccf75fcd33639b0531465c37887cb246d8475068a9e4376d2227081794",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "e5cc72e141e8db95e209c3052ee17129f288547188a289534a099240c997e8f4",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "dcebd0c138a1bf0591549fe794f0dfb1f3ce5ba24af46eac1b8663e8ae010d8b",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "3f03f29a665c74da61c472611155b485b19222d8f894d083b5c4f337e9e31ed6",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "7dfb1b0243560bce8dcefe1cf4ff50b86174ac5467f5a4a358f6115b921de3eb",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "a08b0c1597d3b3378846dbb6311dfbdbf15f9e6b5f9e765bfd56c96ea2f992ae",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "fba3f5ba20a4523e3e599d44619af385f1ddec827fbaae6e11eb49c6a61db90e",
-        "Assets/Tests/EditMode/GripComboTests.cs": "e5d238a8b06f9d0f99c40e84d52e7af0a80830324aa0a5641c386fc9bac86985",
-        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "26215e2c5977594a867c51cf205fdbc239a2c93f8bf1d0f668a6acc7d6874ade",
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "ca68492024e88d2fa22b35d41339ea97f3e6b83657dfdfd757d10ccf7fdd4e56",
+        "Assets/Tests/EditMode/GripComboTests.cs": "bd0de73f5c18827ddaccd6e0d21d13eb47e6da5ed6a8f07a8ae6b79cfc0e24a9",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "5d1758c7654dc84baf9021d298f7b52f5a24ddb81231816d4f0607079ffb613e"
       }
     }
@@ -23821,6 +23859,21 @@
           "kind": "update"
         },
         {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.ProcessTransitions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ExecutionTypes.cs",
+          "symbol": "ActionRequest.techniqueHand / ActionExecution.techniqueHand",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution / ActivateSpatialAttack3D",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.TryGetForwardAttackMotion3D",
           "kind": "output"
@@ -23830,15 +23883,16 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 で確認。試験用の武器・コア・盾で追加と差し替え、装備復元、連打での上書き防止、独立した派生の解除、同一の性能を共有する別の盾への交換、初回を含む踏み込み0.30 mを確認。",
+      "notes": "Unity 6000.7.0f1 で確認。試験用の武器・コア・盾で追加と差し替え、装備復元、連打での上書き防止、独立した派生の解除、同一の性能を共有する別の盾への交換、初回を含む踏み込み0.30 mを確認。 武器技優先の盾に攻撃加算を設定し、固有技と弱・強の入力派生に反対の手の補正が入らないことを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "bf19a568b9524b72415bf32fdf9c45d5fdd17e880526af40fc085529d456e2f7",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "68b596207bbc9d8307bd9983e450fc02d4690526dda13e86c04991c28a930243",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "5ac902984577b4f04ba27ea9ff69341e138b12d67fdecbfcc817a70c17d45a78",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "39da11967225b1a728fa8ed909522307ea711886b99229fe8866a445973c6832",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "b2be871fdd13eac8f3a6aa1524192a79df31582607fe6d7495d8248114ca13f2",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6b1f31c24cca570bc414e4c0fa1439162a66b636137b55a2a4d775f216e3264e",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "3836332db29f09960456d0ab25794be0e94622ca9623551ccfc47515012bee6b"
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "b2600d7a8d7845de9052c01bb7ee939300da64b3bcf17050597292514fb90802",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "72ebbc032b0d3ad5ecff4da0147606da836fa6489f4d240c5cd042cf617cacf6",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "e26b8b39492bb2888f6149651529b007a8f6520068c7a51f919b946d0291f08c",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "2ab69761a1c9427f8e7ea3f5fee655fe03eaf5b726d044b428abb070aadf8ab2",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "6e77836940d919c332b8997c3184f0df03ab478fdd735503422c5513b1d09471",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "403e95e6756b160c9d211a797a8e545755c7526f926a8c4c5f09783947d2480b",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "b02ef7fab4f38688631213dd56fd954bceab7aac3f2d847cb61c28033b0b2378",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf"
       }
     }
   },
@@ -25402,6 +25456,95 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c4a0c445987faab9bb77d03eb4079127ae2a811bd3da8dc37ab1c9fbb91741e6"
+      }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "guard-from-active-hand-in-native-3d-expedition",
+      "title": "持ち方に応じてガードの構え・受け値・カット率を被弾と戦闘準備に反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatModifiers.cs",
+          "symbol": "EquipmentStatModifiers.overridesGuard / guardStats",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived / CalculateActiveStats",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveGuardAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/DamageCalculator.cs",
+          "symbol": "DamageCalculator.CalculateTotalDamageWithElementalCut",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.DescribeActiveGuard",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。片手の左手が空、素手、未設定では素体を使う。明示的な禁止は通常・ジャストガードの両方を無効にする。遠征で試作盾と鉄盾を同じ試験用の剣と組み合わせ、両入力方式で片手→両手→片手の正面被弾と固有技を確認。数値は ExpeditionCombatMeasurements.md に記載。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentStatModifiers.cs": "50050f47233caf797cd1b0d42ddc3d301422435b596eb044027a370d8a345cc6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "e5cc72e141e8db95e209c3052ee17129f288547188a289534a099240c997e8f4",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6a04a75d24d270f2bb34c36881e94bd349af5fd9643633dec15f41f376b47904",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "72ebbc032b0d3ad5ecff4da0147606da836fa6489f4d240c5cd042cf617cacf6",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "7962c86ccf5396ef9a133fa4b25b0f21ce649398ed0be6bd4c1f43624c8766dc",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "a92932a630275893117262bc28599f3284f0f1f9e777e9e6e2a642a503552c98",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "009ae8e6f8fb5b6e066ce10f6afc9ae0f6b770870ea3ba87a581b1aedcfc0b2d",
+        "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "824666648ad8455841c978cc6fcc4dc9d93a831e043c4b327b4c5263d93d757e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "006194b034bc6826c232ee20afa64d7466f63683da4abeac55157282da3f5345",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "9c19aca853763cb9d0f26812d2d1eccad25e039370a6a2731de53be1f527540b",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "def74a4c63045c9c46c96b33d927167468136129471ac8476b494f8f0cd83ef2",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "b02ef7fab4f38688631213dd56fd954bceab7aac3f2d847cb61c28033b0b2378",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "40f081225d0b6134cbd7061e6e5d6598faec3917c45aa9de490d009f5e7cedbe",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "b0b0f3e7e0e118bc0ab85cc788d7541a57c8b8ab06396e3828777eef9fdc491a",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf"
       }
     }
   }

@@ -116,6 +116,7 @@ namespace Game.Core
         Front,      // 前方のみガード
         Back,       // 後方のみガード
         Both,       // 前後両方ガード
+        None,       // 通常・ジャストガード不可。受け値やカット率の 0 とは別。
     }
 
     public enum GuardResult : byte

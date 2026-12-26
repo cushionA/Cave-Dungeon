@@ -23,6 +23,9 @@ namespace Game.Tests.PlayMode
             Quaternion rest = _leftArm.localRotation;
             AnimationClip walk = SampleStance(animator, moving: true);
             AnimationClip guard = SampleStance(animator, guarding: true);
+            Assert.IsFalse(_leftArm.Find("Practice shield").gameObject.activeSelf);
+            Assert.That(Quaternion.Angle(Quaternion.Euler(-71f, 23f, 10f), _leftArm.localRotation),
+                Is.LessThan(k_PoseTolerance));
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
             Assert.AreNotSame(idle, SampleStance(animator));
             Assert.That(Quaternion.Angle(rest, _leftArm.localRotation), Is.GreaterThan(30f));

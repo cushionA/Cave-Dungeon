@@ -64,6 +64,7 @@ namespace Game.Runtime
                 + (stats.strengthScaling != 0f ? "（両手持ちは筋力1.5倍）" : string.Empty)
                 + (light != null && light != weapon.ResolveLight(null) ? $"　初段 {light.attackName}" : string.Empty)
                 + (light != null ? $"　消費スタミナ {light.staminaCost:0.##}" : string.Empty)
+                + (stats.overridesGuard ? $"　両手ガード　{DescribeGuard(stats.guardStats)}" : string.Empty)
                 + DescribeCatalyst(weapon.Equipment, loadout)
                 + DescribeTwoHandedMoves(weapon.Equipment, core);
         }
@@ -116,20 +117,42 @@ namespace Game.Runtime
         {
             EquipmentStatModifiers stats = shield.Equipment.StatModifiers;
             string detail = $"重量 {shield.Equipment.Weight}　防御補正 {stats.defenseBonus.Total:+0;-0;0}";
-            if (stats.overridesGuard)
-            {
-                GuardStats guard = stats.guardStats;
-                detail += $"　受け値 {guard.guardStrength:0.##}　ガード時の軽減";
-                detail += guard.slashCut == guard.strikeCut && guard.slashCut == guard.pierceCut
-                    ? $"　物理 {guard.slashCut * 100f:0.##}%"
-                    : $"　斬 {guard.slashCut * 100f:0.##}%　打 {guard.strikeCut * 100f:0.##}%　突 {guard.pierceCut * 100f:0.##}%";
-                detail += guard.fireCut == guard.thunderCut && guard.fireCut == guard.lightCut && guard.fireCut == guard.darkCut
-                    ? $"　炎・雷・聖・闇 {guard.fireCut * 100f:0.##}%"
-                    : $"　炎 {guard.fireCut * 100f:0.##}%　雷 {guard.thunderCut * 100f:0.##}%"
-                        + $"　聖 {guard.lightCut * 100f:0.##}%　闇 {guard.darkCut * 100f:0.##}%";
-            }
+            detail += stats.overridesGuard ? $"　{DescribeGuard(stats.guardStats)}" : "　素体のガード性能";
             return detail + (shield.Equipment.PreferWeaponTechnique ? "　武器技を優先"
                 : shield.Technique != null ? $"　盾技 {shield.Technique.attackName}" : string.Empty);
+        }
+
+        internal static string DescribeActiveGuard(PlayerCombatLoadout3D loadout, in GuardStats guard)
+        {
+            bool isTwoHanded = loadout.CurrentGrip == GripMode.TwoHanded;
+            string item = isTwoHanded ? loadout.FindWeapon(loadout.CurrentWeaponId)?.DisplayName
+                : loadout.OwnsShield(loadout.CurrentShieldId) ? loadout.FindShield(loadout.CurrentShieldId).DisplayName : null;
+            string hand = isTwoHanded ? "両手" : "左手";
+            return $"現在のガード　{hand}（{item ?? "素体"}）　{DescribeGuard(guard)}";
+        }
+
+        private static string DescribeGuard(in GuardStats guard)
+        {
+            if (guard.guardDirection == GuardDirection.None) { return "ガード不可"; }
+            string direction = guard.guardDirection switch
+            {
+                GuardDirection.Both => "全周",
+                GuardDirection.Back => "後方",
+                _ => "前方",
+            };
+            if (guard.guardDirection != GuardDirection.Both && guard.horizontalGuardAngle3D > 0f)
+            {
+                direction += $" {guard.horizontalGuardAngle3D:0.##}°";
+            }
+            string detail = $"{direction}　受け値 {guard.guardStrength:0.##}　ガード時の軽減";
+            detail += guard.slashCut == guard.strikeCut && guard.slashCut == guard.pierceCut
+                ? $"　物理 {guard.slashCut * 100f:0.##}%"
+                : $"　斬 {guard.slashCut * 100f:0.##}%　打 {guard.strikeCut * 100f:0.##}%　突 {guard.pierceCut * 100f:0.##}%";
+            detail += guard.fireCut == guard.thunderCut && guard.fireCut == guard.lightCut && guard.fireCut == guard.darkCut
+                ? $"　炎・雷・聖・闇 {guard.fireCut * 100f:0.##}%"
+                : $"　炎 {guard.fireCut * 100f:0.##}%　雷 {guard.thunderCut * 100f:0.##}%"
+                    + $"　聖 {guard.lightCut * 100f:0.##}%　闇 {guard.darkCut * 100f:0.##}%";
+            return detail;
         }
 
         private static string DescribeCore(EquipmentDefinition core, PlayerCombatLoadout3D loadout)

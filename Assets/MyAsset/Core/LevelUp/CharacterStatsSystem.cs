@@ -70,7 +70,7 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// 持ち方を切り替え、両手持ちの攻撃力を反映するために能力値を再導出する。
+        /// 持ち方と有効な装備を切り替え、能力値を再導出してから通知する。
         /// 同じ持ち方なら何もしない。持ち主が見つからなければ false。
         /// </summary>
         public bool SetGripMode(int ownerHash, GripMode grip)
@@ -148,6 +148,7 @@ namespace Game.Core
 
         private void Commit(int ownerHash, EquipmentHolder holder, ref EquipmentActorState actor)
         {
+            if (holder != null) { holder.IsTwoHanded = actor.equipment.gripMode == GripMode.TwoHanded; }
             EquipmentDerivedStats derived = CharacterStatCalculator.CalculateDerived(actor.basis, actor.growth,
                 actor.vitals, GetModifiers(holder, EquipSlot.Weapon), GetModifiers(holder, EquipSlot.Shield),
                 GetModifiers(holder, EquipSlot.Core), actor.equipment.gripMode);

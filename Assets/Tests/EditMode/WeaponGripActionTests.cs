@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Game.Core;
+using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -62,6 +63,65 @@ namespace Game.Tests.EditMode
             Assert.AreSame(gripping, sword.ResolveWeaponActions(null, GripMode.TwoHanded).lightCombo);
             Assert.AreSame(normal, sword.ResolveWeaponActions(null).lightCombo);
             Assert.IsNull(sword.ResolveWeaponActions(null).technique);
+        }
+
+        [Test]
+        public void TechniqueHand_PreferenceOnlyChangesTheArtAndItsDamageSource()
+        {
+            EquipmentDefinition sword = Make<EquipmentDefinition>();
+            EquipmentDefinition shield = Make<EquipmentDefinition>();
+            Set(shield, "_slot", EquipSlot.Shield);
+            AttackInfo bash = Make<AttackInfo>();
+            AttackInfo slash = Make<AttackInfo>();
+            bash.attack3D = slash.attack3D = new AttackProfile3D { shape = AttackShape3D.Melee };
+            bash.equipmentSource = AttackEquipmentSource.Shield;
+            Set(sword, "_weaponActions", new WeaponActions { technique = slash });
+            EquipmentStatModifiers left = new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats { guardStrength = 12, slashCut = 0.75f },
+                attackBonus = new ElementalStatus { slash = 7 },
+            };
+            EquipmentStatModifiers right = new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats { guardStrength = 5, slashCut = 0.25f },
+                attackBonus = new ElementalStatus { slash = 30 },
+            };
+            Set(shield, "_statModifiers", left);
+            Set(sword, "_statModifiers", right);
+            using GameManagerCore game = new GameManagerCore();
+            game.Initialize(1);
+            const int owner = 53;
+            game.RegisterCharacter(owner, new CharacterRegistration
+            {
+                baseStats = new CharacterBaseStats
+                {
+                    maxHp = 100,
+                    combat = new CombatStats { guardStats = new GuardStats { guardStrength = 2, slashCut = 0.1f } },
+                },
+            });
+            game.Equipment.Equip(owner, sword);
+            game.Equipment.Equip(owner, shield);
+            foreach (bool prefer in new[] { false, true })
+            {
+                Set(shield, "_preferWeaponTechnique", prefer);
+                Check(GripMode.OneHanded, prefer ? slash : bash, left.guardStats, prefer ? 40 : 17);
+                Check(GripMode.TwoHanded, slash, right.guardStats, 40);
+                Check(GripMode.OneHanded, prefer ? slash : bash, left.guardStats, prefer ? 40 : 17);
+            }
+            Set(shield, "_preferWeaponTechnique", false);
+            Assert.IsNull(PlayerCombatLoadout3D.SelectTechnique(sword, null, GripMode.OneHanded, shield, null));
+            Assert.AreSame(slash, PlayerCombatLoadout3D.SelectTechnique(sword, null, GripMode.OneHanded, null, null));
+
+            void Check(GripMode grip, AttackInfo expected, GuardStats guard, int damage)
+            {
+                Assert.IsTrue(game.Equipment.Stats.SetGripMode(owner, grip));
+                AttackInfo selected = PlayerCombatLoadout3D.SelectTechnique(sword, null, grip, shield, bash);
+                Assert.AreSame(expected, selected);
+                Assert.AreEqual(guard, game.Data.GetCombatValues(owner).guardStats);
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(owner, default, new ElementalStatus { slash = 10 },
+                    game.Data, game.Actors, out AttackContext attack, game.Equipment, techniqueHand: selected.equipmentSource));
+                Assert.AreEqual(damage, attack.AttackStats.slash);
+            }
         }
 
         [Test]

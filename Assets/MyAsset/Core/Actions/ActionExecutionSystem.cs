@@ -295,6 +295,7 @@ namespace Game.Core
                     ownerHash = request.ownerHash, ownerRef = request.ownerRef, definitionId = definition.id,
                     targetHash = request.targetHash, targetRef = request.targetRef, direction = request.direction,
                     selectedTargets = request.selectedTargets,
+                    techniqueHand = request.techniqueHand,
                     targetPosition = request.targetPosition, speedMultiplier = request.speedMultiplier == 0f ? 1f : request.speedMultiplier,
                     chargeMultiplier = holdsCharge ? 1f : request.chargeMultiplier,
                     holdForCharge = holdsCharge,
@@ -1124,6 +1125,7 @@ namespace Game.Core
                     speedMultiplier = state.execution.speedMultiplier,
                     chargeMultiplier = state.execution.chargeMultiplier,
                     sourceInstanceId = state.execution.instanceId,
+                    techniqueHand = fromAttackInput ? state.execution.techniqueHand : null,
                     detached = transition.detached,
                 }, kind == ActionSignalKind.Interrupted, fromAttackInput ? state.execution.instanceId : 0);
                 return;
