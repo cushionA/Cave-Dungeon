@@ -156,10 +156,11 @@ namespace Game.Runtime
                 catalyst = catalyst,
             }, out instanceId, out _);
 
-        internal bool TryTurnMeleeWindup3D(ActorRef owner, long instanceId, Vector3 heading)
+        internal bool TryTurnMeleeWindup3D(ActorRef owner, long instanceId, Vector3 heading, bool requireStep)
             => _combat.TryGetValue(instanceId, out CombatExecution combat)
                 && combat.attack3D.shape == AttackShape3D.Melee
                 && Execution.TryGetInstance(instanceId, out ActionExecution action) && action.ownerRef == owner
+                && (!requireStep || (action.definition.moveSpeed > 0f && !action.definition.movementUsesInput))
                 && _catalog.TryGet(action.definitionId, out ActionCatalog.Entry entry) && entry.variant == ActionVariant.Default
                 && !_data.GetStatusEffects(owner.Hash).BlocksMovement
                 && Execution.TryTurnAttackWindup(instanceId, new Vector2(heading.x, heading.z));

@@ -110,6 +110,18 @@ namespace Game.Tests.PlayMode
             yield return Step(GamepadButton.DpadRight, second, "探索");
             yield return Step(GamepadButton.DpadLeft, first, "護衛");
 
+            // 移動中にガードと同時押しで戦術を変え、ガードの解放と同時押しでベルトを動かす。
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            guard.leftStick = Vector2.up;
+            yield return Step(GamepadButton.DpadRight, second, "探索");
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadLeft));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(second, sister.GetAIConfig().configId);
+            Assert.AreNotEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+
             IEnumerator Step(GamepadButton button, string expectedId, string name)
             {
                 GamepadState pressed = guard;

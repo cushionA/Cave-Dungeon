@@ -282,6 +282,18 @@ namespace Game.Runtime
             context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
             && IsGameplayClickBlocked(mouse.position.ReadValue());
 
+        private bool IsGuardPressedWith(InputDevice device)
+        {
+            if (_guard == null || !_guard.enabled || _actor == null) { return false; }
+            // 同じ状態イベントで弱攻撃やベルト操作が先に通知されても、今回のガードの押下・解放を使う。
+            foreach (InputControl control in _guard.controls)
+            {
+                if (control is not ButtonControl button || !button.isPressed) { continue; }
+                if (_heldGuardOwner == _actor.Actor || (button.device == device && button.wasPressedThisFrame)) { return true; }
+            }
+            return false;
+        }
+
         private void QueueAttack(InputAction.CallbackContext context)
         {
             if (_playerInput.currentActionMap != context.action.actionMap
@@ -304,7 +316,8 @@ namespace Game.Runtime
             }
             else
             {
-                definition = hasLoadout && _heldGuardOwner == owner ? _combatLoadout.ResolveGuardAttack() : null;
+                definition = hasLoadout && IsGuardPressedWith(context.control.device)
+                    ? _combatLoadout.ResolveGuardAttack() : null;
                 requiresGuard = definition != null;
                 if (!requiresGuard)
                 {
@@ -582,6 +595,7 @@ namespace Game.Runtime
                 return;
             }
             GameActionRuntime actionsRuntime = GameManager.Actions;
+            long previousWindup = _windupInstance;
             UpdateCameraLock(actionsRuntime);
             TryStartDodge(actionsRuntime);
             UpdateChargingInput(actionsRuntime);
@@ -629,7 +643,7 @@ namespace Game.Runtime
             Vector3 moveDirection = Vector3.zero;
             if (_move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
             {
-                if (movementBlocked) { TurnAttackWindup(actionsRuntime); }
+                if (movementBlocked) { TurnAttackWindup(actionsRuntime, previousWindup); }
                 else { moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera); }
             }
 
@@ -687,7 +701,7 @@ namespace Game.Runtime
             _canTurnWindup = !_cameraTarget.IsValid && _motor.IsGrounded;
         }
 
-        private void TurnAttackWindup(GameActionRuntime runtime)
+        private void TurnAttackWindup(GameActionRuntime runtime, long previousWindup)
         {
             if (runtime.Execution != _inputAttackExecution) { return; }
             // 手動派生も一振りごとに旋回の可否を決める。前段の回避予約とは切り離す。
@@ -698,13 +712,16 @@ namespace Game.Runtime
                 _canTurnWindup = _motor.IsGrounded;
             }
             if (_cameraTarget.IsValid) { _canTurnWindup = false; }
+            // 移動キーで向きを決めるのは、踏み込みのある技を開始する固定更新だけ。
+            InputDevice device = _move.activeControl?.device;
+            bool isKeyboardStart = device is Keyboard && _windupInstance != previousWindup;
             if (!_canTurnWindup || !_motor.IsGrounded || !_motor.CanFaceDirection
-                || _move.activeControl?.device is not Gamepad
+                || (device is not Gamepad && !isKeyboardStart)
                 || _moveInput.sqrMagnitude < k_WindupMinStick * k_WindupMinStick) { return; }
 
             // 最後の予備動作フレームでも背後を狙えるよう、途中の向きへ踏み込まない。
             Vector3 heading = CameraRelativeDirection(_moveInput, GameplayCamera).normalized;
-            if (!runtime.TryTurnMeleeWindup3D(_actor.Actor, _windupInstance, heading)) { return; }
+            if (!runtime.TryTurnMeleeWindup3D(_actor.Actor, _windupInstance, heading, requireStep: isKeyboardStart)) { return; }
             _motor.FaceDirection(heading);
         }
 
