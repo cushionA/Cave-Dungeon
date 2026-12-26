@@ -24,7 +24,7 @@ Section: 1 — MVP
 
 プール再取得はCharacterInfoから同じ初期値を作り直す。成長を保持して再生成する呼び出し元は、保存した成長入力を明示して登録する。敵に経験値・ポイント配分を必須にせず、共通の成長入力だけを受け付ける。
 
-`LevelUpLogic` は経験値・未配分ポイント・配分操作・保存を担当し、`Growth` で共通入力を公開する。3Dの騎士は `PlayerProgression3D` が保存済みの成長を `GameManager.ApplyCharacterGrowth` に渡し、プレイヤーの再登録とセーブ読み込み時にも反映する。`statCaps` は追加配分値に適用する。[成長の接続](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)
+`LevelUpLogic` は経験値・未配分ポイント・配分操作・保存を担当し、`Growth` で共通入力を公開する。3Dの騎士は登録・交代時に `GameManagerCore.ActivateProgression` が成長と恒久能力を反映する。配分・レベルアップ・セーブ読み込み時には `PlayerProgression3D` が成長を `GameManager.ApplyCharacterGrowth` に渡す。`statCaps` は追加配分値に適用する。[成長の接続](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)
 
 ## 恒久能力の保存
 
@@ -38,7 +38,9 @@ Section: 1 — MVP
 | ExpeditionLoadoutPanel3D | 経験値・残りポイントの確認と能力値配分 | Yes |
 
 ## レベルアップフロー
-進行管理を持つ騎士が重なる間は、現在登録されている新しい世代に受領と配分を引き継ぐ。前任者が再接続しても後任者の権利は移らない。直撃・周期被害とも致死を確定した時点で撃破を判定し、被弾や死亡を外部へ通知する前に経験値・通貨・拾得品を反映する。表示用の経験値、レベル、通貨の通知は死亡通知の後で、同じ騎士とセーブ枠が有効な間だけ送る。同じ敵の同じ世代については、部外者による撃破も含めて再判定しない。発見もフラグを記録してから報酬を加算し、完了後にフラグ変更を通知する。[進行管理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)・[引継ぎと通知中ロードの試験](../../Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs)
+進行管理を持つ騎士が重なる間は、現在登録されている新しい世代に受領と配分を引き継ぐ。後任者が有効な間は、前任者が再接続しても権利は移らない。後任の個体、進行管理、またはその両方が先に無効になった場合は、残った有効な騎士のうち登録世代が最も新しい者に権利を戻す。能力値の変更通知より前に、最新の成長と恒久能力を引き継ぐ。
+
+直撃・周期被害とも致死を確定した時点で撃破を判定し、被弾や死亡を外部へ通知する前に経験値・通貨・拾得品を反映する。表示用の経験値、レベル、通貨の通知は死亡通知の後で、同じ騎士とセーブ枠が有効な間だけ送る。同じ敵の同じ世代については、部外者による撃破も含めて再判定しない。発見もフラグを記録してから報酬を加算し、完了後にフラグ変更を通知する。[進行管理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)・[引継ぎと通知中ロードの試験](../../Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs)
 
 発見地点に固有のIDと経験値を設定する。最初に通過したときに加算し、受け取り済みのIDを保存する。敵の経験値は倒された個体の登録世代ごとに一度、騎士または指定した同行者・召喚の撃破に付与する。必要経験値に達したらレベルが上がり、1レベルにつき3ポイントを獲得する。経験値と配分を次周へ持ち越し、発見地点の受け取りは次周で再開する。[探索報酬](../../Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs)・[撃破報酬](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)
 
