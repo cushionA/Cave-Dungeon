@@ -222,6 +222,7 @@ namespace Game.Tests.EditMode
             using GameEvents events = new GameEvents();
             using EquipmentStore equipment = new EquipmentStore(events, world);
             equipment.Register(k_Owner);
+            equipment.Stats.SetGripMode(k_Owner, GripMode.OneHanded);
             int equipmentNotifications = 0;
             int flagNotifications = 0;
             using IDisposable equipmentSubscription = events.OnEquipmentChanged.Subscribe(change =>

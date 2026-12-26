@@ -77,6 +77,23 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, inventory.GetCount(k_Spell, ItemCategory.PlayerMagic));
         }
 
+        [Test]
+        public void Save_ClearingCore_KeepsTheItemAndTheEmptySlotAfterLoad()
+        {
+            using GameManagerCore world = new GameManagerCore();
+            world.Inventory.Add(k_Core, ItemCategory.Core, 1, 1);
+            PlayerCombatLoadoutSelection loadout = world.CombatLoadout;
+            Assert.IsTrue(loadout.TryEquipCore(k_Core));
+            Assert.IsFalse(loadout.TryEquipCore(-2));
+            Assert.AreEqual(k_Core, loadout.CoreId);
+            Assert.IsTrue(loadout.TryEquipCore(PlayerCombatLoadoutSelection.k_EmptyItem));
+            world.Saves.Save(0);
+            Assert.IsTrue(loadout.TryEquipCore(k_Core));
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.CoreId);
+            Assert.AreEqual(1, world.Inventory.GetCount(k_Core, ItemCategory.Core));
+        }
+
         [TestCase(k_Cooperation)]
         [TestCase(0)]
         public void Save_DiskRoundTrip_RestoresOwnedEquipmentSpellsAndCooperation(int cooperationId)

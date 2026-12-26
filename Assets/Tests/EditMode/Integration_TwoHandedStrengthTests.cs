@@ -14,10 +14,10 @@ namespace Game.Tests.EditMode
         private sealed class TestEquipment : IEquippable, IEquipmentStatsProvider
         {
             public EquipSlot Slot { get; set; }
-            public int Weight => 0;
-            public AbilityFlag GrantedFlags => AbilityFlag.None;
+            public int Weight { get; set; }
+            public AbilityFlag GrantedFlags { get; set; }
             public EquipmentStatModifiers StatModifiers { get; set; }
-            public StatusEffectApplicationData[] OnHitEffects => Array.Empty<StatusEffectApplicationData>();
+            public StatusEffectApplicationData[] OnHitEffects { get; set; } = Array.Empty<StatusEffectApplicationData>();
             public void OnEquip(int ownerHash) { }
             public void OnUnequip(int ownerHash) { }
         }
@@ -151,25 +151,82 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void TwoHandedStrength_AuthoredShieldAttack_IgnoresTwoHandedStrength()
+        public void GuardHand_GripChanges_NotifyOnlyEffectiveShieldStatsAndKeepCoreAndPermanentFlags()
         {
             using GameManagerCore core = CreateCore();
+            TestEquipment sword = Weapon();
+            EquipmentStatModifiers right = sword.StatModifiers;
+            right.overridesGuard = true;
+            right.guardStats = new GuardStats { guardStrength = 4, slashCut = 0.25f };
+            sword.StatModifiers = right;
+            TestEquipment crystal = Core();
+            crystal.GrantedFlags = AbilityFlag.Swim;
+            crystal.Weight = 1;
+            core.Equipment.Equip(k_Owner, sword);
+            core.Equipment.Equip(k_Owner, crystal);
+            Assert.IsTrue(core.Equipment.GrantAbilityFlags(k_Owner, AbilityFlag.DoubleJump));
             core.Equipment.Equip(k_Owner, new TestEquipment
             {
-                Slot = EquipSlot.Shield,
+                Slot = EquipSlot.Shield, Weight = 6, GrantedFlags = AbilityFlag.GlideFloat,
+                OnHitEffects = new[] { new StatusEffectApplicationData { info = new StatusEffectInfo { effect = StatusEffectId.Poison } } },
                 StatModifiers = new EquipmentStatModifiers
                 {
-                    attackBonus = new ElementalStatus { slash = 100 },
-                    strengthScaling = 1f,
+                    overridesGuard = true,
+                    guardStats = new GuardStats { guardStrength = 9, slashCut = 0.75f },
+                    attackBonus = new ElementalStatus { slash = 50 }, strengthScaling = 1f,
+                    defenseBonus = new ElementalStatus { fire = 7 },
+                    statusDefense = new StatusEffectDefenseProfile { burn = new StatusEffectDefense { immune = true } },
+                    attributes = new StatModifier { str = 5, dex = 1, intel = 2, vit = 3, mnd = 4, end = 5 },
+                    bonusStamina = 7, bonusArmor = 8,
                 },
             });
-            core.Equipment.Stats.SetGripMode(k_Owner, GripMode.TwoHanded);
+            int notifications = 0;
+            using IDisposable changed = core.Events.OnCharacterStatsChanged.Subscribe(_ =>
+            {
+                bool isShieldActive = core.Data.GetEquipmentStatus(k_Owner).gripMode == GripMode.OneHanded;
+                Assert.AreEqual(isShieldActive ? 9 : 4, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
+                Assert.AreEqual(isShieldActive ? 7 : 1, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
+                notifications++;
+            });
+            for (int i = 0; i < 3; i++)
+            {
+                Check(GripMode.OneHanded);
+                Check(GripMode.TwoHanded);
+            }
+            Check(GripMode.OneHanded);
+            Assert.AreEqual(6, notifications);
 
-            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(k_Owner, default(AttackMotionData),
-                new ElementalStatus { slash = 10 }, core.Data, core.Actors, out AttackContext context,
-                core.Equipment, AttackEquipmentSource.Shield));
+            void Check(GripMode grip)
+            {
+                Assert.IsTrue(core.Equipment.Stats.SetGripMode(k_Owner, grip));
+                bool isShieldActive = grip == GripMode.OneHanded;
+                CharacterVitals vitals = core.Data.GetVitals(k_Owner);
+                Assert.AreEqual(isShieldActive ? 130 : 100, vitals.maxHp);
+                Assert.AreEqual(isShieldActive ? 50 : 30, vitals.maxMp);
+                Assert.AreEqual(isShieldActive ? 57 : 50, vitals.maxStamina);
+                Assert.AreEqual(isShieldActive ? 8 : 0, vitals.maxArmor);
+                Assert.AreEqual(100, vitals.currentHp);
+                Assert.AreEqual(isShieldActive ? new StatModifier { str = 25, dex = 1, intel = 2, vit = 3, mnd = 4, end = 5 }
+                    : new StatModifier { str = 20 }, core.Data.GetAttributes(k_Owner));
+                Assert.AreEqual(isShieldActive ? 7 : 0, core.Data.GetCombatStats(k_Owner).defense.fire);
+                Assert.AreEqual(isShieldActive, core.Data.GetCombatStats(k_Owner).statusDefense.burn.immune);
+                Assert.AreEqual(isShieldActive ? 1 : 0, core.Equipment.GetOnHitEffects(k_Owner, AttackEquipmentSource.Shield).Count);
+                Assert.AreEqual(0, core.Equipment.GetOnHitEffects(k_Owner, AttackEquipmentSource.Weapon).Count);
+                Assert.AreEqual(k_BaseSlash + (isShieldActive ? 125 + 62 + 50 : 130 + 48), core.Data.GetCombatStats(k_Owner).attack.slash);
+                Assert.AreEqual(AbilityFlag.Swim | (isShieldActive ? AbilityFlag.GlideFloat : AbilityFlag.None),
+                    core.Data.GetEquipmentStatus(k_Owner).activeFlags);
+                Assert.AreEqual(AbilityFlag.DoubleJump | core.Data.GetEquipmentStatus(k_Owner).activeFlags,
+                    core.Data.GetFlags(k_Owner).AbilityFlags);
+                Assert.AreEqual(isShieldActive ? 10 + 62 + 50 : 10 + 48, Capture(AttackEquipmentSource.Shield));
+                Assert.AreEqual(isShieldActive ? 10 + 125 + 50 : 10 + 130 + 48, Capture(AttackEquipmentSource.Weapon));
+            }
 
-            Assert.AreEqual(10 + 120, context.AttackStats.slash);
+            int Capture(AttackEquipmentSource hand)
+            {
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(k_Owner, default, new ElementalStatus { slash = 10 },
+                    core.Data, core.Actors, out AttackContext context, core.Equipment, hand));
+                return context.AttackStats.slash;
+            }
         }
     }
 }

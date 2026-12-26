@@ -180,7 +180,7 @@ namespace Game.Runtime
         private ActorRef _shieldVisualOwner;
         private ShieldOption _shownShield;
         private bool _shieldVisualSynchronized;
-        private EquipmentDefinition _appliedShield;
+        private EquipmentDefinition _selectedShield;
 
         public IReadOnlyList<WeaponOption> Weapons => weapons;
         public IReadOnlyList<ShieldOption> Shields => shields ?? Array.Empty<ShieldOption>();
@@ -231,7 +231,7 @@ namespace Game.Runtime
             _weaponVisualDeferredBy = 0;
             ApplyEquipment(equipmentOwner, null, ref _appliedWeapon, EquipSlot.Weapon);
             ApplyEquipment(equipmentOwner, null, ref _appliedCore, EquipSlot.Core);
-            ApplyEquipment(equipmentOwner, null, ref _appliedShield, EquipSlot.Shield);
+            ApplyEquipment(equipmentOwner, null, ref _selectedShield, EquipSlot.Shield);
             SynchronizeShieldVisual(default, null);
         }
 
@@ -250,7 +250,8 @@ namespace Game.Runtime
 
         public bool TryEquipCore(int itemId)
         {
-            if (!Synchronize() || !OwnsCore(itemId) || !GameManager.CombatLoadout.TryEquipCore(itemId)) { return false; }
+            if (!Synchronize() || (itemId != PlayerCombatLoadoutSelection.k_EmptyItem && !OwnsCore(itemId))
+                || !GameManager.CombatLoadout.TryEquipCore(itemId)) { return false; }
             Synchronize();
             return true;
         }
@@ -409,25 +410,31 @@ namespace Game.Runtime
 
         internal AttackInfo ResolveGuardAttack()
         {
-            WeaponActions actions = ResolveWeaponActions();
-            return _appliedShield != null ? actions.guardAttack : null;
+            if (!Synchronize() || _appliedWeapon == null || !GameManager.Equipment.GetHolder(_actor.ObjectHash).HasShield
+                || GameManager.Data.GetCombatValues(_actor.ObjectHash).guardStats.guardDirection == GuardDirection.None) { return null; }
+            return _appliedWeapon.ResolveWeaponActions(_appliedCore, CurrentGrip).guardAttack;
         }
 
         internal AttackInfo ResolveTechnique(ActorRef owner)
         {
             if (!Synchronize() || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true) { return null; }
-            if (_appliedShield == null || _appliedShield.PreferWeaponTechnique)
+            GripMode grip = CurrentGrip;
+            if (grip == GripMode.OneHanded && !ReferenceEquals(GameManager.Equipment.GetHolder(owner.Hash).Shield, _selectedShield))
             {
-                return ResolveWeaponTechnique(_appliedWeapon, _appliedCore, CurrentGrip);
+                return null;
             }
+            return SelectTechnique(_appliedWeapon, _appliedCore, grip, _selectedShield, FindShield(CurrentShieldId)?.Technique);
+        }
 
-            ShieldOption selected = FindShield(CurrentShieldId);
-            AttackInfo technique = selected?.Technique;
-            if (technique == null || technique.attack3D.shape == AttackShape3D.None
-                || technique.equipmentSource != AttackEquipmentSource.Shield
-                || MultiLockTargeting3D.GetRange(technique) > 0f
-                || GameManager.Equipment.GetHolder(owner.Hash).Shield != selected.Equipment) { return null; }
-            return technique;
+        internal static AttackInfo SelectTechnique(EquipmentDefinition weapon, EquipmentDefinition core, GripMode grip,
+            EquipmentDefinition shield, AttackInfo shieldTechnique)
+        {
+            if (grip == GripMode.TwoHanded || shield == null || shield.PreferWeaponTechnique)
+            {
+                return ResolveWeaponTechnique(weapon, core, grip);
+            }
+            return Has3DAttack(shieldTechnique) && shieldTechnique.equipmentSource == AttackEquipmentSource.Shield
+                && MultiLockTargeting3D.GetRange(shieldTechnique) <= 0f ? shieldTechnique : null;
         }
 
         internal static AttackInfo ResolveWeaponTechnique(EquipmentDefinition weapon, EquipmentDefinition core, GripMode grip)
@@ -489,7 +496,7 @@ namespace Game.Runtime
                 _gripWeapon = null;
                 _appliedWeapon = null;
                 _appliedCore = null;
-                _appliedShield = null;
+                _selectedShield = null;
             }
             int weaponId = selection.WeaponId;
             WeaponOption weapon = Owns(weaponId, ItemCategory.Weapon) ? FindWeapon(weaponId) : null;
@@ -510,13 +517,13 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
             GripMode grip = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
-            ShieldOption shield = grip != GripMode.TwoHanded
-                && Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
-            if (!ReferenceEquals(_shownShield, shield) || _appliedShield != shield?.Equipment)
+            ShieldOption selected = Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
+            ShieldOption shield = grip == GripMode.TwoHanded ? null : selected;
+            if (!ReferenceEquals(_shownShield, shield) || (shield != null && _selectedShield != shield.Equipment))
             {
                 _input?.ClearPendingWeaponInput();
             }
-            ApplyEquipment(owner, shield?.Equipment, ref _appliedShield, EquipSlot.Shield);
+            ApplyEquipment(owner, selected?.Equipment, ref _selectedShield, EquipSlot.Shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeShieldVisual(owner, shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
@@ -567,7 +574,7 @@ namespace Game.Runtime
             if (!owner.IsValid || GameManager.Actors?.IsCurrent(owner) != true) { return; }
             EquipmentStore store = GameManager.Equipment;
             IReadOnlyEquipmentHolder holder = store.GetHolder(owner.Hash);
-            IEquippable equipped = slot switch { EquipSlot.Weapon => holder.Weapon, EquipSlot.Shield => holder.Shield, _ => holder.Core };
+            IEquippable equipped = slot switch { EquipSlot.Weapon => holder.Weapon, EquipSlot.Shield => holder.SelectedShield, _ => holder.Core };
             if (desired != null && !ReferenceEquals(desired, equipped)) { store.Equip(owner.Hash, desired); }
             if (desired == null && previous != null && ReferenceEquals(previous, equipped)) { store.Unequip(owner.Hash, slot); }
         }

@@ -185,7 +185,7 @@ namespace Game.Core
 
         public bool TryEquipCore(int itemId)
         {
-            if (!Owns(itemId, ItemCategory.Core)) { return false; }
+            if (itemId != k_EmptyItem && !Owns(itemId, ItemCategory.Core)) { return false; }
             CoreId = itemId;
             RecordSelection(StarterSelection.Core);
             return true;

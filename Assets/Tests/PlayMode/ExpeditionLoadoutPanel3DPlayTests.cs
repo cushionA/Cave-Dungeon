@@ -218,6 +218,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.IsNull(root.Q<Button>($"loadout-weapon-{k_UnownedWeapon}"));
             Submit(root, $"loadout-weapon-{k_OtherWeapon}");
+            string GuardText() => root.Q<Label>("loadout-active-guard")?.text;
             string TechniqueText() => root.Q<Label>("loadout-active-technique")?.text;
             Assert.AreEqual(k_OtherWeapon, loadout.CurrentWeaponId);
             StringAssert.Contains("なし", TechniqueText());
@@ -243,7 +244,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0.75f, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
             Assert.IsTrue(shieldVisual.activeSelf);
             StringAssert.Contains("盾打撃", TechniqueText());
+            StringAssert.Contains("左手", GuardText());
+            StringAssert.Contains("受け値 45", GuardText());
+            StringAssert.Contains("斬 75%", GuardText());
             Submit(root, "loadout-shield-clear");
+            StringAssert.Contains("左手（素体）", GuardText());
             StringAssert.Contains("踏み込み斬り", TechniqueText());
             Assert.IsNull(GameManager.Equipment.GetHolder(knight.Actor.Hash).Shield);
             Assert.AreEqual(unarmedCut, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
@@ -257,6 +262,10 @@ namespace Game.Tests.PlayMode
             StringAssert.Contains($"弱派生 {slash.attackName}", TechniqueText());
             StringAssert.Contains("強派生 踏み込み斬り", TechniqueText());
             Assert.AreSame(core, GameManager.Equipment.GetHolder(knight.Actor.Hash).Core);
+            Submit(root, "loadout-core-clear");
+            Assert.IsNull(GameManager.Equipment.GetHolder(knight.Actor.Hash).Core);
+            StringAssert.Contains("踏み込み斬り", TechniqueText());
+            Submit(root, $"loadout-core-{k_Core}");
 
             Submit(root, "loadout-tab-magic");
             Submit(root, "loadout-magic-slot-2");

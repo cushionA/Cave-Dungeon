@@ -10,7 +10,7 @@ Section: 1 — MVP
 
 ## 実装済みの補正入力と再計算（2026-10-26）
 
-装備の変更入口は `GameManager.Equipment` の `EquipmentStore.Equip / Unequip`。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。Weapon・Shield・Coreの全スロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
+装備の変更入口は `GameManager.Equipment` の `EquipmentStore.Equip / Unequip`。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。Weapon・Shield・Coreのうち現在有効なスロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
 
 `EquipmentStatModifiers` の入力は次のとおり。
 
@@ -20,7 +20,7 @@ Section: 1 — MVP
 | `attackBonus` / `defenseBonus` | キャラクター全体への7属性別攻防加算。技ごとの武器・盾の参照元選択とは別 |
 | `strengthScaling` / `dexterityScaling` / `intelligenceScaling` | 当該装備の攻撃加算値に適用する係数。0なら能力スケーリングなし |
 | `bonusHp` / `bonusMp` / `bonusStamina` / `bonusArmor` | 各最大値への明示的な加算・減算 |
-| `overridesGuard` / `guardStats` | Shieldスロットだけが使用する明示的なガード性能上書き。未設定なら素体値を維持 |
+| `overridesGuard` / `guardStats` | 片手は左手、両手は右手の定義で上書きする。空欄・未設定は素体、明示的な禁止は `GuardDirection.None` |
 
 再計算の原本は `CharacterBaseStats`・`CharacterGrowth`・全装備（装着時の写し）。前回の導出結果へ差分を足し引きしない。
 
@@ -50,25 +50,51 @@ Section: 1 — MVP
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| EquipmentManager | 装備スロット管理・再計算 | No (GameManager保持) |
-| EquipmentSlots | キャラクターごとの装備状態 | No (SoA EquipmentStatus内) |
-| WeaponData | 武器定義（ScriptableObject） | No |
-| ShieldData | 盾定義（ScriptableObject） | No |
-| CoreData | コア定義（ScriptableObject） | No |
-| EquipmentComboData | 装備組み合わせ効果（ScriptableObject） | No |
-| EquipmentComboRegistry | 全コンビネーション効果の登録・検索 | No |
+| EquipmentStore / EquipmentHolder | 着脱・装着時の補正・有効な装備 | No |
+| CharacterStatsSystem / CharacterStatCalculator | 持ち方の反映・能力値の再計算 | No |
+| EquipmentStatus | 個体ごとの持ち方、重量、能力加算とフラグ | No |
+| EquipmentDefinition | 武器・盾・コアの定義と武器・コア別の技 | No |
+| PlayerCombatLoadoutSelection | 武器枠・盾・コア・魔法の選択と保存 | No |
+| PlayerCombatLoadout3D | 騎士への装備反映、持ち替えの受付と技・構えの選択 | Yes |
+| ExpeditionLoadoutPanel3D | 戦闘準備での装備変更と性能の表示 | Yes |
 
 ## 3D遠征の武器枠と盾
 
 戦闘準備の「武器」で二つの枠を編集し、「この枠の武器を使う」で通常攻撃の武器を切り替える。所持する武器から選び、別枠にある品を選ぶと両枠の内容が入れ替わる。使用中の武器を空き枠に移した場合は、移動先の枠でその武器を使い続ける。使用中の枠を空にすると、もう一方に所持中の武器がある場合はそちらを使用する。攻撃・詠唱・ガードの実行中は、使用中の武器と盾の変更を受け付けない。
 
-物理盾を設定した場合は「盾」に所持する装備を表示する。盾の装備定義から防御性能を共有値に反映し、表示用の子オブジェクトを設定した場合は騎士の登録世代と選択に合わせて表示する。盾を外すと騎士本人の防御設定を使う。二つの武器・使用中の枠・盾は同じスロットに保存し、武器が一つの旧スロットでは最初の枠に復元する。盾だけを変更した旧スロットでも、武器・コア・魔法の初期付与を続ける。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[装備の反映](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)・[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
+物理盾を設定した場合は「盾」に所持する装備を表示する。盾の装備定義から防御性能を共有値に反映し、表示用の子オブジェクトを設定した場合は騎士の登録世代と選択に合わせて表示する。片手持ちで盾を外すと騎士本人のガード設定を使う。二つの武器・使用中の枠・盾は同じスロットに保存し、武器が一つの旧スロットでは最初の枠に復元する。盾だけを変更した旧スロットでも、武器・コア・魔法の初期付与を続ける。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[装備の反映](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)・[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
 
 遠征モックでは補給箱で試作盾と坑道の鉄盾を一つずつ入手し、戦闘準備の「盾」で選択する。試作盾は騎士のガード性能を引き継ぐ。鉄盾は武器技を優先し、重量4・前方ガード・物理60%軽減・炎雷聖闇30%軽減・受け値2。両方の盾が試作用プレートを共用する。所持と選択は同じスロットから復元する。
 
 [補給箱の受領記録](../../Assets/MyAsset/Core/Inventory/WorldItemCollection.cs)は配置と品目ごとに残る。追加前に開封した枠でも、同じ箱を調べると坑道の鉄盾、癒やしの矢、惑わしのコアのうち未受領の品を受け取れる。新規開始時に所持する惑わしのコアは、開封時に個数を増やさず受領済みにする。熾火のコアは旧品のID 4213を引き継ぐ。装備中の品や選択中の魔法枠はそのままで、売却済みの回復薬も補充しない。[既存の遠征を再開する試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)
 
 G／右スティック押し込み長押しで、武器装備中に片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切り替えられない。両手持ちでは選択した盾を保持したまま、その効果と表示を外し、片手持ちに戻すと再適用する。持ち方は現在の騎士の一時状態で、使用武器の変更・スロット復元・騎士の再登録で片手持ちに戻る。
+
+### 持ち方ごとの参照先（#451）
+
+右手が武器、左手が盾。`PlayerCombatLoadoutSelection.ShieldId` は保存する選択、`EquipmentHolder.SelectedShield` は所持を確認して装着した品、`EquipmentHolder.Shield` は今構えている品を表す。両手持ちで左手をしまっている間も、盾の選択を変更・解除できる。
+
+| 状態 | ガード性能・構え | 固有技と直接加算する装備 |
+|---|---|---|
+| 片手、左手あり | 左手 | 左手＋コア。左手に技がなければ発動しない |
+| 同じ盾で「武器技優先」 | 左手のまま | 右手＋コア |
+| 片手、左手が空 | 左腕で構え、素体値を使う | 右手＋コア |
+| 両手とも空 | 左腕で構え、素体値を使う | なし |
+| 右手の武器を両手持ち | 右手の武器 | 右手＋コア |
+| 片手に戻す | 現在選択中の左手。空なら素体 | 戻した盾の優先設定に従う |
+
+参照先が `overridesGuard = false` なら素体の設定を一式使う。片手の左手が空でも右手武器のガード性能は使わない。素体または有効な上書きの方向が `None` なら通常・ジャストガードとも不可。受け値・カット率が0でも方向が有効なら防げる。[方向・技中の防御・ガード崩れ](ParryGuardSystem.md)
+
+| 処理 | 参照する値 | 更新の時点 |
+|---|---|---|
+| 6能力・7属性の攻防・状態異常耐性・各最大値・重量と容量・装備フラグ | 素体、成長、右手、片手時の左手、コア。固有・恒久フラグは別途合成 | 装着・解除、持ち方変更、成長・恒久能力更新、再登録時に再導出し、書き戻してから通知。現在量は上限までに制限し回復させない |
+| 回避・スタミナ回復 | 有効装備の重量と容量から速度倍率を決定 | 回避は開始時、回復は回復量の計算時。攻撃速度は維持 |
+| 弱・強・ガード攻撃 | 右手の武器とコア、持ち方で技を選ぶ。ガード攻撃は有効な盾とガード行動が必要 | 入力時。属性加算は技の設定に従う |
+| 固有技・手動の弱強派生 | 選んだ手とコア。派生には元の手を引き継ぐ。技倍率・溜め・削り・消費は各技の定義 | 行動開始時に手・命中時効果を固定し、成立した段の消費を精算。攻撃判定開始時に能力・攻撃補正・攻撃側状態倍率を捕捉 |
+| 触媒の強攻撃 | 選択魔法、右手の触媒段階と現在の知力。空き枠なら不発 | 詠唱開始時に倍率・消費を決定。装備変更後も選択枠は維持 |
+| 被弾 | 現在の防御・耐性、上表のガード設定、技の防御時間と方向 | 命中時に判定。戦闘準備の現在のガード欄も同じ `CombatValues.guardStats` を読む |
+
+持ち替えを受け付けると、盾の数値・重量・フラグ・命中時効果をまとめて切り替える。片手に戻すと装着時の値が一度だけ復帰する。武器枠の切り替え、装備変更、ロードで古い予約を破棄し、拒否された持ち替えでは進行中の行動と予約を維持する。コアを外すと武器本来の技に戻る。[入力から被弾までの実測](ExpeditionCombatMeasurements.md)
 
 両手持ちの間は、武器の攻撃力の能力値補正で STR を 1.5 倍（端数切り捨て）として計算する。共有値の攻撃力と、技の基礎値に武器の補正を足す攻撃の両方に効く。盾・コアの補正、技そのものの能力値係数、画面に出す能力値は変えない。攻撃速度はモーションの設定に従い、持ち方や重量では変えない（[#311](https://github.com/cushionA/Cave-Dungeon/issues/311)）。[計算](../../Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs)・[切り替え](../../Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs)
 
@@ -91,7 +117,7 @@ G／右スティック押し込み長押しで、武器装備中に片手持ち�
 
 武器スキル（Q／RB）では、片手持ちで有効な盾があればその盾の技を使う。盾の「武器技優先」を有効にした場合、盾を外した場合、両手持ちで盾が無効な場合は武器の固有技を選ぶ。優先設定がない盾の技が空欄なら発動しない。
 
-戦闘準備の武器・コア・盾のページは、現在使える固有技の名前、消費MP、消費スタミナ、溜めの可否を表示する。技がない場合は「なし」と表示する。武器の消費スタミナには、装着中のコアで決まる弱攻撃の初段を使う。武器技を優先する盾にはその旨を表示する。
+戦闘準備の武器・コア・盾のページは、現在のガードに使う手・方向・受け値・属性別カット率と、現在使える固有技の名前、消費MP、消費スタミナ、溜めの可否を表示する。技がない場合は「なし」と表示する。武器の消費スタミナには、装着中のコアで決まる弱攻撃の初段を使う。武器技を優先する盾にはその旨を表示する。
 
 固有技の発動後に弱・強で派生する場合は、選ばれた固有技の `transitions` に `LightAttackInput` または `HeavyAttackInput` を設定し、`signalId` は 0、`onCompletion` は有効、`next` は派生先の3D攻撃にする。戦闘準備に弱派生・強派生の技名と追加消費を表示する。攻撃判定中または後隙に、経過時間・命中条件を満たした最初の一入力だけを受け付ける。ガードを離しても入力できる。元の固有技が自然終了した後に次の技を開始し、開始できたときだけ派生先の消費を支払う。派生先は追加入力時の正面を基準に踏み込む。手動の地上近接派生も、ロックせずに[左スティックで向き直る](InputSystem.md#ロックせずに振り向く)ことができる。自動遷移は対象外。設定のない技では従来の操作を維持する。
 
@@ -118,46 +144,30 @@ G／右スティック押し込み長押しで、武器装備中に片手持ち�
 2D試作 `5dc9fc85` と3Dの保存対象は所持品、装備ID、キャラの配分。装備個体ごとの強化段階は保存しない。旧版で使われた具体的な組み合わせ表は確認できていないため、火走り、三連火矢や各拾得品の性能は今回の試作用に決めた。
 
 ## インタフェース
-```csharp
-public class EquipmentManager
-{
-    // 装備操作
-    void Equip(int ownerHash, IEquippable item);
-    void Unequip(int ownerHash, EquipSlot slot);
-    void SwitchGrip(int ownerHash);  // 片手⇔両手持ち切替
 
-    // 参照
-    WeaponData GetWeapon(int ownerHash);
-    ShieldData GetShield(int ownerHash);
-    CoreData GetCore(int ownerHash);
-    GripMode GetGripMode(int ownerHash);
-
-    // スキル優先判定
-    SkillSource GetActiveSkillSource(int ownerHash);
-    // → TwoHanded or shield.weaponArts → Weapon, else → Shield
-
-    // 重量
-    float GetWeightRatio(int ownerHash);
-    float GetPerformanceMultiplier(int ownerHash, PerformanceType type);
-}
-
-public enum SkillSource { Weapon, Shield }
-public enum PerformanceType { DodgeSpeed, StaminaRecovery, AttackSpeed, DodgeDistance }
-```
+| 処理 | 入口と参照値 |
+|---|---|
+| 装備の選択と保存 | `PlayerCombatLoadoutSelection` が武器枠・盾・コアの所持品IDを保持する。盾とコアは `k_EmptyItem` で解除できる |
+| 着脱 | `EquipmentStore.Equip / Unequip` が装着時の補正を更新し、`CharacterStatsSystem.Recalculate` で反映する |
+| 持ち替え | `PlayerCombatLoadout3D.TrySwitchGrip` が受付を判定し、`CharacterStatsSystem.SetGripMode` が持ち方と有効な装備を一度に反映する |
+| 選択中と有効な盾 | `EquipmentStore.GetHolder(ownerHash).SelectedShield` は選択中の盾。`Shield` は両手持ちの間だけ空になる。持ち替えでは着脱通知を繰り返さない |
+| 実際の防御性能 | `GetCombatValues(ownerHash).guardStats` を被弾判定と戦闘準備の表示で共有する |
+| 固有技とガード攻撃 | `PlayerCombatLoadout3D.ResolveTechnique / ResolveGuardAttack` で有効な装備と技を確認する |
+| 持ち方・重量 | `GetEquipmentStatus(ownerHash)` の `gripMode`、`totalWeight`、`weightRatio` |
 
 ## データフロー
 ```
-装備変更要求 → EquipmentManager.Equip()
+装備変更要求 → EquipmentStore.Equip / Unequip
     ↓
 1. スロットにアイテム設定
 2. 攻撃力再計算（武器基礎値 + スケーリング(能力値)）
-3. 防御力再計算（基礎防御 + 盾カット率 + コア補正）
-4. 重量比率再計算（全装備重量 / 最大重量）
-5. AbilityFlag再計算（武器+盾+コア+コンビネーション効果）
+3. 属性防御を再計算し、持ち方に対応したガード性能を別に選択する
+4. 重量比率再計算（有効装備重量 / 最大重量）
+5. 有効装備の能力フラグと固有・恒久能力を合成
 6. SoAコンテナに書き戻し
-7. 3Dの装備表示を同期（武器・盾の表示先と構え）
-8. OnEquipmentChanged発火
-9. OnAbilityFlagsChanged発火（フラグ変化時のみ）
+7. 着脱時は OnEquipmentChanged、フラグ変化時は OnAbilityFlagsChanged を通知
+8. OnCharacterStatsChanged を通知
+9. 3Dの装備表示を同期（武器・盾の表示先と構え）
 ```
 
 ## 装備変更アニメーション
@@ -174,7 +184,7 @@ public enum PerformanceType { DodgeSpeed, StaminaRecovery, AttackSpeed, DodgeDis
 
 | 遠征での比較 | 待機・歩行 | ガード |
 | --- | --- | --- |
-| 騎士の剣を片手で持つ | 基本 | 基本 |
+| 騎士の剣を片手で持ち左手が空、または両手とも空 | 基本 | 基本の左腕を上げる動作 |
 | 騎士の剣を両手で持つ | 両手を柄に寄せる | 剣を高く上げる |
 | 坑道の弩・重弩を片手で持つ | 右腕で弩を持ち、左腕は自由に動く | 基本 |
 | 坑道の弩・重弩を両手で持つ | 左手で銃床を支える | 両腕で弩を上げる |
@@ -220,24 +230,9 @@ public struct EquipmentStatus
 | アニメーション切替 | 武器・持ち方・盾に応じた待機・歩行・ガードの選択 | PlayMode | High |
 | 盾スプライト切替 | 盾変更時のビジュアル差し替え | PlayMode | Medium |
 
-## 素手（デフォルト装備）
+## 空の装備枠
 
-何も装備していないスロットには素手が自動適用される。
-
-```csharp
-// EquipmentManagerが保持する不変のデフォルト装備
-public WeaponData bareHandWeapon;   // 素手（武器）: 物理攻撃力のみ、打撃タイプ
-public ShieldData bareHandShield;   // 素手（盾）: カット率0、ガード不可（JGも不可）
-```
-
-| スロット | 素手の性能 |
-|---------|-----------|
-| 武器 | 低物理攻撃力、打撃タイプ、弱/強攻撃のみ（スキルなし）、weight=0 |
-| 盾 | カット率0%、guardStrength=0（ガード不成立）、weight=0 |
-
-- コアスロットが空の場合はボーナスなし（nullチェックで処理スキップ）
-- 素手はインベントリに表示されず、売却・破棄不可
-- 素手武器にもAnimatorControllerを持たせ、格闘モーションを設定
+空き枠の重量・能力加算・命中時効果はゼロ。インベントリに素手アイテムは追加しない。左手が空なら盾のモデルを隠し、片手の基本ガードで左腕を上げる。両手とも空のときも素体のガード性能を使える。
 
 ## 設計メモ
 - 装備変更は頻繁ではないので、変更時に全再計算しても問題なし

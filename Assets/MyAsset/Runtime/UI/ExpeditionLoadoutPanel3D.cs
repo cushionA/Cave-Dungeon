@@ -266,6 +266,13 @@ namespace Game.Runtime
                 };
                 technique.style.whiteSpace = WhiteSpace.Normal;
                 _body.Add(technique);
+                GuardStats stats = GameManager.Data.GetCombatValues(_knight.Actor.Hash).guardStats;
+                Label guard = new Label(ExpeditionEquipmentDescription.DescribeActiveGuard(loadout, stats))
+                {
+                    name = "loadout-active-guard", pickingMode = PickingMode.Ignore,
+                };
+                guard.style.whiteSpace = WhiteSpace.Normal;
+                _body.Add(guard);
             }
             switch (_section)
             {
@@ -273,6 +280,11 @@ namespace Game.Runtime
                     RenderWeapons();
                     break;
                 case Section.Cores:
+                    const string clear = "loadout-core-clear";
+                    Button clearButton = NewButton(clear, "コアを外す",
+                        () => Change(clear, () => loadout.TryEquipCore(PlayerCombatLoadoutSelection.k_EmptyItem)));
+                    clearButton.SetEnabled(loadout.CurrentCoreId >= 0);
+                    _body.Add(clearButton);
                     AddChoices("core", ItemCategory.Core, loadout.Cores, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCore, loadout.CurrentCoreId, loadout.TryEquipCore);
                     break;

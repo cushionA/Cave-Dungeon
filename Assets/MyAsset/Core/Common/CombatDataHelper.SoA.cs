@@ -10,24 +10,28 @@ namespace Game.Core
         public static bool TryCaptureAttack(int ownerHash, in AttackMotionData motion, in ElementalStatus authoredBase,
             SoACharaDataDic data, ActorRegistry actors, out AttackContext context,
             EquipmentStore equipment = null, AttackEquipmentSource? equipmentDamageSource = null,
-            AttackAttributeScaling attributeScaling = default)
+            AttackAttributeScaling attributeScaling = default, AttackEquipmentSource? techniqueHand = null)
         {
             context = default;
             if (data == null || actors == null || !actors.TryGet(ownerHash, out ActorRef owner)
                 || !data.TryGetValue(ownerHash, out int _)) { return false; }
             ElementalStatus attack = data.GetCombatValues(ownerHash).attack;
-            if (UsesAuthoredAttackChannels(authoredBase))
+            bool hasAuthoredChannels = UsesAuthoredAttackChannels(authoredBase);
+            if (hasAuthoredChannels || techniqueHand.HasValue)
             {
                 // 技の基礎値に、発動時の能力値で技の係数を掛けてから装備の補正を加える。
                 StatModifier attributes = data.GetAttributes(ownerHash);
-                ElementalStatus scaledBase = attributeScaling.Apply(authoredBase, attributes);
-                if (equipmentDamageSource.HasValue && equipment != null)
+                ElementalStatus scaledBase = hasAuthoredChannels ? attributeScaling.Apply(authoredBase, attributes) : data.GetBaseAttack(ownerHash);
+                AttackEquipmentSource? source = techniqueHand ?? equipmentDamageSource;
+                if (source.HasValue && equipment != null)
                 {
-                    equipment.CaptureAttackBonuses(ownerHash, equipmentDamageSource.Value, attributes,
+                    equipment.CaptureAttackBonuses(ownerHash, source.Value, attributes,
                         data.GetEquipmentStatus(ownerHash).gripMode, out ElementalStatus selectedBonus, out ElementalStatus coreBonus);
-                    attack = ComposeAuthoredAttack(scaledBase, selectedBonus, coreBonus, secondSign: 1);
+                    // 基礎値が全て0の固有技も、反対の手の攻撃加算を混ぜずに素体から組み立てる。
+                    attack = hasAuthoredChannels ? ComposeAuthoredAttack(scaledBase, selectedBonus, coreBonus, secondSign: 1)
+                        : CharacterStatCalculator.AddChannels(scaledBase, selectedBonus, default, coreBonus);
                 }
-                else
+                else if (hasAuthoredChannels)
                 {
                     attack = ComposeAuthoredAttack(scaledBase, attack, data.GetBaseAttack(ownerHash), secondSign: -1);
                 }

@@ -6,6 +6,8 @@ namespace Game.Core
     public interface IReadOnlyEquipmentHolder
     {
         IEquippable Weapon { get; }
+        /// <summary>装備欄に残る盾。Shield は構えているときだけ有効。</summary>
+        IEquippable SelectedShield { get; }
         IEquippable Shield { get; }
         IEquippable Core { get; }
         bool HasWeapon { get; }
@@ -65,11 +67,14 @@ namespace Game.Core
         private IReadOnlyList<StatusEffectApplicationData> _weaponEffectView = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _shieldEffectView = Array.Empty<StatusEffectApplicationData>();
 
+        // 着脱時の写しは保持し、持ち替え時には有効な装備だけを切り替える。
+        internal bool IsTwoHanded { get; set; }
         public IEquippable Weapon => _weapon.item;
-        public IEquippable Shield => _shield.item;
+        public IEquippable SelectedShield => _shield.item;
+        public IEquippable Shield => IsTwoHanded ? null : SelectedShield;
         public IEquippable Core => _core.item;
         public bool HasWeapon => _weapon.item != null;
-        public bool HasShield => _shield.item != null;
+        public bool HasShield => Shield != null;
         public bool HasCore => _core.item != null;
 
         /// <summary>OnEquip / OnUnequip の通知中か。通知中の着脱は拒否される。</summary>
@@ -172,7 +177,7 @@ namespace Game.Core
             switch (slot)
             {
                 case EquipSlot.Weapon: return _weapon.statModifiers;
-                case EquipSlot.Shield: return _shield.statModifiers;
+                case EquipSlot.Shield: return IsTwoHanded ? default : _shield.statModifiers;
                 case EquipSlot.Core: return _core.statModifiers;
                 default: throw new ArgumentOutOfRangeException(nameof(slot));
             }
@@ -220,7 +225,7 @@ namespace Game.Core
             {
                 case AttackEquipmentSource.None: return _coreEffectView;
                 case AttackEquipmentSource.Weapon: return _weaponEffectView;
-                case AttackEquipmentSource.Shield: return _shieldEffectView;
+                case AttackEquipmentSource.Shield: return IsTwoHanded ? _coreEffectView : _shieldEffectView;
                 default: throw new ArgumentOutOfRangeException(nameof(source));
             }
         }
@@ -255,11 +260,11 @@ namespace Game.Core
         /// 全装備のAbilityFlag（装着時の値）を合算して返す。
         /// </summary>
         public AbilityFlag GetCombinedAbilityFlags() =>
-            _weapon.grantedFlags | _shield.grantedFlags | _core.grantedFlags;
+            _weapon.grantedFlags | (IsTwoHanded ? AbilityFlag.None : _shield.grantedFlags) | _core.grantedFlags;
 
         /// <summary>
         /// 全装備の合計重量（装着時の値）を返す。
         /// </summary>
-        public int GetTotalWeight() => _weapon.weight + _shield.weight + _core.weight;
+        public int GetTotalWeight() => _weapon.weight + (IsTwoHanded ? 0 : _shield.weight) + _core.weight;
     }
 }

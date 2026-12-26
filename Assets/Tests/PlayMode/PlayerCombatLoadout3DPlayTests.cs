@@ -514,7 +514,7 @@ namespace Game.Tests.PlayMode
             const int weapon = 1895, coreId = 1896, shieldId = 1897;
             var gear = CreateGear(EquipSlot.Weapon, 0);
             var core = CreateGear(EquipSlot.Core, 0);
-            var shield = CreateGear(EquipSlot.Shield, 0);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 35); // 剣技と弱・強の両派生から除外する。
             SetField(shield, "_preferWeaponTechnique", true);
             var option = new PlayerCombatLoadout3D.ShieldOption();
             SetField(option, "itemId", shieldId);
@@ -1017,6 +1017,104 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TechniqueHand_PreferenceAloneSwitchesDamageButNotGuardAndEmptyLeftUsesBasis()
+        {
+            const int weaponId = 1907, shieldId = 1908, coreId = 1909;
+            EquipmentDefinition sword = CreateGear(EquipSlot.Weapon, 20);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 4);
+            AttackInfo slash = CreateProjectile("剣技", AttackCategory.Ranged);
+            slash.equipmentSource = AttackEquipmentSource.None;
+            AttackInfo bash = CreateProjectile("盾技", AttackCategory.Ranged);
+            bash.equipmentSource = AttackEquipmentSource.Shield;
+            bash.baseDamage = new ElementalStatus { slash = 8 };
+            SetField(sword, "_weaponActions", new WeaponActions { technique = slash, guardAttack = slash });
+            SetField(sword, "_statModifiers", new EquipmentStatModifiers
+            {
+                attackBonus = new ElementalStatus { slash = 20 }, overridesGuard = true,
+                guardStats = new GuardStats { guardStrength = 3, slashCut = 0.25f },
+            });
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers
+            {
+                attackBonus = new ElementalStatus { slash = 4 }, overridesGuard = true,
+                guardStats = new GuardStats { guardStrength = 9, slashCut = 0.75f },
+            });
+            PlayerCombatLoadout3D.ShieldOption left = new();
+            SetField(left, "itemId", shieldId);
+            SetField(left, "equipment", shield);
+            SetField(left, "technique", bash);
+            PlayerCombatLoadout3D loadout = CreateKnight(new[] { Weapon(weaponId, sword, slash) },
+                new[] { Core(coreId, CreateGear(EquipSlot.Core, 2)) }, shields: new[] { left });
+            CharacterActor3D target = CreateTarget("Technique target", Vector3.forward * 5f);
+            GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            GameManager.Inventory.Add(coreId, ItemCategory.Core, 1, 1);
+            ActorRef owner = _knight.Actor;
+            GuardStats basis = GameManager.Data.GetBaseStats(owner.Hash).combat.guardStats;
+            Assert.IsTrue(loadout.TryEquipWeapon(weaponId));
+            Assert.IsTrue(loadout.TryEquipCore(coreId));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            foreach (bool prefer in new[] { false, true })
+            {
+                SetField(shield, "_preferWeaponTechnique", prefer);
+                Assert.AreSame(prefer ? slash : bash, loadout.ResolveTechnique(owner));
+                Assert.AreSame(slash, loadout.ResolveGuardAttack());
+                Assert.AreEqual(shield.StatModifiers.guardStats, Guard());
+                int before = Hp(target);
+                yield return BeginTechnique();
+                Fly();
+                Assert.AreEqual(prefer ? 10 + 20 + 2 : 8 + 4 + 2, before - Hp(target));
+                GameManager.Actions.Execution.Tick(0.5f);
+            }
+            Assert.IsTrue(loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem));
+            Assert.AreEqual(basis, Guard());
+            Assert.AreSame(slash, loadout.ResolveTechnique(owner));
+            Assert.IsNull(loadout.ResolveGuardAttack());
+            Assert.IsTrue(loadout.TrySwitchGrip(owner));
+            Assert.AreEqual(sword.StatModifiers.guardStats, Guard());
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Assert.AreEqual(sword.StatModifiers.guardStats, Guard());
+            Assert.IsTrue(loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem));
+            Assert.IsTrue(loadout.TrySwitchGrip(owner));
+            Assert.AreEqual(basis, Guard());
+            Assert.IsTrue(loadout.TryClearWeaponSlot(0));
+            Assert.AreEqual(basis, Guard());
+            Assert.IsNull(loadout.ResolveTechnique(owner));
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(owner.Hash, true, out _));
+
+            GuardStats Guard() => GameManager.Data.GetCombatValues(owner.Hash).guardStats;
+        }
+
+        [UnityTest]
+        public IEnumerator GuardHand_DisabledShieldBlocksGuardAndGuardAttackOnlyWhileActive()
+        {
+            const int weaponId = 1910, shieldId = 1911;
+            EquipmentDefinition sword = CreateGear(EquipSlot.Weapon, 0);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            AttackInfo thrust = CreateProjectile("突き", AttackCategory.Ranged);
+            SetField(sword, "_weaponActions", new WeaponActions { guardAttack = thrust });
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats { guardDirection = GuardDirection.None },
+            });
+            PlayerCombatLoadout3D.ShieldOption left = new();
+            SetField(left, "itemId", shieldId);
+            SetField(left, "equipment", shield);
+            PlayerCombatLoadout3D loadout = CreateKnight(new[] { Weapon(weaponId, sword, thrust) }, shields: new[] { left });
+            GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(weaponId));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            yield return new WaitForFixedUpdate();
+            ActorRef owner = _knight.Actor;
+            Assert.IsNull(loadout.ResolveGuardAttack());
+            Assert.IsFalse(GameManager.Actions.TrySetGuarding(owner.Hash, true, out _));
+            Assert.IsFalse(GameManager.Data.GetDefenseState(owner.Hash).isGuarding);
+            Assert.IsTrue(loadout.TrySwitchGrip(owner));
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(owner.Hash, true, out _));
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner.Hash).isGuarding);
+        }
+
+        [UnityTest]
         public IEnumerator GripSwitch_WithAnOwnedWeapon_SuspendsTheSelectedShieldAndResetsAtLoadoutBoundaries()
         {
             const int firstId = 1841, nextId = 1842, shieldId = 1843;
@@ -1031,8 +1129,13 @@ namespace Game.Tests.PlayMode
             SetField(shieldOption, "equipment", shield);
             AttackInfo first = CreateProjectile("First", AttackCategory.Ranged);
             AttackInfo next = CreateProjectile("Next", AttackCategory.Ranged);
+            EquipmentDefinition guardedSword = CreateGear(EquipSlot.Weapon, 0);
+            SetField(guardedSword, "_statModifiers", new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats { slashCut = 0.25f },
+            });
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(firstId, CreateGear(EquipSlot.Weapon, 0), first), Weapon(nextId, CreateGear(EquipSlot.Weapon, 0), next) },
+                weapons: new[] { Weapon(firstId, guardedSword, first), Weapon(nextId, CreateGear(EquipSlot.Weapon, 0), next) },
                 shields: new[] { shieldOption });
             GameObject visual = new GameObject("Shield presentation");
             visual.transform.SetParent(_knight.transform, false);
@@ -1102,9 +1205,11 @@ namespace Game.Tests.PlayMode
                 bool shieldInUse = expected == GripMode.OneHanded;
                 Assert.AreEqual(expected, GameManager.Data.GetEquipmentStatus(owner).gripMode);
                 Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+                Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).SelectedShield);
                 Assert.AreSame(shieldInUse ? shield : null, GameManager.Equipment.GetHolder(owner).Shield);
                 Assert.AreEqual(shieldInUse, visual.activeSelf);
-                Assert.AreEqual(shieldInUse ? 0.5f : baseCut, GameManager.Data.GetCombatStats(owner).guardStats.slashCut);
+                float twoHandCut = loadout.CurrentWeaponId == firstId ? 0.25f : baseCut;
+                Assert.AreEqual(shieldInUse ? 0.5f : twoHandCut, GameManager.Data.GetCombatStats(owner).guardStats.slashCut);
             }
         }
 

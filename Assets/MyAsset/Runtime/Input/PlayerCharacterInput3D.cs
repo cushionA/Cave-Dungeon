@@ -390,6 +390,7 @@ namespace Game.Runtime
 
         internal void ClearPendingWeaponInput()
         {
+            _pendingGripSwitchOwner = default;
             if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack || _pendingAttackAction == _weaponSkill) { ClearPendingAttack(); }
             if (_multiLockAction == _attack || _multiLockAction == _heavyAttack) { CancelMultiLock(); }
             ResetLightCombo();
@@ -475,7 +476,12 @@ namespace Game.Runtime
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
             bool isLightOpener = action == _attack && !requiresGuard && !catalyst.HasValue;
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst, isLightOpener)
+            AttackEquipmentSource? techniqueHand = null;
+            if (action == _weaponSkill)
+            {
+                techniqueHand = attack.equipmentSource == AttackEquipmentSource.Shield ? AttackEquipmentSource.Shield : AttackEquipmentSource.Weapon;
+            }
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst, isLightOpener, techniqueHand)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackInputAttack(runtime, instance);
             if (action == _weaponSkill)

@@ -79,10 +79,10 @@ namespace Game.Runtime
 
         internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge,
             out long instanceId, ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null,
-            bool isLightOpener = false)
+            bool isLightOpener = false, AttackEquipmentSource? techniqueHand = null)
         {
             if (!Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge,
-                airborne: airborne, catalyst: catalyst)) { return false; }
+                airborne: airborne, catalyst: catalyst, techniqueHand: techniqueHand)) { return false; }
             if (isLightOpener && _combat.TryGetValue(instanceId, out CombatExecution combat)
                 && combat.attack3D.shape == AttackShape3D.Melee
                 && TryGetAttackSettings(instanceId, out AttackExecutionSettings settings))
@@ -94,7 +94,8 @@ namespace Game.Runtime
 
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
             ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false,
-            ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null)
+            ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null,
+            AttackEquipmentSource? techniqueHand = null)
         {
             instanceId = 0;
             if (owner == null || definition == null || !owner.IsAlive)
@@ -133,12 +134,12 @@ namespace Game.Runtime
                 forward = new Vector2(facing.x, facing.z).normalized;
             }
             return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward,
-                holdForCharge && entry.multiLockRange <= 0f, catalyst);
+                holdForCharge && entry.multiLockRange <= 0f, catalyst, techniqueHand);
         }
 
         private bool ExecuteSpatialRequest(ActorRef actor, int definitionId, ActorRef primaryTarget,
             ActionTargetSelection selected, out long instanceId, Vector2 forward = default, bool holdForCharge = false,
-            CatalystModifiers? catalyst = null)
+            CatalystModifiers? catalyst = null, AttackEquipmentSource? techniqueHand = null)
             => Execution.TryStart(new ActionRequest
             {
                 ownerHash = actor.Hash,
@@ -151,6 +152,7 @@ namespace Game.Runtime
                 speedMultiplier = 1f,
                 chargeMultiplier = 1f,
                 holdForCharge = holdForCharge,
+                techniqueHand = techniqueHand,
                 catalyst = catalyst,
             }, out instanceId, out _);
 
@@ -242,7 +244,7 @@ namespace Game.Runtime
                 if (consumable != null) { attack.motionValue = 1f; }
                 // 回復・支援には技で指定した効果だけを乗せ、武器の攻撃時の毒などは持ち込まない。
                 attack.equipmentStatusEffects = consumable != null || entry.MagicType != MagicType.Attack ? null
-                    : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
+                    : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, current.techniqueHand ?? entry.equipmentSource);
                 if (consumable != null) { attack.hitPresentation3D = default; }
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
                 CombatExecution capture = new CombatExecution
@@ -381,7 +383,7 @@ namespace Game.Runtime
                 combat.attack.motionValue *= current.chargeMultiplier;
                 if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, combat.authoredBaseDamage, _data,
                     GameManager.Actors, out context, GameManager.Equipment, combat.authoredEquipmentDamageSource,
-                    combat.authoredAttributeScaling)
+                    combat.authoredAttributeScaling, current.techniqueHand)
                     || context.Owner != current.ownerRef)
                 {
                     ClearGroundWarning(combat);

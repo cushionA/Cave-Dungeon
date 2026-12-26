@@ -15,6 +15,11 @@ namespace Game.Core
         public static EquipmentDerivedStats CalculateDerived(in CharacterBaseStats basis, in CharacterGrowth growth,
             in CharacterVitals current, in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield,
             in EquipmentStatModifiers core, GripMode grip = GripMode.OneHanded)
+            => CalculateActiveStats(basis, growth, current, weapon, grip == GripMode.TwoHanded ? default : shield, core, grip);
+
+        private static EquipmentDerivedStats CalculateActiveStats(in CharacterBaseStats basis, in CharacterGrowth growth,
+            in CharacterVitals current, in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield,
+            in EquipmentStatModifiers core, GripMode grip)
         {
             StatModifier modifiers = AddAttributes(weapon.attributes, shield.attributes, core.attributes);
             StatModifier attributes = AddAttributes(
@@ -51,6 +56,8 @@ namespace Game.Core
             double statusThresholdBonus = statusThresholdRate > 0f && float.IsFinite(statusThresholdRate)
                 ? (double)statusThresholdRate * additionalMnd : 0d;
 
+            // 片手は空でも左手で受ける。盾の武器技優先は防御に影響しない。
+            ref readonly EquipmentStatModifiers guard = ref (grip == GripMode.TwoHanded ? ref weapon : ref shield);
             CombatStats combat = new CombatStats
             {
                 attack = AddChannels(basis.combat.attack,
@@ -60,7 +67,7 @@ namespace Game.Core
                     physicalDefense, elementalDefense),
                 statusDefense = StatusEffectDefenseProfile.Combine(basis.combat.statusDefense,
                     weapon.statusDefense, shield.statusDefense, core.statusDefense, statusThresholdBonus),
-                guardStats = shield.overridesGuard ? shield.guardStats : basis.combat.guardStats,
+                guardStats = guard.overridesGuard ? guard.guardStats : basis.combat.guardStats,
                 knockbackResistance = basis.combat.knockbackResistance,
             };
             return new EquipmentDerivedStats
@@ -102,7 +109,7 @@ namespace Game.Core
             };
         }
 
-        private static ElementalStatus AddChannels(in ElementalStatus basis, in ElementalStatus weapon,
+        internal static ElementalStatus AddChannels(in ElementalStatus basis, in ElementalStatus weapon,
             in ElementalStatus shield, in ElementalStatus core, double physicalGrowth = 0, double elementalGrowth = 0)
         {
             return new ElementalStatus

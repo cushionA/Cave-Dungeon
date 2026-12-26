@@ -204,6 +204,12 @@ namespace Game.Runtime
         {
             instanceId = 0;
             if (!GameManager.IsCharacterValid(owner)) { return false; }
+            if (guarding && _data.GetCombatValues(owner).guardStats.guardDirection == GuardDirection.None)
+            {
+                ReleaseHeld(owner, Builtin.Guard);
+                SyncDefense(owner);
+                return false;
+            }
             bool reuse = duration <= 0f && _held.TryGetValue((owner, Builtin.Guard), out long active)
                 && Execution.TryGetInstance(active, out ActionExecution existing) && existing.definition.endMode == ActionEndMode.Held
                 && (replaceGroupId == 0 || existing.groupId == replaceGroupId);

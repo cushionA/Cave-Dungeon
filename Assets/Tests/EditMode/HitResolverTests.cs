@@ -42,6 +42,66 @@ namespace Game.Tests.EditMode
             };
         }
 
+        [TestCase(0f, GuardResult.JustGuard)]
+        [TestCase(1f, GuardResult.Guarded)]
+        public void GuardHand_ExplicitlyDisabledStopsManualGuardButZeroStrengthAndEmptyHandsCanGuard(
+            float elapsed, GuardResult allowed)
+        {
+            CharacterBaseStats basis = new CharacterBaseStats { combat = Combat() };
+            EquipmentStatModifiers disabled = new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                guardStats = new GuardStats { guardDirection = GuardDirection.None, slashCut = 1f, guardStrength = 100 },
+            };
+            Check(default, default, GripMode.OneHanded, allowed);
+            Check(disabled, default, GripMode.OneHanded, allowed);
+            Check(disabled, default, GripMode.TwoHanded, GuardResult.NoGuard);
+            Check(default, disabled, GripMode.OneHanded, GuardResult.NoGuard);
+            disabled.overridesGuard = false;
+            Check(disabled, default, GripMode.TwoHanded, allowed);
+            Check(default, disabled, GripMode.OneHanded, allowed);
+
+            void Check(EquipmentStatModifiers weapon, EquipmentStatModifiers shield, GripMode grip, GuardResult expected)
+            {
+                CombatStats stats = CharacterStatCalculator.CalculateDerived(basis, default, default, weapon, shield, default, grip).combat;
+                CharacterVitals vitals = Vitals(stamina: 50);
+                CharacterFlags flags = default;
+                CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = elapsed };
+                HitResolution hit = HitResolver.Resolve(Attack(10), ref vitals, stats, ref flags, ref defense, Context());
+                Assert.AreEqual(expected, hit.result.guardResult);
+                Assert.AreEqual(expected == GuardResult.JustGuard ? 0 : 20, hit.result.totalDamage);
+                Assert.AreEqual(expected == GuardResult.JustGuard ? 65 : expected == GuardResult.Guarded ? 40 : 50, vitals.currentStamina);
+            }
+        }
+
+        [TestCase(GripMode.OneHanded, 1f, GuardResult.Guarded, 5, 2)]
+        [TestCase(GripMode.TwoHanded, 1f, GuardResult.NoGuard, 20, 4)]
+        [TestCase(GripMode.TwoHanded, 0f, GuardResult.GuardBreak, 20, 0)]
+        public void GuardHand_UsesTheSameHandForArcCutAndGuardBreak(GripMode grip, float side,
+            GuardResult expected, int damage, int remaining)
+        {
+            EquipmentStatModifiers weapon = new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats
+                    { horizontalGuardAngle3D = 60f, slashCut = 0.25f, guardStrength = 2f },
+            };
+            EquipmentStatModifiers shield = new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats
+                    { horizontalGuardAngle3D = 90f, slashCut = 0.75f, guardStrength = 8f },
+            };
+            CombatStats combat = CharacterStatCalculator.CalculateDerived(default, default, default, weapon, shield, default, grip).combat;
+            HitContext context = Context();
+            context.horizontalAttackOffset = new Vector2(side, 1f);
+            CharacterVitals vitals = Vitals(stamina: 4f);
+            CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
+            CharacterFlags flags = default;
+            DamageResult result = HitResolver.Resolve(Attack(10f), ref vitals, combat, ref flags, ref defense, context).result;
+            Assert.AreEqual(expected, result.guardResult);
+            Assert.AreEqual(damage, result.totalDamage);
+            Assert.AreEqual(remaining, vitals.currentStamina);
+        }
+
         [TestCase(GuardDirection.Front, 90f, 1f, 1f, true)]
         [TestCase(GuardDirection.Front, 90f, -1.01f, 1f, false)]
         [TestCase(GuardDirection.Back, 90f, -1f, -1f, true)]
