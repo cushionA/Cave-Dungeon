@@ -1115,6 +1115,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GuardHand_StowedShieldDoesNotReduceHpOnLoad() => VerifyStowedShieldReset(isLoad: true);
+
+        [UnityTest]
+        public IEnumerator GuardHand_StowedShieldDoesNotReduceHpOnDisable() => VerifyStowedShieldReset(isLoad: false);
+
+        private IEnumerator VerifyStowedShieldReset(bool isLoad)
+        {
+            const int weaponId = 1912, shieldId = 1913;
+            EquipmentDefinition sword = CreateGear(EquipSlot.Weapon, 0);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers { bonusHp = -20 });
+            PlayerCombatLoadout3D.ShieldOption left = new();
+            SetField(left, "itemId", shieldId);
+            SetField(left, "equipment", shield);
+            AttackInfo attack = CreateProjectile("Sword", AttackCategory.Ranged);
+            PlayerCombatLoadout3D loadout = CreateKnight(new[] { Weapon(weaponId, sword, attack) }, shields: new[] { left });
+            GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(weaponId));
+            yield return new WaitForFixedUpdate();
+            ActorRef owner = _knight.Actor;
+            if (isLoad) { Assert.IsNotNull(GameManager.Saves.Save(0)); }
+            int hp = Hp(_knight);
+            Assert.IsTrue(loadout.TrySwitchGrip(owner));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner.Hash).SelectedShield);
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner.Hash).Shield);
+            Assert.AreEqual(hp, Hp(_knight));
+
+            if (isLoad) { Assert.IsTrue(GameManager.Saves.Load(0)); }
+            else { loadout.enabled = false; }
+
+            Assert.AreEqual(GripMode.OneHanded, GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode);
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner.Hash).SelectedShield);
+            Assert.AreEqual(hp, Hp(_knight));
+        }
+
+        [UnityTest]
         public IEnumerator GripSwitch_WithAnOwnedWeapon_SuspendsTheSelectedShieldAndResetsAtLoadoutBoundaries()
         {
             const int firstId = 1841, nextId = 1842, shieldId = 1843;

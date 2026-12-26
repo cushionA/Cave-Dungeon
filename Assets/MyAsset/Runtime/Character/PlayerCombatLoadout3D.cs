@@ -172,6 +172,7 @@ namespace Game.Runtime
         private SaveManager _saves;
         private ActorRef _equipmentOwner;
         private WeaponOption _gripWeapon;
+        private bool _shouldResetGrip;
         private ActorRef _weaponVisualOwner;
         private WeaponOption _shownWeapon;
         private long _weaponVisualDeferredBy;
@@ -224,7 +225,7 @@ namespace Game.Runtime
             ActorRef equipmentOwner = _equipmentOwner;
             _equipmentOwner = default;
             _gripWeapon = null;
-            ResetGrip(equipmentOwner);
+            _shouldResetGrip = false;
             if (_actor != null && _actor.AnimationController != null) { _actor.AnimationController.ClearStance(); }
             _weaponVisualOwner = default;
             _shownWeapon = null;
@@ -232,6 +233,7 @@ namespace Game.Runtime
             ApplyEquipment(equipmentOwner, null, ref _appliedWeapon, EquipSlot.Weapon);
             ApplyEquipment(equipmentOwner, null, ref _appliedCore, EquipSlot.Core);
             ApplyEquipment(equipmentOwner, null, ref _selectedShield, EquipSlot.Shield);
+            ResetGrip(equipmentOwner);
             SynchronizeShieldVisual(default, null);
         }
 
@@ -465,12 +467,12 @@ namespace Game.Runtime
 
         private void OnSlotLoaded(int _)
         {
-            ResetGrip(_equipmentOwner);
             if (_input != null)
             {
                 _input.ClearLoadoutCombatInput();
                 _input.ClearPendingCooperation();
             }
+            _shouldResetGrip = true;
             Synchronize();
         }
 
@@ -504,7 +506,7 @@ namespace Game.Runtime
             {
                 _gripWeapon = weapon;
                 _input?.ClearPendingWeaponInput();
-                ResetGrip(owner);
+                _shouldResetGrip = true;
             }
             ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
@@ -516,7 +518,7 @@ namespace Game.Runtime
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
-            GripMode grip = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
+            GripMode grip = _shouldResetGrip ? GripMode.OneHanded : GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
             ShieldOption selected = Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
             ShieldOption shield = grip == GripMode.TwoHanded ? null : selected;
             if (!ReferenceEquals(_shownShield, shield) || (shield != null && _selectedShield != shield.Equipment))
@@ -525,6 +527,13 @@ namespace Game.Runtime
             }
             ApplyEquipment(owner, selected?.Equipment, ref _selectedShield, EquipSlot.Shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
+            // 片手に戻す前に盾を更新する。旧盾の最大HP補正が一瞬でも戻ると現在HPが削られる。
+            if (_shouldResetGrip)
+            {
+                _shouldResetGrip = false;
+                ResetGrip(owner);
+                if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
+            }
             SynchronizeShieldVisual(owner, shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             if (!baseStance.IsEmpty && _actor.AnimationController != null && _weaponVisualDeferredBy == 0)
