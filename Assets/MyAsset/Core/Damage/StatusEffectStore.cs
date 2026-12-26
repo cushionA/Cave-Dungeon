@@ -12,7 +12,7 @@ namespace Game.Core
         public int sourceHash;
         public StatusEffectId effectId;
         public int damage;
-        internal double firstPulseDelay;
+        internal float firstPulseDelay;
         internal long activationOrder;
     }
 
@@ -351,7 +351,8 @@ namespace Game.Core
                 {
                     continue;
                 }
-                double firstPulseDelay = _tickIntervals[i] - _tickTimers[i];
+                // 到達判定と同じ入力精度で並べ、積算の丸め誤差だけで撃破順を変えない。
+                float firstPulseDelay = (float)(_tickIntervals[i] - _tickTimers[i]);
                 int damage = AdvanceRow(i, step);
                 if (damage > 0)
                 {

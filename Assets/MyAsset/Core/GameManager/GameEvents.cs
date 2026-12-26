@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using R3;
 
 namespace Game.Core
@@ -46,6 +47,11 @@ namespace Game.Core
         }
 
         public GameEvents(ActorRegistry actors = null) { _actors = actors; }
+        internal GameEvents(ActorRegistry actors, Action<ActorRef> activateProgression) : this(actors)
+        {
+            _activateProgression = activateProgression;
+        }
+
         private readonly Subject<ActionExecutionEvent> _onActionExecution = new();
         private readonly Subject<ActionRequest> _onActionRequested = new();
         public Observable<ActionExecutionEvent> OnActionExecution => _onActionExecution;
@@ -166,23 +172,33 @@ namespace Game.Core
         public event Action<ActorDeathEvent> OnCharacterDeathResolvedEvent;
 
         // 死亡の裁定は表示用の購読順から独立させる。解除済みの世代に権限はない。
+        private readonly Dictionary<ActorRef, Func<ActorDeathEvent, Action>> _progression = new();
+        private Action<ActorRef> _activateProgression;
         private ActorRef _progressionOwner;
-        private Func<ActorDeathEvent, Action> _resolveDefeat;
         public ActorRef ProgressionOwner => _actors?.IsCurrent(_progressionOwner) == true ? _progressionOwner : default;
 
         public void BindProgression(ActorRef owner, Func<ActorDeathEvent, Action> resolve)
         {
-            if (_actors?.IsCurrent(owner) != true || resolve == null
-                || owner.Generation < ProgressionOwner.Generation) { return; }
+            if (_actors?.IsCurrent(owner) != true || resolve == null) { return; }
+            _progression[owner] = resolve;
+            if (owner.Generation <= ProgressionOwner.Generation) { return; }
             _progressionOwner = owner;
-            _resolveDefeat = resolve;
+            _activateProgression?.Invoke(owner);
         }
 
         public void UnbindProgression(ActorRef owner)
         {
-            if (_progressionOwner != owner) { return; }
+            if (!_progression.Remove(owner) || _progressionOwner != owner) { return; }
             _progressionOwner = default;
-            _resolveDefeat = null;
+            // 再接続した順ではなく、登録世代が最も新しい有効な騎士に戻す。
+            foreach (ActorRef candidate in _progression.Keys)
+            {
+                if (_actors.IsCurrent(candidate) && candidate.Generation > _progressionOwner.Generation)
+                {
+                    _progressionOwner = candidate;
+                }
+            }
+            if (_progressionOwner.IsValid) { _activateProgression?.Invoke(_progressionOwner); }
         }
 
         public readonly struct ResolvedDeath
@@ -199,7 +215,8 @@ namespace Game.Core
         public ResolvedDeath ResolveDefeat(ActorRef dead, ActorRef killer)
         {
             ActorDeathEvent death = new ActorDeathEvent(dead, killer);
-            Action notifyRewards = ProgressionOwner.IsValid && _actors.IsCurrent(dead) ? _resolveDefeat(death) : null;
+            Action notifyRewards = ProgressionOwner.IsValid && _actors.IsCurrent(dead)
+                ? _progression[_progressionOwner](death) : null;
             return new ResolvedDeath(death, notifyRewards);
         }
 
@@ -321,7 +338,9 @@ namespace Game.Core
         public void Dispose()
         {
             SetFieldOrderReceiver(null, null);
-            UnbindProgression(_progressionOwner);
+            _progression.Clear();
+            _progressionOwner = default;
+            _activateProgression = null;
             _damageListeners = null;
             _damageSnapshot = Array.Empty<Delegate>();
             OnCharacterDeathEvent = null;

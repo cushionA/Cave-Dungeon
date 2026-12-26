@@ -60,7 +60,7 @@ namespace Game.Core
         public GameManagerCore()
         {
             _subManagers = new List<IGameSubManager>();
-            _events = new GameEvents(_actors);
+            _events = new GameEvents(_actors, ActivateProgression);
             Flags = new FlagManager();
             ExpeditionAid = new ExpeditionAidUnlocks(Flags);
             Playthrough = new ExpeditionPlaythrough();
@@ -177,13 +177,16 @@ namespace Game.Core
             _statusEffects.Register(hash);
             _equipment.Register(hash);
             _actions.RegisterActor(hash);
-            if (ownsPermanentAbilities && (flags.Feature & CharacterFeature.Player) != 0)
+            if (ownsPermanentAbilities && !_events.ProgressionOwner.IsValid && (flags.Feature & CharacterFeature.Player) != 0)
             {
                 Stats.SetPermanentAbilityOwner(hash, _permanentAbilities);
             }
             if (_actors.IsCurrent(registered)) { _events.FireCharacterRegistered(hash); }
             return index;
         }
+
+        private void ActivateProgression(ActorRef owner) =>
+            Stats.SetPermanentAbilityOwner(owner.Hash, _permanentAbilities, PlayerLevel.Growth);
 
         private void OnSlotLoaded(int _)
         {
@@ -233,6 +236,8 @@ namespace Game.Core
                 try { releaseRuntime(removed); }
                 catch (Exception exception) { failure ??= exception; }
             }
+            try { _events.UnbindProgression(removed); }
+            catch (Exception exception) { failure ??= exception; }
             try { _events.FireCharacterRemoved(hash); }
             catch (Exception exception) { failure ??= exception; }
             if (failure != null) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw(); }

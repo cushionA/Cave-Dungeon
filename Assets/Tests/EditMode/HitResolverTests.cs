@@ -102,6 +102,35 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(100f, vitals.currentArmor);
         }
 
+        [TestCase(ActState.Neutral, false, HitReaction.None, 95f)]
+        [TestCase(ActState.Neutral, true, HitReaction.Flinch, 0f)]
+        [TestCase(ActState.Flinch, false, HitReaction.Flinch, 0f)]
+        public void ArmorRecovery_HitBeforeRecoveryTick_ResetsOnlyAfterLastStunEnds(
+            ActState state, bool stunned, HitReaction expectedReaction, float expectedArmor)
+        {
+            CharacterVitals vitals = Vitals(0f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitResolver.Resolve(Attack(), ref vitals, Combat(), ref flags, ref defense, Context());
+            Assert.AreEqual(ActState.Flinch, flags.ActState);
+
+            // 同じ固定更新で行動の経過を進めてから、回復処理より前に次の攻撃が当たる。
+            flags.ActState = state;
+            HitContext context = Context();
+            if (stunned)
+            {
+                StatusEffectStore store = new StatusEffectStore();
+                store.Apply(1, new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 1f });
+                context.targetEffects = store.GetSummary(1);
+            }
+            DamageResult hit = HitResolver.Resolve(Attack(armorDamage: 5f), ref vitals, Combat(),
+                ref flags, ref defense, context).result;
+            Assert.AreEqual(expectedReaction, hit.hitReaction);
+            Assert.AreEqual(expectedArmor, vitals.currentArmor);
+            HitResolver.TickRecovery(ref vitals, flags.ActState, ref defense, 0.02f);
+            Assert.AreEqual(expectedArmor, vitals.currentArmor);
+        }
+
         [TestCase(0f, GuardResult.JustGuard)]
         [TestCase(1f, GuardResult.Guarded)]
         public void GuardHand_ExplicitlyDisabledStopsManualGuardButZeroStrengthAndEmptyHandsCanGuard(

@@ -91,6 +91,27 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1 + (int)(1f / secondInterval), ticks[0].damage + ticks[1].damage);
         }
 
+        [TestCase(0.1f, 1)]
+        [TestCase(0.025f, 4)]
+        [TestCase(0.02f, 5)]
+        public void TickAll_SimultaneousPulsesWithDifferentOnsets_KeepOnsetOrder(float step, int count)
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectInfo info = Info();
+            info.tickInterval = 0.2f;
+            store.Apply(20, info, 11);
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            for (int i = 0; i < count; i++) { store.TickAll(step, ticks); }
+            Assert.AreEqual(0, ticks.Count);
+
+            info.tickInterval = 0.1f;
+            store.Apply(20, info, 12);
+            for (int i = 0; i < count; i++) { store.TickAll(step, ticks); }
+            Assert.AreEqual(2, ticks.Count);
+            Assert.AreEqual(11, ticks[0].sourceHash);
+            Assert.AreEqual(12, ticks[1].sourceHash);
+        }
+
         [TestCase(false, 0.9f)]
         [TestCase(true, 0.9f)]
         [TestCase(false, 2f)]

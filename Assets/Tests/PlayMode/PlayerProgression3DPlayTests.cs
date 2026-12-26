@@ -209,6 +209,72 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(2, CountDrops());
         }
 
+        private static readonly string[] s_HandoverDisables =
+            { nameof(CharacterActor3D), nameof(PlayerProgression3D), nameof(GameObject) };
+
+        private static void SetSuccessorEnabled(CharacterActor3D current, string disabled, bool enabled)
+        {
+            if (disabled == nameof(CharacterActor3D)) { current.enabled = enabled; }
+            else if (disabled == nameof(PlayerProgression3D)) { current.GetComponent<PlayerProgression3D>().enabled = enabled; }
+            else { current.gameObject.SetActive(enabled); }
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatExperience_WhenSuccessorLeaves_RemainingKnightResumesProgression(
+            [ValueSource(nameof(s_HandoverDisables))] string disabled)
+        {
+            CharacterActor3D former = CreateActor("Former", CharacterBelong.Ally, CharacterFeature.Player, Vector3.left * 2f, true);
+            CharacterActor3D current = CreateActor("Current", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero, true);
+            CharacterActor3D enemy = CreateActor("Carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            SetField(enemy.gameObject.AddComponent<DefeatExperience3D>(), "experience", 25);
+            yield return null;
+            PlayerProgression3D first = former.GetComponent<PlayerProgression3D>();
+            PlayerProgression3D second = current.GetComponent<PlayerProgression3D>();
+            Assert.IsTrue(second.TryAwardExploration("before", 100));
+            Assert.AreEqual(1, GameManager.Data.GetGrowth(former.Actor.Hash).level);
+
+            SetSuccessorEnabled(current, disabled, false);
+            Assert.AreEqual(former.Actor, GameManager.Events.ProgressionOwner);
+            Assert.AreEqual(2, GameManager.Data.GetGrowth(former.Actor.Hash).level);
+            Assert.IsTrue(first.TryAllocatePoint(StatType.Vit));
+            Assert.IsTrue(first.TryAwardExploration("after", 10));
+            Assert.IsTrue(Strike(former, enemy).isKill);
+            Assert.AreEqual(35, first.CurrentExp);
+
+            SetSuccessorEnabled(current, disabled, true);
+            Assert.AreEqual(current.Actor, GameManager.Events.ProgressionOwner);
+            Assert.AreEqual(1, GameManager.Data.GetGrowth(current.Actor.Hash).allocatedStats.vit);
+            Assert.IsFalse(first.TryAllocatePoint(StatType.Vit));
+            GameManager.Events.FireCharacterDeath(enemy.Actor, current.Actor);
+            Assert.AreEqual(35, second.CurrentExp);
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            Assert.IsTrue(Strike(current, enemy).isKill);
+            Assert.AreEqual(60, second.CurrentExp);
+        }
+
+        [UnityTest]
+        public IEnumerator NativeKnightGrant_WhenSuccessorLeaves_PermanentAbilitiesFollowProgression(
+            [ValueSource(nameof(s_HandoverDisables))] string disabled)
+        {
+            CharacterActor3D former = CreateActor("Former", CharacterBelong.Ally, CharacterFeature.Player, Vector3.left * 2f, true);
+            CharacterActor3D current = CreateActor("Current", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero, true);
+            yield return null;
+            int formerHash = former.Actor.Hash;
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(current.Actor.Hash, AbilityFlag.GlideFloat));
+            SetSuccessorEnabled(current, disabled, false);
+
+            Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(formerHash).AbilityFlags);
+            Assert.IsTrue(GameManager.Stats.CanGrantPermanentAbilityFlags(formerHash, AbilityFlag.AirDash));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(formerHash, AbilityFlag.AirDash));
+            GameManager.Saves.Save(0);
+            SetSuccessorEnabled(current, disabled, true);
+            Assert.AreEqual(AbilityFlag.None, GameManager.Data.GetFlags(formerHash).AbilityFlags);
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(current.Actor.Hash, AbilityFlag.DoubleJump));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(AbilityFlag.GlideFloat | AbilityFlag.AirDash, GameManager.Data.GetFlags(current.Actor.Hash).AbilityFlags);
+        }
+
         [UnityTest]
         public IEnumerator DefeatExperience_DamageSubscriberFailsAndNextLoads_DoesNotPayTheOtherSlot()
         {

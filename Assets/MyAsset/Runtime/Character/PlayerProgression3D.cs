@@ -104,7 +104,6 @@ namespace Game.Runtime
             if (!owner.IsValid || (GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Player) == 0) { return; }
             _registered = owner;
             _events.BindProgression(owner, OnDeathResolved);
-            ApplyGrowth();
         }
 
         private void OnSaveLoaded(int _) => ApplyGrowth();

@@ -54,6 +54,9 @@ namespace Game.Core
                 return new HitResolution { ignored = true };
             }
 
+            // 同じ固定更新で硬直が終わった場合は、次の被弾で削る前にアーマーを戻す。
+            SyncArmorStun(ref vitals, limits.maxArmor, currentState, ref defense,
+                context.targetEffects.IsActive(StatusEffectId.Stun));
             bool wasInFlinch = currentState == ActState.Flinch;
             if (wasInFlinch)
             {
