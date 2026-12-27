@@ -18543,7 +18543,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
-          "symbol": "CoopWarpLanding3D.TryFind / TryWarp",
+          "symbol": "CoopWarpLanding3D.TryFind / TryLimitOffset / TryStand / TryWarp",
           "kind": "call"
         },
         {
@@ -18574,14 +18574,15 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs",
         "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。シスターのそばへは敵指定不要。敵の背後へのワープはマルチロック選択中は先頭の有効な印、通常時はカメラロックの敵を使う。押下から実行までの解除・再取得、世代交代、足場や着地の失敗で別の敵に移動せず、消費も起こさない。\nUnity 6000.7.0f1（Windows、試遊FB対応）。連携ワープの未所持時は戦闘準備の連携一覧に購入先を表示する。坑道拠点の商人から購入し、装備後にシスターのそばへ移動できる。",
+      "notes": "Unity 6000.7.0f1、Linux。シスターのそばへは敵指定不要。敵の背後へのワープはマルチロック選択中は先頭の有効な印、通常時はカメラロックの敵を使う。押下から実行までの解除・再取得、世代交代、足場や着地の失敗で別の敵に移動せず、消費も起こさない。\nUnity 6000.7.0f1（Windows、試遊FB対応）。連携ワープの未所持時は戦闘準備の連携一覧に購入先を表示する。坑道拠点の商人から購入し、装備後にシスターのそばへ移動できる。\n壁や扉がある場合は体がぶつかる2.5 cm手前へ着地点を寄せ、対象との間隔と足場を再確認する。シスターの隣に収まらなければ別方向を試す。Linux、Unity 6000.7.0f1、PlayMode.GfSvAQLIで新規4件が失敗し、修正後のPlayMode.JblYmk66で65件が成功。追従中のシスター経由で施錠した宝物庫に入らないことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "151e28af57ebd75b461ac68073fd22c061c7feae56e83fc21984aa8b1f066525",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "a01b9d6239a8679d5c4a0c552f41f7236abee29e88c752cb0a8229e49801df89",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "0e08f5022e48798d8f0a14e494d7f19caf2dcb03b224550f3400e787eb12d93f",
-        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "bc1af7d218683a24ffd4191689c8605d85bdac784b1ed6854a90b5f4cfae8dfd",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "3b4ebaaa827326e74fe423cc9b88c7dca7a30d0ad0bbec87d58dada8dc774110",
         "Assets/MyAsset/Runtime/Character/CharacterStandingPose3D.cs": "5ceb494077026b3564e5f13f9a83b1c542633ac6b042704fb60b1a4c3cc07d23",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "fba3f5ba20a4523e3e599d44619af385f1ddec827fbaae6e11eb49c6a61db90e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "94d65330a9b949e9a8b2d14d08ddd9854a89a123eb741da0b135ed81a708643e",
@@ -18591,12 +18592,13 @@
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "047c7903ffa2b999089cc706e95a085f12b26aaeb4de28e5d5b9525e6c36163d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "2acb8e40503a6f1fb6d9026b3257f755e67b6f423f4ae5fdfbbbca11ce26a9fc",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
-        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042",
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "fa175a48410f260596bfc3df0b2000a7282d73444e14f4ec18b506fa60031fa3",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "16b66bc773a79713e7589115b611d74cd7e579323c55f4d34955e89122245432",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "ada1a81916780216cfb252e103fe66150345493de61813674b75f9b0f1730ecd",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs": "62003aa74cff8963ac34dd2d002180a9ab6c7207d65878fec8541408b5647026",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "7f004ecd54ec10dd03b5c00d61f0caf083cbd558175dd2aa047324c523a6021c"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "7f004ecd54ec10dd03b5c00d61f0caf083cbd558175dd2aa047324c523a6021c",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "aa78df9791427a35dfbf3794e5cc83140a70db361db8bc1f42ca4700e60172d4"
       }
     }
   },
@@ -18667,7 +18669,7 @@
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "151e28af57ebd75b461ac68073fd22c061c7feae56e83fc21984aa8b1f066525",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.CooperationTargets.cs": "10ff9b4989d93ac745dade0072f41160bf2562e25853ed78ffe8d3fa24ab48a8",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "84c8a944e45d823fbc5839410941d517c1a6f38d19ea2809f70a9a518f7d507d",
-        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "bc1af7d218683a24ffd4191689c8605d85bdac784b1ed6854a90b5f4cfae8dfd",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "3b4ebaaa827326e74fe423cc9b88c7dca7a30d0ad0bbec87d58dada8dc774110",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "8b5b10277613c4fb489b38463b66218617f46e77c8aaaa2f073b60095d8bd5de",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "c454ef4e9f24f4d40a62d3bd3db23a1fabe9dad49b2c4da954ce2133a62756e5",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b38c7fbce69fc484f10d863086aefeea8e562a117af9abd02f4b8b1b00d9304b",
@@ -21873,11 +21875,11 @@
       "notes": "Unity PlayMode の連携ワープで、着地直後の足元・胴・速度と、他キャラの行が再取得されないことを確認。 PlayMode.NyoxpuY2 でワープ着地直後の1行更新を再検証。 PR #289のレビュー後は、PlaceKnightを実際に通り、全行更新番号が同じ状態でロック候補が新しい位置を返すことを確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 17件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 17件成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843",
-        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "bc1af7d218683a24ffd4191689c8605d85bdac784b1ed6854a90b5f4cfae8dfd",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "3b4ebaaa827326e74fe423cc9b88c7dca7a30d0ad0bbec87d58dada8dc774110",
         "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "9d749cd242c386cdc2d40a465d770c4f65377ee0860a761f016db7122a61ee0a",
         "Assets/MyAsset/Runtime/GameManager.cs": "09bb5bec57736775baa2968a6a8901d5cae9aeeae513402b6404686e50b07fde",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
-        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042",
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "fa175a48410f260596bfc3df0b2000a7282d73444e14f4ec18b506fa60031fa3",
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "af8030e9d3c0f7ead6c9c4a304f9f5eaa80bbd8a2a55a88c6049d33a2dfea31b"
       }
     }

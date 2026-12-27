@@ -171,6 +171,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredWarp_FollowingSisterCannotBringKnightThroughLockedVaultDoor()
+        {
+            using var routing = new ModalTestInput();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var door = Find<NpcInteraction3D>("Brass vault door");
+            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Gamepad", pad);
+            Assert.AreEqual(1, GameManager.Inventory.Add(4244, ItemCategory.CompanionMagic, 1, 1));
+            Assert.IsTrue(loadout.TryEquipCooperation(4244));
+            Assert.AreEqual(CooperationWarpDestination.BesideSister, loadout.CurrentWarpDestination);
+            Vector3 outside = door.transform.position + new Vector3(0f, .04f, .75f);
+            PlaceKnight(knight, outside + Vector3.right * 1.6f);
+            for (int i = 0; i < 7; i++) { yield return new WaitForFixedUpdate(); }
+            PlaceKnight(sister, outside + Vector3.left * 1.7f);
+            for (int i = 0; i < 35 && sister.Motor.FeetPosition.x < outside.x - .1f; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(sister.Motor.FeetPosition.x, Is.EqualTo(outside.x).Within(.15f));
+            Assert.That(sister.Motor.Facing.x, Is.GreaterThan(.95f));
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadRight));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(door.gameObject.activeInHierarchy);
+            Assert.IsFalse(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.vault-open"));
+            Assert.Greater(sister.GetComponent<CompanionController3D>().CooperationCooldownRemaining, 0f);
+            Assert.Greater(knight.Motor.FeetPosition.z, door.transform.position.z);
+            Assert.IsFalse(Find<NpcInteraction3D>("Vault cache").TryInteract(knight));
+        }
+
+        [UnityTest]
         public IEnumerator FieldRoute_VaultKeyOpensOnlyTheSideRoomAndRestoresWithTheSlot()
         {
             _pickupDevices = new ProjectWideInputTestFixture();

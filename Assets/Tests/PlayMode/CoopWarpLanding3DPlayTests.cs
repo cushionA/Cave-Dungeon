@@ -75,6 +75,38 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(anchorBefore.yawRadians, anchorAfter.yawRadians);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Wall_StopsAtNearestFaceAndRestoresFullDistanceWhenOpened(bool behind)
+        {
+            Floor();
+            Vector3 axis = behind ? Vector3.back : Vector3.right;
+            Vector3 size = behind ? new Vector3(4f, 2f, .1f) : new Vector3(.1f, 2f, 4f);
+            Box("Trigger", axis * .6f + Vector3.up, size).isTrigger = true;
+            BoxCollider farWall = Box("Far wall", axis * 1.7f + Vector3.up, size);
+            BoxCollider door = Box("Closed door", axis * 1.25f + Vector3.up, size);
+            Assert.IsTrue(_landing.TryWarp(_knight, _anchor, behind));
+            float distance = Vector3.Dot(_knight.Motor.FeetPosition, axis);
+            Assert.That(distance, Is.InRange(.84f, .90f), "Leave room for the knight's radius before the door.");
+            Assert.That(Vector3.Cross(_knight.Motor.FeetPosition, axis).magnitude, Is.LessThan(.1f));
+            door.enabled = false;
+            Assert.IsTrue(_landing.TryWarp(_knight, _anchor, behind));
+            Assert.That(Vector3.Dot(_knight.Motor.FeetPosition, axis), Is.InRange(1.29f, 1.35f));
+            farWall.enabled = false;
+            Assert.IsTrue(_landing.TryWarp(_knight, _anchor, behind));
+            Assert.That(Vector3.Dot(_knight.Motor.FeetPosition, axis), Is.EqualTo(1.5f).Within(.01f));
+        }
+
+        [Test]
+        public void Wall_NoSpaceBehindTargetRejectsWithoutCrossing()
+        {
+            Floor();
+            Box("Thin wall", Vector3.back * .75f + Vector3.up, new Vector3(4f, 2f, .18f));
+            Vector3 start = _knight.transform.position;
+            Assert.IsFalse(_landing.TryWarp(_knight, _anchor, true));
+            Assert.AreEqual(start, _knight.transform.position);
+        }
+
         [Test]
         public void Beside_UsesAnOpenNeighbourAndRechecksTheFloorAtExecution()
         {
