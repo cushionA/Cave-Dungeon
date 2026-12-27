@@ -296,6 +296,24 @@ namespace Game.Runtime
         private static void MigrateCombatBindings(InputActionMap map, Settings settings)
         {
             if (map.FindAction("WeaponSkill") == null) { return; }
+            // 旧版ではロックと持ち方を一組で保存していた。分離後に同じボタンで両方が発動しないようにする。
+            string lockPath = null;
+            foreach (Entry entry in settings.bindings)
+            {
+                int index = entry.Resolve(map, out InputAction action);
+                if (index >= 0 && action.name == "LockOn" && InGroup(action.bindings[index], true)
+                    && SupportsPath(action, action.bindings[index], true, entry.path))
+                {
+                    lockPath = entry.path;
+                    break;
+                }
+            }
+            if (lockPath != null)
+            {
+                settings.bindings.RemoveAll(entry => SamePath(entry.path, lockPath)
+                    && entry.Resolve(map, out InputAction action) >= 0 && action.name == "GripSwitch");
+            }
+
             Dictionary<string, string> swaps = new(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, string> displaced = new(StringComparer.OrdinalIgnoreCase);
             foreach (Entry saved in settings.bindings)

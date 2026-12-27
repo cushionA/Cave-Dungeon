@@ -173,6 +173,25 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void OldSharedLockAndGripBinding_OnlyLockKeepsTheCustomButton()
+        {
+            const string stick = "<Gamepad>/rightStickPress", north = "<Gamepad>/buttonNorth";
+            const string south = "<Gamepad>/buttonSouth", left = "<Gamepad>/leftStickPress";
+            string Record(string action, string from, string to) =>
+                "{\"id\":\"" + Find(_actions["Player/" + action], from).id + "\",\"path\":\"" + to + "\"}";
+            // 旧版でロック・持ち方の組とジャンプを交換したセーブ。割当先は同じIDで移行する。
+            string saved = "{\"separateWeaponSkill\":true,\"bindings\":[" + Record("GripSwitch", north, south)
+                + "," + Record("LockOn", stick, south) + "," + Record("Jump", left, stick) + "]}";
+            PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference, saved);
+            ExpeditionKeyBindings.ApplySaved(_actions);
+            Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
+            Assert.AreEqual(north, Find(_actions["Player/GripSwitch"], north).effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Jump"], left).effectivePath);
+            Assert.AreEqual(left, Find(_actions["Player/Sprint"], south).effectivePath);
+            Assert.AreEqual(saved, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
+        }
+
+        [Test]
         public void ListeningRejectsReservedInputsAndCancelsWithoutChangingBindings()
         {
             InputAction interact = _actions["Player/Interact"];

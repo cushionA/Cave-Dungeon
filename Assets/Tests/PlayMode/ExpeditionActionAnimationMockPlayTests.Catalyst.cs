@@ -45,6 +45,83 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SwordHeavy_TriggerReleaseBelowThresholdStrikesWithoutWaitingForZero()
+        {
+            SendPad(new GamepadState { rightTrigger = 1f });
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
+            _execution.Tick(1.2f);
+            SendPad(new GamepadState { rightTrigger = .45f });
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution held));
+            Assert.AreEqual(AnimationPhase.Charging, held.phase);
+            SendPad(new GamepadState { rightTrigger = .30f });
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution swing));
+            Assert.AreEqual(AnimationPhase.Active, swing.phase);
+            Assert.AreEqual(1f, swing.chargeMultiplier);
+            SendPad(default);
+            _execution.Tick(1f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_execution.GetPrimary(_knight.Actor.Hash, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordHeavy_TriggerReleaseAndRepressBetweenTicksBuffersSecondSwing()
+        {
+            yield return SetTrigger(true);
+            long first = AnticipatingInstance();
+            _execution.Tick(.6f);
+            SendPad(new GamepadState { rightTrigger = .30f });
+            SendPad(new GamepadState { rightTrigger = 1f });
+            SendPad(new GamepadState { rightTrigger = .30f });
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.TryGetInstance(first, out ActionExecution opener));
+            Assert.AreEqual(AnimationPhase.Active, opener.phase);
+            _execution.Tick(1f);
+            yield return new WaitForFixedUpdate();
+            long next = AnticipatingInstance();
+            Assert.AreNotEqual(first, next);
+            _execution.Tick(.31f);
+            Assert.IsTrue(_execution.TryGetInstance(next, out ActionExecution follow));
+            Assert.AreEqual(AnimationPhase.Active, follow.phase);
+            Assert.AreEqual(1f, follow.chargeMultiplier);
+            SendPad(default);
+        }
+
+        [UnityTest]
+        public IEnumerator Grimoire_TriggerReleaseBelowThresholdCastsTapOnlyOnce()
+        {
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_Grimoire));
+            int owner = _knight.Actor.Hash;
+            float mana = GameManager.Data.GetVitals(owner).currentMp;
+            SendPad(new GamepadState { leftTrigger = 1f });
+            SendPad(new GamepadState { leftTrigger = .30f });
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.GetPrimary(owner, out _));
+            SendPad(default);
+            _execution.Tick(2f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+            Assert.AreEqual(mana - _loadout.ResolveWeaponActions().technique.mpCost,
+                GameManager.Data.GetVitals(owner).currentMp);
+        }
+
+        [UnityTest]
+        public IEnumerator Grimoire_TriggerHeldAboveReleaseThresholdAllowsBranch()
+        {
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_Grimoire));
+            int owner = _knight.Actor.Hash;
+            float mana = GameManager.Data.GetVitals(owner).currentMp;
+            SendPad(new GamepadState { leftTrigger = 1f });
+            SendPad(new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.RightShoulder));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(mana - _loadout.ResolveWeaponActions().stanceLight.mpCost,
+                GameManager.Data.GetVitals(owner).currentMp);
+            SendPad(default);
+        }
+
+        [UnityTest]
         public IEnumerator Catalyst_ReleasingJustBeforeFullChargeSpendsNoManaAndFiresNoMagic()
         {
             foreach (int weapon in new[] { k_CatalystSword, k_Grimoire })

@@ -37,7 +37,7 @@ namespace Game.Runtime
         private bool TryStanceBranch(InputAction action, ActorRef owner)
         {
             if (_stanceButton == null || _stanceOwner != owner || (action != _attack && action != _heavyAttack)) { return false; }
-            if (_stanceQueued == null && _stanceButton.isPressed)
+            if (_stanceQueued == null && AboveReleaseThreshold(_stanceButton))
             {
                 WeaponActions moves = _combatLoadout.ResolveWeaponActions();
                 _stanceQueued = action == _attack ? moves.stanceLight : moves.stanceHeavy;
@@ -50,7 +50,7 @@ namespace Game.Runtime
             if (_stanceButton == null || !ReferenceEquals(_stanceButton, context.control)) { return false; }
             if (_stanceQueued == null)
             {
-                if (context.time - _stanceStart < k_StanceTapSeconds && !_stanceButton.isPressed) { _stanceQueued = _stanceArt; }
+                if (context.time - _stanceStart < k_StanceTapSeconds && !AboveReleaseThreshold(_stanceButton)) { _stanceQueued = _stanceArt; }
                 else { ClearStance(); }
             }
             return true;

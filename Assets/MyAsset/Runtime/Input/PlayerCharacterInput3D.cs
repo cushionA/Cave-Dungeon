@@ -199,6 +199,7 @@ namespace Game.Runtime
         private void BindAttackAction(InputAction action)
         {
             if (action == null) { return; }
+            action.started += CheckPartialRelease;
             action.performed += QueueAttack;
             action.canceled += ReleaseAttack;
         }
@@ -206,8 +207,15 @@ namespace Game.Runtime
         private void UnbindAttackAction(InputAction action)
         {
             if (action == null) { return; }
+            action.started -= CheckPartialRelease;
             action.performed -= QueueAttack;
             action.canceled -= ReleaseAttack;
+        }
+
+        private void CheckPartialRelease(InputAction.CallbackContext context)
+        {
+            // アナログ入力は解放閾値を下回っても、ゼロに戻るまでは canceled ではなく started に戻る。
+            if (!context.action.IsPressed() && context.action.WasReleasedThisFrame()) { ReleaseAttack(context); }
         }
 
         private void ReleaseAttack(InputAction.CallbackContext context)
@@ -306,12 +314,15 @@ namespace Game.Runtime
             context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
             && IsGameplayClickBlocked(mouse.position.ReadValue());
 
+        private static bool AboveReleaseThreshold(ButtonControl button) =>
+            button.ReadValue() > button.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold;
+
         private bool IsGuardPressedWith(InputDevice device)
         {
             if (_guard == null || !_guard.enabled || _actor == null || (_stanceButton != null && _stanceButton.device == device)) { return false; }
             // ガードの通知前に同時解放を判定できるよう、保持中も今回の入力値を確認する。
             if (_heldGuardOwner == _actor.Actor && _guard.IsPressed() && _guard.activeControl is ButtonControl held
-                && held.ReadValue() > held.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold)
+                && AboveReleaseThreshold(held))
             {
                 return true;
             }
