@@ -15,6 +15,71 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator AuthoredGrip_KeyboardSwitchAndMouseGuard_ShowTheEquippedSwordGrip()
+        {
+            using var routing = new ModalTestInput();
+            Keyboard keyboard = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            var animator = knight.AnimationController.GetComponent<Animator>();
+            Transform left = knight.transform.Find("Knight pose/Left arm/Gauntlet");
+            Transform right = knight.transform.Find("Knight pose/Right arm/Gauntlet");
+            Transform sword = knight.transform.Find("Knight pose/Right arm/Sword");
+            Assert.IsTrue(sword.gameObject.activeInHierarchy);
+            Assert.IsFalse(knight.transform.Find("Knight pose/Left arm/Practice shield").gameObject.activeInHierarchy);
+
+            yield return Guard(GripMode.OneHanded);
+            yield return SwitchGrip();
+            yield return Guard(GripMode.TwoHanded);
+            yield return SwitchGrip();
+            yield return Guard(GripMode.OneHanded);
+
+            IEnumerator SwitchGrip()
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+            }
+
+            IEnumerator Guard(GripMode grip)
+            {
+                Assert.AreEqual(grip, loadout.CurrentGrip);
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, true));
+                InputSystem.Update();
+                yield return WaitForPose("Guard");
+                Assert.IsTrue(GameManager.Data.GetDefenseState(knight.Actor.Hash).isGuarding);
+                float separation = Vector3.Distance(left.position, right.position);
+                if (grip == GripMode.OneHanded)
+                {
+                    Assert.That(separation, Is.GreaterThan(0.4f));
+                    Vector3 tip = knight.transform.InverseTransformPoint(sword.Find("Point").position);
+                    Vector3 shoulder = knight.transform.InverseTransformPoint(right.parent.position);
+                    Vector3 guardHand = knight.transform.InverseTransformPoint(left.position);
+                    Assert.Greater(guardHand.z, shoulder.z + 0.25f, "Block in front with the free arm.");
+                    Assert.Greater(tip.y, shoulder.y, "Raise the blade above the shoulder to block.");
+                    Assert.Greater(tip.x, shoulder.x, "Keep the one-handed blade visible on the right.");
+                }
+                else
+                {
+                    Assert.That(separation, Is.InRange(0.10f, 0.23f));
+                }
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update();
+                yield return WaitForPose("Idle");
+            }
+
+            WaitUntil WaitForPose(string state) => new WaitUntil(
+                () => !animator.IsInTransition(0) && animator.GetCurrentAnimatorStateInfo(0).IsName(state),
+                System.TimeSpan.FromSeconds(3), () => Assert.Fail($"Expected {state} for {loadout.CurrentGrip}"));
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredGrip_KeyboardHeavyAndMouseGuardUseDistinctActionsWithoutShield()
         {
             using var routing = new ModalTestInput();

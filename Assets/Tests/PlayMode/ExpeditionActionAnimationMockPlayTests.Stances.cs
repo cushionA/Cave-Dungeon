@@ -24,8 +24,7 @@ namespace Game.Tests.PlayMode
             AnimationClip walk = SampleStance(animator, moving: true);
             AnimationClip guard = SampleStance(animator, guarding: true);
             Assert.IsFalse(_leftArm.Find("Practice shield").gameObject.activeSelf);
-            Assert.That(Quaternion.Angle(Quaternion.Euler(-71f, 23f, 10f), _leftArm.localRotation),
-                Is.LessThan(k_PoseTolerance));
+            AssertHandsApart();
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
             Assert.AreNotSame(idle, SampleStance(animator));
             Assert.That(Quaternion.Angle(rest, _leftArm.localRotation), Is.GreaterThan(30f));
@@ -36,6 +35,7 @@ namespace Game.Tests.PlayMode
             AssertHandsTogether();
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
             Assert.AreSame(guard, SampleStance(animator, guarding: true));
+            AssertHandsApart();
             Assert.AreSame(walk, SampleStance(animator, moving: true));
             Assert.AreSame(idle, SampleStance(animator));
             Assert.That(Quaternion.Angle(rest, _leftArm.localRotation), Is.LessThan(k_PoseTolerance));
@@ -208,6 +208,13 @@ namespace Game.Tests.PlayMode
             AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
             Assert.AreEqual(1, clips.Length);
             return clips[0].clip;
+        }
+
+        private void AssertHandsApart()
+        {
+            Transform left = _leftArm.Find("Gauntlet");
+            Transform right = _rightArm.Find("Gauntlet");
+            Assert.That(Vector3.Distance(left.position, right.position), Is.GreaterThan(0.4f));
         }
 
         private void AssertHandsTogether()

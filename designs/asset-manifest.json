@@ -378,7 +378,7 @@
     "id": "ph-expedition-knight3d-guard-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Guard。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller ほか2箇所",
+    "description": "仮のアニメーション ExpeditionKnight3D_Guard。盾なしの片手ガード",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim",
     "target": {
@@ -2867,6 +2867,21 @@
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
       "property": "weapons.Array.data[1].twoHandedStance.guard"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-practice-block-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "試作盾のガードと盾打撃の予備動作・後隙",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "shields.Array.data[0].stance.guard"
     },
     "status": "pending"
   },

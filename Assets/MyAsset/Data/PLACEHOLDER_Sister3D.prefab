@@ -241,12 +241,12 @@ MonoBehaviour:
   cooperationCooldown: 8
   wardDuration: 2
   wardDefense: 0.4
-  initialReserveMp: 30
+  initialReserveMp: 175
   mpSettings:
     baseRecoveryRate: 2
     mpRecoverActionRate: 0
     vanishRecoveryMultiplier: 1.2
-    maxReserveMp: 60
+    maxReserveMp: 175
     exhaustedReturnRatio: 0.1
   presentation: {fileID: 3019012482291450279}
   cooperationCastPose: {fileID: 0}

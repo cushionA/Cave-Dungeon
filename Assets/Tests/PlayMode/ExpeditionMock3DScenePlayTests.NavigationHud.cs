@@ -657,16 +657,20 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 Label reserve = root.Q<Label>("hud-sister-reserve-value");
                 Assert.IsNotNull(reserve);
-                Assert.AreEqual("総MP 30/60", reserve.text);
+                Assert.That(root.Q<Label>("hud-sister-mp-value").text, Does.StartWith("　MP "));
+                Font font = reserve.resolvedStyle.unityFontDefinition.font;
+                Assert.IsNotNull(font);
+                foreach (char glyph in "予備復帰騎士") { Assert.IsTrue(font.HasCharacter(glyph)); }
+                Assert.AreEqual("予備 175/175", reserve.text);
                 VisualElement fill = root.Q("hud-sister-reserve");
-                Assert.AreEqual(0.5f, fill.style.scale.value.value.x, 0.001f);
+                Assert.AreEqual(1f, fill.style.scale.value.value.x, 0.001f);
                 barrier.ApplyBarrierDamage(barrier.CurrentMp);
                 barrier.Tick(5f);
                 yield return null;
                 yield return null;
                 Assert.AreEqual(12f, barrier.CurrentMp, 0.001f);
-                Assert.AreEqual("総MP 18/60", reserve.text);
-                Assert.AreEqual(0.3f, fill.style.scale.value.value.x, 0.001f);
+                Assert.AreEqual("予備 163/175", reserve.text);
+                Assert.AreEqual(163f / 175f, fill.style.scale.value.value.x, 0.001f);
                 Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-sister").resolvedStyle.display);
                 Assert.AreEqual(DisplayStyle.None, root.Q("hud-cooperation").resolvedStyle.display);
                 Label recovery = root.Q<Label>("hud-sister-return");
@@ -676,16 +680,25 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 yield return null;
                 Assert.IsFalse(sister.Body.enabled);
-                Assert.AreEqual("総MP 0/60", reserve.text);
+                Assert.AreEqual("予備 126/175", reserve.text);
                 Assert.That(recovery.text, Does.Contain("1秒"));
                 barrier.Tick(0.04f);
                 yield return null;
                 yield return null;
                 Assert.IsTrue(sister.Body.enabled);
-                Assert.AreEqual(30f, barrier.CurrentMp, 0.001f);
+                Assert.AreEqual(50f, barrier.CurrentMp, 0.001f);
                 Assert.AreEqual(DisplayStyle.None, recovery.resolvedStyle.display);
                 Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-cooperation").resolvedStyle.display);
 
+                foreach (float expected in new[] { 50f, 50f, 25f })
+                {
+                    barrier.ApplyBarrierDamage(barrier.CurrentMp);
+                    barrier.Tick(21f);
+                    Assert.AreEqual(expected, barrier.CurrentMp, 0.001f);
+                }
+                yield return null;
+                yield return null;
+                Assert.AreEqual("予備 0/175", reserve.text);
                 barrier.ApplyBarrierDamage(barrier.CurrentMp);
                 barrier.Tick(20.8f);
                 Assert.IsFalse(sister.Body.enabled);

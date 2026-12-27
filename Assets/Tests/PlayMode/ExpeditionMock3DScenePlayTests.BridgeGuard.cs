@@ -109,7 +109,7 @@ namespace Game.Tests.PlayMode
                     Assert.AreEqual(40f, barrier.CurrentMp);
                     barrier.Tick(1f);
                     Assert.AreEqual(42f, barrier.CurrentMp);
-                    Assert.AreEqual(28f, barrier.ReserveMp);
+                    Assert.AreEqual(173f, barrier.ReserveMp);
                     Assert.IsTrue(companion.TryCooperate(knight));
                     Assert.AreEqual(42f, barrier.CurrentMp);
                     GameManager.Actions.Execution.Tick(0.5f);

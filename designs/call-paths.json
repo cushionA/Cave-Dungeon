@@ -2662,9 +2662,9 @@
         "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs",
         "Assets/Tests/EditMode/Integration_CompanionSharedMpTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26 SO変換整理後、外部.NET8/C#9・実Core/実SO宣言/実ActionCatalog/NUnitLite/R3で265件成功、source変更0。UnityObjectは不活性な参照、Destroyはno-op、属性/値型の最小境界とMagicDefinition/ModeTransitionRule値宣言抽出を使用。Unity型/API・シリアライズ・fake-null・Native/Runtime/物理実行は未確認。HitResolverTestsは消滅拒否1件のみ、他linked fixtureは全件実行。証拠: /workspace/.cave-dungeon/action-flow-harness/definitions-final-*。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。MP切れから最大MP分の回復時間が経つまで撤退する。総MPが先に尽きても同じ時刻に復帰し、不足時は最大MPの10%を最低保証する。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26 SO変換整理後、外部.NET8/C#9・実Core/実SO宣言/実ActionCatalog/NUnitLite/R3で265件成功、source変更0。UnityObjectは不活性な参照、Destroyはno-op、属性/値型の最小境界とMagicDefinition/ModeTransitionRule値宣言抽出を使用。Unity型/API・シリアライズ・fake-null・Native/Runtime/物理実行は未確認。HitResolverTestsは消滅拒否1件のみ、他linked fixtureは全件実行。証拠: /workspace/.cave-dungeon/action-flow-harness/definitions-final-*。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。MP切れから最大MP分の回復時間が経つまで撤退する。総MPが先に尽きても同じ時刻に復帰し、不足時は最大MPの10%を最低保証する。\n2026-12-27 Linux、Unity 6000.7.0f1。固定更新0.02秒で予備175から順に50、50、50、25を補充し、最後の25ダメージで撤退することを検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "0b1c5c443369e36650b70228d06445c79ff7048742365dd6d29677e2d741f089",
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "928a58a490db883b3834f0b5f537ae50f63f0ca011fea5ab6d4c61979a0a615d",
         "Assets/MyAsset/Core/AI/Companion/CompanionMpSettings.cs": "0bad77a1a7ca764033bcf99333c4128485fa9eac688645a553bf8710c32d363d",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "c2611d165ca02147e6e2dede97d8a41bfef313fa1b1f7e5641f7dd6e9a7f5d60",
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "9d06e4f372f11e86f54c63f2f3440edbe7a816d13dcf6d5333001b7b231d50e6",
@@ -2678,7 +2678,7 @@
         "Assets/MyAsset/Core/DataContainer/CombatStats.cs": "3b33545482d00f683c3cbd5ed3e7f298615780f82595b788713589aedf11abc9",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
         "Assets/MyAsset/Core/Movement/MoveParams.cs": "7cccdf642b488b547e18c9a3082eaf5c8cb31a9790e93038c5695f434e571afc",
-        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "31e71f9522c7bbba99746d2049206e7880b2a8ee885675468489ac3b40cb7cac",
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "9a95e98c78695793085f648986e29bc391ade3baef3e408e35a26040bec6939a",
         "Assets/Tests/EditMode/Integration_CompanionSharedMpTests.cs": "0c39d654212e0ed8e3611a54cb5210c34cf1f117c71dc6fed974e87a8e90d62a"
       }
     }
@@ -2722,19 +2722,19 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-12-05: 2D AI経路の撤去（#271）で CompanionController、CompanionController.Tick、CompanionAI_ControllerTests.cs、CompanionAI_ManualOverrideTests.cs、Integration_ConfusionClearedAIRetriggerTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: 仲間のAI初期化の段を外し、MP条件の読み取りをテストが通る ConditionEvaluator.GetConditionValue に差し替えた。#271（2D AI撤去）後のコミット 7c9c4e55 で全EditModeと全PlayModeが成功したため、撤去前の検証段階に戻し、ハッシュを同コミットの内容で更新した。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\nUnity 6000.7.0f1（Linux、73759c7）#351 予備MPが0の状態で消滅したシスターが、MP 5/50で復帰。復帰通知時の消滅地点からの距離は0m。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 48件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。撤退中は毎秒2×1.2で回復。最大MP50なら総MPが30でも0でも20.8秒時点では非表示、20.84秒時点ではそれぞれMP30、5で再出現する。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-12-05: 2D AI経路の撤去（#271）で CompanionController、CompanionController.Tick、CompanionAI_ControllerTests.cs、CompanionAI_ManualOverrideTests.cs、Integration_ConfusionClearedAIRetriggerTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: 仲間のAI初期化の段を外し、MP条件の読み取りをテストが通る ConditionEvaluator.GetConditionValue に差し替えた。#271（2D AI撤去）後のコミット 7c9c4e55 で全EditModeと全PlayModeが成功したため、撤去前の検証段階に戻し、ハッシュを同コミットの内容で更新した。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\nUnity 6000.7.0f1（Linux、73759c7）#351 予備MPが0の状態で消滅したシスターが、MP 5/50で復帰。復帰通知時の消滅地点からの距離は0m。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 48件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。撤退中は毎秒2×1.2で回復。最大MP50なら総MPが30でも0でも20.8秒時点では非表示、20.84秒時点ではそれぞれMP30、5で再出現する。\n2026-12-27 Linux、Unity 6000.7.0f1。シスターの復帰と遠征HUDの現在MP・予備の表示を検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "0b1c5c443369e36650b70228d06445c79ff7048742365dd6d29677e2d741f089",
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "928a58a490db883b3834f0b5f537ae50f63f0ca011fea5ab6d4c61979a0a615d",
         "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs": "b25cc82ba2ce5eaf560e2bd9723461736fccfb5ac596b33977a9a257a0c1ebf0",
         "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs": "52d39c0a904a44158e1f0c43e8c5087c83ec4e6abacb801bbb088ed95a95a61a",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
         "Assets/MyAsset/Data/PLACEHOLDER_Sister3D.prefab": "07f91f40c232a6cae1c6c62a37a00cf4f7d00e945f09deb9057679883e81cebe",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "0e08f5022e48798d8f0a14e494d7f19caf2dcb03b224550f3400e787eb12d93f",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/GameManager.cs": "09bb5bec57736775baa2968a6a8901d5cae9aeeae513402b6404686e50b07fde",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "1d66fb3fe21e8a4502c0869bd1ee260bc09de23cccbc77537a81fcf3b6343d24",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "f5066bdb62581c88b1d71732ead92be180267fd9e1d612864d1707a8be585129",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1db57bae94e31942b4106b7b675b64d0919a28013155e70538d555f0eba339f6"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5edf16c06abb94b647719642ae9dccd5de641b2b2ff65e3e2857ade5da485158"
       }
     }
   },
@@ -3795,9 +3795,9 @@
         "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs",
         "Assets/Tests/EditMode/HitResolverTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック・変換383件成功、実行中source変更0。Unity値/参照の最小adapterと宣言抽出を使用し、Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/target-candidate-*、TargetPolicyFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 67件成功。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック・変換383件成功、実行中source変更0。Unity値/参照の最小adapterと宣言抽出を使用し、Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/target-candidate-*、TargetPolicyFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 67件成功。\n2026-12-27 Linux、Unity 6000.7.0f1。予備175の境界での撤退と共有MPの行動可否を検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "71b3c6c32c8aa875fa597464d7423c141589619cecacea14b21ca72f9721ceab",
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "928a58a490db883b3834f0b5f537ae50f63f0ca011fea5ab6d4c61979a0a615d",
         "Assets/MyAsset/Core/Animation/AnimationStateData.cs": "89ed45c29bbcbf887b25e2e4ff5ad0de743903b21b91a8e83a463f02e465defb",
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
@@ -3809,7 +3809,7 @@
         "Assets/MyAsset/Core/DataContainer/CombatStats.cs": "3b33545482d00f683c3cbd5ed3e7f298615780f82595b788713589aedf11abc9",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
         "Assets/MyAsset/Core/Movement/MoveParams.cs": "7cccdf642b488b547e18c9a3082eaf5c8cb31a9790e93038c5695f434e571afc",
-        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "225be462a4d53c58afa2a945b09cb1e5d203fe37436dc793b1c126c6afcd51a4",
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "9a95e98c78695793085f648986e29bc391ade3baef3e408e35a26040bec6939a",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998"
       }
     }
@@ -15739,7 +15739,12 @@
         },
         {
           "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset",
-          "symbol": "既存ガードクリップを参照する盾技モーション",
+          "symbol": "試作盾の予備動作と後隙",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim",
+          "symbol": "PracticeBlock",
           "kind": "read"
         },
         {
@@ -15772,10 +15777,10 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。試作盾の位置と角度の調整後、盾打撃と実配置のテストを再実行。\n補給宝箱から入手した試作盾4231を装備し、実際のパッドの左ショルダー＋右トリガーで既存ガード姿勢を使う近接技を発動した。盾を威力参照元に設定し、打撃5と倍率0.75で実配置の打撃防御0の敵に3 HPのダメージを与えた。予備動作中はHPを維持し、有効相で一度だけ命中した。既存の剣と回復薬の設定を使う試験も通過した。Unity 6000.6.8f1 で技未設定は1件失敗（PlayMode.6pUIRoZe）、b3df1af の設定後は実配置と動作の6件が成功（PlayMode.2A8EeJVQ）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 46件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。試作盾の位置と角度の調整後、盾打撃と実配置のテストを再実行。\n補給宝箱から入手した試作盾4231を装備し、実際のパッドの左ショルダー＋右トリガーで既存ガード姿勢を使う近接技を発動した。盾を威力参照元に設定し、打撃5と倍率0.75で実配置の打撃防御0の敵に3 HPのダメージを与えた。予備動作中はHPを維持し、有効相で一度だけ命中した。既存の剣と回復薬の設定を使う試験も通過した。Unity 6000.6.8f1 で技未設定は1件失敗（PlayMode.6pUIRoZe）、b3df1af の設定後は実配置と動作の6件が成功（PlayMode.2A8EeJVQ）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 46件成功。\n2026-12-27 Linux、Unity 6000.7.0f1。試作盾の予備動作と後隙を PracticeBlock に分離し、PracticeShieldBash_WhenGuarding_HitsTheAuthoredNearbyEnemy で実配置への命中を検証。",
       "verification_hashes": {
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "4c24c2639f427f9b193f1ab879039ba84f3bf33e16be57d08e453bb02548d0d8",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset": "0f21928aa3f89cfb9d46aab8e714ff308963dee06e4b46ae3b29fa03b8ab3814",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim": "f65871992c0509c2de5874fbe21e50416c5ca71c289e233f4806f03d6d253aa2",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset": "ab0bb636978c668d0b6fdf8c457b7b96e19cee725b29f21a15af9c7540497a93",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "d83d57ab1a7862d04f6b4fdd1f6403b303a788b38ed4d6b666ec3334ff0fde42",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "a92932a630275893117262bc28599f3284f0f1f9e777e9e6e2a642a503552c98",
@@ -15785,7 +15790,7 @@
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "cdfcaceb89655f3ffa5421651a0ad703a6b295f3ad299a9a726661d4da8f4671",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "33abe67ae7572f54128c8a7412e9cb4d92e64a8a61c65b8cf9cf17dd55846ef1",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20"
       }
@@ -20672,6 +20677,11 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/UI/GameRuntimeTheme.tss",
+          "symbol": ":root / NotoSansJP-Regular.ttf",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
           "symbol": "CharacterActor3D.Actor",
           "kind": "read"
@@ -20717,15 +20727,16 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
       ],
-      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。遠征の騎士が被弾・魔法・回避を行うとHP・MP・スタミナが変わる。シスターのHP・MPと両者の状態効果も戦闘中に変化する。旧HUDのGUID参照はPrototypeSceneとCoreTestSceneにだけ存在し、実遠征にはロックマーク・飛来警告・消耗品表示のみ。既存status-effect-iconsはアイコンの表現を単体検証する。受入は実シーンで騎士と同行中のシスターそれぞれの値と状態が変化時・復元時に追従し、工兵のHPをシスターの表示に取り違えないこと。 騎士HP100とシスターMP50の場面で、HUDは実体のあるマーカー3個と消耗品等のみ。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。配置された騎士とシスターの世代から各人の最大値・現在値と状態効果を読み、表示を更新する。シスターが不在のときは表示を閉じ、工兵を代用しない。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 48件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 50件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。通常MPとは別に回復に使う総MPの残量と上限を数値とゲージで表示する。撤退中も残量と復帰までの秒数を表示し、連携案内を隠す。",
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。遠征の騎士が被弾・魔法・回避を行うとHP・MP・スタミナが変わる。シスターのHP・MPと両者の状態効果も戦闘中に変化する。旧HUDのGUID参照はPrototypeSceneとCoreTestSceneにだけ存在し、実遠征にはロックマーク・飛来警告・消耗品表示のみ。既存status-effect-iconsはアイコンの表現を単体検証する。受入は実シーンで騎士と同行中のシスターそれぞれの値と状態が変化時・復元時に追従し、工兵のHPをシスターの表示に取り違えないこと。 騎士HP100とシスターMP50の場面で、HUDは実体のあるマーカー3個と消耗品等のみ。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。配置された騎士とシスターの世代から各人の最大値・現在値と状態効果を読み、表示を更新する。シスターが不在のときは表示を閉じ、工兵を代用しない。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 48件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 50件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。通常MPとは別に回復に使う総MPの残量と上限を数値とゲージで表示する。撤退中も残量と復帰までの秒数を表示し、連携案内を隠す。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。HUDとメニューの日本語フォントを確認。シスターのMPと予備を区別し、175から50を3回と25を1回補充。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "0b1c5c443369e36650b70228d06445c79ff7048742365dd6d29677e2d741f089",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "0e08f5022e48798d8f0a14e494d7f19caf2dcb03b224550f3400e787eb12d93f",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "1d66fb3fe21e8a4502c0869bd1ee260bc09de23cccbc77537a81fcf3b6343d24",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "4e2c82ab2fe916d5d6efffe4a57dd5b19b417ac47cafacae233a5f703192504f",
+        "Assets/MyAsset/UI/GameRuntimeTheme.tss": "361b9f7a7bdaaec2e955d2b9a76dac0e04fc89560da45792dae23e2ce514917b",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0375694048f25b2cfd1d6aede32cd4ebb78e3c50c4f6c6c673c9a69c68d437e4",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "2acb8e40503a6f1fb6d9026b3257f755e67b6f423f4ae5fdfbbbca11ce26a9fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1db57bae94e31942b4106b7b675b64d0919a28013155e70538d555f0eba339f6",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "33abe67ae7572f54128c8a7412e9cb4d92e64a8a61c65b8cf9cf17dd55846ef1",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5edf16c06abb94b647719642ae9dccd5de641b2b2ff65e3e2857ade5da485158",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134"
       }
@@ -21504,7 +21515,7 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs"
       ],
-      "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。タイトル、ポーズ、ベルトの動的ボタンに共通スキンを適用。文字と背景のコントラスト比を4.5以上に保つ試験を追加。",
+      "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。タイトル、ポーズ、ベルトの動的ボタンに共通スキンを適用。文字と背景のコントラスト比を4.5以上に保つ試験を追加。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。設定と装備のタブに適用されるフォントが日本語の見出しを収録し、選択状態と通常状態を区別できることを検証。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "a3b2bdf676b09f5fb96134ef43efd3e98c951f1faac3c250f1bb3ee342658d37",
         "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "abb3393a23ae85e766e24f052e2c3cab16d80f95308e193a326d131c5e7fbece",
@@ -21515,9 +21526,9 @@
         "Assets/MyAsset/UI/ExpeditionMenuArt/Items.png": "5ba324eaf79f5be5b8aa95050462aa1e609e9472ac06ced2dd2d11ee2b41a771",
         "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "855d926415215f3aead268e439f31e8dc39237ae7293ae04a4b0ef06b0530e4e",
         "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "724edbd134046ae93cdc6db5e68cee302afafc4ef8470c70b37c9f7820c628e0",
-        "Assets/MyAsset/UI/GameRuntimeTheme.tss": "4d84c3f6bae8bc73b43df9411a878c09d9f8fb434f7a1b30c1167191b78a194b",
+        "Assets/MyAsset/UI/GameRuntimeTheme.tss": "361b9f7a7bdaaec2e955d2b9a76dac0e04fc89560da45792dae23e2ce514917b",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs": "623b855e33ed0fcc58e4583e848b7984547aedb7e3a0fd6278959c840d13249a",
-        "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "55cbc4a0effa922ae59e3864f7828a1d787576d25ac32ddeb07fbcec0e3d007e",
+        "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "edc58396e244ab30cd6b450a2a01c52029dcba2e3868fb3d96a9c9fdaa64369f",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "103e5fd3778b4d3ab0f10e1fe290cd101eecab14347c5268acf85c9488a3eba1"
       }
     }
@@ -24950,7 +24961,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
@@ -24961,7 +24972,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "22d301583f23ac9255571fff1d410c039c1dca3b2477cbc31ba0ff20ca894a7b",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "8d9cbe1cccf7585e4454f3e84e8be24c83712717cac3d84f33e53eb358e9c0d8",
         "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "5cb05db342a0fbe15f7f34ae7a6f6efc33c63b047ecb4d227c2f458575af902e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e0d6b1ec3ea21511735643368d52d7a46c62ebfdb4fa3f6263c433c971fe73bb",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "33abe67ae7572f54128c8a7412e9cb4d92e64a8a61c65b8cf9cf17dd55846ef1",
         "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
@@ -24970,7 +24981,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "5b1b532c96939264691c49d99345d734ec8c4ae3db6acd3059d35b4ddeeb838e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "e9696652acc2e0aa03072cc166fbc971789922c10d76a9d933e6d4909e96f9b8",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "804eb0742ce0fe6b706e2b2129a1193d11f785d1d7fbb34fe0ea4ec7537f1bde",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7"
       }
@@ -25439,6 +25450,11 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim",
+          "symbol": "PracticeBlock",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
           "symbol": "PlayerCombatLoadout3D.Synchronize / WeaponOption.Stance / ShieldOption.Stance",
           "kind": "call"
@@ -25536,7 +25552,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。両手持ちの手の間隔、弩と重弩、試作盾と鉄盾を正面に構える角度、持ち替え制限、解除後と盾を替えた後の位置、攻撃後の姿勢、装備を戻す場合と読込時の復帰、個体用Controllerの再利用と解除を検証。",
+      "notes": "Unity 6000.7.0f1、Linux。両手持ちの手の間隔、弩と重弩、試作盾と鉄盾を正面に構える角度、持ち替え制限、解除後と盾を替えた後の位置、攻撃後の姿勢、装備を戻す場合と読込時の復帰、個体用Controllerの再利用と解除を検証。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。Gで片手→両手→片手に替え、各状態で右クリック。片手は左腕を前に出し、剣先を右肩の外側に上げる。両手の間隔は片手で0.4m超、両手剣で0.10〜0.23m。試作盾と鉄盾の姿勢、弩の持ち替えも確認。",
       "verification_hashes": {
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim": "b275deae280727e5823d2613426e22caef8345af2365d7cc5e7f76607d281166",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim": "a80c7f23b4b1754d404843285070280a99c677eb0de24660ed598153ed5cdd71",
@@ -25544,9 +25560,10 @@
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowReady.anim": "8af9452468308ae35293f2a32d1111f9b179d1144e93a58171e8c87b151e9618",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowStride.anim": "89b9a6292577ea4b9edc0de4961b1134e0d32eeb8d3ae44d1aac373352438cb5",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "4c24c2639f427f9b193f1ab879039ba84f3bf33e16be57d08e453bb02548d0d8",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "fa0f3a99043dffc9134b9e6bc93100407148539a05612f9ad8ccab112932bbc3",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim": "077a33b7165d415ac92edbf58ad33ddd277e436aec0f16c51c422dee80215eb3",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim": "7e6cfa9f8f34cfb7f6422a424c1ca4bbd694a94e558ea73bddeef1d279791766",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim": "f65871992c0509c2de5874fbe21e50416c5ca71c289e233f4806f03d6d253aa2",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordBlock.anim": "cc2c9db50546a5af9cad027843c64dcdebf289dbde4e0262387f1cf58c849701",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordReady.anim": "8e4feff79246183cc2a3be02112b1d8fb4527b4cb3ee523688b2722965b8be22",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordStride.anim": "436f43de247612d2f78f89d68caf47d5320562a733dd427c8a92e0a1cd168d03",
@@ -25555,11 +25572,11 @@
         "Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs": "075228e64027397d567a37769b2605cf94448a6ca564dcd08a6615085c1d656f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.MotionParameters.cs": "acdb40a5efc3ad8cd3f50d167c217d7fdfb63c8ffdca664e3e1cf08a3d07642f",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "33abe67ae7572f54128c8a7412e9cb4d92e64a8a61c65b8cf9cf17dd55846ef1",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "ec021f32976ead01fe31f0d462fd1b7d320438a3dcbd89ef089e4453b0ebd942",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "676916e3629c56b33c90cf378ccb91f965324be733fcda20e3e862c84ada5b47",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "3096d6a4cdf37777bc4a05b02ca6b819a9bc594679e5245126344b63e1bef24a",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs": "7294be77b764c8e45c4d03572f5dd7674f15b2e18f8830ad77d1d7644316f97e"
       }
     }

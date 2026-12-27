@@ -128,8 +128,16 @@ print('[unity-setup] Restored the injected local asset archive.')
 PY
 
 python3 - "$project_root" <<'PY'
-import pathlib, sys
+import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
+lock = root / 'Packages/packages-lock.json'
+settings = root / 'ProjectSettings/ProjectSettings.asset'
+if lock.is_file() and settings.is_file() and 'com.unity.modules.physics2d' not in json.loads(lock.read_text())['dependencies']:
+    symbols = re.search(r'^  scriptingDefineSymbols:\n((?:    .*\n?)*)', settings.read_text(), re.M)
+    enabled = set(re.findall(r'\b(?:USE_PHYSICS2D|PHY2D_ENABLED)\b', symbols[1])) if symbols else set()
+    if enabled:
+        raise SystemExit('[unity-setup] Physics 2D がないため、Player Settings の Scripting Define Symbols から次を外してください: '
+                         + ', '.join(sorted(enabled)))
 sirenix_assemblies = tuple(root / path / 'Assemblies' for path in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix'))
 def has_sirenix_assembly(name):

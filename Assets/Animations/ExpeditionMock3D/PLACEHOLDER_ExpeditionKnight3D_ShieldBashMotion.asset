@@ -16,10 +16,10 @@ MonoBehaviour:
     preMotionDuration: 0.1
     activeMotionDuration: 0.2
     recoveryDuration: 0.15
-    preMotionClip: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
+    preMotionClip: {fileID: 7400000, guid: 42a2d7ae5b4347d39fa3f96c76ad4f86, type: 2}
     activeClip: {fileID: 7400000, guid: 5434426b12b94eb5917a2b3703f6aee4, type: 2}
     chargeLoopClip: {fileID: 0}
-    recoveryClip: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
+    recoveryClip: {fileID: 7400000, guid: 42a2d7ae5b4347d39fa3f96c76ad4f86, type: 2}
   animatorLayer: 0
   blendDuration: 0.035
   resources: 48

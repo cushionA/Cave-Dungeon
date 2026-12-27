@@ -1,3 +1,7 @@
 @import url("unity-theme://default");
 @import url("ExpeditionMenuSkin.uss");
 @import url("ExpeditionInventoryPage.uss");
+
+:root {
+    -unity-font-definition: url("NotoSansJP-Regular.ttf");
+}
