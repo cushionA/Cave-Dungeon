@@ -525,9 +525,8 @@ namespace Game.Runtime
         private void LaunchCompanionProjectile(CharacterActor3D owner, in ActionExecution current, ActionCatalog.Entry melee)
         {
             ActionCatalog.Entry shot = melee.companionProjectile;
-            float charge = current.definition.chargeDamageMultiplier > 1f
-                ? Mathf.InverseLerp(1f, current.definition.chargeDamageMultiplier, current.chargeMultiplier) : 0f;
-            if (GameManager.Projectiles3D == null || charge < melee.projectileChargeThreshold
+            if (GameManager.Projectiles3D == null
+                || (melee.projectileChargeThreshold > 0f && !current.fullyCharged)
                 || _data.GetResources(owner.ObjectHash).currentMp < melee.projectileExtraMp) { return; }
             AttackMotionData attack = shot.CreateAttack();
             attack.actionInstanceId = current.instanceId;

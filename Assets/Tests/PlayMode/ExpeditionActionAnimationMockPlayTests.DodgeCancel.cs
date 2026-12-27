@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             yield return SetTrigger(true);
             long charge = AnticipatingInstance();
-            _execution.Tick(1.5f);
+            _execution.Tick(1.2f);
             Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution held));
             Assert.AreEqual(AnimationPhase.Charging, held.phase);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
@@ -34,7 +34,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DodgeCancel_ReversedFullChargeDodgesInTheNewDirectionAndNeverSwings()
+        public IEnumerator DodgeCancel_ReversedNearFullChargeDodgesInTheNewDirectionAndNeverSwings()
         {
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
@@ -48,10 +48,10 @@ namespace Game.Tests.PlayMode
             SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.up });
             yield return new WaitForFixedUpdate();
             Assert.Greater(Vector3.Dot(_knight.Motor.Facing, front), .999f);
-            _execution.Tick(2f);
+            _execution.Tick(1.28f);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution held));
             Assert.AreEqual(AnimationPhase.Charging, held.phase);
-            Assert.GreaterOrEqual(held.phaseElapsed, held.definition.chargeTimeMax);
+            Assert.Less(held.phaseElapsed, held.definition.chargeTimeMax);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
             Vector3 before = _knight.transform.position;
             GamepadState dodge = new GamepadState { rightTrigger = 1f, leftStick = Vector2.right };
@@ -200,7 +200,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             yield return SetTrigger(true);
             long charge = AnticipatingInstance();
-            _execution.Tick(1.5f);
+            _execution.Tick(1.2f);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
             GameManager.Data.GetResources(owner).currentStamina = 0f;
             yield return TapDodge(true);

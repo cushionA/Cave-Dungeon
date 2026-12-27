@@ -265,7 +265,7 @@ namespace Game.Tests.PlayMode
         private static readonly bool[] ChargedDamageSourceModes = { false, true };
 
         [UnityTest]
-        public IEnumerator AuthoredCharge_UsesTheLoopAndDeliversTheReleaseMultiplierToTheHit(
+        public IEnumerator AuthoredCharge_ReleasingDuringTheLoopUsesNormalProjectileDamage(
             [ValueSource(nameof(ChargedDamageSourceModes))] bool useAuthoredDamageSource)
         {
             CharacterActor3D target = AddEnemy("Target", Vector3.forward * 3f);
@@ -318,12 +318,12 @@ namespace Game.Tests.PlayMode
             runtime.Present();
             Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
             Assert.AreEqual(AnimationPhase.Active, released.phase);
-            Assert.AreEqual(2f, released.chargeMultiplier);
+            Assert.AreEqual(1f, released.chargeMultiplier);
             Assert.IsFalse(presentation.HasMotion(windup.instanceId));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
 
             GameManager.Instance.SimulationTick(0.6f, Time.fixedTime);
-            int expectedDamage = useAuthoredDamageSource ? 26 : 20;
+            int expectedDamage = useAuthoredDamageSource ? 13 : 10;
             Assert.AreEqual(fullHp - expectedDamage, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
         }
 
@@ -363,18 +363,19 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(presentation.HasMotion(windup.instanceId));
             Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
 
-            runtime.Execution.Tick(1f);
+            runtime.Execution.Tick(0.34f);
             runtime.Present();
             yield return null;
             Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
-            SetButton(_pad.rightShoulder, false);
-            yield return new WaitForFixedUpdate();
+            runtime.Execution.Tick(0.01f);
             runtime.Present();
             Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
             Assert.AreEqual(AnimationPhase.Active, released.phase);
             Assert.AreEqual(3f, released.chargeMultiplier);
+            SetButton(_pad.rightShoulder, false);
+            yield return new WaitForFixedUpdate();
             Assert.IsFalse(presentation.HasMotion(windup.instanceId));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
         }

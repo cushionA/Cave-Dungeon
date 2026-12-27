@@ -2343,6 +2343,21 @@
     "status": "pending"
   },
   {
+    "id": "ph-expedition-knight3d-sword-charged-strike-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "溜め攻撃で剣を高く引き上げてから斜めに振り抜く。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordChargedStrike.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordHeavyMotion",
+      "component": "MotionDefinition",
+      "property": "info.chargedActiveClip"
+    },
+    "status": "pending"
+  },
+  {
     "id": "ph-expedition-knight3d-sword-heavy-recovery-anim",
     "feature": "PlayerCombat3D_WeaponActions",
     "type": "Animation",

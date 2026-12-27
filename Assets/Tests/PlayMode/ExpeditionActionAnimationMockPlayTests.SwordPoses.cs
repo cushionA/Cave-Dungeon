@@ -61,6 +61,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SwordHeavy_OnlyMaximumChargeChangesTheStrikeAndPower()
+        {
+            AttackInfo heavy = _loadout.ResolveWeaponActions().heavy;
+            MotionInfo motion = heavy.GetMotion();
+            Quaternion regular = default;
+            foreach (float hold in new[] { 0f, heavy.chargeTimeMax - .01f, heavy.chargeTimeMax })
+            {
+                yield return SetTrigger(true);
+                long id = AnticipatingInstance();
+                if (hold > 0f) { _execution.Tick(motion.preMotionDuration + hold); }
+                yield return SetTrigger(false);
+                yield return PresentAt(id, motion.preMotionDuration + motion.activeMotionDuration * .5f, AnimationPhase.Active);
+                Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution swing));
+                if (hold == 0f) { regular = _rightArm.localRotation; }
+                float angle = Quaternion.Angle(regular, _rightArm.localRotation);
+                if (hold < heavy.chargeTimeMax)
+                {
+                    Assert.Less(angle, k_PoseTolerance);
+                    Assert.AreEqual(1f, swing.chargeMultiplier);
+                }
+                else
+                {
+                    Assert.Greater(angle, 15f);
+                    Assert.AreEqual(heavy.chargeDamageMultiplier, swing.chargeMultiplier);
+                }
+                yield return Finish(id, motion);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SwordHeavy_HoldsTheBladeOutsideTheRightShoulderUntilRelease()
         {
             Transform point = _rightArm.Find("Sword/Point");

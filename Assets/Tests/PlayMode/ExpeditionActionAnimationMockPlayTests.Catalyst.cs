@@ -45,6 +45,28 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Catalyst_ReleasingJustBeforeFullChargeSpendsNoManaAndFiresNoMagic()
+        {
+            foreach (int weapon in new[] { k_CatalystSword, k_Grimoire })
+            {
+                Assert.IsTrue(_loadout.TryEquipWeapon(weapon));
+                float mana = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
+                AttackInfo heavy = _loadout.ResolveWeaponActions().heavy;
+                yield return SetTrigger(true);
+                long id = AnticipatingInstance();
+                _execution.Tick(heavy.GetMotion().preMotionDuration + heavy.chargeTimeMax - .01f);
+                yield return SetTrigger(false);
+                Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution swing));
+                Assert.AreEqual(AnimationPhase.Active, swing.phase);
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount, heavy.attackName);
+                Assert.AreEqual(mana, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp);
+                Assert.AreEqual(1f, swing.chargeMultiplier);
+                _execution.Tick(1f);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Catalyst_ChargedBladeHitsNearTwiceAndFarOnlyWithTheWave()
         {
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));

@@ -586,7 +586,7 @@ namespace Game.Runtime
                 return;
             }
             if (!runtime.Execution.TryGetInstance(_chargeInstance, out ActionExecution execution)
-                || execution.ownerRef != _chargeOwner)
+                || execution.ownerRef != _chargeOwner || execution.released)
             {
                 ClearChargingInput();
             }
@@ -606,7 +606,8 @@ namespace Game.Runtime
             ActorRef owner = _chargeOwner;
             ClearChargingInput();
             if (runtime != null && ReferenceEquals(runtime, GameManager.Actions)
-                && runtime.Execution.TryGetInstance(instance, out ActionExecution execution) && execution.ownerRef == owner)
+                && runtime.Execution.TryGetInstance(instance, out ActionExecution execution) && execution.ownerRef == owner
+                && !execution.released)
             {
                 runtime.Execution.Cancel(instance, force: true);
             }
@@ -656,6 +657,8 @@ namespace Game.Runtime
             UpdateCameraLock(actionsRuntime);
             TryStartDodge(actionsRuntime);
             UpdateStance(actionsRuntime);
+            // 同時に離した溜め攻撃は転移先の位置と向きで判定する。
+            if (_chargeInstance != 0 && _chargeReleasePending) { ConsumeCooperation(); }
             UpdateChargingInput(actionsRuntime);
             // ガードの自動再開で自然終了直後の連撃予約を取り消さない。
             ContinueAttackCombo(actionsRuntime);

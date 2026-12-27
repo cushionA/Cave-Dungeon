@@ -766,8 +766,10 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(charge, started.holdForCharge);
                 if (charge)
                 {
-                    execution.Tick(0.75f);
+                    execution.Tick(started.definition.anticipationDuration + expected.chargeTimeMax - 0.01f);
                     Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                    execution.Tick(0.01f);
+                    Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
                 }
                 SetButton(GamepadButton.LeftTrigger, false);
                 yield return new WaitForFixedUpdate();
@@ -872,16 +874,17 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution started));
             Assert.IsTrue(started.holdForCharge);
-            execution.Tick(0.61f);
+            execution.Tick(0.59f);
             Assert.IsTrue(execution.TryGetInstance(started.instanceId, out ActionExecution charging));
             Assert.AreEqual(AnimationPhase.Charging, charging.phase);
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(mana - 4, Mp());
 
-            SetButton(GamepadButton.LeftShoulder, true);
-            yield return new WaitForFixedUpdate();
+            execution.Tick(0.01f);
             Assert.IsTrue(execution.TryGetInstance(started.instanceId, out ActionExecution released));
             Assert.AreEqual(2f, released.chargeMultiplier);
+            SetButton(GamepadButton.LeftShoulder, true);
+            yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(mana - 4, Mp());
             SetButton(GamepadButton.LeftShoulder, false);

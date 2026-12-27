@@ -56,13 +56,13 @@ namespace Game.Tests.PlayMode
             _knight.transform.rotation = Quaternion.Euler(0f, 120f, 0f);
             _knight.Body.center += Vector3.right * 0.13f;
             _knight.Motor.Simulate(Vector3.forward, false, 0.02f);
-            Quaternion knightFacing = _knight.transform.rotation;
+            Vector3 expectedFacing = _anchor.transform.forward;
             Assert.IsTrue(_landing.TryWarp(_knight, _anchor, behind: true));
             Vector3 expectedFeet = _anchor.Motor.FeetPosition - _anchor.transform.forward * 1.5f;
             Vector3 difference = _knight.Motor.FeetPosition - expectedFeet;
             Assert.That(Vector3.ProjectOnPlane(difference, Vector3.up).magnitude, Is.LessThan(0.015f));
             Assert.That(_knight.Motor.FeetPosition.y, Is.InRange(0f, 0.1f));
-            Assert.AreEqual(knightFacing, _knight.transform.rotation);
+            Assert.Greater(Vector3.Dot(expectedFacing, _knight.Motor.Facing), .999f);
             Assert.AreEqual(Vector3.zero, _knight.Motor.Velocity);
             Assert.AreEqual(anchorStart, _anchor.transform.position);
 
@@ -121,6 +121,7 @@ namespace Game.Tests.PlayMode
             floor.enabled = true;
             Assert.IsTrue(_landing.TryWarp(_knight, _anchor, behind: false));
             Assert.That(Vector3.Distance(open.position, _knight.transform.position), Is.LessThan(0.01f));
+            Assert.Greater(Vector3.Dot(_knight.Motor.Facing, Vector3.right), .999f);
         }
 
         [Test]

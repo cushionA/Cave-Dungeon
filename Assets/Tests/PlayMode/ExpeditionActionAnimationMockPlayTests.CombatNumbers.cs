@@ -43,7 +43,7 @@ namespace Game.Tests.PlayMode
                 yield return Measure(moves.lightCombo[1], 1.2f, 7, 12, 1.2f, 0.15f);
                 yield return Measure(moves.lightCombo[2], 1.8f, 12, 20, 1.8f, 0.2f);
                 yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f);
-                yield return Measure(moves.heavyFollowUp, 1.65f, 25, 20, 0.9f, 0.3f, hold: 0.75f, charge: 1.75f);
+                yield return Measure(moves.heavyFollowUp, 1.65f, 25, 20, 0.9f, 0.3f, hold: 0.99f);
                 yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 1f, charge: 2.5f);
                 AttackInfo technique = _loadout.ResolveTechnique(_knight.Actor);
                 if (grip == GripMode.OneHanded)
@@ -102,7 +102,7 @@ namespace Game.Tests.PlayMode
                 {
                     _execution.Tick(0.3f + hold);
                     Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution held));
-                    Assert.AreEqual(AnimationPhase.Charging, held.phase);
+                    Assert.AreEqual(hold >= move.chargeTimeMax ? AnimationPhase.Active : AnimationPhase.Charging, held.phase);
                     Assert.AreEqual(before.currentHp, Hp(target));
                 }
                 SendPad(default);

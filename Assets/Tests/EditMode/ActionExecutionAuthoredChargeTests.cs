@@ -28,10 +28,11 @@ namespace Game.Tests.EditMode
         [TestCase(0f, 1f)]
         [TestCase(0.125f, 1f)]
         [TestCase(0.25f, 1f)]
-        [TestCase(0.5f, 2f)]
+        [TestCase(0.5f, 1f)]
+        [TestCase(0.749f, 1f)]
         [TestCase(0.75f, 3f)]
         [TestCase(2f, 3f)]
-        public void HeldAction_AdvancesOnReleaseAtTheCapturedMultiplier(float held, float expected)
+        public void HeldAction_ReleasesOnceOnButtonUpOrAtMaximumWithCapturedMultiplier(float held, float expected)
         {
             ActorRegistry registry = new ActorRegistry();
             ActorRef owner = registry.Register(k_Owner);
@@ -45,29 +46,60 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(AnimationPhase.Anticipation, anticipation.phase);
 
             execution.Tick(0.125f);
-            execution.Tick(held);
-            Assert.IsTrue(execution.TryGetInstance(instance, out ActionExecution charging));
-            Assert.AreEqual(AnimationPhase.Charging, charging.phase);
-            Assert.AreEqual(0.125f, charging.elapsed);
-            Assert.AreEqual(ActState.AttackPrep, world.ActState);
-
             definition.id = id;
             definition.chargeDamageMultiplier = 5f;
             execution.UpdateDefinition(id, definition);
             float notifiedMultiplier = 0f;
+            int releases = 0;
+            int ready = 0;
             execution.Changed += change =>
             {
-                if (change.execution.instanceId == instance && change.kind == ActionSignalKind.Released)
+                if (change.execution.instanceId != instance) { return; }
+                if (change.kind == ActionSignalKind.ChargeReady) { ready++; }
+                if (change.kind == ActionSignalKind.Released)
                 {
+                    releases++;
                     notifiedMultiplier = change.execution.chargeMultiplier;
                 }
             };
-            Assert.IsTrue(execution.ReleaseAuthoredCharge(instance, owner));
+            execution.Tick(held);
+            if (held < 0.75f)
+            {
+                Assert.IsTrue(execution.TryGetInstance(instance, out ActionExecution charging));
+                Assert.AreEqual(AnimationPhase.Charging, charging.phase);
+                Assert.AreEqual(0.125f, charging.elapsed);
+                Assert.AreEqual(ActState.AttackPrep, world.ActState);
+                Assert.IsTrue(execution.ReleaseAuthoredCharge(instance, owner));
+            }
+            Assert.AreEqual(held < 0.75f ? 0 : 1, ready);
             Assert.AreEqual(expected, notifiedMultiplier);
             Assert.IsTrue(execution.TryGetInstance(instance, out ActionExecution active));
             Assert.AreEqual(AnimationPhase.Active, active.phase);
+            Assert.AreEqual(held >= 0.75f, active.fullyCharged);
             Assert.AreEqual(expected, active.chargeMultiplier);
             Assert.IsFalse(execution.ReleaseAuthoredCharge(instance, owner));
+            Assert.AreEqual(1, releases);
+        }
+
+        [Test]
+        public void CancelAtMaximum_PreventsAutomaticRelease()
+        {
+            ActorRegistry registry = new ActorRegistry();
+            ActorRef owner = registry.Register(k_Owner);
+            using ActionExecutionSystem execution = new ActionExecutionSystem(new World(), registry);
+            execution.RegisterActor(k_Owner);
+            int id = execution.RegisterDefinition(ChargeDefinition());
+            Assert.IsTrue(execution.TryStart(new ActionRequest { ownerRef = owner, definitionId = id, holdForCharge = true }, out long instance));
+            bool canceled = false;
+            execution.Changed += change =>
+            {
+                if (change.kind == ActionSignalKind.ChargeReady) { canceled = execution.Cancel(instance, force: true); }
+                Assert.AreNotEqual(ActionSignalKind.Released, change.kind);
+                Assert.AreNotEqual(AnimationPhase.Active, change.execution.phase);
+            };
+            execution.Tick(0.875f);
+            Assert.IsTrue(canceled);
+            Assert.IsFalse(execution.TryGetInstance(instance, out _));
         }
 
         [Test]

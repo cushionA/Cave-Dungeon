@@ -16,6 +16,7 @@ namespace Game.Runtime
         {
             if (!TryFind(knight, anchor, behind, out Pose landing) || knight.Motor.HasPendingPlayerJump) { return false; }
             ExpeditionSavePoint3D.PlaceKnight(knight, landing.position, landing.rotation);
+            GameManager.Actions?.Execution.AlignAttackAfterWarp(knight.Actor, landing.rotation * Vector3.forward);
             return true;
         }
 
@@ -104,7 +105,8 @@ namespace Game.Runtime
                 || !HasFooting(world, area, knight, support, Vector3.forward * footprint)
                 || !HasFooting(world, area, knight, support, Vector3.back * footprint)) { return false; }
 
-            return CharacterStandingPose3D.TryPlace(knight, support, knight.transform.rotation,
+            Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(-offset, Vector3.up));
+            return CharacterStandingPose3D.TryPlace(knight, support, facing,
                 Physics.AllLayers, _overlaps, out pose);
         }
 

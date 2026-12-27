@@ -550,12 +550,15 @@ namespace Game.Tests.PlayMode
             int hp = Hp(target);
             yield return SetTrigger(true);
             long hold = AnticipatingInstance();
-            _execution.Tick(1.85f);
+            _execution.Tick(1.28f);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution charging));
             Assert.AreEqual(AnimationPhase.Charging, charging.phase);
             Assert.AreEqual(start.z, _knight.transform.position.z, 0.01f);
-            yield return SetTrigger(false);
+            _execution.Tick(.02f);
+            Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution strike));
+            Assert.AreEqual(AnimationPhase.Active, strike.phase);
+            Assert.AreEqual(2.5f, strike.chargeMultiplier);
             Assert.AreEqual(hp, Hp(target));
             int hits = 0;
             for (int i = 0; i < 14; i++)
@@ -583,9 +586,10 @@ namespace Game.Tests.PlayMode
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
             for (int i = 0; i < 65; i++) { _execution.Tick(0.02f); }
-            yield return SetTrigger(false);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
+            Assert.AreEqual(AnimationPhase.Active, released.phase);
             Assert.AreEqual(2.5f, released.chargeMultiplier);
+            yield return SetTrigger(false);
             for (int i = 0; i < 12; i++)
             {
                 _execution.Tick(Time.fixedDeltaTime);
@@ -607,7 +611,7 @@ namespace Game.Tests.PlayMode
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
-            _execution.Tick(1.3f);
+            _execution.Tick(1.2f);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution charged));
             Assert.AreEqual(AnimationPhase.Charging, charged.phase);
             GameManager.Data.GetResources(owner).currentArmor = 0f;
@@ -716,14 +720,16 @@ namespace Game.Tests.PlayMode
             yield return SetTrigger(true);
             long hold = AnticipatingInstance();
             _execution.Tick(1.85f);
-            Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution charging));
-            Assert.AreEqual(AnimationPhase.Charging, charging.phase);
-            Assert.AreEqual(afterTap, Hp(target));
-            yield return SetTrigger(false);
             Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution charged));
             Assert.AreEqual(AnimationPhase.Active, charged.phase);
             Assert.AreEqual(2.5f, charged.chargeMultiplier);
             Assert.Greater(afterTap - Hp(target), normalDamage);
+            int afterCharge = Hp(target);
+            _execution.Tick(1f);
+            yield return new WaitForFixedUpdate();
+            yield return SetTrigger(false);
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+            Assert.AreEqual(afterCharge, Hp(target));
             Assert.AreEqual(initial - 50, GameManager.Data.GetVitals(owner).currentStamina);
         }
 

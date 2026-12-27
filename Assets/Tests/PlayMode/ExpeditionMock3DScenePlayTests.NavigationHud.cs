@@ -594,53 +594,29 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CombatHud_ChargeFollowsHeldPhaseAndClearsOnReleaseOrInterruption()
+        public IEnumerator CombatHud_ChargeHasNoGaugeAndDoesNotHideGuardResult()
         {
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             AttackInfo heavy = knight.GetComponent<PlayerCombatLoadout3D>().ResolveWeaponActions().heavy;
             VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
-            var panel = root.Q("hud-charge");
-            var fill = root.Q("hud-charge-fill");
-            var label = root.Q<Label>("hud-charge-label");
-            Assert.IsNotNull(panel);
-            Assert.IsNotNull(fill);
-            Assert.IsNotNull(label);
+            Assert.IsNull(root.Q("hud-charge"));
+            Assert.IsNull(root.Q("hud-charge-fill"));
+            Assert.IsNull(root.Q("hud-charge-label"));
             GameManager.Instance.enabled = false;
             var actions = GameManager.Actions;
-            var execution = actions.Execution;
             Assert.IsTrue(actions.ExecutePlayerAttack3D(knight, heavy, true, out long id));
-            yield return null;
-            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
-            execution.Tick(heavy.GetMotion().preMotionDuration + heavy.chargeTimeMax * 0.5f);
-            yield return null;
-            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
-            Assert.AreEqual(0.5f, fill.style.scale.value.value.x, 0.001f);
-            Assert.AreEqual("溜め中", label.text);
-            // 同時表示では溜めゲージもガード結果も互いに隠さない。
+            actions.Execution.Tick(heavy.GetMotion().preMotionDuration + heavy.chargeTimeMax * 0.5f);
+            Assert.IsTrue(actions.Execution.TryGetInstance(id, out var hold));
+            Assert.AreEqual(AnimationPhase.Charging, hold.phase);
             GameManager.Events.FireDamageDealt(new DamageResult
             {
                 defenderRef = knight.Actor, guardResult = GuardResult.JustGuard,
             }, 0, knight.Actor.Hash);
             yield return null;
             Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-guard-result").style.display.value);
-            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
-            execution.Tick(heavy.chargeTimeMax * 0.5f);
-            yield return null;
-            Assert.AreEqual(1f, fill.style.scale.value.value.x);
-            Assert.AreEqual("最大溜め", label.text);
-            execution.ReleaseAuthoredCharge(id, knight.Actor);
-            yield return null;
-            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
-            execution.Tick(1f);
-            Assert.IsTrue(actions.ExecutePlayerAttack3D(knight, heavy, true, out long second));
-            execution.Tick(heavy.GetMotion().preMotionDuration + 0.1f);
-            yield return null;
-            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
-            Assert.IsTrue(execution.Cancel(second, force: true));
-            yield return null;
-            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+            Assert.IsNull(root.Q("hud-charge"));
         }
 
         [UnityTest]

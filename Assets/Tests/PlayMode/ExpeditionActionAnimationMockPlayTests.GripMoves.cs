@@ -101,7 +101,7 @@ namespace Game.Tests.PlayMode
             float stamina = GameManager.Data.GetVitals(owner.Hash).currentStamina;
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
-            _execution.Tick(1.3f);
+            _execution.Tick(1.28f);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution hold));
             Assert.AreEqual(AnimationPhase.Charging, hold.phase);
@@ -109,6 +109,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(before.currentHp, Hp(target));
             Assert.IsFalse(_loadout.TrySwitchGrip(owner));
             // 行動時計は手動。解放から次の Tick までに移動だけが複数回走らないようにする。
+            _execution.Tick(0.02f);
             SendPad(default);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
@@ -142,14 +143,19 @@ namespace Game.Tests.PlayMode
             GameManager.Instance.enabled = true;
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
-            yield return new WaitForSeconds(1.9f);
+            yield return new WaitForSeconds(0.7f);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution hold));
             Assert.AreEqual(AnimationPhase.Charging, hold.phase);
             Assert.AreEqual(start.z, _knight.transform.position.z, 0.01f);
-            yield return SetTrigger(false);
-            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
-            Assert.AreEqual(2.5f, released.chargeMultiplier);
+            for (int i = 0; i < 40 && hold.phase == AnimationPhase.Charging; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(_execution.TryGetInstance(id, out hold));
+            }
+            Assert.AreEqual(AnimationPhase.Active, hold.phase);
+            Assert.AreEqual(2.5f, hold.chargeMultiplier);
             yield return new WaitForSeconds(0.4f);
+            yield return SetTrigger(false);
             Assert.AreEqual(0.6f, _knight.transform.position.z - start.z, 0.03f);
         }
     }

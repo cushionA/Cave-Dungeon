@@ -418,7 +418,7 @@ namespace Game.Tests.PlayMode
             float start = _knight.transform.position.z;
             InputSystem.QueueStateEvent(_gamepad, new GamepadState().WithButton(GamepadButton.RightShoulder));
             InputSystem.Update();
-            for (int i = 0; i < 30; i++) { yield return new WaitForFixedUpdate(); }
+            for (int i = 0; i < 18; i++) { yield return new WaitForFixedUpdate(); }
 
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution holding));

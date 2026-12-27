@@ -44,6 +44,7 @@ namespace Game.Core
         [TitleGroup("飛翔体"), Tooltip("近接攻撃と同時に発生する独立した直射弾。威力・判定・知力補正・命中演出は弾側、行動コストは本体側で指定。")]
         public AttackInfo companionProjectile;
         [TitleGroup("飛翔体"), ShowIf(nameof(companionProjectile)), Range(0f, 1f)]
+        [Tooltip("0なら通常攻撃でも発射。正の値なら溜め攻撃でのみ発射。")]
         public float projectileChargeThreshold;
         [TitleGroup("飛翔体"), ShowIf(nameof(companionProjectile)), Min(0)]
         public int projectileExtraMp;
