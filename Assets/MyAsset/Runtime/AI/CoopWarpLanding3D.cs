@@ -8,12 +8,15 @@ namespace Game.Runtime
     internal sealed class CoopWarpLanding3D
     {
         private const float k_Distance = 1.5f;
+        private const float k_WallClearance = .025f;
+        private readonly RaycastHit[] _barriers = new RaycastHit[16];
         private readonly Collider[] _overlaps = new Collider[16];
 
         internal bool TryWarp(CharacterActor3D knight, CharacterActor3D anchor, bool behind)
         {
             if (!TryFind(knight, anchor, behind, out Pose landing) || knight.Motor.HasPendingPlayerJump) { return false; }
             ExpeditionSavePoint3D.PlaceKnight(knight, landing.position, landing.rotation);
+            GameManager.Actions?.Execution.AlignAttackAfterWarp(knight.Actor, landing.rotation * Vector3.forward);
             return true;
         }
 
@@ -38,7 +41,8 @@ namespace Game.Runtime
                 if (!ground.Surface.enabled || !ground.Surface.gameObject.activeInHierarchy
                     || !LevelStreamingController.CanUseExpeditionScene(origin, area)) { return false; }
             }
-            float distance = Mathf.Max(k_Distance, Radius(knight.Body) + Radius(anchor.Body) + 0.1f);
+            float minimum = Radius(knight.Body) + Radius(anchor.Body) + 0.1f;
+            float distance = Mathf.Max(k_Distance, minimum);
             Vector3 feet = anchor.Motor.FeetPosition;
             Vector3 right = Vector3.Cross(Vector3.up, forward) * distance;
             forward *= distance;
@@ -48,18 +52,49 @@ namespace Game.Runtime
                 forward.y = -Vector3.Dot(ground.Normal, forward) / ground.Normal.y;
                 right.y = -Vector3.Dot(ground.Normal, right) / ground.Normal.y;
             }
-            if (behind) { return TryStand(knight, area, feet - forward, out landing); }
-            return TryStand(knight, area, feet + right, out landing)
-                || TryStand(knight, area, feet - right, out landing)
-                || TryStand(knight, area, feet - forward, out landing)
-                || TryStand(knight, area, feet + forward, out landing);
+            if (behind) { return TryStand(knight, area, feet, -forward, minimum, out landing); }
+            return TryStand(knight, area, feet, right, minimum, out landing)
+                || TryStand(knight, area, feet, -right, minimum, out landing)
+                || TryStand(knight, area, feet, -forward, minimum, out landing)
+                || TryStand(knight, area, feet, forward, minimum, out landing);
         }
 
-        private bool TryStand(CharacterActor3D knight, Scene area, Vector3 feet, out Pose pose)
+        // 対象の先にある扉や壁を越えないよう、騎士の体が収まる位置まで着地点を手前に寄せる。
+        private bool TryLimitOffset(PhysicsScene world, CharacterActor3D knight, Vector3 origin,
+            Vector3 offset, float minimum, out Vector3 feet)
+        {
+            feet = default;
+            float length = offset.magnitude;
+            if (!float.IsFinite(origin.sqrMagnitude) || !float.IsFinite(length) || length <= 0f) { return false; }
+
+            float radius = Radius(knight.Body);
+            float height = knight.Body.bounds.size.y;
+            float top = Mathf.Max(radius, height - radius);
+            float bottom = Mathf.Min(top, radius + knight.Body.stepOffset);
+            Vector3 direction = offset / length;
+            int count = world.CapsuleCast(origin + Vector3.up * bottom, origin + Vector3.up * top,
+                radius, direction, _barriers, length, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            if (count == _barriers.Length) { return false; }
+            float travel = length;
+            float walkable = Mathf.Max(.01f, Mathf.Cos(knight.Body.slopeLimit * Mathf.Deg2Rad));
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _barriers[i];
+                if (hit.collider is CharacterController || GameManager.TryGetCharacterCollider(hit.collider, out _)
+                    || hit.normal.y >= walkable) { continue; }
+                travel = Mathf.Min(travel, hit.distance - k_WallClearance);
+            }
+            if (travel <= 0f) { return false; }
+            Vector3 displacement = direction * travel;
+            feet = origin + displacement;
+            return travel >= length || Vector3.ProjectOnPlane(displacement, Vector3.up).sqrMagnitude >= minimum * minimum;
+        }
+
+        private bool TryStand(CharacterActor3D knight, Scene area, Vector3 origin, Vector3 offset, float minimum, out Pose pose)
         {
             pose = default;
-            if (!float.IsFinite(feet.sqrMagnitude)) { return false; }
             PhysicsScene world = area.GetPhysicsScene();
+            if (!TryLimitOffset(world, knight, origin, offset, minimum, out Vector3 feet)) { return false; }
             float tolerance = Mathf.Max(0.22f, knight.Body.stepOffset + knight.Body.skinWidth);
             if (!TryFloor(world, area, knight, feet, tolerance, out RaycastHit support)) { return false; }
 
@@ -70,7 +105,8 @@ namespace Game.Runtime
                 || !HasFooting(world, area, knight, support, Vector3.forward * footprint)
                 || !HasFooting(world, area, knight, support, Vector3.back * footprint)) { return false; }
 
-            return CharacterStandingPose3D.TryPlace(knight, support, knight.transform.rotation,
+            Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(-offset, Vector3.up));
+            return CharacterStandingPose3D.TryPlace(knight, support, facing,
                 Physics.AllLayers, _overlaps, out pose);
         }
 

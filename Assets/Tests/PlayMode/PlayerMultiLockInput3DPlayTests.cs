@@ -265,7 +265,7 @@ namespace Game.Tests.PlayMode
         private static readonly bool[] ChargedDamageSourceModes = { false, true };
 
         [UnityTest]
-        public IEnumerator AuthoredCharge_UsesTheLoopAndDeliversTheReleaseMultiplierToTheHit(
+        public IEnumerator AuthoredCharge_ReleasingDuringTheLoopUsesNormalProjectileDamage(
             [ValueSource(nameof(ChargedDamageSourceModes))] bool useAuthoredDamageSource)
         {
             CharacterActor3D target = AddEnemy("Target", Vector3.forward * 3f);
@@ -300,7 +300,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Physics.SyncTransforms();
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             GameActionRuntime runtime = GameManager.Actions;
             Assert.IsTrue(runtime.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
@@ -313,17 +313,17 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(presentation.HasMotion(windup.instanceId));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             runtime.Present();
             Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
             Assert.AreEqual(AnimationPhase.Active, released.phase);
-            Assert.AreEqual(2f, released.chargeMultiplier);
+            Assert.AreEqual(1f, released.chargeMultiplier);
             Assert.IsFalse(presentation.HasMotion(windup.instanceId));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
 
             GameManager.Instance.SimulationTick(0.6f, Time.fixedTime);
-            int expectedDamage = useAuthoredDamageSource ? 26 : 20;
+            int expectedDamage = useAuthoredDamageSource ? 13 : 10;
             Assert.AreEqual(fullHp - expectedDamage, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
         }
 
@@ -348,7 +348,7 @@ namespace Game.Tests.PlayMode
             presentation.Initialize3D(_knight, _knight.Actor);
             yield return null;
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             GameActionRuntime runtime = GameManager.Actions;
             Assert.IsTrue(runtime.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
@@ -363,18 +363,19 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(presentation.HasMotion(windup.instanceId));
             Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
 
-            runtime.Execution.Tick(1f);
+            runtime.Execution.Tick(0.34f);
             runtime.Present();
             yield return null;
             Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
-            SetButton(_pad.buttonWest, false);
-            yield return new WaitForFixedUpdate();
+            runtime.Execution.Tick(0.01f);
             runtime.Present();
             Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
             Assert.AreEqual(AnimationPhase.Active, released.phase);
             Assert.AreEqual(3f, released.chargeMultiplier);
+            SetButton(_pad.rightShoulder, false);
+            yield return new WaitForFixedUpdate();
             Assert.IsFalse(presentation.HasMotion(windup.instanceId));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
         }
@@ -386,8 +387,8 @@ namespace Game.Tests.PlayMode
             ConfigureAuthoredCharge();
             yield return null;
 
-            SetButton(_pad.buttonWest, true);
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, true);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution tap));
@@ -398,19 +399,19 @@ namespace Game.Tests.PlayMode
             execution.Tick(0.5f);
             GameManager.Projectiles3D.ClearAll();
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             execution.Tick(0.5f);
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution beforeSwitch));
             Assert.AreEqual(AnimationPhase.Charging, beforeSwitch.phase);
             _playerInput.SwitchCurrentActionMap("UI");
             _playerInput.SwitchCurrentActionMap("Player");
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(execution.TryGetInstance(beforeSwitch.instanceId, out _));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             execution.Tick(0.5f);
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution beforeReuse));
@@ -418,7 +419,7 @@ namespace Game.Tests.PlayMode
             _knight.enabled = false;
             _knight.enabled = true;
             Assert.AreNotEqual(former, _knight.Actor);
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(execution.TryGetInstance(beforeReuse.instanceId, out _));
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
@@ -435,7 +436,7 @@ namespace Game.Tests.PlayMode
             spell.effectSoundInfo = new EffectSoundInfo { chargeSound = start, chargeCompleteSound = ready };
             yield return null;
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             spell.effectSoundInfo = default;
@@ -446,7 +447,7 @@ namespace Game.Tests.PlayMode
             execution.Tick(0.7f);
             execution.Tick(2f);
             Assert.That(CountSounds(ready), Is.EqualTo(1));
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.That(CountSounds(start), Is.EqualTo(1));
             Assert.That(CountSounds(ready), Is.EqualTo(1));
@@ -461,15 +462,15 @@ namespace Game.Tests.PlayMode
             spell.effectSoundInfo = new EffectSoundInfo { chargeCompleteSound = ready };
             yield return null;
             ActionExecutionSystem execution = GameManager.Actions.Execution;
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             execution.Tick(0.3f);
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             execution.Tick(2f);
             Assert.That(CountSounds(ready), Is.Zero);
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             execution.Tick(0.3f);
             Assert.That(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution holding), Is.True);
@@ -551,14 +552,14 @@ namespace Game.Tests.PlayMode
             yield return null;
             Physics.SyncTransforms();
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             SetButton(_pad.rightTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             yield return new WaitForFixedUpdate();
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             Assert.IsFalse(execution.GetPrimary(_knight.Actor.Hash, out _));
 
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             SetButton(_pad.rightTrigger, false);
             yield return new WaitForFixedUpdate();
             execution.Tick(0.22f);
@@ -568,7 +569,7 @@ namespace Game.Tests.PlayMode
             Assert.That(warnings, Has.Count.EqualTo(1));
 
             execution.Tick(0.4f);
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution ordinary));
             Assert.AreEqual(GameManager.Actions.RegisterDefinition(normal), ordinary.definitionId);
@@ -585,7 +586,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Physics.SyncTransforms();
 
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             CollectionAssert.AreEqual(new[] { first.Actor }, _adapter.MultiLockTargets);
             _camera.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             SetStick(Vector2.right);
@@ -661,10 +662,10 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             TapLockOn();
             Assert.AreEqual(enemy.Actor, _adapter.CameraLockTarget);
-            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
             yield return new WaitForFixedUpdate();
             GameManager.Actions.Execution.Tick(.2f);
-            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             GameManager.Instance.SimulationTick(.85f, Time.fixedTime);

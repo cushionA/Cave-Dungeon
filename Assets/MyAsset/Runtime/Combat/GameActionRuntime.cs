@@ -25,6 +25,7 @@ namespace Game.Runtime
             public GroundAttackWarning3D.Lease groundImpactWarning;
             public AttackProfile3D attack3D;
             public float forwardStepEnd;
+            public float runningSpeed;
             public GroundAttack3D groundAttack3D;
             public SpatialRepeat repeat3D;
             public EncounterExplosiveAim3D.Selection? explosiveAim3D;

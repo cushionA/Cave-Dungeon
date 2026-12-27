@@ -19,6 +19,8 @@ namespace Game.Runtime
         private Vector3 _pendingDodgeDirection;
         private long _bufferedDodgeSource;
         private double _bufferedDodgeDeadline;
+        private bool _backstep;
+        private bool _pendingBackstep;
         private ActorRef _activeDodgeOwner;
         private long _activeDodgeInstance;
         private int _dodgeInputRevision;
@@ -59,7 +61,8 @@ namespace Game.Runtime
             _pendingDodgeOwner = owner;
             _bufferedDodgeSource = 0;
             Vector3 direction = CameraRelativeDirection(_moveInput, GameplayCamera);
-            _pendingDodgeDirection = direction == Vector3.zero ? _motor.Facing : direction;
+            _pendingBackstep = direction == Vector3.zero;
+            _pendingDodgeDirection = direction == Vector3.zero ? -_motor.Facing : direction;
         }
 
         internal static bool IsDodgeTap(double duration) => duration >= 0 && duration < k_DodgeTapSeconds;
@@ -122,8 +125,11 @@ namespace Game.Runtime
                 return;
             }
 
+            _backstep = _pendingBackstep;
             _activeDodgeOwner = owner;
             _activeDodgeInstance = instance;
+            ClearStance();
+            ResetAttackCombo();
             ClearPendingAttack();
             CancelMultiLock();
         }

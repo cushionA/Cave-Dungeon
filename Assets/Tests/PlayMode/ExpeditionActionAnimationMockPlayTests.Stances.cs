@@ -86,7 +86,7 @@ namespace Game.Tests.PlayMode
             AnimationClip walk = SampleStance(animator, moving: true);
             AnimationClip guard = SampleStance(animator, guarding: true);
             SampleStance(animator);
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long strike = AnticipatingInstance();
             MotionInfo sword = _loadout.ResolveWeaponAttack().GetMotion();
             yield return PresentAt(strike, sword.preMotionDuration + k_ActiveSampleOffset, AnimationPhase.Active);

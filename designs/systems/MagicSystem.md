@@ -11,18 +11,16 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 ## 騎士の触媒と詠唱
 
-[戦闘準備](EquipmentSystem.md)で触媒武器を装備し、習得した魔法を3枠のいずれかに登録して選択する。強攻撃（X／RT）で詠唱し、追尾弾では押している間に敵をマークして離す。装備の固有技（Q／RB）と連携は別の操作を使う。触媒や選択魔法を切り替えると、開始前の詠唱予約とそのマークを取り消す。装備変更のない検証シーンは `fixedWeapon3D` と `skill3D` で武器と選択魔法を指定する。
+遠征では右手武器とコアから `WeaponActions` を決める。旧セーブの魔法枠は読み込み用に残す。魔法の攻撃力は技の基礎値と `attributeScaling.intelligence` から計算する。別の魔法選択画面は使わない。
 
-[武器定義](../../Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs)の `_catalystLevel` で [補正曲線](../../Assets/MyAsset/Core/ScriptableObjects/CatalystScaling.cs)の配列 `_catalystScaling` の段階を選ぶ。段階は0始まりで、定義済みの範囲に収める。現状は武器の品目ごとに設定し、セーブ内の個体別の強化段階は持たない。横軸は装備補正込みの知力。空の曲線は1倍とする。試遊用の触媒剣は段階0で次の値を線形補間する。数値は調整用の仮設定。
+| 武器 | 弱 | 強 / 溜め強 | スキル短押し | 構え＋弱 / 強 |
+|---|---|---|---|---|
+| 触媒剣 | 剣の三連撃 | 月光斬り / 月刃を追加 | 剣技 | 弧月 5 MP / 満月 10 MP |
+| 炎の魔導書 | 近距離の炎三段 | 炎の扇 / 連鎖爆炎 | 火遁で後退 6 MP | 火球 4 MP / 大火球 9 MP |
 
-| 補正 | 知力0 | 知力50 | 対象 |
-|---|---|---|---|
-| 威力 | 1 | 1.5 | 攻撃魔法のモーション値、回復魔法の回復量（整数に丸め、正の基礎回復量なら最低1） |
-| 詠唱時間 | 1 | 0.75 | 発動前の予備動作。固定全長の魔法も詠唱の差分だけ全長を増減 |
-| 効果時間 | 1 | 1.5 | 魔法に設定した状態効果。武器の追加効果や飛翔体の寿命は保持 |
-| 消費MP | 1 | 0.8 | 発動可否の判定と一回の支払い。小数点以下も反映 |
+どちらも溜め切ったときだけ追加弾に4 MPを使う。途中で離すと通常の強攻撃になり、追加弾のMP消費はない。MPが足りなければ近距離の判定だけを出す。通常の弱・強と両立する魔法は武器の一部とし、構えからの火球には毎回MPを必要とする。コアで個別の技を上書きできる。魔導書に熾火のコアを付けると構え強が三連射になる。
 
-[入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)が武器と選択中の魔法を再確認して倍率を渡す。[行動開始時](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs)に今回の行動だけに固定し、[命中用のデータ](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs)に反映する。魔法自身の基礎攻撃力・能力値補正は維持する。[同じ魔法を別の触媒で使う試験](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs)と[試遊シーンの入力試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs)で確認する。
+固定武器の検証シーンには従来の詠唱経路がある。シスターと敵の魔法も各自の設定から決まる。
 
 ## 依存
 - 入力: DataContainer（CharacterVitals: MP消費、CombatStats: 発射時の攻撃入力捕捉）、DamageSystem（ダメージ計算）、InputSystem（魔法入力）

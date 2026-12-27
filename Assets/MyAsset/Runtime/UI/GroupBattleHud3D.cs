@@ -84,8 +84,8 @@ namespace Game.Runtime
             _shownOrder = order;
             _shownCount = count;
             _orders.text = order.HasValue
-                ? $"F / 十字キー下　{OrderName(slot)}　　{OrderName(order.Value)}を受理 {count}体"
-                : $"F / 十字キー下　{OrderName(slot)}　短押しで発令・長押しで切替";
+                ? $"F / 十字キー上　{OrderName(slot)}　　{OrderName(order.Value)}を受理 {count}体"
+                : $"F / 十字キー上　{OrderName(slot)}　短押しで発令・長押しで切替";
         }
 
         private Label AddLabel(string name, int size, FontStyle style)

@@ -20,12 +20,12 @@ namespace Game.Tests.PlayMode
             Transform tip = _rightArm.Find("Sword/Point");
             Assert.IsTrue(tip.gameObject.activeInHierarchy);
             Quaternion rest = _rightArm.localRotation;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long opening = AnticipatingInstance();
             yield return PresentAt(opening, first.preMotionDuration + first.activeMotionDuration * 0.9f, AnimationPhase.Active);
             Assert.Less(_knight.transform.InverseTransformPoint(tip.position).x, -0.25f);
 
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             _execution.Tick(first.activeMotionDuration * 0.1f + first.recoveryDuration + k_ActiveSampleOffset);
             yield return new WaitForFixedUpdate();
             long followUp = AnticipatingInstance();
@@ -58,6 +58,37 @@ namespace Game.Tests.PlayMode
             Assert.Less(end.y, 1.2f);
             Assert.Greater(end.z, 0.85f);
             yield return Finish(action, motion);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordHeavy_OnlyMaximumChargeChangesTheStrikeAndPower()
+        {
+            AttackInfo heavy = _loadout.ResolveWeaponActions().heavy;
+            MotionInfo motion = heavy.GetMotion();
+            Quaternion regular = default;
+            foreach (float hold in new[] { 0f, heavy.chargeTimeMax - .01f, heavy.chargeTimeMax })
+            {
+                yield return SetTrigger(true);
+                long id = AnticipatingInstance();
+                if (hold > 0f) { _execution.Tick(motion.preMotionDuration + hold); }
+                yield return SetTrigger(false);
+                yield return PresentAt(id, motion.preMotionDuration + motion.activeMotionDuration * .5f, AnimationPhase.Active);
+                Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution swing));
+                if (hold == 0f) { regular = _rightArm.localRotation; }
+                float angle = Quaternion.Angle(regular, _rightArm.localRotation);
+                if (hold < heavy.chargeTimeMax)
+                {
+                    Assert.Less(angle, k_PoseTolerance);
+                    Assert.AreEqual(1f, swing.chargeMultiplier);
+                }
+                else
+                {
+                    Assert.Greater(angle, 15f);
+                    Assert.AreEqual(heavy.chargeDamageMultiplier, swing.chargeMultiplier);
+                }
+                yield return Finish(id, motion);
+                yield return new WaitForFixedUpdate();
+            }
         }
 
         [UnityTest]

@@ -100,11 +100,11 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator GamepadCooperation_DpadUpStartsSupportOnTheKnight()
+        public IEnumerator GamepadCooperation_DpadRightStartsSupportOnTheKnight()
         {
             _input.SwitchCurrentControlScheme("Gamepad", _pad);
             Assert.IsFalse(_companion.IsCooperating);
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.DpadUp));
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.DpadRight));
             InputSystem.Update();
             Assert.IsFalse(_companion.IsCooperating);
             yield return new WaitForFixedUpdate();
@@ -117,7 +117,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay()
+        public IEnumerator MovementAndFieldOrders_SelectOnlyAssignedTacticModesDuringGameplay()
         {
             var config = new CompanionAIConfig
             {
@@ -140,6 +140,8 @@ namespace Game.Tests.PlayMode
                 {
                     if (!simultaneous) { Pad(direction, false); }
                     Pad(direction, true);
+                    _devices.currentTime += .42d;
+                    Pad(direction, false);
                     Pad(Vector2.zero, false);
                     yield return new WaitForFixedUpdate();
                     yield return new WaitForFixedUpdate();
@@ -163,7 +165,7 @@ namespace Game.Tests.PlayMode
             _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
             InputSystem.Update();
-            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.V));
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.F));
             InputSystem.Update();
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             InputSystem.Update();

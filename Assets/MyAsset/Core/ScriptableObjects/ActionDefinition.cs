@@ -49,6 +49,7 @@ namespace Game.Core
         public ActionMovementProfile movement;
         [Min(0f)] public float chargeTimeMin;
         [Min(0f)] public float chargeTimeMax;
+        [Tooltip("溜め攻撃のモーションにだけ掛ける倍率。途中で離すと通常の技の威力で振る。")]
         [Min(0f)] public float chargeDamageMultiplier;
 
         public MotionInfo GetMotion() => motion != null ? motion.info : default;

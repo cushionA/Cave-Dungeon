@@ -11,7 +11,6 @@ namespace Game.Runtime
     [RequireComponent(typeof(PlayerInput), typeof(CharacterMotor3D))]
     public sealed partial class PlayerCharacterInput3D : MonoBehaviour
     {
-        [SerializeField, Min(0f)] private float _jumpBufferDuration = 0.12f;
         [SerializeField] private AttackInfo attack3D;
         [SerializeField, Tooltip("装備変更のない検証シーンで騎士が持つ固定武器。")]
         private EquipmentDefinition fixedWeapon3D;
@@ -29,9 +28,12 @@ namespace Game.Runtime
         private InputAction _guard;
         private InputAction _attack;
         private InputAction _gripSwitch;
+        private ActorRef _heldGripOwner;
         private ActorRef _pendingGripSwitchOwner;
+        private bool _switchWeaponSlot;
         private InputAction _heavyAttack;
         private InputAction _weaponSkill;
+        private InputAction _modifier;
         private bool _pendingRequiresGuard;
         private InputAction _pendingAttackAction;
         private AttackInfo _pendingAttack;
@@ -50,7 +52,6 @@ namespace Game.Runtime
         private long _inputAttackInstance;
         private long _windupInstance;
         private bool _canTurnWindup;
-        private float _jumpBufferRemaining;
         private bool _jumpPending;
         private ActorRef _jumpOwner;
         private ActorRef _heldGuardOwner;
@@ -135,7 +136,11 @@ namespace Game.Runtime
 
         private void BindActions(InputActionAsset actions)
         {
-            if (_gripSwitch != null) { _gripSwitch.performed -= QueueGripSwitch; }
+            if (_gripSwitch != null)
+            {
+                _gripSwitch.started -= BeginGripSwitch;
+                _gripSwitch.performed -= QueueGripSwitch;
+            }
             if (_move != null)
             {
                 _move.performed -= CaptureMove;
@@ -159,14 +164,20 @@ namespace Game.Runtime
             _guard = _gameplayMap?.FindAction("Guard");
             _attack = _gameplayMap?.FindAction("Attack");
             _heavyAttack = _gameplayMap?.FindAction("HeavyAttack");
+            _modifier = _gameplayMap?.FindAction("CombatModifier");
             _weaponSkill = _gameplayMap?.FindAction("WeaponSkill");
             _gripSwitch = _gameplayMap?.FindAction("GripSwitch");
-            if (_gripSwitch != null) { _gripSwitch.performed += QueueGripSwitch; }
+            if (_gripSwitch != null)
+            {
+                _gripSwitch.started += BeginGripSwitch;
+                _gripSwitch.performed += QueueGripSwitch;
+            }
             BindCameraLock(_gameplayMap);
             BindMultiLockLook(_gameplayMap?.FindAction("Look"));
             BindFieldOrder(_gameplayMap?.FindAction("FieldOrder"));
             BindInteraction(_gameplayMap?.FindAction("Interact"));
             BindCooperation(_gameplayMap?.FindAction("Cooperation"));
+            BindItemAction(ref _cooperationNext, _gameplayMap?.FindAction("CooperationNext"), CycleCooperation);
             BindItems(_gameplayMap);
             BindDodge(_gameplayMap?.FindAction("Sprint"));
             if (_move != null)
@@ -188,6 +199,7 @@ namespace Game.Runtime
         private void BindAttackAction(InputAction action)
         {
             if (action == null) { return; }
+            action.started += CheckPartialRelease;
             action.performed += QueueAttack;
             action.canceled += ReleaseAttack;
         }
@@ -195,18 +207,27 @@ namespace Game.Runtime
         private void UnbindAttackAction(InputAction action)
         {
             if (action == null) { return; }
+            action.started -= CheckPartialRelease;
             action.performed -= QueueAttack;
             action.canceled -= ReleaseAttack;
         }
 
+        private void CheckPartialRelease(InputAction.CallbackContext context)
+        {
+            // アナログ入力は解放閾値を下回っても、ゼロに戻るまでは canceled ではなく started に戻る。
+            if (!context.action.IsPressed() && context.action.WasReleasedThisFrame()) { ReleaseAttack(context); }
+        }
+
         private void ReleaseAttack(InputAction.CallbackContext context)
         {
+            if (ReferenceEquals(context.control, _followButton)) { _followReleased = true; }
+            if (ReleaseStance(context)) { return; }
             ReleaseMultiLock(context);
-            if (context.action == _pendingAttackAction && ReferenceEquals(context.control, _pendingAttackButton))
+            if (_pendingAttackAction != null && ReferenceEquals(context.control, _pendingAttackButton))
             {
                 _pendingAttackReleased = true;
             }
-            if (context.action == _chargeAction && ReferenceEquals(context.control, _chargeButton))
+            if (_chargeAction != null && ReferenceEquals(context.control, _chargeButton))
             {
                 _chargeReleasePending = true;
             }
@@ -224,20 +245,24 @@ namespace Game.Runtime
         {
             if (_playerInput.currentActionMap != context.action.actionMap
                 || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive))) { return; }
+            if (_actor == null || !IsSprintHeld() || !_motor.HasRunUp(_actor.Actor)) { return; }
             _jumpPending = true;
             _jumpOwner = _actor != null ? _actor.Actor : default;
-            float duration = _actor != null ? _actor.Definition.jumpBufferTime : _jumpBufferDuration;
-            _jumpBufferRemaining = float.IsFinite(duration) ? Mathf.Max(0f, duration) : 0f;
         }
 
         private void BeginGuard(InputAction.CallbackContext context)
         {
+            if (IsModified(context)) { QueueAttack(context); return; }
             if (_playerInput.currentActionMap != context.action.actionMap
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return; }
             _heldGuardOwner = _actor.Actor;
         }
 
-        private void CancelGuard(InputAction.CallbackContext context) => ClearGuardInput();
+        private void CancelGuard(InputAction.CallbackContext context)
+        {
+            ReleaseAttack(context);
+            ClearGuardInput();
+        }
 
         private void ClearGuardInput()
         {
@@ -289,12 +314,15 @@ namespace Game.Runtime
             context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
             && IsGameplayClickBlocked(mouse.position.ReadValue());
 
+        private static bool AboveReleaseThreshold(ButtonControl button) =>
+            button.ReadValue() > button.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold;
+
         private bool IsGuardPressedWith(InputDevice device)
         {
-            if (_guard == null || !_guard.enabled || _actor == null) { return false; }
+            if (_guard == null || !_guard.enabled || _actor == null || (_stanceButton != null && _stanceButton.device == device)) { return false; }
             // ガードの通知前に同時解放を判定できるよう、保持中も今回の入力値を確認する。
             if (_heldGuardOwner == _actor.Actor && _guard.IsPressed() && _guard.activeControl is ButtonControl held
-                && held.ReadValue() > held.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold)
+                && AboveReleaseThreshold(held))
             {
                 return true;
             }
@@ -313,18 +341,23 @@ namespace Game.Runtime
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return; }
             if (BlockedByOverlay(context)) { return; }
             ActorRef owner = _actor.Actor;
+            InputAction action = context.action;
+            if (IsModified(context)) { action = action == _guard ? _weaponSkill : _heavyAttack; }
+            if (action == null || !action.enabled || TryStanceBranch(action, owner)) { return; }
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
-            if ((context.action == _attack || context.action == _heavyAttack)
-                && TryBufferTechniqueInput(owner, context.action == _attack
+            if ((action == _attack || action == _heavyAttack)
+                && TryBufferTechniqueInput(owner, action == _attack
                     ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
             bool requiresGuard = false;
             AttackInfo definition;
-            if (context.action == _weaponSkill)
+            if (action == _weaponSkill)
             {
                 definition = ResolveTechnique(owner);
+                if (hasLoadout && BeginStance(owner, definition, context)) { return; }
             }
-            else if (context.action == _heavyAttack)
+            else if (action == _heavyAttack)
             {
+                if (BufferHeavy(owner, context.control as ButtonControl)) { return; }
                 definition = ResolveHeavy(out _);
             }
             else
@@ -338,15 +371,15 @@ namespace Game.Runtime
                     definition = hasLoadout ? _combatLoadout.ResolveWeaponAttack() : attack3D;
                 }
             }
-            if (definition == null || _actor.Actor != owner || !context.action.enabled
-                || _playerInput.currentActionMap != context.action.actionMap) { return; }
+            if (definition == null || _actor.Actor != owner || !action.enabled
+                || _playerInput.currentActionMap != action.actionMap) { return; }
             // 受理された別行動の Started で連撃を切る。拒否された操作では次段の予約を失わない。
             if (MultiLockTargeting3D.GetRange(definition) > 0f)
             {
                 BeginMultiLock(context, definition, requiresGuard);
                 return;
             }
-            _pendingAttackAction = context.action;
+            _pendingAttackAction = action;
             _pendingRequiresGuard = requiresGuard;
             _pendingAttackButton = context.control as ButtonControl;
             _pendingAttackReleased = false;
@@ -369,12 +402,16 @@ namespace Game.Runtime
             EquipmentDefinition weapon = _combatLoadout == null ? fixedWeapon3D
                 : _combatLoadout.isActiveAndEnabled ? _combatLoadout.ActiveWeapon : null;
             if (weapon == null) { return null; }
-            if (!weapon.IsCatalyst)
+            if (_combatLoadout != null || !weapon.IsCatalyst)
             {
-                return _combatLoadout == null ? weapon.ResolveWeaponActions(null).heavy : _combatLoadout.ResolveWeaponActions().heavy;
+                AttackInfo heavy = _combatLoadout == null ? weapon.ResolveWeaponActions(null).heavy : _combatLoadout.ResolveWeaponActions().heavy;
+                // 直射・範囲の詠唱には触媒の曲線を使い、近接の魔法剣や魔導書には各技の知力係数を使う。
+                if (weapon.IsCatalyst && heavy != null && heavy.category == AttackCategory.Magic
+                    && heavy.attack3D.shape != AttackShape3D.Melee) { catalyst = weapon; }
+                return heavy;
             }
             catalyst = weapon;
-            return _combatLoadout == null ? skill3D : _combatLoadout.ResolveSpellAttack();
+            return skill3D;
         }
 
         private bool ResolveCastingModifiers(InputAction action, AttackInfo attack, out CatalystModifiers? modifiers)
@@ -395,12 +432,17 @@ namespace Game.Runtime
             if (_multiLockAction == _heavyAttack) { CancelMultiLock(); }
         }
 
+        private void BeginGripSwitch(InputAction.CallbackContext context)
+        {
+            _heldGripOwner = _playerInput.currentActionMap == context.action.actionMap && _actor != null && _actor.IsAlive
+                ? _actor.Actor : default;
+        }
+
         private void QueueGripSwitch(InputAction.CallbackContext context)
         {
-            if (_playerInput.currentActionMap == context.action.actionMap && _actor != null && _actor.IsAlive)
-            {
-                _pendingGripSwitchOwner = _actor.Actor;
-            }
+            _pendingGripSwitchOwner = _heldGripOwner;
+            _heldGripOwner = default;
+            _switchWeaponSlot = context.duration >= .35;
         }
 
         private void ConsumeGripSwitch()
@@ -410,25 +452,32 @@ namespace Game.Runtime
             if (owner.IsValid && _actor != null && _actor.IsAlive && _actor.Actor == owner
                 && _gripSwitch?.enabled == true && _playerInput.currentActionMap == _gameplayMap)
             {
-                _combatLoadout?.TrySwitchGrip(owner);
+                if (_combatLoadout == null) { return; }
+                if (_switchWeaponSlot)
+                {
+                    _combatLoadout.TrySelectWeaponSlot((_combatLoadout.ActiveWeaponSlot + 1) % _combatLoadout.WeaponSlotCount);
+                }
+                else { _combatLoadout.TrySwitchGrip(owner); }
             }
         }
 
         internal void ClearPendingWeaponInput()
         {
-            _pendingGripSwitchOwner = default;
+            _heldGripOwner = _pendingGripSwitchOwner = default;
             if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack || _pendingAttackAction == _weaponSkill) { ClearPendingAttack(); }
             if (_multiLockAction == _attack || _multiLockAction == _heavyAttack) { CancelMultiLock(); }
-            ResetLightCombo();
+            ResetAttackCombo();
             ResetTechniqueInput();
+            ClearStance();
         }
 
         internal void ClearLoadoutCombatInput()
         {
-            _pendingGripSwitchOwner = default;
+            _heldGripOwner = _pendingGripSwitchOwner = default;
             ClearPendingAttack();
-            ResetLightCombo();
+            ResetAttackCombo();
             ResetTechniqueInput();
+            ClearStance();
             CancelChargingInput();
             CancelMultiLock();
         }
@@ -441,13 +490,14 @@ namespace Game.Runtime
             }
             else if (change == InputActionChange.ActionDisabled)
             {
-                if (ReferenceEquals(changed, _attack)) { ResetLightCombo(); }
+                if (ReferenceEquals(changed, _attack) || ReferenceEquals(changed, _heavyAttack)) { ResetAttackCombo(); }
                 if (ReferenceEquals(changed, _attack) || ReferenceEquals(changed, _heavyAttack)
                     || ReferenceEquals(changed, _weaponSkill)) { ResetTechniqueInput(); }
+                if (ReferenceEquals(changed, _weaponSkill) || ReferenceEquals(changed, _guard)) { ClearStance(); }
                 if (ReferenceEquals(changed, _jump)) { ClearJump(); }
                 if (ReferenceEquals(changed, _guard)) { ClearGuardInput(); }
                 if (ReferenceEquals(changed, _lockOn)) { ClearCameraLock(); }
-                if (ReferenceEquals(changed, _gripSwitch)) { _pendingGripSwitchOwner = default; }
+                if (ReferenceEquals(changed, _gripSwitch)) { _heldGripOwner = _pendingGripSwitchOwner = default; }
                 if (ReferenceEquals(changed, _sprint)) { ClearDodgeInput(); }
                 if (ReferenceEquals(changed, _fieldOrderAction)) { CancelFieldOrderPress(); }
                 if (ReferenceEquals(changed, _interactAction)) { ClearInteraction(); }
@@ -490,15 +540,16 @@ namespace Game.Runtime
                 && action == _attack && attack == _combatLoadout.ResolveGuardAttack();
 
         private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
-            ButtonControl button, bool released, bool requiresGuard)
+            ButtonControl button, bool released, bool requiresGuard, bool followUp = false, bool stanceBranch = false)
         {
             // 予約後に装備・コア・持ち方が変わった場合、別の技や古い技を発動させない。
-            if (action == _weaponSkill && ResolveTechnique(_actor.Actor) != attack) { return; }
-            if (!ResolveCastingModifiers(action, attack, out CatalystModifiers? catalyst)) { return; }
+            if (!stanceBranch && action == _weaponSkill && ResolveTechnique(_actor.Actor) != attack) { return; }
+            CatalystModifiers? catalyst = null;
+            if (!followUp && !ResolveCastingModifiers(action, attack, out catalyst)) { return; }
             ActionVariant airborne = requiresGuard || catalyst.HasValue ? ActionVariant.Default
                 : action == _heavyAttack ? ActionVariant.Diving
                 : action == _attack ? ActionVariant.Aerial : ActionVariant.Default;
-            // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueLightCombo が受け付ける。
+            // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueAttackCombo が受け付ける。
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
             bool isLightOpener = action == _attack && !requiresGuard && !catalyst.HasValue;
@@ -518,6 +569,11 @@ namespace Game.Runtime
             if (!requiresGuard && action == _attack && _combatLoadout != null && !execution.holdForCharge)
             {
                 StartLightCombo(runtime, attack, execution);
+            }
+            if (!followUp && action == _heavyAttack && _combatLoadout != null && _motor.IsGrounded
+                && attack.attack3D.shape == AttackShape3D.Melee)
+            {
+                StartHeavyCombo(runtime, attack, execution);
             }
             if (!execution.holdForCharge) { return; }
             _chargeRuntime = runtime;
@@ -541,7 +597,7 @@ namespace Game.Runtime
                 return;
             }
             if (!runtime.Execution.TryGetInstance(_chargeInstance, out ActionExecution execution)
-                || execution.ownerRef != _chargeOwner)
+                || execution.ownerRef != _chargeOwner || execution.released)
             {
                 ClearChargingInput();
             }
@@ -561,7 +617,8 @@ namespace Game.Runtime
             ActorRef owner = _chargeOwner;
             ClearChargingInput();
             if (runtime != null && ReferenceEquals(runtime, GameManager.Actions)
-                && runtime.Execution.TryGetInstance(instance, out ActionExecution execution) && execution.ownerRef == owner)
+                && runtime.Execution.TryGetInstance(instance, out ActionExecution execution) && execution.ownerRef == owner
+                && !execution.released)
             {
                 runtime.Execution.Cancel(instance, force: true);
             }
@@ -580,7 +637,6 @@ namespace Game.Runtime
         private void ClearJump()
         {
             _jumpPending = false;
-            _jumpBufferRemaining = 0f;
             _jumpOwner = default;
         }
 
@@ -604,16 +660,19 @@ namespace Game.Runtime
 
             if (ConsumeInteraction())
             {
-                _pendingGripSwitchOwner = default;
+                _heldGripOwner = _pendingGripSwitchOwner = default;
                 return;
             }
             GameActionRuntime actionsRuntime = GameManager.Actions;
             long previousWindup = _windupInstance;
             UpdateCameraLock(actionsRuntime);
             TryStartDodge(actionsRuntime);
+            UpdateStance(actionsRuntime);
+            // 同時に離した溜め攻撃は転移先の位置と向きで判定する。
+            if (_chargeInstance != 0 && _chargeReleasePending) { ConsumeCooperation(); }
             UpdateChargingInput(actionsRuntime);
             // ガードの自動再開で自然終了直後の連撃予約を取り消さない。
-            ContinueLightCombo(actionsRuntime);
+            ContinueAttackCombo(actionsRuntime);
             ApplyGuardInput(actionsRuntime);
             if (_multiLockAction != null && !IsMultiLockInputActive()) { CancelMultiLock(); }
             if (_pendingAttack != null || _multiLockReleasePending)
@@ -666,21 +725,22 @@ namespace Game.Runtime
                 ClearJump();
             }
 
-            bool jumpRequested = _jumpPending && !movementBlocked;
-            bool jumpAccepted = false;
+            bool jumpRequested = _jumpPending && !movementBlocked && _motor.HasRunUp(_jumpOwner)
+                && Vector3.Dot(moveDirection, _motor.Velocity) > 0f;
+            ClearJump();
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
-                _motor.SimulateVelocityStep(dodgeVelocity, deltaTime, keepFacing: _cameraTarget.IsValid);
+                _motor.SimulateVelocityStep(dodgeVelocity, deltaTime, keepFacing: _backstep || _cameraTarget.IsValid);
             }
             else if (_actor != null && actionsRuntime != null && _motor.IsGrounded
                 && actionsRuntime.TryGetForwardAttackMotion3D(_actor.Actor, deltaTime, out Vector3 attackVelocity))
             {
-                _motor.SimulateVelocityStep(attackVelocity, deltaTime);
+                _motor.SimulateVelocityStep(attackVelocity, deltaTime, keepFacing: true);
             }
             else if (_actor != null)
             {
                 bool sprint = IsSprintHeld();
-                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime,
+                _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime,
                     sprint, keepFacing: _cameraTarget.IsValid);
                 // 消耗後に押し続けても回復と疾走を1歩ずつ繰り返さない。
                 if (sprint && _actor != null && _dodgePressOwner.IsValid && _actor.Actor == _dodgePressOwner
@@ -691,13 +751,7 @@ namespace Game.Runtime
             }
             else
             {
-                jumpAccepted = jumpRequested && _motor.IsGrounded;
-                _motor.Simulate(moveDirection, jumpAccepted, deltaTime);
-            }
-            if (_jumpPending)
-            {
-                _jumpBufferRemaining -= deltaTime;
-                if (jumpAccepted || _jumpBufferRemaining <= 0f) { ClearJump(); }
+                _motor.Simulate(moveDirection, false, deltaTime);
             }
             ConsumeCooperation();
             ConsumeTacticPresetStep();

@@ -17,7 +17,26 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(map["bindings"].Any(b => (string)b["action"] == "Skill"));
         }
 
-        [TestCase("WeaponSkill", "<Keyboard>/q", "<Gamepad>/rightShoulder")]
+        [Test]
+        public void PlayerMap_RunUpJumpUsesStickPress()
+        {
+            JObject asset = JObject.Parse(File.ReadAllText("Assets/InputSystem_Actions.inputactions"));
+            JToken map = asset["maps"].Single(m => (string)m["name"] == "Player");
+            Assert.IsTrue(map["bindings"].Any(b => (string)b["action"] == "Jump" && (string)b["path"] == "<Gamepad>/leftStickPress"));
+        }
+
+        [TestCase("Attack", "<Mouse>/leftButton", "<Gamepad>/rightShoulder")]
+        [TestCase("WeaponSkill", "<Keyboard>/leftCtrl", "<Gamepad>/leftTrigger")]
+        [TestCase("Interact", "<Keyboard>/e", "<Gamepad>/buttonEast")]
+        [TestCase("GripSwitch", "<Keyboard>/g", "<Gamepad>/buttonNorth")]
+        [TestCase("Cooperation", "<Keyboard>/v", "<Gamepad>/dpad/right")]
+        [TestCase("CooperationNext", "<Keyboard>/z", "<Gamepad>/dpad/left")]
+        [TestCase("FieldOrder", "<Keyboard>/f", "<Gamepad>/dpad/up")]
+        [TestCase("Next", "<Keyboard>/2", "<Gamepad>/dpad/down")]
+        [TestCase("Guard", "<Mouse>/rightButton", "<Gamepad>/leftShoulder")]
+        [TestCase("ItemUse", "<Keyboard>/r", "<Gamepad>/buttonWest")]
+        [TestCase("Sprint", "<Keyboard>/space", "<Gamepad>/buttonSouth")]
+        [TestCase("LockOn", "<Keyboard>/q", "<Gamepad>/rightStickPress")]
         [TestCase("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger")]
         [TestCase("LockOn", "<Mouse>/middleButton", "<Gamepad>/rightStickPress")]
         public void CombatActionsHaveTheirOwnBindings(string action, string key, string pad)

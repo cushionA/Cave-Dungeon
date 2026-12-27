@@ -18,7 +18,7 @@
         <!-- ===== タブバー ===== -->
         <ui:VisualElement name="tab-bar" class="tab-bar">
             <ui:Button name="tactic-tab-button" class="tab-button tab-button--active" text="行動と条件" tooltip="モードごとの行動と、自動で切り替える条件を設定します。" />
-            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="連携ボタンと移動方向で切り替えるモードを選びます。" />
+            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="指揮の長押しと移動方向で切り替えるモードを選びます。" />
             <ui:Label name="editing-target" class="editing-target" />
         </ui:VisualElement>
 
@@ -40,7 +40,7 @@
                         <ui:ScrollView name="preset-scroll" class="preset-scroll" vertical-scroller-visibility="Auto" />
                         <ui:VisualElement name="tactic-list-empty-state" class="empty-state empty-state--inline">
                             <ui:Label class="empty-state__title" text="戦術を残しておくには" />
-                            <ui:Label class="empty-state__body" text="「別名で保存」で今の戦術をコピーできます。戦闘中もガード＋十字キー左右で切り替えられます。" />
+                            <ui:Label class="empty-state__body" text="「別名で保存」で今の戦術をコピーできます。戦闘中もガード＋十字キー下で切り替えられます。" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -78,17 +78,17 @@
                 <ui:VisualElement class="shortcut-legend">
                     <ui:Label class="shortcut-legend__title" text="ショートカットの使い方" />
                     <ui:VisualElement class="shortcut-legend__row">
-                        <ui:Label class="shortcut-legend__keys" text="移動方向 ＋ 連携" />
+                        <ui:Label class="shortcut-legend__keys" text="指揮長押し ＋ 移動方向" />
                         <ui:Label class="shortcut-legend__arrow" text="→" />
-                        <ui:Label class="shortcut-legend__desc" text="現在の戦術内のモードを瞬時に切替" />
+                        <ui:Label class="shortcut-legend__desc" text="指揮を離すとモード切替" />
                     </ui:VisualElement>
                     <ui:VisualElement class="shortcut-legend__row">
-                        <ui:Label class="shortcut-legend__keys" text="ガード ＋ 十字キー左右" />
+                        <ui:Label class="shortcut-legend__keys" text="ガード ＋ 十字キー下" />
                         <ui:Label class="shortcut-legend__arrow" text="→" />
-                        <ui:Label class="shortcut-legend__desc" text="保存済みの戦術を前後に切り替え" />
+                        <ui:Label class="shortcut-legend__desc" text="次の戦術に切り替え" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label class="shortcut-description" text="移動方向を入れながら連携を押すと、指定したモードに切り替わります。方向を入れずに押すと、ワープなどの連携技が出ます。" />
+                <ui:Label class="shortcut-description" text="十字キー上か F を長押しし、移動方向を入れたまま離します。連携は移動中も十字キー右か V で発動できます。" />
                 <ui:VisualElement name="shortcut-grid" class="shortcut-grid">
 
                     <ui:VisualElement class="shortcut-slot">

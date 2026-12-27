@@ -65,18 +65,20 @@ namespace Game.Runtime
                 + (light != null && light != weapon.ResolveLight(null) ? $"　初段 {light.attackName}" : string.Empty)
                 + (light != null ? $"　消費スタミナ {light.staminaCost:0.##}" : string.Empty)
                 + (stats.overridesGuard ? $"　両手ガード　{DescribeGuard(stats.guardStats)}" : string.Empty)
-                + DescribeCatalyst(weapon.Equipment, loadout)
+                + DescribeMoves(weapon.Equipment.ResolveWeaponActions(core, grip))
                 + DescribeTwoHandedMoves(weapon.Equipment, core);
         }
 
-        private static string DescribeCatalyst(EquipmentDefinition weapon, PlayerCombatLoadout3D loadout)
+        private static string DescribeMoves(WeaponActions moves)
         {
-            if (!weapon.IsCatalyst) { return string.Empty; }
-            int intelligence = loadout?.Intelligence ?? 0;
-            CatalystModifiers modifiers = weapon.EvaluateCatalyst(intelligence);
-            return $"　触媒（知力 {intelligence}）　強攻撃で選択魔法を発動"
-                + $"　威力・回復量 ×{modifiers.Power:0.###}　詠唱時間 ×{modifiers.CastTime:0.###}"
-                + $"　効果時間 ×{modifiers.EffectDuration:0.###}　消費MP ×{modifiers.ManaCost:0.###}";
+            string text = moves.heavy != null ? $"　強攻撃 {moves.heavy.attackName}" : string.Empty;
+            if (moves.heavy?.companionProjectile != null)
+            {
+                text += $"　溜め追加 {moves.heavy.companionProjectile.attackName}（MP {moves.heavy.projectileExtraMp}）";
+            }
+            if (moves.stanceLight != null) { text += $"　構え＋弱 {moves.stanceLight.attackName}（MP {moves.stanceLight.mpCost}）"; }
+            if (moves.stanceHeavy != null) { text += $"　構え＋強 {moves.stanceHeavy.attackName}（MP {moves.stanceHeavy.mpCost}）"; }
+            return text;
         }
 
         private static string DescribeTwoHandedMoves(EquipmentDefinition weapon, EquipmentDefinition core, bool coreOnly = false)

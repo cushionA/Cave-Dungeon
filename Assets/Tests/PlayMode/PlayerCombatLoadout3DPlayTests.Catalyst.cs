@@ -28,6 +28,7 @@ namespace Game.Tests.PlayMode
             spell.duration = .35f;
             spell.magicType = MagicType.Recover;
             spell.healAmount = 24;
+            SetField(sword, "_weaponActions", new WeaponActions { heavy = spell });
             PlayerCombatLoadout3D loadout = CreateKnight(
                 weapons: new[] { Weapon(weaponId, sword, CreateProjectile("Light", AttackCategory.Ranged)) },
                 spells: new[] { Spell(spellId, spell) });
@@ -62,7 +63,7 @@ namespace Game.Tests.PlayMode
             AttackInfo light = CreateProjectile("Sword", AttackCategory.Ranged);
             AttackInfo spell = CreateProjectile("Chill", AttackCategory.Magic, 9, k_CastWindup);
             spell.statusEffects = new[] { Effect(StatusEffectId.Slow) };
-            EquipmentDefinition sword = CreateCatalyst();
+            EquipmentDefinition sword = CreateCatalyst(spell);
             SetField(sword, "_catalystScaling", new[]
             {
                 new CatalystScaling
@@ -73,7 +74,7 @@ namespace Game.Tests.PlayMode
             });
             SetField(sword, "_onHitStatusEffects", new[] { Effect(StatusEffectId.Silence) });
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(enhanced, sword, light), Weapon(neutral, CreateCatalyst(), light) },
+                weapons: new[] { Weapon(enhanced, sword, light), Weapon(neutral, CreateCatalyst(spell), light) },
                 spells: new[] { Spell(spellId, spell) });
             GameManager.Inventory.Add(enhanced, ItemCategory.Weapon, 1, 1);
             GameManager.Inventory.Add(neutral, ItemCategory.Weapon, 1, 1);
@@ -136,7 +137,7 @@ namespace Game.Tests.PlayMode
             AttackInfo light = CreateProjectile("Sword", AttackCategory.Ranged);
             AttackInfo spell = CreateProjectile("Spark", AttackCategory.Magic, 3, k_CastWindup);
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(first, CreateCatalyst(), light), Weapon(second, CreateCatalyst(), light) },
+                weapons: new[] { Weapon(first, CreateCatalyst(spell), light), Weapon(second, CreateCatalyst(spell), light) },
                 spells: new[] { Spell(spellId, spell) });
             GameManager.Inventory.Add(first, ItemCategory.Weapon, 1, 1);
             GameManager.Inventory.Add(second, ItemCategory.Weapon, 1, 1);

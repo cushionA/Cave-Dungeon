@@ -65,6 +65,8 @@
 
 ### experiments/
 
+- [2026-12-27 遠征の操作と武器魔法の試遊](experiments/2026-12-27_expedition-combat.md)
+
 - [2026-12-26 3D遠征の試遊　移動と同時押し、全機能の確認](experiments/2026-12-26_3d-playtest.md)
 - [2026-12-24 東橋の試遊記録 08　背後への反転と溜め中の回避](experiments/2026-12-24_expedition-reversal.md)
 - [2026-12-24 東橋の試遊記録 07　左スティックの向き直しと追尾弾の発射](experiments/2026-12-24_expedition-aim.md)

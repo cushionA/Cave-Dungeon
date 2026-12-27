@@ -22,6 +22,9 @@ namespace Game.Runtime
             public readonly ElementalStatus authoredBaseDamage;
             public readonly AttackEquipmentSource? authoredEquipmentDamageSource;
             public readonly AttackAttributeScaling authoredAttributeScaling;
+            public readonly Entry companionProjectile;
+            public readonly float projectileChargeThreshold;
+            public readonly int projectileExtraMp;
             private readonly AttackMotionData _attack;
             private readonly MagicDefinition _magic;
 
@@ -35,8 +38,12 @@ namespace Game.Runtime
                 float spreadAngle = 0f, float multiLockRange = 0f,
                 AttackProfile3D attack3D = default, ElementalStatus authoredBaseDamage = default,
                 AttackEquipmentSource? authoredEquipmentDamageSource = null,
-                AttackAttributeScaling authoredAttributeScaling = default)
+                AttackAttributeScaling authoredAttributeScaling = default,
+                Entry companionProjectile = null, float projectileChargeThreshold = 0f, int projectileExtraMp = 0)
             {
+                this.companionProjectile = companionProjectile;
+                this.projectileChargeThreshold = projectileChargeThreshold;
+                this.projectileExtraMp = projectileExtraMp;
                 this.definition = new ActionDefinitionSnapshot(definition);
                 this.presentation = presentation;
                 this.attackSettings = attackSettings;
@@ -60,7 +67,8 @@ namespace Game.Runtime
             public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default)
                 => new Entry(data, presentation, attackSettings, _attack, _magic, isAttack, projectile,
                     variant, equipmentSource, spreadAngle, multiLockRange, attack3D, authoredBaseDamage,
-                    authoredEquipmentDamageSource, authoredAttributeScaling);
+                    authoredEquipmentDamageSource, authoredAttributeScaling, companionProjectile,
+                    projectileChargeThreshold, projectileExtraMp);
 
             // packetは実行ごとに書換える。カタログ内部の配列は渡さない。
             public AttackMotionData CreateAttack()
@@ -339,12 +347,27 @@ namespace Game.Runtime
                     features = attack.projectileInfo.aoeRadius > 0f ? BulletFeature.Explode : BulletFeature.None,
                 },
             };
+            Entry attached = null;
+            if (attack.companionProjectile != null)
+            {
+                AttackInfo shot = attack.companionProjectile;
+                if (attack.attack3D.shape != AttackShape3D.Melee || shot.attack3D.shape != AttackShape3D.Projectile
+                    || shot.companionProjectile != null || shot.projectileInfo.groundImpactRange > 0f
+                    || shot.magicType != MagicType.Attack || shot.multiLockRange > 0f
+                    || !NonNegative(attack.projectileChargeThreshold) || attack.projectileChargeThreshold > 1f
+                    || attack.projectileExtraMp < 0 || (attack.projectileChargeThreshold > 0f && attack.chargeTimeMin <= 0f))
+                {
+                    throw new ArgumentException("近接技には独立した直射攻撃を1つ指定してください。", nameof(attack));
+                }
+                attached = Capture(shot, Array.Empty<ActionTransitionDefinition>());
+            }
             return new Entry(data, presentation, AttackExecutionSettings.Capture(attack), hit, magic,
                 true, projectile, equipmentSource: attack.equipmentSource,
                 spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D,
                 authoredBaseDamage: attack.baseDamage,
                 authoredEquipmentDamageSource: attack.useEquipmentDamageSource ? attack.equipmentSource : null,
-                authoredAttributeScaling: attack.attributeScaling);
+                authoredAttributeScaling: attack.attributeScaling, companionProjectile: attached,
+                projectileChargeThreshold: attack.projectileChargeThreshold, projectileExtraMp: attack.projectileExtraMp);
         }
 
         public int Register(ActionDefinition asset, ActionVariant variant, ActorRef owner = default)

@@ -76,7 +76,6 @@ namespace Game.Tests.PlayMode
         private IEnumerator CheckEmberFollowUps(int weapon)
         {
             Assert.IsTrue(_loadout.TryEquipWeapon(weapon));
-            Assert.IsTrue(_loadout.TryAssignSpell(0, k_FlameCircleId));
             PlayerInput player = _knight.GetComponent<PlayerInput>();
             InputAction light = player.actions["Player/Attack"];
             InputAction heavy = player.actions["Player/HeavyAttack"];
@@ -101,7 +100,7 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
                 int hp = Hp(target);
-                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+                SendPad(new GamepadState { leftTrigger = 1f });
                 yield return new WaitForFixedUpdate();
                 long action = AnticipatingInstance();
                 SendPad(new GamepadState());
@@ -131,10 +130,10 @@ namespace Game.Tests.PlayMode
                 heavy.performed += RecordPress;
                 try
                 {
-                    SendPad(strong ? new GamepadState { rightTrigger = 1f } : new GamepadState().WithButton(GamepadButton.West));
+                    SendPad(strong ? new GamepadState { rightTrigger = 1f } : new GamepadState().WithButton(GamepadButton.RightShoulder));
                     Assert.AreEqual(1, presses, $"{branch}の押下を一度だけ受理");
                     Assert.AreSame(input, received, branch);
-                    Assert.AreSame(strong ? _pad.rightTrigger : _pad.buttonWest, control, branch);
+                    Assert.AreSame(strong ? _pad.rightTrigger : _pad.rightShoulder, control, branch);
                     yield return new WaitForFixedUpdate();
                     SendPad(new GamepadState());
                     Assert.AreEqual(1, presses, $"{branch}の解放で再入力しない");

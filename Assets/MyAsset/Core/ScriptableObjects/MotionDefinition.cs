@@ -32,6 +32,9 @@ namespace Game.Core
         [FoldoutGroup("アニメーション")]
         public AnimationClip activeClip;
         [FoldoutGroup("アニメーション")]
+        [Tooltip("最大まで溜めた時の振り抜き。空欄なら通常の振り抜きを使う。")]
+        public AnimationClip chargedActiveClip;
+        [FoldoutGroup("アニメーション")]
         public AnimationClip chargeLoopClip;
         [FoldoutGroup("アニメーション")]
         public AnimationClip recoveryClip;

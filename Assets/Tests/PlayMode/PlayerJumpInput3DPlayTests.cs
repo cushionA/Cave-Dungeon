@@ -14,7 +14,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed class PlayerJumpInput3DPlayTests
     {
-        private const float k_JumpHeight = 2.2f;
+        private const float k_JumpHeight = .45f;
         private const float k_JumpCost = 7f;
 
         private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
@@ -56,6 +56,8 @@ namespace Game.Tests.PlayMode
             _floor.size = new Vector3(20f, 1f, 20f);
 
             _character = TestSceneHelper.CreateTestCharacterInfo();
+            _character.sprintStaminaPerSecond = 10f;
+            _character.sprintSpeedMultiplier = 1.5f;
             _character.jumpHeight = k_JumpHeight;
             _character.jumpStaminaCost = k_JumpCost;
             _character.jumpBufferTime = 0.4f;
@@ -103,16 +105,21 @@ namespace Game.Tests.PlayMode
         {
             CharacterMotor3D motor = _knight.Motor;
             int owner = _knight.Actor.Hash;
+            yield return RunUp();
             float ground = motor.FeetPosition.y;
             GameManager.Data.GetResources(owner).currentStamina = k_JumpCost - 1f;
             TapJump();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(motor.IsGrounded, "Stamina below the authored cost must reject takeoff.");
-            Assert.That(Stamina(), Is.EqualTo(k_JumpCost - 1f));
+            Assert.That(Stamina(), Is.EqualTo(k_JumpCost - 1f - 10f * Time.fixedDeltaTime).Within(.001f));
 
             GameManager.Data.GetResources(owner).currentStamina = k_JumpCost;
             yield return new WaitForFixedUpdate();
-            Assert.IsFalse(motor.IsGrounded, "The still-buffered press may take off once the actor can pay.");
+            Assert.IsTrue(motor.IsGrounded, "A rejected press must not replay.");
+            GameManager.Data.GetResources(owner).currentStamina = k_JumpCost;
+            TapJump();
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(motor.IsGrounded);
             Assert.That(Stamina(), Is.Zero);
             Assert.That(GameManager.Data.GetFlags(owner).ActState, Is.EqualTo(ActState.Jumping));
 
@@ -144,6 +151,7 @@ namespace Game.Tests.PlayMode
                 if (accepted == 1) { GameManager.Actions.Execution.Cancel(change.execution.instanceId, force: true); }
             });
 
+            yield return RunUp();
             float stamina = Stamina();
             TapJump();
             yield return new WaitForFixedUpdate();
@@ -154,13 +162,14 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, accepted, "The interrupted action already accepted this press.");
             Assert.IsTrue(_knight.Motor.IsGrounded);
-            Assert.AreEqual(stamina - k_JumpCost, Stamina());
+            stamina -= 10f * Time.fixedDeltaTime;
+            Assert.That(Stamina(), Is.EqualTo(stamina - k_JumpCost).Within(.001f));
 
             TapJump();
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(2, accepted);
             Assert.IsFalse(_knight.Motor.IsGrounded);
-            Assert.AreEqual(stamina - 2f * k_JumpCost, Stamina());
+            Assert.That(Stamina(), Is.EqualTo(stamina - 2f * k_JumpCost).Within(.001f));
         }
 
         [UnityTest]
@@ -178,6 +187,7 @@ namespace Game.Tests.PlayMode
                 input.enabled = false;
             });
 
+            yield return RunUp();
             float stamina = Stamina();
             TapJump();
             yield return new WaitForFixedUpdate();
@@ -195,7 +205,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Jump_AfterWalkingOffLedgeWithinGraceCanTakeOffAndSpendsOnce()
+        public IEnumerator Jump_AfterWalkingOffLedgeCannotTakeOff()
         {
             CharacterMotor3D motor = _knight.Motor;
             _floor.size = new Vector3(20f, 1f, 2f);
@@ -206,12 +216,12 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(motor.IsGrounded, "The knight must actually leave the floor before pressing Jump.");
             TapJump();
             for (int i = 0; i < 3 && motor.Velocity.y < 2f; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.That(motor.Velocity.y, Is.GreaterThan(2f));
-            Assert.That(Stamina(), Is.EqualTo(stamina - k_JumpCost));
+            Assert.That(motor.Velocity.y, Is.LessThan(.001f));
+            Assert.That(Stamina(), Is.EqualTo(stamina));
         }
 
         [UnityTest]
-        public IEnumerator Jump_PressedWhileFallingIsBufferedForTheAuthoredDuration()
+        public IEnumerator Jump_PressedWhileFallingDoesNotReplayAtLanding()
         {
             CharacterMotor3D motor = _knight.Motor;
             _knight.gameObject.SetActive(false);
@@ -221,19 +231,28 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(motor.IsGrounded);
             float stamina = Stamina();
             TapJump();
+            SetKeyboard();
             yield return new WaitForFixedUpdate();
             Assert.That(Stamina(), Is.EqualTo(stamina), "A newly registered actor has no previous support for a coyote jump.");
             for (int i = 0; i < 22 && motor.Velocity.y < 2f; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.That(motor.Velocity.y, Is.GreaterThan(2f));
-            Assert.That(Stamina(), Is.EqualTo(stamina - k_JumpCost));
+            Assert.That(motor.Velocity.y, Is.LessThan(.001f));
+            Assert.That(Stamina(), Is.EqualTo(stamina));
         }
 
         private float Stamina() => GameManager.Data.GetVitals(_knight.Actor.Hash).currentStamina;
 
+        private IEnumerator RunUp()
+        {
+            SetKeyboard(Key.W, Key.Space);
+            _devices.currentTime += .3;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_knight.Motor.HasRunUp(_knight.Actor));
+        }
+
         private void TapJump()
         {
-            SetKeyboard(Key.Space);
-            SetKeyboard();
+            SetKeyboard(Key.W, Key.Space, Key.C);
+            SetKeyboard(Key.W, Key.Space);
         }
 
         private void SetKeyboard(params Key[] keys)

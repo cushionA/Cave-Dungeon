@@ -33,7 +33,7 @@ namespace Game.Runtime
                 Id = action.bindings[index].id;
                 Label = text.label;
                 Description = text.description;
-                DisplayName = action.GetBindingDisplayString(index);
+                DisplayName = DisplayBinding(action, index);
             }
         }
 
@@ -41,6 +41,7 @@ namespace Game.Runtime
         private sealed class Settings
         {
             public bool separateWeaponSkill;
+            public bool runUpControls;
             public List<Entry> bindings;
         }
 
@@ -222,9 +223,20 @@ namespace Game.Runtime
             return swap.Count > 0 ? "二つのボタンの割当を入れ替えました。" : "入力の割当を変更しました。";
         }
 
+        internal static string DisplayBinding(InputAction action, int index, InputBinding.DisplayStringOptions options = default)
+        {
+            // 描画デバイスのない Linux ではネイティブのキーボード名照会が X11 を参照できない。
+            if (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                return InputControlPath.ToHumanReadableString(action.bindings[index].effectivePath,
+                    InputControlPath.HumanReadableStringOptions.OmitDevice);
+            }
+            return action.GetBindingDisplayString(index, options);
+        }
+
         private static bool Paired(InputBinding first, InputBinding other) =>
             SamePath(first.path, other.path) && (first.action, other.action) is
-                ("LockOn", "GripSwitch") or ("GripSwitch", "LockOn") or ("Map", "WeaponSwitch") or ("WeaponSwitch", "Map");
+                ("Map", "WeaponSwitch") or ("WeaponSwitch", "Map");
 
         public void ResetToDefaults()
         {
@@ -268,7 +280,7 @@ namespace Game.Runtime
                     var settings = JsonUtility.FromJson<Settings>(json);
                     if (settings?.bindings != null)
                     {
-                        if (!settings.separateWeaponSkill) { MigrateCombatBindings(map, settings); }
+                        if (!settings.runUpControls) { MigrateCombatBindings(map, settings); }
                         return settings;
                     }
                 }
@@ -284,6 +296,24 @@ namespace Game.Runtime
         private static void MigrateCombatBindings(InputActionMap map, Settings settings)
         {
             if (map.FindAction("WeaponSkill") == null) { return; }
+            // 旧版ではロックと持ち方を一組で保存していた。分離後に同じボタンで両方が発動しないようにする。
+            string lockPath = null;
+            foreach (Entry entry in settings.bindings)
+            {
+                int index = entry.Resolve(map, out InputAction action);
+                if (index >= 0 && action.name == "LockOn" && InGroup(action.bindings[index], true)
+                    && SupportsPath(action, action.bindings[index], true, entry.path))
+                {
+                    lockPath = entry.path;
+                    break;
+                }
+            }
+            if (lockPath != null)
+            {
+                settings.bindings.RemoveAll(entry => SamePath(entry.path, lockPath)
+                    && entry.Resolve(map, out InputAction action) >= 0 && action.name == "GripSwitch");
+            }
+
             Dictionary<string, string> swaps = new(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, string> displaced = new(StringComparer.OrdinalIgnoreCase);
             foreach (Entry saved in settings.bindings)
@@ -303,11 +333,11 @@ namespace Game.Runtime
                 bool pad = InGroup(binding, true);
                 if (!pad && !InGroup(binding, false)) { continue; }
                 string path = binding.path;
-                if (pad && binding.action is "LockOn" or "Map")
+                if (pad && binding.action is "Map" or "WeaponSwitch" && swaps.ContainsKey(path))
                 {
-                    if (!swaps.TryGetValue(binding.path, out path)) { continue; }
+                    path = swaps[binding.path];
                 }
-                else if (binding.action is "WeaponSkill" or "LockOn")
+                else if (map.FindAction(binding.action) is InputAction action && Describe(action, binding, pad).label != null)
                 {
                     if (swaps.ContainsKey(path)) { continue; }
                     for (int i = 0; i < swaps.Count && displaced.TryGetValue(path, out string vacant); i++)
@@ -315,7 +345,7 @@ namespace Game.Runtime
                         path = vacant;
                     }
                 }
-                if (SamePath(binding.path, path)) { continue; }
+                if (SamePath(binding.path, path) || settings.bindings.Exists(e => e.id == binding.id.ToString())) { continue; }
                 settings.bindings.Add(new Entry
                 {
                     id = binding.id.ToString(), action = binding.action, path = path, originalPath = binding.path,
@@ -327,6 +357,7 @@ namespace Game.Runtime
         private static void WriteSettings(Settings settings, string corrupt)
         {
             settings.separateWeaponSkill = true;
+            settings.runUpControls = true;
             if (corrupt != null) { PlayerPrefs.SetString(k_CorruptPreference, corrupt); }
             if (settings.bindings.Count == 0) { PlayerPrefs.DeleteKey(k_Preference); }
             else { PlayerPrefs.SetString(k_Preference, JsonUtility.ToJson(settings)); }
@@ -462,20 +493,22 @@ namespace Game.Runtime
                         $"押している間、画面の{direction}方向に騎士が移動します。");
                 case "Look": return gamepad ? ("照準", "号令の対象や地点を狙います。マルチロック技の保持中は、スティックを倒して次の敵を選べます。") : default;
                 case "Attack": return (!gamepad && binding.path.StartsWith("<Keyboard>") ? "通常攻撃（予備）" : "通常攻撃",
-                    "剣は追加入力で三段までつながります。盾を構えたまま剣で攻撃するとガード攻撃になります。弩は矢を放ちます。");
-                case "Jump": return ("ジャンプ", "地面から跳び上がります。疾走で助走をつけて同じ方向へ跳ぶと、より遠くまで届きます。");
+                    "疾走中は走りながら攻撃します。剣は追加入力で三段までつながります。盾を構えたまま剣で攻撃するとガード攻撃になります。弩は矢を放ちます。");
+                case "Jump": return ("ジャンプ", "地上で疾走して助走をつけたときだけ、小さな溝を跳び越えます。");
                 case "Guard": return ("ガード", "押し続けて身を守ります。両手持ちや盾なしでもガードできます。");
-                case "HeavyAttack": return ("強攻撃・魔法", "通常の剣は短押しで強攻撃、長押しして離すと溜め強攻撃。空中では落下攻撃。触媒武器は選択中の魔法を使い、マルチロック対応なら押している間に敵を選び、離すと放ちます。");
-                case "WeaponSkill": return ("武器スキル", "ガードせずに装備の固有技を使えます。試作盾を片手に持つと盾打撃、両手持ちや鉄盾では武器の技です。対応する技は長押しで溜めたり、弱・強で追撃したりできます。");
+                case "HeavyAttack": return ("強攻撃・魔法", "近接の強攻撃は二段まで。各段とも長押しで溜め、離すか最大まで溜めると攻撃します。空中では落下攻撃。触媒の魔法は武器ごとに決まります。");
+                case "CombatModifier": return ("攻撃の修飾キー", "押しながら通常攻撃で強攻撃、ガードで武器スキルを使います。");
+                case "CooperationNext": return ("連携切替", "所持している次の連携技を選びます。");
+                case "WeaponSkill": return ("武器スキル", "ガードせずに装備の固有技を使えます。試作盾を片手に持つと盾打撃、両手持ちや鉄盾では武器の技です。構え対応武器は短押しで固有技、押しながら弱・強で派生、長押し後に離すと解除します。");
                 case "LockOn": return ("ロックオン", gamepad ? "短押しで画面内の敵に視点と体を向けます。照準スティックを左右に倒して対象変更、もう一度短押しで解除。" : "画面内の敵に視点と体を向けます。ホイールで対象変更、もう一度押すと解除します。");
-                case "Sprint": return ("回避・疾走", "短押しで移動方向へ回避します。静止中は騎士が向いている方向に回避します。溜めや詠唱も回避で中断できます。地上で移動しながら長押しすると、スタミナを使って疾走します。");
+                case "Sprint": return ("回避・疾走", "短押しで移動方向へ回避します。静止中は後ろにステップします。溜めや詠唱も回避で中断できます。地上で移動しながら長押しすると、スタミナを使って疾走します。");
                 case "Interact": return ("調べる・会話", "近くの人物に話しかけたり、セーブ地点や転移地点などを調べたり、レバーを引いたりします。");
-                case "GripSwitch": return ("持ち方の切替", (gamepad ? "長押しで" : "") + "片手持ちと両手持ちを切り替えます。");
-                case "Cooperation": return ("連携", "装備中の連携を発動します。ワープは設定した行き先へ移動します。戦術卓で割り当てた移動方向と同時に押すと、シスターのモードを切り替えます。");
-                case "FieldOrder": return ("号令", "短押しで選択中の号令を出し、長押しで次の号令に切り替えます。");
+                case "GripSwitch": return ("持ち方・武器の切替", "短押しで片手持ちと両手持ちを切り替え、長押しして離すともう一方の武器枠に持ち替えます。");
+                case "Cooperation": return ("連携", "装備中の連携を発動します。ワープは設定した行き先へ移動します。移動中も発動できます。");
+                case "FieldOrder": return ("指揮", "短押しで号令、長押しで次の号令を選択。長押しを移動方向と一緒に離すとシスターの戦術を切り替えます。");
                 case "Map" when gamepad: return ("地図", "短押しで地図を開きます。同じボタンの長押しで戦闘準備を開きます。");
                 case "WeaponSwitch": return ("戦闘準備", (gamepad ? "長押しで" : "") + "戦闘準備を開き、武器・盾・連携などを選びます。");
-                case "Menu": return ("消耗品ベルト", "ベルトの編集画面を開き、持ち出す消耗品を各枠に割り当てます。");
+                case "Menu": return ("メニュー", "ポーズ画面を開きます。");
                 case "ItemUse": return ("アイテム使用", "ベルトで選択中の消耗品を使用します。");
                 case "Previous": return ("前のアイテム", "消耗品ベルトの前の枠を選びます。ガードを押しながらなら、シスターの戦術プリセットを前に切り替えます。");
                 case "Next": return ("次のアイテム", "消耗品ベルトの次の枠を選びます。ガードを押しながらなら、シスターの戦術プリセットを次に切り替えます。");

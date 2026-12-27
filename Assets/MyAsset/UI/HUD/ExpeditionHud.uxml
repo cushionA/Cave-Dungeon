@@ -57,12 +57,6 @@
     </ui:VisualElement>
     <ui:VisualElement class="expedition-feedback" picking-mode="Ignore">
         <ui:Label name="hud-guard-result" class="combat-result" picking-mode="Ignore" />
-        <ui:VisualElement name="hud-charge" class="combat-result" picking-mode="Ignore">
-            <ui:Label name="hud-charge-label" picking-mode="Ignore" />
-            <ui:VisualElement class="bar-container charge-track" picking-mode="Ignore">
-                <ui:VisualElement name="hud-charge-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
-            </ui:VisualElement>
-        </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="expedition-prompt" picking-mode="Ignore">
         <ui:Label name="hud-mine-guide" picking-mode="Ignore" />

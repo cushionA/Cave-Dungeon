@@ -141,6 +141,7 @@ namespace Game.Runtime
         private UIDocument _document;
         private CharacterActor3D _knight;
         private PlayerCombatLoadout3D _loadout;
+        private bool _showingStance;
         private VisualElement _root;
         private VisualElement _bossPanel, _bossHp;
         private PartyMember _knightRow, _sisterRow;
@@ -151,8 +152,7 @@ namespace Game.Runtime
         private ActorRef _guardOwner;
         private GuardResult _guardResult;
         private double _guardUntil;
-        private Label _guardLabel, _chargeLabel;
-        private VisualElement _chargePanel, _chargeFill;
+        private Label _guardLabel;
         private VisualElement _reactionLayer;
         // 混乱は持続する状態。短い撃破・被弾表示との合計がロック数を超えても、各世代に一つの表示を保つ。
         private EnemyReaction[] _reactions = new EnemyReaction[PartyManager.k_MaxConfusedEnemies];
@@ -201,9 +201,6 @@ namespace Game.Runtime
                     _guide = root.Q<Label>("hud-mine-guide");
                     _reactionLayer = root.Q("hud-reactions");
                     _guardLabel = root.Q<Label>("hud-guard-result");
-                    _chargeLabel = root.Q<Label>("hud-charge-label");
-                    _chargePanel = root.Q("hud-charge");
-                    _chargeFill = root.Q("hud-charge-fill");
                     _boss = root.Q<Label>("hud-boss");
                     _bossPanel = root.Q("hud-boss-panel");
                     _bossHp = root.Q("hud-boss-hp");
@@ -225,10 +222,13 @@ namespace Game.Runtime
             int balance = GameManager.Currency?.Balance ?? 0;
             if (_balance != balance) { _balance = balance; _currency.text = $"所持金 {balance}"; }
             BroadcastAction order = player.ActiveFieldOrder;
-            if (_selection != order)
+            if (_selection != order || _showingStance != player.InWeaponStance)
             {
                 _selection = order;
-                _order.text = $"号令　{GroupBattleHud3D.OrderName(order)}";
+                _showingStance = player.InWeaponStance;
+                WeaponActions moves = _showingStance && _loadout != null ? _loadout.ResolveWeaponActions() : default;
+                _order.text = _showingStance ? $"弱 {moves.stanceLight?.attackName}　強 {moves.stanceHeavy?.attackName}"
+                    : $"号令　{GroupBattleHud3D.OrderName(order)}";
             }
             string prompt = player.GetInteractionPrompt(out bool lever);
             SetPrompt(_interaction, lever ? prompt : null);
@@ -266,7 +266,6 @@ namespace Game.Runtime
         {
             BindDamageEvents(null);
             if (_guardLabel != null) { Show(_guardLabel, false); }
-            if (_chargePanel != null) { Show(_chargePanel, false); }
         }
 
         private void BindDamageEvents(GameEvents events)
@@ -421,22 +420,6 @@ namespace Game.Runtime
                     }
                 }
             }
-            if (_chargePanel == null) { return; }
-            ActionExecutionSystem execution = GameManager.Actions?.Execution;
-            if (!live || execution == null || !execution.GetPrimary(knight.Hash, out ActionExecution current)
-                || current.ownerRef != knight || current.phase != AnimationPhase.Charging || current.released
-                || !current.holdForCharge || current.definition.chargeTimeMax <= 0f)
-            {
-                Show(_chargePanel, false);
-                return;
-            }
-
-            // 表示用の時計を持たず、溜め倍率の計算と同じ経過時間を読む。
-            float ratio = Mathf.Clamp01(current.phaseElapsed / current.definition.chargeTimeMax);
-            Show(_chargePanel, true);
-            _chargeFill.style.scale = new Scale(new Vector3(ratio, 1f, 1f));
-            string caption = ratio >= 1f ? "最大溜め" : "溜め中";
-            if (_chargeLabel.text != caption) { _chargeLabel.text = caption; }
         }
 
         private void RefreshCooperation(ActorRef companion)

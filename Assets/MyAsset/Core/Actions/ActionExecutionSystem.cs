@@ -17,7 +17,6 @@ namespace Game.Core
             public double fixedElapsed;
             public bool fromAttackInput;
             public bool hitConfirmed;
-            public bool chargeReady;
         }
 
         private struct QueuedRequest
@@ -491,19 +490,14 @@ namespace Game.Core
             return Release(instanceId);
         }
 
-        public bool Release(long instanceId)
+        public bool Release(long instanceId) => Release(instanceId, null);
+
+        private bool Release(long instanceId, List<long> pendingActivations)
         {
             using GroupMutation mutation = new GroupMutation(this);
             if (!_instances.TryGetValue(instanceId, out Instance state) || state.execution.released)
             {
                 return false;
-            }
-            if (state.execution.phase == AnimationPhase.Charging)
-            {
-                float min = state.execution.definition.chargeTimeMin;
-                float max = state.execution.definition.chargeTimeMax;
-                float progress = Mathf.Clamp01((state.execution.phaseElapsed - min) / (max - min));
-                state.execution.chargeMultiplier = Mathf.Lerp(1f, state.execution.definition.chargeDamageMultiplier, progress);
             }
             state.execution.released = true;
             Notify(state, ActionSignalKind.Released);
@@ -512,7 +506,7 @@ namespace Game.Core
                 ChangePhase(state, AnimationPhase.Recovery, 0f);
                 Advance(instanceId, 0f);
             }
-            else if (state.execution.phase == AnimationPhase.Charging) { Advance(instanceId, 0f); }
+            else if (state.execution.phase == AnimationPhase.Charging) { Advance(instanceId, 0f, pendingActivations); }
             return true;
         }
 
@@ -586,6 +580,22 @@ namespace Game.Core
         public bool TryGetAttackInputFollowUp(ActorRef owner, long sourceId, out ActionExecution follow)
             => GetPrimary(owner.Hash, out follow) && follow.ownerRef == owner && follow.sourceInstanceId == sourceId
                 && _instances.TryGetValue(follow.instanceId, out Instance state) && state.fromAttackInput;
+
+        /// <summary>転移先で、進行中の攻撃の踏み込みも着地時の正面にそろえる。</summary>
+        public void AlignAttackAfterWarp(ActorRef owner, Vector3 facing)
+        {
+            if (!owner.IsValid || !TryGetMovementAction(owner.Hash, true, out ActionExecution action)
+                || action.ownerRef != owner || action.forced || action.definition.movementUsesInput
+                || (action.definition.gameplay & ActionGameplayFlags.Attack) == 0
+                || action.phase is not (AnimationPhase.Anticipation or AnimationPhase.Charging or AnimationPhase.Active)
+                || !_instances.TryGetValue(action.instanceId, out Instance state)) { return; }
+
+            Vector2 heading = new Vector2(facing.x, facing.z).normalized;
+            if (heading != Vector2.zero && ValidMovementInput(action.definition, heading, action.speedMultiplier))
+            {
+                state.execution.direction = heading;
+            }
+        }
 
         /// <summary>踏み込みの速さと区間は変えず、予備動作中の攻撃方向だけを更新する。</summary>
         public bool TryTurnAttackWindup(long instanceId, Vector2 direction)
@@ -871,6 +881,16 @@ namespace Game.Core
             _tickActivations.Clear();
         }
 
+        private bool BeginActive(Instance state, float elapsed, List<long> pendingActivations)
+        {
+            var definition = state.execution.definition;
+            bool defer = pendingActivations != null && !definition.motionOnly
+                && (definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast)) != 0;
+            ChangePhase(state, AnimationPhase.Active, elapsed, notify: !defer);
+            if (defer) { pendingActivations.Add(state.execution.instanceId); }
+            return defer;
+        }
+
         private void Advance(long id, float deltaTime, List<long> pendingActivations = null)
         {
             if (!_instances.TryGetValue(id, out Instance state))
@@ -950,29 +970,24 @@ namespace Game.Core
                             state.fixedElapsed = state.execution.elapsed;
                             ChangePhase(state, AnimationPhase.Charging, remaining);
                         }
-                        else if (pendingActivations != null && !active.definition.motionOnly
-                            && (active.definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast)) != 0)
-                        {
-                            ChangePhase(state, AnimationPhase.Active, remaining, notify: false);
-                            pendingActivations.Add(id);
-                            return;
-                        }
-                        else { ChangePhase(state, AnimationPhase.Active, remaining); }
+                        else if (BeginActive(state, remaining, pendingActivations)) { return; }
                         break;
                     case AnimationPhase.Charging:
                         if (!active.released)
                         {
                             duration = active.definition.chargeTimeMax;
-                            if (!state.chargeReady && (active.phaseElapsed >= duration || Mathf.Approximately(active.phaseElapsed, duration)))
+                            if (!active.fullyCharged && (active.phaseElapsed >= duration || Mathf.Approximately(active.phaseElapsed, duration)))
                             {
-                                // 予備動作を引いた端数で、最大溜めの通知と解放倍率が1フレームずれないようにする。
-                                state.execution.phaseElapsed = Math.Max(active.phaseElapsed, duration);
-                                state.chargeReady = true;
+                                // 溜め切った瞬間だけ、振り抜きと威力を一緒に切り替える。
+                                state.execution.phaseElapsed = duration;
+                                state.execution.fullyCharged = true;
+                                state.execution.chargeMultiplier = active.definition.chargeDamageMultiplier;
                                 Notify(state, ActionSignalKind.ChargeReady);
+                                Release(id, pendingActivations);
                             }
                             return;
                         }
-                        ChangePhase(state, AnimationPhase.Active, 0f);
+                        if (BeginActive(state, 0f, pendingActivations)) { return; }
                         break;
                     case AnimationPhase.Active:
                         if (active.definition.endMode != ActionEndMode.Timed)

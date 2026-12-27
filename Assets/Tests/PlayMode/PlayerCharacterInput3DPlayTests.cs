@@ -94,16 +94,16 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ShippedJump_BackwardInputLandsOnTheSameFloor()
+        public IEnumerator ShippedJump_WalkingWithoutSprintStaysGrounded()
         {
             Collider floor = _motor.Ground.Surface;
             float initialHeight = _motor.FeetPosition.y;
             SetButton(_keyboard.sKey, true);
-            SetButton(_keyboard.spaceKey, true);
+            SetButton(_keyboard.cKey, true);
             for (int i = 0; i < 5 && _motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.That(_motor.Velocity.y, Is.GreaterThan(0f));
+            Assert.IsTrue(_motor.IsGrounded);
             Assert.That(_motor.Velocity.x, Is.LessThan(0f));
-            SetButton(_keyboard.spaceKey, false);
+            SetButton(_keyboard.cKey, false);
             for (int i = 0; i < 100 && !_motor.IsGrounded; i++)
             {
                 yield return new WaitForFixedUpdate();
@@ -113,12 +113,12 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ShippedJump_QueuedInAirTriggersOnLanding_AndMapChangeClearsAnEarlierPress()
+        public IEnumerator ShippedJump_InAirOrBeforeAMapChangeDoesNotQueueTakeoff()
         {
-            SetButton(_keyboard.spaceKey, true);
+            SetButton(_keyboard.cKey, true);
             _playerInput.SwitchCurrentActionMap("UI");
             _playerInput.SwitchCurrentActionMap("Player");
-            SetButton(_keyboard.spaceKey, false);
+            SetButton(_keyboard.cKey, false);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_motor.IsGrounded);
 
@@ -129,12 +129,11 @@ namespace Game.Tests.PlayMode
             _motor.enabled = true;
             Physics.SyncTransforms();
             Assert.IsFalse(_motor.IsGrounded);
-            SetButton(_keyboard.spaceKey, true);
-            SetButton(_keyboard.spaceKey, false);
+            SetButton(_keyboard.cKey, true);
+            SetButton(_keyboard.cKey, false);
 
             for (int i = 0; i < 12 && _motor.Velocity.y < 2f; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.IsFalse(_motor.IsGrounded);
-            Assert.That(_motor.Velocity.y, Is.GreaterThan(2f));
+            Assert.IsTrue(_motor.IsGrounded);
         }
 
         private void SetButton(ButtonControl button, bool pressed)

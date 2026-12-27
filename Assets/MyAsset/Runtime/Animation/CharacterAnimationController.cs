@@ -199,7 +199,7 @@ namespace Game.Runtime
             {
                 return;
             }
-            AnimationClip clip = SelectClip(execution.phase, presentation.Motion);
+            AnimationClip clip = SelectClip(execution, presentation.Motion);
             bool holdAnticipation = retimeToPhase && execution.phase == AnimationPhase.Charging && clip == null;
             if (holdAnticipation) { clip = presentation.Motion.preMotionClip; }
             if (clip == null || (retimeToPhase && !_animator.isActiveAndEnabled))
@@ -449,13 +449,15 @@ namespace Game.Runtime
             _bridge.ConsumeAllTriggers();
         }
 
-        private static AnimationClip SelectClip(AnimationPhase phase, in MotionInfo motion)
+        private static AnimationClip SelectClip(in ActionExecution execution, in MotionInfo motion)
         {
-            switch (phase)
+            switch (execution.phase)
             {
                 case AnimationPhase.Anticipation: return motion.preMotionClip;
                 case AnimationPhase.Charging: return motion.chargeLoopClip;
-                case AnimationPhase.Active: return motion.activeClip;
+                case AnimationPhase.Active:
+                    return execution.fullyCharged && motion.chargedActiveClip != null
+                        ? motion.chargedActiveClip : motion.activeClip;
                 case AnimationPhase.Recovery: return motion.recoveryClip;
                 default: return null;
             }

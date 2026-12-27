@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             yield return SetTrigger(true);
             long charge = AnticipatingInstance();
-            _execution.Tick(1.5f);
+            _execution.Tick(1.2f);
             Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution held));
             Assert.AreEqual(AnimationPhase.Charging, held.phase);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
@@ -34,7 +34,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DodgeCancel_ReversedFullChargeDodgesInTheNewDirectionAndNeverSwings()
+        public IEnumerator DodgeCancel_ReversedNearFullChargeDodgesInTheNewDirectionAndNeverSwings()
         {
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             Vector3 front = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view);
@@ -48,15 +48,15 @@ namespace Game.Tests.PlayMode
             SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.up });
             yield return new WaitForFixedUpdate();
             Assert.Greater(Vector3.Dot(_knight.Motor.Facing, front), .999f);
-            _execution.Tick(2f);
+            _execution.Tick(1.28f);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution held));
             Assert.AreEqual(AnimationPhase.Charging, held.phase);
-            Assert.GreaterOrEqual(held.phaseElapsed, held.definition.chargeTimeMax);
+            Assert.Less(held.phaseElapsed, held.definition.chargeTimeMax);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
             Vector3 before = _knight.transform.position;
             GamepadState dodge = new GamepadState { rightTrigger = 1f, leftStick = Vector2.right };
-            SendPad(dodge.WithButton(GamepadButton.LeftStick));
-            SendPad(dodge.WithButton(GamepadButton.LeftStick, false));
+            SendPad(dodge.WithButton(GamepadButton.South));
+            SendPad(dodge.WithButton(GamepadButton.South, false));
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Actions.IsDodging(owner));
             Assert.IsFalse(_execution.TryGetInstance(id, out _));
@@ -86,7 +86,7 @@ namespace Game.Tests.PlayMode
                 _execution.Tick(pending.definition.anticipationDuration + .001f);
                 Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution held));
                 Assert.AreEqual(AnimationPhase.Charging, held.phase);
-                SendKeys(Key.X, Key.LeftShift);
+                SendKeys(Key.X, Key.Space);
                 SendKeys(Key.X);
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
@@ -112,9 +112,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DodgeCancel_BeforeFlameCircleActivates_PreventsTheHit()
         {
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-            Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
-            Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
+            EquipTestHeavy(k_FlameCircleId);
             CharacterActor3D target = CreateTarget(_knight.Motor.Ground.Point + Vector3.right * 1.3f + Vector3.up * 0.04f);
             for (int i = 0; i < 12; i++) { target.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }
             int hp = Hp(target);
@@ -131,21 +129,19 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DodgeCancel_AfterMenuResume_PreservesCastingButRequiresAFreshTap()
         {
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-            Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
-            Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
+            EquipTestHeavy(k_FlameCircleId);
             yield return Press(GamepadButton.RightTrigger);
             long cast = AnticipatingInstance();
             var input = _knight.GetComponent<PlayerInput>();
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftStick));
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.South));
             yield return null;
             yield return new WaitForFixedUpdate();
-            Assert.IsTrue(_pad.leftStickButton.isPressed);
+            Assert.IsTrue(_pad.buttonSouth.isPressed);
             input.SwitchCurrentActionMap("UI");
             InputSystem.QueueStateEvent(_pad, new GamepadState());
             yield return null;
             yield return new WaitForFixedUpdate();
-            Assert.IsFalse(_pad.leftStickButton.isPressed);
+            Assert.IsFalse(_pad.buttonSouth.isPressed);
             Assert.AreEqual("UI", input.currentActionMap.name);
             input.SwitchCurrentActionMap("Player");
             yield return new WaitForFixedUpdate();
@@ -168,8 +164,7 @@ namespace Game.Tests.PlayMode
             {
                 player.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
                 yield return null;
-                Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-                Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
+                EquipTestHeavy(4221);
                 _knight.transform.rotation = Quaternion.LookRotation(Vector3.right);
                 yield return new WaitForFixedUpdate();
                 Tap(Key.X, true);
@@ -177,8 +172,8 @@ namespace Game.Tests.PlayMode
                 Tap(Key.X, false);
                 yield return new WaitForFixedUpdate();
                 long cast = AnticipatingInstance();
-                Tap(Key.LeftShift, true);
-                Tap(Key.LeftShift, false);
+                Tap(Key.Space, true);
+                Tap(Key.Space, false);
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
                 Assert.IsFalse(_execution.TryGetInstance(cast, out _));
@@ -205,7 +200,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             yield return SetTrigger(true);
             long charge = AnticipatingInstance();
-            _execution.Tick(1.5f);
+            _execution.Tick(1.2f);
             float stamina = GameManager.Data.GetVitals(owner).currentStamina;
             GameManager.Data.GetResources(owner).currentStamina = 0f;
             yield return TapDodge(true);
@@ -244,7 +239,7 @@ namespace Game.Tests.PlayMode
                     Assert.AreSame(chain[0], _loadout.ResolveWeaponAttack());
                     if (chain[2].attackName == "火断ち") { Assert.AreEqual(0f, chain[2].dodgeBufferBeforeRecovery); }
                     GameManager.Data.GetResources(owner.Hash).currentStamina = GameManager.Data.GetVitals(owner.Hash).maxStamina;
-                    yield return Press(GamepadButton.West);
+                    yield return Press(GamepadButton.RightShoulder);
                     long id = AnticipatingInstance();
                     Assert.IsTrue(GameManager.Actions.TryGetAttackSettings(id, out AttackExecutionSettings settings));
                     Assert.AreEqual(0.12f, settings.DodgeBufferBeforeRecovery);
@@ -252,7 +247,7 @@ namespace Game.Tests.PlayMode
                     if (grip == GripMode.OneHanded)
                     {
                         _execution.Tick(0.24f);
-                        yield return Press(GamepadButton.West);
+                        yield return Press(GamepadButton.RightShoulder);
                         yield return TapDodge(false);
                         Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution current));
                         Assert.AreEqual(AnimationPhase.Active, current.phase);
@@ -278,10 +273,10 @@ namespace Game.Tests.PlayMode
         public IEnumerator LightDodge_LateTapWaitsForRecoveryAndTakesPriorityOverQueuedFollowup()
         {
             int owner = _knight.Actor.Hash;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long attack = AnticipatingInstance();
             _execution.Tick(0.24f);
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             yield return TapDodge(false);
             Assert.IsTrue(_execution.TryGetInstance(attack, out ActionExecution strike));
             Assert.AreEqual(AnimationPhase.Active, strike.phase);
@@ -303,7 +298,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator LightDodge_EarlyTapDoesNotTriggerInRecovery()
         {
             int owner = _knight.Actor.Hash;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long attack = AnticipatingInstance();
             _execution.Tick(0.11f);
             yield return TapDodge(false);
@@ -318,7 +313,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator LightDodge_InterruptedAttackCannotTriggerLater()
         {
             int owner = _knight.Actor.Hash;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long attack = AnticipatingInstance();
             _execution.Tick(0.25f);
             yield return TapDodge(false);
@@ -330,10 +325,10 @@ namespace Game.Tests.PlayMode
         private IEnumerator TapDodge(bool holdTrigger)
         {
             var state = new GamepadState { rightTrigger = holdTrigger ? 1f : 0f };
-            SendPad(state.WithButton(GamepadButton.LeftStick));
-            Assert.IsTrue(_pad.leftStickButton.isPressed);
-            SendPad(state.WithButton(GamepadButton.LeftStick, false));
-            Assert.IsFalse(_pad.leftStickButton.isPressed);
+            SendPad(state.WithButton(GamepadButton.South));
+            Assert.IsTrue(_pad.buttonSouth.isPressed);
+            SendPad(state.WithButton(GamepadButton.South, false));
+            Assert.IsFalse(_pad.buttonSouth.isPressed);
             yield return new WaitForFixedUpdate();
         }
     }

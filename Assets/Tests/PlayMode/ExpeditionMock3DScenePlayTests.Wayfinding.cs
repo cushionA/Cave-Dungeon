@@ -31,11 +31,11 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(guide);
             yield return null;
             yield return null;
-            Assert.That(guide.text, Does.Contain("真鍮の鍵").And.Contain("Y").And.Contain("長押し").And.Not.Contain("Hold"));
+            Assert.That(guide.text, Does.Contain("真鍮の鍵").And.Contain("B").And.Not.Contain("長押し").And.Not.Contain("Hold"));
             player.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
             yield return null;
             yield return null;
-            Assert.That(guide.text, Does.StartWith("E 長押し").And.Contain("真鍮の鍵"));
+            Assert.That(guide.text, Does.StartWith("E").And.Not.Contain("長押し").And.Contain("真鍮の鍵"));
             player.SwitchCurrentControlScheme("Gamepad", pad);
             NpcInteraction3D post = Find<NpcInteraction3D>("Drill muster post");
             PlaceKnight(knight, post.transform.position + new Vector3(0f, .05f, -.45f));
@@ -48,7 +48,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(guide.text, Does.Contain("タイムアタック"));
-            Assert.That(guide.text, Does.Contain("Y"));
+            Assert.That(guide.text, Does.Contain("B"));
             Assert.AreEqual(DisplayStyle.Flex, guide.resolvedStyle.display);
             player.GetComponent<PlayerCharacterInput3D>().enabled = false;
             yield return null;

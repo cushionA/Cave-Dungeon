@@ -329,7 +329,8 @@ namespace Game.Tests.PlayMode
             int hash = knight.Actor.Hash;
             Assert.AreEqual(4201, loadout.CurrentWeaponId);
             Assert.AreEqual(4211, loadout.CurrentCoreId);
-            Assert.AreEqual(4221, loadout.GetSpellId(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetSpellId(0));
+            Assert.IsTrue(loadout.OwnsWeapon(4205));
             Assert.AreEqual(4241, loadout.CurrentCooperationId);
             Assert.AreEqual(1, progression.Level);
             int intelligence = GameManager.Data.GetAttributes(hash).intel;
@@ -345,11 +346,7 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-core-4212");
             Assert.AreEqual(4212, loadout.CurrentCoreId);
             Assert.AreEqual(intelligence + 4, GameManager.Data.GetAttributes(hash).intel);
-            Submit(root, "loadout-tab-magic");
-            Submit(root, "loadout-magic-slot-1");
-            Submit(root, "loadout-magic-4222");
-            Assert.AreEqual(1, loadout.ActiveSpellSlot);
-            Assert.AreEqual(4222, loadout.GetSpellId(1));
+            Assert.IsNull(root.Q<Button>("loadout-tab-magic"));
             Submit(root, "loadout-tab-cooperation");
             Assert.IsNull(root.Q<Label>("loadout-cooperation-empty"));
             Assert.AreEqual("防御支援", root.Q<Button>("loadout-cooperation-4241")?.text);
@@ -357,7 +354,7 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-cooperation-4242");
             Assert.AreEqual(4242, loadout.CurrentCooperationId);
             Assert.AreEqual(1, GameManager.Inventory.Remove(4242, 1));
-            Submit(root, "loadout-tab-magic");
+            Submit(root, "loadout-tab-cores");
             Submit(root, "loadout-tab-cooperation");
             Assert.AreEqual("連携が未装備です", root.Q<Label>("loadout-cooperation-empty")?.text);
             Assert.IsNull(root.Q<Button>("loadout-cooperation-4242"));
@@ -394,7 +391,6 @@ namespace Game.Tests.PlayMode
             ExpeditionLoadoutPanel3D panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
             Assert.That(GameManager.Inventory.Remove(4202, 1), Is.EqualTo(1));
             Assert.That(GameManager.Inventory.Remove(4212, 1), Is.EqualTo(1));
-            Assert.That(GameManager.Inventory.Remove(4222, 1), Is.EqualTo(1));
             Assert.IsFalse(loadout.OwnsWeapon(4202));
             Assert.IsFalse(loadout.OwnsCore(4212));
             Assert.IsFalse(loadout.OwnsSpell(4222));
@@ -432,8 +428,7 @@ namespace Game.Tests.PlayMode
             Assert.That(root.Q<Button>("loadout-weapon-4202"), Is.Not.Null);
             Submit(root, "loadout-tab-cores");
             Assert.That(root.Q<Button>("loadout-core-4212"), Is.Not.Null);
-            Submit(root, "loadout-tab-magic");
-            Assert.That(root.Q<Button>("loadout-magic-4222"), Is.Not.Null);
+            Assert.IsNull(root.Q<Button>("loadout-tab-magic"));
             Submit(root, "loadout-close");
         }
 
@@ -524,18 +519,14 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(marker.activeInHierarchy);
             Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
 
-            Assert.That(inventory.Remove(filler, 4), Is.EqualTo(4));
+            Assert.That(inventory.Remove(filler, 3), Is.EqualTo(3));
             yield return HoldPickupKey(keyboard);
             Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(100));
             Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.Zero);
             Assert.That(inventory.GetCount(4213, ItemCategory.Core), Is.EqualTo(1));
-            Assert.That(inventory.GetCount(4223, ItemCategory.PlayerMagic), Is.EqualTo(1));
+            Assert.That(inventory.GetCount(4223, ItemCategory.PlayerMagic), Is.Zero);
             Assert.That(inventory.GetCount(4231, ItemCategory.Shield), Is.EqualTo(1));
             Assert.AreEqual(0, inventory.GetCount(4224, ItemCategory.PlayerMagic));
-            Assert.IsTrue(marker.activeInHierarchy);
-            Assert.AreEqual(1, inventory.Remove(filler, 1));
-            yield return HoldPickupKey(keyboard);
-            Assert.AreEqual(1, inventory.GetCount(4224, ItemCategory.PlayerMagic));
             Assert.AreEqual(0, inventory.GetCount(4232, ItemCategory.Shield));
             Assert.IsTrue(marker.activeInHierarchy);
             Assert.AreEqual(1, inventory.Remove(filler, 1));
@@ -567,9 +558,7 @@ namespace Game.Tests.PlayMode
             var gear = new[]
             {
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
-                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
-                new ItemEntry { itemId = 4224, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4232, category = ItemCategory.Shield, count = 1, maxStack = 1 },
             };
             var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
@@ -903,7 +892,6 @@ namespace Game.Tests.PlayMode
             foreach (ItemEntry item in new[]
             {
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
-                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
             })
             {
@@ -912,6 +900,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryEquipWeapon(4202));
             Assert.IsTrue(loadout.TryEquipCore(4213));
             Assert.IsTrue(loadout.TryEquipShield(4231));
+            Assert.AreEqual(1, inventory.Add(4223, ItemCategory.PlayerMagic, 1, 1)); // 旧版の所持品
             Assert.IsTrue(loadout.TryAssignSpell(1, 4223));
             Assert.IsTrue(loadout.TrySelectSpellSlot(1));
             Assert.IsNotNull(GameManager.Saves.Save(0));
@@ -924,7 +913,7 @@ namespace Game.Tests.PlayMode
             yield return WalkNear(knight, chest.transform.position);
             Assert.IsTrue(chest.TryInteract(knight));
             Assert.IsTrue(loadout.OwnsCore(4214));
-            Assert.IsTrue(loadout.OwnsSpell(4224));
+            Assert.IsFalse(loadout.OwnsSpell(4224));
             Assert.IsTrue(loadout.OwnsShield(4232));
             Assert.IsFalse(ShopLogic.TrySell(GameManager.Currency, inventory, 4214, ItemCategory.Core, 10));
             CheckSelection();
@@ -936,7 +925,7 @@ namespace Game.Tests.PlayMode
             yield return WalkNear(knight, chest.transform.position);
             Assert.IsFalse(chest.TryInteract(knight));
             Assert.AreEqual(1, inventory.GetCount(4214, ItemCategory.Core));
-            Assert.AreEqual(1, inventory.GetCount(4224, ItemCategory.PlayerMagic));
+            Assert.AreEqual(0, inventory.GetCount(4224, ItemCategory.PlayerMagic));
             Assert.AreEqual(1, inventory.GetCount(4232, ItemCategory.Shield));
             CheckSelection();
 
@@ -967,9 +956,7 @@ namespace Game.Tests.PlayMode
             var equipment = new[]
             {
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
-                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
-                new ItemEntry { itemId = 4224, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4232, category = ItemCategory.Shield, count = 1, maxStack = 1 },
             };
             var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
@@ -1135,15 +1122,7 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-tab-cores");
             Submit(root, "loadout-core-4213");
             Assert.That(loadout.CurrentCoreId, Is.EqualTo(4213));
-            Submit(root, "loadout-tab-magic");
-            Submit(root, "loadout-magic-4223");
-            Assert.That(loadout.GetSpellId(0), Is.EqualTo(4223));
-            Assert.IsTrue(loadout.OwnsSpell(4224));
-            Submit(root, "loadout-magic-slot-2");
-            Submit(root, "loadout-magic-4224");
-            Assert.AreEqual(4224, loadout.GetSpellId(2));
-            Assert.AreEqual(MagicType.Recover, loadout.FindSpell(4224).Attack.magicType);
-            StringAssert.Contains("HP 24", ExpeditionEquipmentDescription.FromLoadout(loadout, ItemCategory.PlayerMagic, 4224));
+            Assert.IsNull(root.Q<Button>("loadout-tab-magic"));
             Submit(root, "loadout-close");
         }
 
@@ -1508,7 +1487,7 @@ namespace Game.Tests.PlayMode
             {
                 input.SwitchCurrentControlScheme("Gamepad", pad);
                 Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
                 InputSystem.Update();
                 Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
                 yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
@@ -1657,7 +1636,7 @@ namespace Game.Tests.PlayMode
                 Vector3 departure = knight.Motor.FeetPosition;
                 Vector3 caster = sister.Motor.FeetPosition;
                 Assert.That(Vector3.Distance(departure, caster), Is.GreaterThan(2f));
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadUp));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadRight));
                 InputSystem.Update();
                 InputSystem.QueueStateEvent(pad, new GamepadState());
                 InputSystem.Update();

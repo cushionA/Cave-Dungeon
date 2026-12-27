@@ -87,7 +87,12 @@ namespace Game.Runtime
                 && combat.attack3D.shape == AttackShape3D.Melee
                 && TryGetAttackSettings(instanceId, out AttackExecutionSettings settings))
             {
-                combat.forwardStepEnd += owner.Motor.LightOpenerExtraTime(owner.Actor, settings);
+                float extra = owner.Motor.LightOpenerExtraTime(owner.Actor, settings);
+                combat.forwardStepEnd += extra;
+                if (extra > 0f && owner.Motor.HasRunUp(owner.Actor))
+                {
+                    combat.runningSpeed = Vector3.Dot(owner.Motor.Velocity, owner.Motor.Facing);
+                }
             }
             return true;
         }
@@ -201,7 +206,9 @@ namespace Game.Runtime
             float movingSeconds = stepEnd - Mathf.Max(current.elapsed, definition.moveStartTime);
             if (movingSeconds <= 0f) { return false; }
 
-            float speed = definition.moveSpeed * current.speedMultiplier * Mathf.Clamp01(movingSeconds / deltaTime);
+            float speed = combat.runningSpeed > 0f ? combat.runningSpeed : definition.moveSpeed * current.speedMultiplier;
+            if (entry.attackSettings.Retreat) { speed = -speed; }
+            speed *= Mathf.Clamp01(movingSeconds / deltaTime);
             velocity = new Vector3(current.direction.x, 0f, current.direction.y) * speed;
             return true;
         }
@@ -424,6 +431,12 @@ namespace Game.Runtime
             }
             else
             {
+                if (consumable == null && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry melee)
+                    && melee.companionProjectile != null)
+                {
+                    LaunchCompanionProjectile(owner, current, melee);
+                    if (owner == null || owner.Actor != current.ownerRef || !_combat.ContainsKey(current.instanceId)) { return; }
+                }
                 BeginSpatialRepeat(owner, current, combat, context);
                 if (combat.repeat3D == null) { ClearGroundWarning(combat); }
                 if (combat.attack3D.shape == AttackShape3D.GroundArea)
@@ -506,6 +519,25 @@ namespace Game.Runtime
                 combat.fallenMarks ??= new Dictionary<ActorRef, (PhysicsScene, Vector3)>();
                 combat.fallenMarks.TryAdd(actor.Actor, (world, center));
             }
+        }
+
+        // 弾も同じ一振りに属する。独立した行動を開始すると手の占有とスタミナ消費が重複する。
+        private void LaunchCompanionProjectile(CharacterActor3D owner, in ActionExecution current, ActionCatalog.Entry melee)
+        {
+            ActionCatalog.Entry shot = melee.companionProjectile;
+            if (GameManager.Projectiles3D == null
+                || (melee.projectileChargeThreshold > 0f && !current.fullyCharged)
+                || _data.GetResources(owner.ObjectHash).currentMp < melee.projectileExtraMp) { return; }
+            AttackMotionData attack = shot.CreateAttack();
+            attack.actionInstanceId = current.instanceId;
+            attack.equipmentStatusEffects = GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, shot.equipmentSource);
+            if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, attack, shot.authoredBaseDamage, _data,
+                GameManager.Actors, out AttackContext context, GameManager.Equipment, shot.authoredEquipmentDamageSource,
+                shot.authoredAttributeScaling, null) || context.Owner != current.ownerRef) { return; }
+
+            _data.GetResources(owner.ObjectHash).currentMp -= melee.projectileExtraMp;
+            CombatExecution missile = new CombatExecution { attack = attack, magic = shot.CreateMagic(), attack3D = shot.attack3D };
+            ReleaseProjectiles3D(owner, current, missile, context, shot.spreadAngle);
         }
 
         private void ReleaseProjectiles3D(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,

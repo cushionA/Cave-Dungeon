@@ -21,6 +21,10 @@ namespace Game.Runtime
         private (ActorRef Owner, Vector3 Direction, float Multiplier) _runUp;
         private float _groundApproachSpeed;
 
+        internal bool HasRunUp(ActorRef owner) => owner.IsValid && _runUp.Owner == owner
+            && IsGrounded && _groundApproachSpeed > 0f && Time.fixedTimeAsDouble - _lastSimulatedFixedTime <= Time.fixedDeltaTime * 1.5
+            && Vector3.Dot(Velocity, _runUp.Direction) >= _groundApproachSpeed * .85f;
+
         internal float LightOpenerExtraTime(ActorRef owner, in AttackExecutionSettings settings)
         {
             // 押下と同時にスティックを離しても直前の実移動を使う。壁押し・横移動・回避には乗せない。
@@ -96,6 +100,8 @@ namespace Game.Runtime
                 displacement = _aerial.forward * (settings.DivingForwardSpeed * deltaTime);
                 return Mathf.Max(1f, settings.DivingGravityMultiplier);
             }
+            // 助走ジャンプ中の弱攻撃で滞空時間や到達高度を増やさない。
+            if (_playerJump.Owner == player.Actor) { return 1f; }
             if (current.elapsed >= settings.AirHangDuration) { return 1f; }
             Vector2 direction = settings.AerialMoveDirection.normalized;
             float speed = settings.MovementSpeed > 0f ? settings.MovementSpeed : settings.AerialMoveSpeedDefault;

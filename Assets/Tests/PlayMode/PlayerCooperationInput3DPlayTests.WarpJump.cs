@@ -28,7 +28,15 @@ namespace Game.Tests.PlayMode
             for (int i = 0; i < 25 && !_knight.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
             Assert.IsTrue(_knight.Motor.IsGrounded);
 
-            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Space));
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.Space));
+            InputSystem.Update();
+            _devices.currentTime += .3;
+            yield return new WaitForFixedUpdate();
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.Space, Key.C));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            departure = _knight.transform.position;
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             InputSystem.Update();
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             InputSystem.Update();

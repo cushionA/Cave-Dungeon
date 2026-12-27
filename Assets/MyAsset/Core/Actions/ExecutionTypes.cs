@@ -160,6 +160,7 @@ namespace Game.Core
         public bool canCancel;
         public bool forced;
         public bool holdForCharge;
+        public bool fullyCharged;
         public bool released;
         public long sourceInstanceId;
         public AttackEquipmentSource? techniqueHand;

@@ -158,7 +158,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(20, GameManager.Data.GetCombatStats(owner).attack.slash);
             Assert.AreEqual(AbilityFlag.DoubleJump, GameManager.Data.GetFlags(owner).AbilityFlags);
 
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(100, Hp(first));
@@ -178,7 +178,7 @@ namespace Game.Tests.PlayMode
 
             first.transform.position += Vector3.left * 4f;
             second.transform.position = Vector3.forward * 5f;
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Fly();
@@ -270,7 +270,7 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
 
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(80, Hp(near));
@@ -288,7 +288,7 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(bowGear, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Weapon);
             Assert.AreSame(nextCore, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Core);
 
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Fly();
@@ -474,7 +474,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             var execution = GameManager.Actions.Execution;
             int owner = _knight.Actor.Hash;
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             Assert.IsTrue(loadout.TryEquipCore(paired));
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(execution.GetPrimary(owner, out _), "差し替え前の入力に新しい装備を混ぜない");
@@ -495,7 +495,7 @@ namespace Game.Tests.PlayMode
             IEnumerator CheckAttack(float windup)
             {
                 int before = Hp(target);
-                Tap(GamepadButton.West);
+                Tap(GamepadButton.RightShoulder);
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution current));
                 Assert.AreEqual(windup, current.definition.anticipationDuration, 0.001f);
@@ -566,17 +566,17 @@ namespace Game.Tests.PlayMode
                 {
                     InputSystem.QueueStateEvent(_pad, new GamepadState { rightTrigger = 1f });
                     InputSystem.Update();
-                    SetButton(GamepadButton.West, false);
-                    Tap(GamepadButton.West); // 後から先頭の弱派生を選んでも、確定した強派生を奪わない。
+                    SetButton(GamepadButton.RightShoulder, false);
+                    Tap(GamepadButton.RightShoulder); // 後から先頭の弱派生を選んでも、確定した強派生を奪わない。
                 }
-                else { Tap(GamepadButton.West); }
+                else { Tap(GamepadButton.RightShoulder); }
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual(mana - 2, Mp());
                 execution.Tick(0.25f);
                 Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(target.Actor.Hash).ActState);
                 if (strong)
                 {
-                    Tap(GamepadButton.West);
+                    Tap(GamepadButton.RightShoulder);
                     yield return new WaitForFixedUpdate();
                     Assert.AreEqual(mana - 2, Mp(), "完了した固有技の派生待ちに通常攻撃を割り込ませない");
                 }
@@ -623,7 +623,7 @@ namespace Game.Tests.PlayMode
             yield return BeginTechnique();
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution started));
             Assert.AreEqual(mp - 3, Mp());
-            Tap(GamepadButton.West);
+            Tap(GamepadButton.RightShoulder);
             execution.Tick(0.3f);
             Assert.IsTrue(execution.HasPendingFrom(started.instanceId));
             Assert.IsTrue(loadout.TryEquipShield(blank));
@@ -682,7 +682,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsFalse(loadout.TryEquipShield(blankId));
                 Assert.AreSame(special, loadout.ResolveTechnique(_knight.Actor));
                 execution.Tick(0.12f);
-                Tap(GamepadButton.West);
+                Tap(GamepadButton.RightShoulder);
                 if (afterCompletion) { execution.Tick(0.3f); }
                 Assert.IsTrue(loadout.TryEquipCore(plainId));
                 Assert.AreSame(normal, loadout.ResolveTechnique(_knight.Actor));
@@ -766,10 +766,12 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(charge, started.holdForCharge);
                 if (charge)
                 {
-                    execution.Tick(0.75f);
+                    execution.Tick(started.definition.anticipationDuration + expected.chargeTimeMax - 0.01f);
                     Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                    execution.Tick(0.01f);
+                    Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
                 }
-                SetButton(GamepadButton.RightShoulder, false);
+                SetButton(GamepadButton.LeftTrigger, false);
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual(mana - expected.mpCost, Mp());
                 Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
@@ -799,9 +801,9 @@ namespace Game.Tests.PlayMode
         private IEnumerator BeginTechnique(bool keepHeld = false)
         {
             yield return new WaitForFixedUpdate();
-            SetButton(GamepadButton.RightShoulder, true);
+            SetButton(GamepadButton.LeftTrigger, true);
             yield return new WaitForFixedUpdate();
-            if (!keepHeld) { SetButton(GamepadButton.RightShoulder, false); }
+            if (!keepHeld) { SetButton(GamepadButton.LeftTrigger, false); }
         }
 
         [UnityTest]
@@ -829,12 +831,12 @@ namespace Game.Tests.PlayMode
             GameManager.SampleCharacterSpatial();
             SetButton(GamepadButton.LeftShoulder, true);
             yield return new WaitForFixedUpdate();
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.West));
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.RightShoulder));
             InputSystem.Update();
             CollectionAssert.AreEqual(new[] { target.Actor }, adapter.MultiLockTargets);
-            SetButton(GamepadButton.West, true);
+            SetButton(GamepadButton.RightShoulder, true);
             Assert.That(adapter.MultiLockTargets, Is.Empty);
-            SetButton(GamepadButton.West, false);
+            SetButton(GamepadButton.RightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
         }
@@ -872,16 +874,17 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution started));
             Assert.IsTrue(started.holdForCharge);
-            execution.Tick(0.61f);
+            execution.Tick(0.59f);
             Assert.IsTrue(execution.TryGetInstance(started.instanceId, out ActionExecution charging));
             Assert.AreEqual(AnimationPhase.Charging, charging.phase);
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(mana - 4, Mp());
 
-            SetButton(GamepadButton.LeftShoulder, true);
-            yield return new WaitForFixedUpdate();
+            execution.Tick(0.01f);
             Assert.IsTrue(execution.TryGetInstance(started.instanceId, out ActionExecution released));
             Assert.AreEqual(2f, released.chargeMultiplier);
+            SetButton(GamepadButton.LeftShoulder, true);
+            yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(mana - 4, Mp());
             SetButton(GamepadButton.LeftShoulder, false);
@@ -897,7 +900,7 @@ namespace Game.Tests.PlayMode
             void GuardAndSkill()
             {
                 var state = new GamepadState().WithButton(GamepadButton.LeftShoulder);
-                state = state.WithButton(GamepadButton.RightShoulder);
+                state.leftTrigger = 1f;
                 InputSystem.QueueStateEvent(_pad, state);
                 InputSystem.Update();
             }
@@ -933,7 +936,7 @@ namespace Game.Tests.PlayMode
                 weapons: new[]
                 {
                     Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon),
-                    Weapon(catalystId, CreateCatalyst(), weapon),
+                    Weapon(catalystId, CreateCatalyst(spell), weapon),
                 },
                 spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
             GameObject visual = new GameObject("Shield presentation");
@@ -982,7 +985,7 @@ namespace Game.Tests.PlayMode
 
             SendGuardAndSkill(guard: false, trigger: false);
             Assert.IsTrue(loadout.TryEquipShield(shieldId));
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(visual.activeSelf);
             SendGuardAndSkill(guard: true, trigger: true);
@@ -1011,7 +1014,7 @@ namespace Game.Tests.PlayMode
             void SendGuardAndSkill(bool guard, bool trigger)
             {
                 GamepadState state = new GamepadState().WithButton(GamepadButton.LeftShoulder, guard);
-                state = state.WithButton(GamepadButton.RightShoulder, trigger);
+                state.leftTrigger = trigger ? 1f : 0f;
                 InputSystem.QueueStateEvent(_pad, state);
                 InputSystem.Update();
             }
@@ -1261,7 +1264,7 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(nextId, ItemCategory.Weapon, 1, 1);
             GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
 
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(GripMode.OneHanded, GameManager.Data.GetEquipmentStatus(owner).gripMode);
             Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
@@ -1269,13 +1272,13 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryEquipShield(shieldId));
             AssertGrip(GripMode.OneHanded);
 
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             AssertGrip(GripMode.TwoHanded);
             Assert.AreSame(first, loadout.ResolveWeaponAttack());
 
             Assert.IsTrue(GameManager.Actions.TrySetGuarding(owner, true, out long guard));
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(guard, out _));
             AssertGrip(GripMode.TwoHanded);
@@ -1292,20 +1295,20 @@ namespace Game.Tests.PlayMode
             AssertGrip(GripMode.OneHanded);
 
             _playerInput.SwitchCurrentControlScheme("Gamepad", _pad);
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             AssertGrip(GripMode.TwoHanded);
             Assert.IsNotNull(GameManager.Saves.Save(0));
             Assert.IsTrue(GameManager.Saves.Load(0));
             AssertGrip(GripMode.OneHanded);
 
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             AssertGrip(GripMode.TwoHanded);
             Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
             AssertGrip(GripMode.OneHanded);
 
-            yield return HoldGrip();
+            Tap(GamepadButton.North);
             yield return new WaitForFixedUpdate();
             AssertGrip(GripMode.TwoHanded);
             ActorRef original = _knight.Actor;
@@ -1511,7 +1514,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LoadoutSkill_SelectingOrClearingAnOwnedSpellSlot_DeterminesTheCastAndCost()
+        public IEnumerator LoadoutSkill_LegacySpellSlotsRoundTripWithoutSupplyingWeaponActions()
         {
             const int quickId = 1805, heavyId = 1806;
             AttackInfo quick = CreateProjectile("Quick spell", AttackCategory.Magic, mpCost: 6, windup: k_CastWindup);
@@ -1540,27 +1543,27 @@ namespace Game.Tests.PlayMode
 
             Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
-            Assert.AreEqual(31f, Mp());
+            Assert.AreEqual(40f, Mp());
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             execution.Tick(k_CastWindup);
             Fly();
-            Assert.AreEqual(80, Hp(first));
+            Assert.AreEqual(100, Hp(first));
             execution.Tick(0.5f);
 
             Assert.IsTrue(loadout.TryClearSpell(1));
             Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
-            AssertNoCast(execution, 31);
+            AssertNoCast(execution, 40);
             Assert.IsTrue(loadout.TrySelectSpellSlot(0));
             first.transform.position += Vector3.left * 4f;
             second.transform.position = Vector3.forward * 5f;
 
             Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
-            Assert.AreEqual(25f, Mp());
+            Assert.AreEqual(40f, Mp());
             execution.Tick(k_CastWindup);
             Fly();
-            Assert.AreEqual(90, Hp(second));
+            Assert.AreEqual(100, Hp(second));
             execution.Tick(0.5f);
 
             Assert.IsTrue(GameManager.Saves.Load(0));
@@ -1586,13 +1589,6 @@ namespace Game.Tests.PlayMode
             GameManager.Projectiles3D.SimulationTick(0.65f);
         }
 
-        private IEnumerator HoldGrip()
-        {
-            SetButton(GamepadButton.RightStick, true);
-            yield return new WaitForSecondsRealtime(.42f);
-            SetButton(GamepadButton.RightStick, false);
-        }
-
         private void Tap(GamepadButton button)
         {
             SetButton(button, true);
@@ -1601,7 +1597,8 @@ namespace Game.Tests.PlayMode
 
         private void SetButton(GamepadButton button, bool pressed)
         {
-            InputSystem.QueueStateEvent(_pad, button == GamepadButton.RightTrigger
+            InputSystem.QueueStateEvent(_pad, button == GamepadButton.LeftTrigger
+                ? new GamepadState { leftTrigger = pressed ? 1f : 0f } : button == GamepadButton.RightTrigger
                 ? new GamepadState { rightTrigger = pressed ? 1f : 0f } : new GamepadState().WithButton(button, pressed));
             InputSystem.Update();
         }
@@ -1663,10 +1660,11 @@ namespace Game.Tests.PlayMode
             return attack;
         }
 
-        private EquipmentDefinition CreateCatalyst()
+        private EquipmentDefinition CreateCatalyst(AttackInfo heavy = null)
         {
             EquipmentDefinition weapon = CreateGear(EquipSlot.Weapon, 0);
             SetField(weapon, "_isCatalyst", true);
+            if (heavy != null) { SetField(weapon, "_weaponActions", new WeaponActions { heavy = heavy }); }
             return weapon;
         }
 
