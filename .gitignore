@@ -65,6 +65,7 @@ Story/
 # Binary assets — too large for Git
 *.wav
 !/Assets/MyAsset/Data/Audio/PLACEHOLDER_SentinelSignal.wav
+!/Assets/MyAsset/Data/PLACEHOLDER_Combat*.wav
 *.mp3
 *.ogg
 *.fbx

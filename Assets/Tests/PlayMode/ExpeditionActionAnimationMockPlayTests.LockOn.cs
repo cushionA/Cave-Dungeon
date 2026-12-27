@@ -19,7 +19,7 @@ namespace Game.Tests.PlayMode
         {
             int owner = _knight.Actor.Hash;
             Assert.IsTrue(_knight.Motor.IsGrounded);
-            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            SendPad(new GamepadState { leftTrigger = 1f });
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.GetPrimary(owner, out ActionExecution current));
             Assert.AreEqual(12, current.definition.staminaCost);
@@ -103,7 +103,7 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(target.Actor, _knight.GetComponent<PlayerCharacterInput3D>().CameraLockTarget);
                 Assert.Less(Vector3.Dot(_knight.Motor.Velocity, _knight.Motor.Facing), 1f);
                 Vector3 start = _knight.transform.position;
-                SendPad(new GamepadState().WithButton(GamepadButton.West));
+                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
                 yield return new WaitForFixedUpdate();
                 long id = AnticipatingInstance();
                 SendPad(default);
@@ -127,7 +127,7 @@ namespace Game.Tests.PlayMode
             Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, view);
             _knight.transform.rotation = Quaternion.LookRotation(front);
             CharacterActor3D flank = CreateTarget(_knight.transform.position + front * 1.4f + right * 1.8f);
-            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             long id = AnticipatingInstance();
             Vector3 before = _knight.transform.position;
@@ -164,7 +164,7 @@ namespace Game.Tests.PlayMode
             _knight.transform.rotation = Quaternion.LookRotation(-forward);
             CharacterActor3D behind = CreateTarget(start + forward * 1.3f);
             CharacterActor3D ahead = CreateTarget(start - forward * 2f);
-            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             long id = AnticipatingInstance();
             SendPad(default);
@@ -197,7 +197,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             PlayerCharacterInput3D adapter = _knight.GetComponent<PlayerCharacterInput3D>();
             Assert.AreEqual(target.Actor, adapter.CameraLockTarget);
-            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             AnticipatingInstance();
             Vector3 facing = _knight.Motor.Facing;
@@ -248,14 +248,14 @@ namespace Game.Tests.PlayMode
         {
             Camera view = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
             _knight.transform.rotation = Quaternion.LookRotation(PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, view));
-            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             SendPad(default);
             foreach (Vector2 stick in new[] { Vector2.right, Vector2.left })
             {
                 Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution action));
                 _execution.Tick(action.definition.anticipationDuration + action.definition.activeDuration + .01f);
-                SendPad(new GamepadState().WithButton(GamepadButton.West));
+                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
                 yield return new WaitForFixedUpdate();
                 SendPad(new GamepadState { leftStick = stick });
                 _execution.Tick(action.definition.recoveryDuration);
@@ -275,7 +275,7 @@ namespace Game.Tests.PlayMode
             GamepadState guard = new GamepadState().WithButton(GamepadButton.LeftShoulder);
             SendPad(guard);
             yield return new WaitForFixedUpdate();
-            SendPad(guard.WithButton(GamepadButton.West));
+            SendPad(guard.WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             AnticipatingInstance();
             Assert.IsTrue(_execution.EvaluateEffects(_knight.Actor.Hash).hasSuperArmor);
@@ -294,12 +294,12 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
             AttackInfo art = _loadout.ResolveTechnique(_knight.Actor);
             Assert.AreEqual("火走り", art.attackName);
-            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            SendPad(new GamepadState { leftTrigger = 1f });
             yield return new WaitForFixedUpdate();
             long first = AnticipatingInstance();
             SendPad(default);
             _execution.Tick(art.GetMotion().preMotionDuration + k_ActiveSampleOffset);
-            SendPad(new GamepadState().WithButton(GamepadButton.West));
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
             yield return new WaitForFixedUpdate();
             SendPad(default);
             _execution.Tick(.6f);
@@ -331,6 +331,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             InputAction guard = _knight.GetComponent<PlayerInput>().actions["Player/Guard"];
             int binding = guard.GetBindingIndex(group: "Gamepad");
+            _knight.GetComponent<PlayerInput>().actions["Player/WeaponSkill"].Disable();
             guard.ApplyBindingOverride(binding, "<Gamepad>/leftTrigger");
             try
             {
@@ -345,7 +346,7 @@ namespace Game.Tests.PlayMode
                 SendPad(new GamepadState { leftTrigger = 1f });
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
-                SendPad(new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.West));
+                SendPad(new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.RightShoulder));
                 Assert.IsTrue(guard.IsPressed());
                 Assert.IsFalse(_pad.leftTrigger.isPressed);
                 yield return new WaitForFixedUpdate();
@@ -397,7 +398,7 @@ namespace Game.Tests.PlayMode
                 }
                 else
                 {
-                    SendPad(new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.West)
+                    SendPad(new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.RightShoulder)
                         .WithButton(GamepadButton.LeftShoulder, guard));
                 }
                 yield return new WaitForFixedUpdate();

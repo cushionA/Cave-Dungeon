@@ -63,20 +63,20 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TryEquipCore(4213));
             Assert.IsTrue(_loadout.TrySwitchGrip(owner));
             float stamina = GameManager.Data.GetVitals(owner.Hash).currentStamina;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             foreach (float cost in new[] { 5f, 7f, 20f })
             {
                 Assert.IsTrue(_execution.GetPrimary(owner.Hash, out ActionExecution swing));
                 Assert.AreEqual(cost, swing.definition.staminaCost);
                 Assert.IsFalse(_loadout.TrySwitchGrip(owner));
                 _execution.Tick(swing.definition.anticipationDuration + swing.definition.activeDuration + 0.01f);
-                if (cost < 20f) { yield return Press(GamepadButton.West); }
+                if (cost < 20f) { yield return Press(GamepadButton.RightShoulder); }
                 _execution.Tick(swing.definition.recoveryDuration);
                 yield return new WaitForFixedUpdate();
             }
             Assert.AreEqual(stamina - 32f, GameManager.Data.GetVitals(owner.Hash).currentStamina);
             Assert.IsFalse(_execution.GetPrimary(owner.Hash, out _));
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             Assert.IsTrue(_execution.GetPrimary(owner.Hash, out ActionExecution restart));
             Assert.AreEqual(5f, restart.definition.staminaCost);
         }

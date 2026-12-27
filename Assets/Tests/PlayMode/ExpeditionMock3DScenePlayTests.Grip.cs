@@ -109,7 +109,7 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl));
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution art));
@@ -222,9 +222,9 @@ namespace Game.Tests.PlayMode
 
             IEnumerator SwitchGrip()
             {
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightStick));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North));
                 InputSystem.Update();
-                yield return new WaitForSecondsRealtime(.42f);
+                yield return new WaitForFixedUpdate();
                 InputSystem.QueueStateEvent(pad, new GamepadState());
                 InputSystem.Update();
                 yield return new WaitForFixedUpdate();

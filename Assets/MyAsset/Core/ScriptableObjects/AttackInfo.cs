@@ -41,6 +41,13 @@ namespace Game.Core
         [InlineProperty]
         public ProjectileInfo projectileInfo;
 
+        [TitleGroup("飛翔体"), Tooltip("近接攻撃と同時に発生する独立した直射弾。威力・判定・知力補正・命中演出は弾側、行動コストは本体側で指定。")]
+        public AttackInfo companionProjectile;
+        [TitleGroup("飛翔体"), ShowIf(nameof(companionProjectile)), Range(0f, 1f)]
+        public float projectileChargeThreshold;
+        [TitleGroup("飛翔体"), ShowIf(nameof(companionProjectile)), Min(0)]
+        public int projectileExtraMp;
+
         [TitleGroup("吹き飛ばし")]
         [InlineProperty]
         public KnockbackInfo knockbackInfo;
@@ -136,6 +143,7 @@ namespace Game.Core
         [TitleGroup("コンボ")]
         [Tooltip("地上で疾走した直後の弱初段に加える踏み込み時間（秒）。通常前進分とは重複しない。")]
         [MinValue(0)] public float sprintLightExtraTime;
+        [LabelText("向きを保って後退")] public bool retreat;
 
         [TitleGroup("コンボ")]
         [Tooltip("地上攻撃の復帰を回避で中断できるようにし、判定終了の何秒前から短押しを予約するか指定。0なら両方無効。")]

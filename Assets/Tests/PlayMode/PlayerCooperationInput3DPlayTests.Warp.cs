@@ -436,6 +436,7 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition catalyst = ScriptableObject.CreateInstance<EquipmentDefinition>();
             _combatSettings.Add(catalyst);
             SetField(catalyst, "_isCatalyst", true);
+            SetField(catalyst, "_weaponActions", new WeaponActions { heavy = spell });
             PlayerCombatLoadout3D.WeaponOption weapon = new();
             SetField(weapon, "itemId", weaponId);
             SetField(weapon, "equipment", catalyst);
@@ -466,8 +467,8 @@ namespace Game.Tests.PlayMode
 
         private void TapWarpGamepad()
         {
-            SetWarpButton(GamepadButton.DpadUp, true);
-            SetWarpButton(GamepadButton.DpadUp, false);
+            SetWarpButton(GamepadButton.DpadRight, true);
+            SetWarpButton(GamepadButton.DpadRight, false);
         }
     }
 }

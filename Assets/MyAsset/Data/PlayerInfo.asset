@@ -52,7 +52,7 @@ MonoBehaviour:
   moveSpeed: 6
   walkSpeed: 3
   dashSpeed: 12
-  jumpHeight: 3.5
+  jumpHeight: 0.45
   dodgeWeightCapacity: 10
   dodgeSpeedByWeightRatio:
     serializedVersion: 2

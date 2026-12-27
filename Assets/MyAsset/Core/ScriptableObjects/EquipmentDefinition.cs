@@ -8,14 +8,35 @@ namespace Game.Core
     {
         public AttackInfo[] lightCombo;
         public AttackInfo heavy;
+        [Tooltip("未指定時は1段目と同じ技で追撃する。")]
+        public AttackInfo heavyFollowUp;
+        [Tooltip("構え中の弱・強派生。設定した武器はスキル短押しで通常の固有技を出す。")]
+        public AttackInfo stanceLight;
+        public AttackInfo stanceHeavy;
         public AttackInfo technique;
         public AttackInfo guardAttack;
 
         internal void ApplyOverrides(in WeaponActions overrides)
         {
             if (overrides.lightCombo is { Length: > 0 }) { lightCombo = overrides.lightCombo; }
-            if (overrides.heavy != null) { heavy = overrides.heavy; }
-            if (overrides.technique != null) { technique = overrides.technique; }
+            if (overrides.heavy != null)
+            {
+                heavy = overrides.heavy;
+                heavyFollowUp = overrides.heavyFollowUp;
+            }
+            else if (overrides.heavyFollowUp != null) { heavyFollowUp = overrides.heavyFollowUp; }
+            // 固有技を入れ替えたとき、元の構えの派生で新しい技の入力を奪わない。
+            if (overrides.technique != null)
+            {
+                technique = overrides.technique;
+                stanceLight = overrides.stanceLight;
+                stanceHeavy = overrides.stanceHeavy;
+            }
+            else
+            {
+                if (overrides.stanceLight != null) { stanceLight = overrides.stanceLight; }
+                if (overrides.stanceHeavy != null) { stanceHeavy = overrides.stanceHeavy; }
+            }
             if (overrides.guardAttack != null) { guardAttack = overrides.guardAttack; }
         }
     }
@@ -47,7 +68,7 @@ namespace Game.Core
         [SerializeField, Tooltip("盾用。片手持ちでも武器の固有技を使う。")]
         private bool _preferWeaponTechnique;
 
-        [SerializeField, Tooltip("武器の強攻撃で選択した魔法を使う。弱攻撃と固有技は武器側の設定を使う。")]
+        [SerializeField, Tooltip("魔法技に武器の知力補正を適用する。")]
         private bool _isCatalyst;
         [SerializeField, Min(0), Tooltip("この武器の強化段階。0が未強化。")]
         private int _catalystLevel;

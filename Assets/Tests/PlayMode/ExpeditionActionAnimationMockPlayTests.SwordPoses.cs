@@ -20,12 +20,12 @@ namespace Game.Tests.PlayMode
             Transform tip = _rightArm.Find("Sword/Point");
             Assert.IsTrue(tip.gameObject.activeInHierarchy);
             Quaternion rest = _rightArm.localRotation;
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             long opening = AnticipatingInstance();
             yield return PresentAt(opening, first.preMotionDuration + first.activeMotionDuration * 0.9f, AnimationPhase.Active);
             Assert.Less(_knight.transform.InverseTransformPoint(tip.position).x, -0.25f);
 
-            yield return Press(GamepadButton.West);
+            yield return Press(GamepadButton.RightShoulder);
             _execution.Tick(first.activeMotionDuration * 0.1f + first.recoveryDuration + k_ActiveSampleOffset);
             yield return new WaitForFixedUpdate();
             long followUp = AnticipatingInstance();

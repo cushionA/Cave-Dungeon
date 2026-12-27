@@ -44,3 +44,8 @@ MonoBehaviour:
     displayName: "触媒剣"
     buyPrice: 10
     maxStack: 1
+  - itemId: 4205
+    category: 0
+    displayName: "炎の魔導書"
+    buyPrice: 10
+    maxStack: 1

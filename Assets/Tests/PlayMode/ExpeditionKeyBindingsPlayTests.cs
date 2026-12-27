@@ -110,7 +110,7 @@ namespace Game.Tests.PlayMode
         public void GamepadDuplicateSwapsBothActionsAndLeavesMenuSubmitIntact()
         {
             InputAction attack = _actions["Player/Attack"];
-            InputAction jump = _actions["Player/Jump"];
+            InputAction sprint = _actions["Player/Sprint"];
             InputAction submit = _actions["UI/Submit"];
             int submits = 0;
             int attacks = 0;
@@ -118,20 +118,20 @@ namespace Game.Tests.PlayMode
             attack.performed += _ => attacks++;
             submit.Enable();
             attack.Enable();
-            Assert.IsTrue(_settings.BeginRebind(Find(attack, "<Gamepad>/buttonWest").id, null));
+            Assert.IsTrue(_settings.BeginRebind(Find(attack, "<Gamepad>/rightShoulder").id, null));
             _devices.Press(_pad.buttonSouth);
             _devices.Release(_pad.buttonSouth);
             Assert.IsFalse(_settings.IsListening);
             Assert.AreEqual(0, submits);
             Assert.AreEqual(0, attacks);
-            Assert.AreEqual("<Gamepad>/buttonWest", Find(jump, "<Gamepad>/buttonSouth").effectivePath);
+            Assert.AreEqual("<Gamepad>/rightShoulder", Find(sprint, "<Gamepad>/buttonSouth").effectivePath);
             _devices.Press(_pad.buttonSouth);
             Assert.AreEqual(1, attacks);
             Assert.AreEqual(1, submits);
             Assert.IsTrue(submit.bindings.All(b => b.overridePath == null));
             _settings.ResetToDefaults();
-            Assert.AreEqual("<Gamepad>/buttonWest", Find(attack, "<Gamepad>/buttonWest").effectivePath);
-            Assert.AreEqual("<Gamepad>/buttonSouth", Find(jump, "<Gamepad>/buttonSouth").effectivePath);
+            Assert.AreEqual("<Gamepad>/rightShoulder", Find(attack, "<Gamepad>/rightShoulder").effectivePath);
+            Assert.AreEqual("<Gamepad>/buttonSouth", Find(sprint, "<Gamepad>/buttonSouth").effectivePath);
             Assert.IsFalse(PlayerPrefs.HasKey(ExpeditionKeyBindings.k_Preference));
         }
 
@@ -143,13 +143,13 @@ namespace Game.Tests.PlayMode
             _devices.Press(_pad.buttonSouth);
             _devices.Release(_pad.buttonSouth);
             Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
-            Assert.AreEqual(south, Find(_actions["Player/GripSwitch"], stick).effectivePath);
-            Assert.AreEqual(stick, Find(_actions["Player/Jump"], south).effectivePath);
+            Assert.AreEqual("<Gamepad>/buttonNorth", Find(_actions["Player/GripSwitch"], "<Gamepad>/buttonNorth").effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Sprint"], south).effectivePath);
 
-            Assert.IsTrue(_settings.BeginRebind(Find(_actions["Player/Jump"], south).id, null));
+            Assert.IsTrue(_settings.BeginRebind(Find(_actions["Player/Sprint"], south).id, null));
             _devices.Press(_pad.selectButton);
             _devices.Release(_pad.selectButton);
-            Assert.AreEqual(view, Find(_actions["Player/Jump"], south).effectivePath);
+            Assert.AreEqual(view, Find(_actions["Player/Sprint"], south).effectivePath);
             Assert.AreEqual(stick, Find(_actions["Player/Map"], view).effectivePath);
             Assert.AreEqual(stick, Find(_actions["Player/WeaponSwitch"], view).effectivePath);
         }
@@ -160,14 +160,14 @@ namespace Game.Tests.PlayMode
             const string stick = "<Gamepad>/rightStickPress", south = "<Gamepad>/buttonSouth";
             string Record(string action, string from, string to) =>
                 "{\"id\":\"" + Find(_actions["Player/" + action], from).id + "\",\"path\":\"" + to + "\"}";
-            string saved = "{\"bindings\":[" + Record("GripSwitch", stick, south) + ","
-                + Record("Jump", south, stick) + "," + Record("Jump", "<Keyboard>/space", "<Keyboard>/z") + "]}";
+            string saved = "{\"bindings\":[" + Record("LockOn", stick, south) + ","
+                + Record("Sprint", south, stick) + "," + Record("Sprint", "<Keyboard>/space", "<Keyboard>/z") + "]}";
             PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference, saved);
             ExpeditionKeyBindings.ApplySaved(_actions);
-            Assert.AreEqual(south, Find(_actions["Player/GripSwitch"], stick).effectivePath);
+            Assert.AreEqual("<Gamepad>/buttonNorth", Find(_actions["Player/GripSwitch"], "<Gamepad>/buttonNorth").effectivePath);
             Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
-            Assert.AreEqual(stick, Find(_actions["Player/Jump"], south).effectivePath);
-            Assert.AreEqual("<Keyboard>/z", Find(_actions["Player/Jump"], "<Keyboard>/space").effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Sprint"], south).effectivePath);
+            Assert.AreEqual("<Keyboard>/z", Find(_actions["Player/Sprint"], "<Keyboard>/space").effectivePath);
             Assert.IsNull(_actions.FindAction("Player/Skill"));
             Assert.AreEqual(saved, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
         }
@@ -177,7 +177,7 @@ namespace Game.Tests.PlayMode
         {
             InputAction interact = _actions["Player/Interact"];
             Guid key = Find(interact, "<Keyboard>/e").id;
-            Guid pad = Find(interact, "<Gamepad>/buttonNorth").id;
+            Guid pad = Find(interact, "<Gamepad>/buttonEast").id;
             string message = null;
             Assert.IsTrue(_settings.BeginRebind(key, status => message = status));
             _devices.Press(_pad.buttonWest);
@@ -269,19 +269,19 @@ namespace Game.Tests.PlayMode
                 var rows = _settings.GetBindings(gamepad);
                 string Hint(string action, string keys, string pad) =>
                     rows.Single(row => row.Id == Find(_actions["Player/" + action], gamepad ? pad : keys).id).Description;
-                string attack = Hint("Attack", "<Mouse>/leftButton", "<Gamepad>/buttonWest");
+                string attack = Hint("Attack", "<Mouse>/leftButton", "<Gamepad>/rightShoulder");
                 StringAssert.Contains("弩", attack);
                 StringAssert.Contains("三段", attack);
                 StringAssert.Contains("盾なし", Hint("Guard", "<Mouse>/rightButton", "<Gamepad>/leftShoulder"));
-                StringAssert.Contains("固有技", Hint("WeaponSkill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
+                StringAssert.Contains("固有技", Hint("WeaponSkill", "<Keyboard>/leftCtrl", "<Gamepad>/leftTrigger"));
                 StringAssert.DoesNotContain("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
                 StringAssert.Contains("対象変更", Hint("LockOn", "<Mouse>/middleButton", "<Gamepad>/rightStickPress"));
                 StringAssert.Contains("触媒", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
-                string sprint = Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
+                string sprint = Hint("Sprint", "<Keyboard>/space", "<Gamepad>/buttonSouth");
                 StringAssert.Contains("詠唱", sprint);
                 StringAssert.Contains("長押し", sprint);
                 StringAssert.Contains("疾走", sprint);
-                StringAssert.Contains("助走", Hint("Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth"));
+                StringAssert.Contains("助走", Hint("Jump", "<Keyboard>/c", "<Gamepad>/leftStickPress"));
                 StringAssert.Contains("落下攻撃", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
             }
         }
@@ -291,10 +291,10 @@ namespace Game.Tests.PlayMode
         {
             var kb = _settings.GetBindings(false);
             var pad = _settings.GetBindings(true);
-            Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonEast").id));
+            Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonWest").id));
             Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/Map"], "<Keyboard>/m").id));
             Assert.IsFalse(kb.Any(b => b.Id == Find(_actions["Player/Look"], "<Pointer>/delta").id));
-            Assert.AreEqual("アイテム使用", pad.Single(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonEast").id).Label);
+            Assert.AreEqual("アイテム使用", pad.Single(b => b.Id == Find(_actions["Player/ItemUse"], "<Gamepad>/buttonWest").id).Label);
             InputAction move = _actions["Player/Move"];
             InputAction look = _actions["Player/Look"];
             Assert.IsTrue(_settings.BeginRebind(Find(move, "<Gamepad>/leftStick").id, null));
@@ -310,7 +310,7 @@ namespace Game.Tests.PlayMode
         {
             InputAction jump = _actions["Player/Jump"];
             InputAction interact = _actions["Player/Interact"];
-            int index = jump.GetBindingIndex(new InputBinding { path = "<Keyboard>/space" });
+            int index = jump.GetBindingIndex(new InputBinding { path = "<Keyboard>/c" });
             Guid id = jump.bindings[index].id;
             jump.ApplyBindingOverride(index, "<Keyboard>/z");
             interact.ApplyBindingOverride(interact.GetBindingIndex(new InputBinding { path = "<Keyboard>/e" }), "<Keyboard>/b");

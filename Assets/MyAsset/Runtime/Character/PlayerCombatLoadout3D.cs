@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.Runtime
 {
-    /// <summary>騎士のセーブ済み装備と魔法枠を、所持品と3Dの戦闘入力に接続する。</summary>
+    /// <summary>騎士のセーブ済み装備と連携を、所持品と3Dの戦闘入力に接続する。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterActor3D))]
     public sealed class PlayerCombatLoadout3D : MonoBehaviour
@@ -30,6 +30,8 @@ namespace Game.Runtime
             internal EquipmentDefinition Equipment => equipment;
             internal AttackInfo Attack => attack;
             internal GameObject Visual => visual;
+            [SerializeField] internal Material trailMaterial;
+            [SerializeField] internal Vector3 trailOffset;
 
             internal EquipmentStance3D Stance(GripMode grip)
                 => grip == GripMode.TwoHanded ? twoHandedStance : oneHandedStance;
@@ -218,8 +220,72 @@ namespace Game.Runtime
 
         private void Update() => Synchronize();
 
+        private TrailRenderer _trail;
+        private Transform _focus;
+        [SerializeField] private GameObject focusPrefab;
+        private long _swing;
+
+        private void LateUpdate()
+        {
+            WeaponOption weapon = _shownWeapon;
+            if (weapon?.Visual == null || weapon.trailMaterial == null || _actor == null || !_actor.IsAlive)
+            {
+                HideWeaponEffects();
+                return;
+            }
+            GameActionRuntime runtime = GameManager.Actions;
+            ActionExecution action = default;
+            bool attacking = runtime != null && runtime.Execution.GetPrimary(_actor.ObjectHash, out action)
+                && runtime.TryGetAttackSettings(action.instanceId, out _);
+            bool swing = attacking && action.phase == AnimationPhase.Active;
+            bool charging = attacking && action.phase == AnimationPhase.Charging;
+            bool focus = charging || (_input != null && _input.InWeaponStance);
+            if (!swing && !focus) { HideWeaponEffects(); return; }
+
+            if (_trail == null)
+            {
+                _trail = new GameObject("Weapon tip").AddComponent<TrailRenderer>();
+                _trail.emitting = false;
+                _trail.time = .14f;
+                _trail.startWidth = .12f;
+                _trail.endWidth = 0f;
+                _trail.minVertexDistance = .025f;
+                _trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (focusPrefab != null)
+                {
+                    _focus = Instantiate(focusPrefab, _trail.transform).transform;
+                    _focus.localPosition = Vector3.zero;
+                }
+            }
+            if (_trail.transform.parent != weapon.Visual.transform)
+            {
+                _trail.transform.SetParent(weapon.Visual.transform, false);
+                _trail.transform.localPosition = weapon.trailOffset;
+                _trail.Clear();
+            }
+            if (_swing != action.instanceId)
+            {
+                _swing = action.instanceId;
+                _trail.Clear();
+            }
+            _trail.sharedMaterial = weapon.trailMaterial;
+            _trail.emitting = swing;
+            if (_focus != null)
+            {
+                _focus.gameObject.SetActive(focus);
+                _focus.localScale = Vector3.one * ((charging ? .23f : .15f) + .025f * Mathf.Sin(Time.time * 12f));
+            }
+        }
+
+        private void HideWeaponEffects()
+        {
+            if (_trail != null) { _trail.emitting = false; }
+            if (_focus != null) { _focus.gameObject.SetActive(false); }
+        }
+
         private void OnDisable()
         {
+            HideWeaponEffects();
             if (_saves != null) { _saves.Loaded -= OnSlotLoaded; }
             _saves = null;
             ActorRef equipmentOwner = _equipmentOwner;
@@ -353,6 +419,26 @@ namespace Game.Runtime
                 _input?.ClearPendingSpellInput();
             }
             return accepted;
+        }
+
+        internal bool TryCycleCooperation()
+        {
+            if (!Synchronize() || !HasCooperationOptions) { return false; }
+            int current = CurrentCooperationId;
+            int start = -1;
+            for (int i = 0; i < cooperationOptions.Length; i++)
+            {
+                if (cooperationOptions[i]?.ItemId == current) { start = i; break; }
+            }
+            for (int step = 1; step <= cooperationOptions.Length; step++)
+            {
+                CooperationOption option = cooperationOptions[(start + step) % cooperationOptions.Length];
+                if (option != null && option.ItemId != current && OwnsCooperation(option.ItemId))
+                {
+                    return TryEquipCooperation(option.ItemId);
+                }
+            }
+            return false;
         }
 
         public bool TryEquipCooperation(int itemId)

@@ -198,7 +198,7 @@ namespace Game.Tests.PlayMode
 
         private void PressPad(bool pressed)
         {
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.North, pressed));
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.East, pressed));
             InputSystem.Update();
         }
     }

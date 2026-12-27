@@ -88,7 +88,7 @@ namespace Game.Runtime
                 {
                     _lastPrompt = prompt;
                     _lastBinding = binding.effectivePath;
-                    string key = _interactAction.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                    string key = ExpeditionKeyBindings.DisplayBinding(_interactAction, i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
                     bool held = string.Equals(_interactAction.interactions, "Hold", StringComparison.OrdinalIgnoreCase);
                     _guideText = held ? $"{key} 長押し　{prompt}" : $"{key}　{prompt}";
                 }

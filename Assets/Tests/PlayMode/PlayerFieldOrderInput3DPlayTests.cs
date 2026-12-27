@@ -255,7 +255,7 @@ namespace Game.Tests.PlayMode
 
         private void PressPad(bool pressed, Vector2 look = default)
         {
-            GamepadState state = new GamepadState().WithButton(GamepadButton.DpadDown, pressed);
+            GamepadState state = new GamepadState().WithButton(GamepadButton.DpadUp, pressed);
             state.rightStick = look;
             InputSystem.QueueStateEvent(_pad, state);
             InputSystem.Update();

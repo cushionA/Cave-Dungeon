@@ -48,7 +48,6 @@ namespace Game.Tests.PlayMode
         public IEnumerator ExpeditionLoot_CinderAndCloseCircle_TradeRangeAndManaForIntelligenceDamage()
         {
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
-            GameManager.Inventory.Add(4223, ItemCategory.PlayerMagic, 1, 1);
             ActorRef owner = _knight.Actor;
             Assert.IsTrue(_loadout.TryEquipCore(4213));
             Assert.AreEqual(7, GameManager.Data.GetCombatStats(owner.Hash).attack.fire);
@@ -59,10 +58,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.AreEqual(8, GameManager.Data.GetCombatStats(owner.Hash).attack.fire);
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-            Assert.IsTrue(_loadout.TryAssignSpell(0, 4223));
-            Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
-            AttackInfo spell = _loadout.ResolveSpellAttack();
+            AttackInfo spell = EquipTestHeavy(4223);
             Assert.AreEqual(1.8f, spell.attack3D.radius);
             Assert.AreEqual(0.45f, spell.GetMotion().preMotionDuration);
             Assert.IsNotNull(GameManager.Saves.Save(0));
@@ -72,7 +68,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.Saves.Load(0));
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(4213, _loadout.CurrentCoreId);
-            Assert.AreSame(spell, _loadout.ResolveSpellAttack());
+            Assert.AreSame(spell, _loadout.ResolveWeaponActions().heavy);
             Assert.AreEqual(8, GameManager.Data.GetCombatStats(_knight.Actor.Hash).attack.fire);
         }
 
@@ -96,7 +92,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
             int hp = Hp(target);
-            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            SendPad(new GamepadState { leftTrigger = 1f });
             Assert.IsTrue(input.actions["Player/WeaponSkill"].IsPressed());
             yield return new WaitForFixedUpdate();
             long id = AnticipatingInstance();
@@ -148,7 +144,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             float mp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
             int hp = Hp(target);
-            yield return Press(cast ? GamepadButton.RightTrigger : GamepadButton.West);
+            yield return Press(cast ? GamepadButton.RightTrigger : GamepadButton.RightShoulder);
             long id = AnticipatingInstance();
             _execution.Tick(1f);
             for (int i = 0; i < 40 && GameManager.Projectiles3D.ActiveCount > 0; i++)

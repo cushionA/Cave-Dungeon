@@ -10,7 +10,7 @@ namespace Game.Runtime
 
         private InputAction _cooperationAction;
         private CooperationPress _pendingCooperation;
-        private int _pendingTacticDirection = -1;
+        private InputAction _cooperationNext;
         private int _pendingTacticPresetStep;
         private ActorRef _pendingTacticPresetOwner;
         private ulong _cooperationRevision;
@@ -90,17 +90,17 @@ namespace Game.Runtime
         private void QueueCooperation(InputAction.CallbackContext context)
         {
             _pendingCooperation = CaptureCooperationPress(companion);
-            Vector2 direction = _move?.ReadValue<Vector2>() ?? Vector2.zero;
-            _pendingTacticDirection = -1;
-            if (direction.sqrMagnitude < .25f) { return; }
-            if (Mathf.Abs(direction.y) >= Mathf.Abs(direction.x)) { _pendingTacticDirection = direction.y > 0f ? 0 : 2; }
-            else { _pendingTacticDirection = direction.x > 0f ? 1 : 3; }
+        }
+
+        private void CycleCooperation(InputAction.CallbackContext context)
+        {
+            if (_combatLoadout == null || !TryGetCooperationRequester(out _) || GameManager.Saves?.IsApplyingLoad == true) { return; }
+            _combatLoadout.TryCycleCooperation();
         }
 
         internal void ClearPendingCooperation()
         {
             _pendingCooperation = default;
-            _pendingTacticDirection = -1;
             _cooperationRevision++;
             ClearPendingTacticPresetStep();
         }
@@ -141,7 +141,7 @@ namespace Game.Runtime
             _pendingCooperation = default;
             if (companion != null && _actor != null && pressed.IsCurrent(companion.Caster, _actor.Actor))
             {
-                if (!companion.TryActivateTacticShortcut(_actor, _pendingTacticDirection)) { companion.TryCooperate(_actor, pressed); }
+                companion.TryCooperate(_actor, pressed);
             }
         }
 

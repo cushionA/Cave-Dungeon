@@ -43,7 +43,7 @@ namespace Game.Tests.PlayMode
                 yield return Measure(moves.lightCombo[1], 1.2f, 7, 12, 1.2f, 0.15f);
                 yield return Measure(moves.lightCombo[2], 1.8f, 12, 20, 1.8f, 0.2f);
                 yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f);
-                yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 0.75f, charge: 1.75f);
+                yield return Measure(moves.heavyFollowUp, 1.65f, 25, 20, 0.9f, 0.3f, hold: 0.75f, charge: 1.75f);
                 yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 1f, charge: 2.5f);
                 AttackInfo technique = _loadout.ResolveTechnique(_knight.Actor);
                 if (grip == GripMode.OneHanded)
@@ -72,7 +72,8 @@ namespace Game.Tests.PlayMode
                 CharacterVitals before = GameManager.Data.GetVitals(defender);
                 float mp = GameManager.Data.GetVitals(owner).currentMp;
                 Assert.AreEqual(motion, move.damageMultiplier);
-                bool heavy = move == _loadout.ResolveWeaponActions().heavy;
+                WeaponActions current = _loadout.ResolveWeaponActions();
+                bool heavy = move == current.heavy || move == current.heavyFollowUp;
                 GamepadState state = new GamepadState().WithButton(GamepadButton.LeftShoulder, guard);
                 if (guard)
                 {
@@ -81,7 +82,7 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
                 }
                 state.rightTrigger = heavy ? 1f : 0f;
-                state = state.WithButton(GamepadButton.RightShoulder, guard);
+                state.leftTrigger = guard ? 1f : 0f;
                 InputAction attack = input.actions[guard ? "Player/WeaponSkill" : heavy ? "Player/HeavyAttack" : "Player/Attack"];
                 int presses = 0;
                 InputControl source = null;
@@ -91,10 +92,10 @@ namespace Game.Tests.PlayMode
                     source = context.control;
                 }
                 attack.performed += Observe;
-                try { SendPad(state.WithButton(GamepadButton.West, !heavy && !guard)); }
+                try { SendPad(state.WithButton(GamepadButton.RightShoulder, !heavy && !guard)); }
                 finally { attack.performed -= Observe; }
                 Assert.AreEqual(1, presses, move.attackName);
-                Assert.AreSame(guard ? _pad.rightShoulder : heavy ? _pad.rightTrigger : _pad.buttonWest, source, move.attackName);
+                Assert.AreSame(guard ? _pad.leftTrigger : heavy ? _pad.rightTrigger : _pad.rightShoulder, source, move.attackName);
                 yield return new WaitForFixedUpdate();
                 long id = AnticipatingInstance();
                 if (hold > 0f)
@@ -160,10 +161,9 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ExpeditionDamage_WeaponAndCoreSwaps_CompareBothSpellsAndLostLock()
+        public IEnumerator ExpeditionDamage_WeaponAndCoreSwaps_CompareSwordAndCrossbowOnBothDevices()
         {
             var input = _knight.GetComponent<PlayerInput>();
-            var adapter = _knight.GetComponent<PlayerCharacterInput3D>();
             var start = _knight.transform.position;
             var target = PrepareSpellTarget(input, start);
             Keyboard keyboard = null;
@@ -188,9 +188,6 @@ namespace Game.Tests.PlayMode
                         Choose(panel, $"loadout-weapon-{weapon}");
                         Choose(panel, "loadout-tab-cores");
                         Choose(panel, $"loadout-core-{core}");
-                        Choose(panel, "loadout-tab-magic");
-                        Choose(panel, "loadout-magic-slot-1");
-                        Choose(panel, "loadout-magic-4222");
                         Choose(panel, "loadout-close");
                         Assert.AreEqual(weapon, _loadout.CurrentWeaponId);
                         Assert.AreEqual(core, _loadout.CurrentCoreId);
@@ -199,12 +196,8 @@ namespace Game.Tests.PlayMode
                         Assert.AreEqual(shared, GameManager.Data.GetCombatStats(hash).attack);
                         yield return Strike(weapon, weapon == k_CrossbowId ? new ElementalStatus { pierce = 20 } : shared);
                         Assert.IsNull(_loadout.ResolveSpellAttack());
-                        Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-                        yield return Strike(4221, new ElementalStatus { slash = 15, fire = fire });
-                        yield return Strike(k_FlameCircleId, new ElementalStatus { fire = 8 + fire });
                     }
                 }
-                yield return Strike(4221, default, loseLock: true);
             }
             finally
             {
@@ -212,29 +205,22 @@ namespace Game.Tests.PlayMode
                 if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }
             }
 
-            IEnumerator Strike(int item, ElementalStatus expectedAttack, bool loseLock = false)
+            IEnumerator Strike(int item, ElementalStatus expectedAttack)
             {
-                bool spell = item == 4221 || item == k_FlameCircleId;
-                bool projectile = item == k_CrossbowId || item == 4221;
-                if (spell) { Assert.IsTrue(_loadout.TrySelectSpellSlot(item == 4221 ? 0 : 1)); }
+                bool projectile = item == k_CrossbowId;
                 ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.LookRotation(Vector3.right));
                 yield return new WaitForFixedUpdate();
                 Assert.AreSame(target.Motor.Ground.Surface, _knight.Motor.Ground.Surface);
-                AttackInfo move = spell ? _loadout.ResolveSpellAttack() : _loadout.ResolveWeaponAttack();
+                AttackInfo move = _loadout.ResolveWeaponAttack();
                 Assert.AreEqual(1f, move.damageMultiplier);
                 int hp = Hp(target);
                 CharacterVitals before = GameManager.Data.GetVitals(hash);
                 Push(true);
-                if (item == 4221) { CollectionAssert.AreEqual(new[] { target.Actor }, adapter.MultiLockTargets); }
                 Push(false);
                 yield return new WaitForFixedUpdate();
                 long id = AnticipatingInstance();
-                if (loseLock)
-                {
-                    ExpeditionSavePoint3D.PlaceKnight(target, start + Vector3.right * 15f, Quaternion.LookRotation(Vector3.left));
-                }
                 _execution.Tick(move.GetMotion().preMotionDuration + 0.003f);
-                Assert.AreEqual(projectile && !loseLock ? 1 : 0, GameManager.Projectiles3D.ActiveCount, move.name);
+                Assert.AreEqual(projectile ? 1 : 0, GameManager.Projectiles3D.ActiveCount, move.name);
                 for (int i = 0; i < 40 && GameManager.Projectiles3D.ActiveCount > 0; i++)
                 {
                     GameManager.Projectiles3D.SimulationTick(Time.fixedDeltaTime);
@@ -247,22 +233,19 @@ namespace Game.Tests.PlayMode
                 float mana = before.currentMp - after.currentMp;
                 float stamina = before.currentStamina - after.currentStamina;
                 Debug.Log($"[ExpeditionDamage] {input.currentControlScheme} weapon={_loadout.CurrentWeaponId} " +
-                    $"core={_loadout.CurrentCoreId} move={item} lost={loseLock} hp={damage} mp={mana} stamina={stamina}");
-                int intelligence = spell ? GameManager.Data.GetAttributes(hash).intel : 0;
-                float power = 1f + intelligence * .01f;
-                Assert.AreEqual(loseLock ? 0 : DamageCalculator.CalculateTotalDamage(expectedAttack, power, s_DrillDefense), damage, move.name);
-                Assert.AreEqual(item == k_FlameCircleId ? 4f * (1f - intelligence * .004f) : 0f, mana, .0001f);
+                    $"core={_loadout.CurrentCoreId} move={item} hp={damage} mp={mana} stamina={stamina}");
+                Assert.AreEqual(DamageCalculator.CalculateTotalDamage(expectedAttack, 1f, s_DrillDefense), damage, move.name);
+                Assert.AreEqual(0f, mana, .0001f);
                 Assert.AreEqual(item == k_SwordId ? 5 : 0, stamina);
 
                 void Push(bool pressed)
                 {
                     if (keyboard == null)
                     {
-                        SendPad(spell ? new GamepadState { rightTrigger = pressed ? 1f : 0f }
-                            : new GamepadState().WithButton(GamepadButton.West, pressed));
+                        SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder, pressed));
                         return;
                     }
-                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(spell ? Key.X : Key.Enter) : new KeyboardState());
+                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(Key.Enter) : new KeyboardState());
                     InputSystem.Update();
                 }
             }
@@ -363,14 +346,13 @@ namespace Game.Tests.PlayMode
         {
             Vector3 start = _knight.transform.position;
             CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
-            Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
+            AttackInfo bolt = EquipTestHeavy(4221);
             SendPad(new GamepadState { rightTrigger = 1f });
             CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
             SendPad(default);
             yield return new WaitForFixedUpdate();
             AnticipatingInstance();
-            float windup = _loadout.ResolveSpellAttack().GetMotion().preMotionDuration;
+            float windup = bolt.GetMotion().preMotionDuration;
             _execution.Tick(windup - .01f);
             Vector3 fallen = start + new Vector3(3.5f, 0f, 2.5f);
             ExpeditionSavePoint3D.PlaceKnight(target, fallen, Quaternion.identity);
@@ -394,6 +376,22 @@ namespace Game.Tests.PlayMode
             }
             Assert.AreEqual(100, Hp(other));
             Assert.Less(Hp(crossing), 100, "倒れた場所を横切った敵には通常どおり命中する");
+        }
+
+        // 旧魔法の追尾弾などの単体検証用。専用の編成を作り、製品の武器アセットには書き込まない。
+        private EquipmentDefinition _testGear;
+
+        private AttackInfo EquipTestHeavy(int id)
+        {
+            const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            PlayerCombatLoadout3D.WeaponOption weapon = _loadout.FindWeapon(k_CatalystSword);
+            _testGear = Object.Instantiate(weapon.Equipment);
+            WeaponActions moves = _testGear.ResolveWeaponActions(null);
+            moves.heavy = _loadout.FindSpell(id).Attack;
+            typeof(EquipmentDefinition).GetField("_weaponActions", fields).SetValue(_testGear, moves);
+            typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment", fields).SetValue(weapon, _testGear);
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+            return moves.heavy;
         }
 
         private void SendPad(GamepadState state)

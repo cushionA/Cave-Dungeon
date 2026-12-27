@@ -386,7 +386,7 @@ namespace Game.Tests.PlayMode
             {
                 yield return new WaitForFixedUpdate();
             }
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl));
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(knight.Actor.Hash, out ActionExecution art));
@@ -439,7 +439,7 @@ namespace Game.Tests.PlayMode
 
         private static IEnumerator PressJump(Keyboard keyboard, PlayerInput input)
         {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.C));
             InputSystem.Update();
             Assert.IsTrue(input.currentActionMap.FindAction("Jump").IsPressed());
             yield return new WaitForFixedUpdate();

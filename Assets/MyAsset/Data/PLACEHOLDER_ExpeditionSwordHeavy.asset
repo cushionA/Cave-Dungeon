@@ -48,14 +48,14 @@ MonoBehaviour:
     dark: 0
   damageMultiplier: 1.5
   effectSoundInfo:
-    hitEffect: {fileID: 0}
+    hitEffect: {fileID: 7198514730412559908, guid: 068ae3a508231ca56835270d51d28585, type: 3}
     castEffect: {fileID: 0}
     chargeEffect: {fileID: 0}
     trailEffect: {fileID: 0}
-    attackSound: {fileID: 0}
-    hitSound: {fileID: 0}
-    chargeSound: {fileID: 0}
-    chargeCompleteSound: {fileID: 0}
+    attackSound: {fileID: 8300000, guid: 45a74e618d5c4caf9a6459facdfefe38, type: 3}
+    hitSound: {fileID: 8300000, guid: dddefe1514984db48c32a6c6bd066527, type: 3}
+    chargeSound: {fileID: 8300000, guid: 55c42d0178774c53b90e29868f7262d6, type: 3}
+    chargeCompleteSound: {fileID: 8300000, guid: 9a7a6fa4ef9f4af499ae3514b06a2d03, type: 3}
     landingSound: {fileID: 0}
     guardWarningSound: {fileID: 0}
   projectileInfo:
@@ -115,7 +115,7 @@ MonoBehaviour:
   armorBreakValue: 20
   feature: 0
   attackElement: 1
-  inputWindow: 0
+  inputWindow: 0.32
   justGuardResistance: 0
   magicType: 0
   healAmount: 0

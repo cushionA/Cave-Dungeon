@@ -42,18 +42,18 @@ namespace Game.Runtime
         }
     }
 
-    /// <summary>探索中の騎士の装備、魔法枠、連携、能力値を編集する。</summary>
+    /// <summary>探索中の騎士の装備、連携、能力値を編集する。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed partial class ExpeditionLoadoutPanel3D : MonoBehaviour
     {
         [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
 
-        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal, FieldOrders }
+        private enum Section { Weapons, Cores, Growth, Cooperation, Shields, Journal, FieldOrders }
 
         private static readonly (string id, string title)[] s_Sections =
         {
-            ("weapons", "武器"), ("cores", "コア"), ("magic", "魔法"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
+            ("weapons", "武器"), ("cores", "コア"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
             ("journal", "依頼"), ("field-orders", "号令"),
         };
 
@@ -288,9 +288,6 @@ namespace Game.Runtime
                     AddChoices("core", ItemCategory.Core, loadout.Cores, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCore, loadout.CurrentCoreId, loadout.TryEquipCore);
                     break;
-                case Section.Magic:
-                    RenderMagic();
-                    break;
                 case Section.Growth:
                     RenderGrowth();
                     break;
@@ -507,39 +504,6 @@ namespace Game.Runtime
             _body.Add(clearButton);
             AddChoices("shield", ItemCategory.Shield, loadout.Shields, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsShield, equipped, loadout.TryEquipShield);
-        }
-
-        private void RenderMagic()
-        {
-            int activeSlot = loadout.ActiveSpellSlot;
-            for (int i = 0; i < loadout.SpellSlotCount; i++)
-            {
-                int slot = i;
-                int spell = loadout.GetSpellId(slot);
-                string name = $"loadout-magic-slot-{slot}";
-                Button button = NewButton(name, $"枠 {i + 1}　{SpellName(spell)}", () => Change(name, () => loadout.TrySelectSpellSlot(slot)));
-                MarkSelected(button, slot == activeSlot);
-                _body.Add(button);
-            }
-
-            const string clear = "loadout-magic-clear";
-            int selectedSpell = loadout.GetSpellId(activeSlot);
-            Button clearButton = NewButton(clear, "選択中の枠を空にする", () => Change(clear, () => loadout.TryClearSpell(activeSlot)));
-            clearButton.SetEnabled(selectedSpell >= 0);
-            _body.Add(clearButton);
-            _body.Add(new Label("選択中の枠にセット") { pickingMode = PickingMode.Ignore });
-            AddChoices("magic", ItemCategory.PlayerMagic, loadout.Spells, option => option.ItemId, option => option.DisplayName,
-                loadout.OwnsSpell, selectedSpell, id => loadout.TryAssignSpell(activeSlot, id));
-        }
-
-        private string SpellName(int id)
-        {
-            if (id < 0) { return "空き"; }
-            foreach (PlayerCombatLoadout3D.SpellOption option in loadout.Spells)
-            {
-                if (option != null && option.ItemId == id) { return option.DisplayName; }
-            }
-            return "不明な魔法";
         }
 
         private void AddChoices<T>(string group, ItemCategory category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,

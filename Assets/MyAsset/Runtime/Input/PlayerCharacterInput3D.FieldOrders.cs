@@ -50,7 +50,8 @@ namespace Game.Runtime
         {
             CancelFieldOrderPress();
             SaveManager saves = GameManager.Saves;
-            if (saves == null || saves.IsApplyingLoad || !TryGetFieldOrderReceivers(out _pressedEncounter, out _pressedDeployment)) { return; }
+            if (saves == null || saves.IsApplyingLoad) { return; }
+            if (!TryGetFieldOrderReceivers(out _pressedEncounter, out _pressedDeployment) && !TryGetCooperationRequester(out _)) { return; }
             _fieldOrderIssuer = _actor.Actor;
             _pressedOrderSave = (saves, saves.LoadRevision);
             EncounterSession3D session = _pressedEncounter != null ? _pressedEncounter.OrderSession : null;
@@ -96,7 +97,19 @@ namespace Game.Runtime
             var attempt = _pressedOrderAttempt;
             CancelFieldOrderPress();
             if (!issuer.IsValid || save.Manager == null || !ReferenceEquals(save.Manager, GameManager.Saves)
-                || save.Manager.IsApplyingLoad || save.Manager.LoadRevision != save.Revision || !TryGetFieldOrderReceivers(out EncounterCombat3D battle, out ExpeditionSummonDeployment3D deployment)
+                || save.Manager.IsApplyingLoad || save.Manager.LoadRevision != save.Revision || _actor == null || _actor.Actor != issuer) { return; }
+            if (context.duration >= FieldOrderHoldSeconds && companion != null && TryGetCooperationRequester(out _))
+            {
+                Vector2 stick = _move?.ReadValue<Vector2>() ?? default;
+                if (stick.sqrMagnitude >= .25f)
+                {
+                    int direction = Mathf.Abs(stick.y) >= Mathf.Abs(stick.x)
+                        ? (stick.y > 0f ? 0 : 2) : (stick.x > 0f ? 1 : 3);
+                    companion.TryActivateTacticShortcut(_actor, direction);
+                    return;
+                }
+            }
+            if (!TryGetFieldOrderReceivers(out EncounterCombat3D battle, out ExpeditionSummonDeployment3D deployment)
                 || _actor.Actor != issuer || !ReferenceEquals(battle, pressedEncounter)
                 || !ReferenceEquals(deployment, pressedDeployment)
                 || !ReferenceEquals(battle != null ? battle.OrderSession : null, attempt.Session)

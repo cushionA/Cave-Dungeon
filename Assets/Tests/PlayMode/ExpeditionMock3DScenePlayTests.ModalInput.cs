@@ -98,7 +98,7 @@ namespace Game.Tests.PlayMode
             TacticalPresetRegistry presets = GameManager.CompanionAISettings.Tactics;
             string first = presets.Save("護衛", sister.GetAIConfig());
             string second = presets.Save("探索", sister.GetAIConfig());
-            presets.Save("援護", sister.GetAIConfig());
+            string third = presets.Save("援護", sister.GetAIConfig());
             sister.ConfirmAIConfig(presets.GetById(first).Value);
             Label notice = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement.Q<Label>("hud-tactic");
             int beltSlot = GameManager.ConsumableBelt.ActiveIndex;
@@ -107,16 +107,17 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
 
-            yield return Step(GamepadButton.DpadRight, second, "探索");
-            yield return Step(GamepadButton.DpadLeft, first, "護衛");
+            yield return Step(GamepadButton.DpadDown, second, "探索");
+            yield return Step(GamepadButton.DpadDown, third, "援護");
+            yield return Step(GamepadButton.DpadDown, first, "護衛");
 
             // 移動中にガードと同時押しで戦術を変え、ガードの解放と同時押しでベルトを動かす。
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             guard.leftStick = Vector2.up;
-            yield return Step(GamepadButton.DpadRight, second, "探索");
-            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadLeft));
+            yield return Step(GamepadButton.DpadDown, second, "探索");
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadDown));
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(second, sister.GetAIConfig().configId);
@@ -125,6 +126,7 @@ namespace Game.Tests.PlayMode
             // トリガーを少し緩めても、解放閾値を超えている間は戦術操作を続ける。
             InputAction guardAction = knight.GetComponent<PlayerInput>().actions["Player/Guard"];
             int binding = guardAction.GetBindingIndex(group: "Gamepad");
+            knight.GetComponent<PlayerInput>().actions["Player/WeaponSkill"].Disable();
             guardAction.ApplyBindingOverride(binding, "<Gamepad>/leftTrigger");
             try
             {
@@ -133,13 +135,14 @@ namespace Game.Tests.PlayMode
                 InputSystem.Update();
                 yield return new WaitForFixedUpdate();
                 guard = new GamepadState { leftTrigger = .45f };
-                yield return Step(GamepadButton.DpadLeft, first, "護衛");
+                yield return Step(GamepadButton.DpadDown, third, "援護");
+                yield return Step(GamepadButton.DpadDown, first, "護衛");
                 Assert.IsTrue(guardAction.IsPressed());
                 // 物理更新を挟まずに解放して浅く押し直しても、再押下まではベルトを操作する。
                 InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .30f });
                 InputSystem.Update();
                 Assert.IsFalse(guardAction.IsPressed());
-                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.DpadRight));
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = .45f }.WithButton(GamepadButton.DpadDown));
                 InputSystem.Update();
                 Assert.IsFalse(guardAction.IsPressed());
                 yield return new WaitForFixedUpdate();

@@ -14,6 +14,7 @@ namespace Game.Core
         public float AirHangGravityScale { get; }
         public float AerialMoveSpeedDefault { get; }
         public Vector2 AerialMoveDirection { get; }
+        public bool Retreat { get; }
         public float MovementSpeed { get; }
         public float DivingGravityMultiplier { get; }
         public float DivingForwardSpeed { get; }
@@ -34,6 +35,7 @@ namespace Game.Core
             AirHangGravityScale = source.airHangGravityScale;
             AerialMoveSpeedDefault = source.aerialMoveSpeedDefault;
             AerialMoveDirection = source.aerialMoveDirection;
+            Retreat = source.retreat;
             MovementSpeed = source.movement.speed;
             DivingGravityMultiplier = source.divingGravityMultiplier;
             DivingForwardSpeed = source.divingForwardSpeed;

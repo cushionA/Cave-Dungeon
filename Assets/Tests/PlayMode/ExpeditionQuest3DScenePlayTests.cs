@@ -504,7 +504,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(ConversationState.IsActive);
                 Assert.That(Time.timeScale, Is.GreaterThan(0f), "会話中も時間は止めない");
                 Assert.AreEqual("UI", input.currentActionMap.name);
-                foreach (GamepadButton button in new[] { GamepadButton.Start, GamepadButton.West })
+                foreach (GamepadButton button in new[] { GamepadButton.Start, GamepadButton.RightShoulder })
                 {
                     InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
                     InputSystem.Update();
@@ -521,7 +521,7 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual("Player", input.currentActionMap.name);
                 Assert.IsFalse(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.West));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightShoulder));
                 InputSystem.Update();
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));

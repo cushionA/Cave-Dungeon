@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             MoveParams movement = GameManager.Data.GetMoveParams(owner);
             float before = GameManager.Data.GetResources(owner).currentStamina;
-            GamepadState hold = new GamepadState().WithButton(GamepadButton.LeftStick);
+            GamepadState hold = new GamepadState().WithButton(GamepadButton.South);
             InputSystem.QueueStateEvent(_pad, hold);
             yield return null;
             yield return new WaitForSecondsRealtime(0.3f);
@@ -38,7 +38,7 @@ namespace Game.Tests.PlayMode
             InputSystem.QueueStateEvent(_pad, new GamepadState());
             yield return null;
             yield return new WaitForFixedUpdate();
-            Assert.IsFalse(_pad.leftStickButton.isPressed);
+            Assert.IsFalse(_pad.buttonSouth.isPressed);
             Assert.IsFalse(GameManager.Actions.IsDodging(owner));
         }
 
@@ -105,7 +105,58 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(hp, Hp(target));
         }
 
-        private IEnumerator JumpFromPad()
+        [UnityTest]
+        public IEnumerator SprintJump_L3RequiresRunUpAndOnlyClearsASmallGap()
+        {
+            SendPad(new GamepadState().WithButton(GamepadButton.LeftStick));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            SendPad(default);
+            Vector3 start = _knight.transform.position;
+            yield return JumpFromPad();
+            float apex = _knight.transform.position.y;
+            for (int i = 0; i < 50 && !_knight.Motor.IsGrounded; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                apex = Mathf.Max(apex, _knight.transform.position.y);
+            }
+            SendPad(default);
+            float distance = Vector3.ProjectOnPlane(_knight.transform.position - start, Vector3.up).magnitude;
+            Debug.Log($"助走ジャンプ　高さ {apex - start.y:F2} m　助走1歩込みの距離 {distance:F2} m");
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.That(apex - start.y, Is.InRange(.28f, .53f));
+            Assert.That(distance, Is.InRange(1.5f, 3.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator SprintJump_CannotCrossTheLockedVaultDoor()
+        {
+            Transform entrance = FindRoot("Entrance vault").transform;
+            var door = entrance.Find("Brass vault door").GetComponent<NpcInteraction3D>();
+            var cache = entrance.Find("Vault cache").GetComponent<NpcInteraction3D>();
+            Vector3 stop = door.transform.position + Vector3.forward * 1.65f + Vector3.up * .05f;
+            ExpeditionSavePoint3D.PlaceKnight(_knight, stop, Quaternion.LookRotation(Vector3.back));
+            for (int i = 0; i < 12; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Camera camera = _knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Vector3 right = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, camera);
+            Vector3 forward = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.up, camera);
+            yield return JumpFromPad(new Vector2(-right.z, -forward.z));
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 32; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                nearest = Mathf.Min(nearest, _knight.transform.position.z - door.transform.position.z);
+            }
+            SendPad(default);
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.Greater(nearest, 0f);
+            Assert.Less(nearest, 1f);
+            Assert.IsFalse(cache.TryInteract(_knight));
+            Debug.Log($"宝物庫　施錠中の扉へのジャンプで最接近 {nearest:F2} m、箱は取得不可");
+        }
+
+        private IEnumerator JumpFromPad(Vector2? direction = null)
         {
             yield return new WaitForFixedUpdate();
             InputActionMap map = _knight.GetComponent<PlayerInput>().currentActionMap;
@@ -113,10 +164,16 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(GameManager.Actions.IsMovementBlocked(_knight.Actor.Hash));
             InputAction jump = map["Jump"];
             Assert.IsTrue(jump.enabled);
-            Assert.That(jump.controls, Does.Contain(_pad.buttonSouth));
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.South));
+            Assert.That(jump.controls, Does.Contain(_pad.leftStickButton));
+            var sprint = new GamepadState().WithButton(GamepadButton.South);
+            SendPad(sprint);
+            yield return new WaitForSecondsRealtime(.3f);
+            sprint.leftStick = direction ?? Vector2.up;
+            SendPad(sprint);
+            yield return new WaitForFixedUpdate();
+            SendPad(sprint.WithButton(GamepadButton.LeftStick));
             for (int tick = 0; tick < 30 && _knight.Motor.IsGrounded; tick++) { yield return new WaitForFixedUpdate(); }
-            Assert.IsTrue(_pad.buttonSouth.isPressed);
+            Assert.IsTrue(_pad.leftStickButton.isPressed);
             Assert.IsTrue(jump.IsPressed());
             Assert.IsFalse(_knight.Motor.IsGrounded);
             Assert.IsTrue(_knight.Motor.HasPendingPlayerJump);

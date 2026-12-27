@@ -307,15 +307,8 @@ namespace Game.Tests.PlayMode
             StringAssert.Contains("踏み込み斬り", TechniqueText());
             Submit(root, $"loadout-core-{k_Core}");
 
-            Submit(root, "loadout-tab-magic");
-            Submit(root, "loadout-magic-slot-2");
-            Submit(root, $"loadout-magic-{k_Spell}");
-            Assert.AreEqual(2, loadout.ActiveSpellSlot);
-            Assert.AreEqual(k_Spell, loadout.GetSpellId(2));
-            Assert.AreEqual("枠 3　追尾弾", root.Q<Button>("loadout-magic-slot-2").text);
-            Submit(root, "loadout-magic-clear");
-            Assert.That(loadout.GetSpellId(2), Is.Negative);
-            Submit(root, $"loadout-magic-{k_Spell}");
+            Assert.IsNull(root.Q<Button>("loadout-tab-magic"));
+            Assert.IsNull(root.Q<Button>("loadout-magic-slot-2"));
 
             Submit(root, "loadout-tab-growth");
             Label weight = root.Q<Label>("loadout-equipment-weight");

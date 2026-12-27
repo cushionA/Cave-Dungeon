@@ -141,6 +141,7 @@ namespace Game.Runtime
         private UIDocument _document;
         private CharacterActor3D _knight;
         private PlayerCombatLoadout3D _loadout;
+        private bool _showingStance;
         private VisualElement _root;
         private VisualElement _bossPanel, _bossHp;
         private PartyMember _knightRow, _sisterRow;
@@ -225,10 +226,13 @@ namespace Game.Runtime
             int balance = GameManager.Currency?.Balance ?? 0;
             if (_balance != balance) { _balance = balance; _currency.text = $"所持金 {balance}"; }
             BroadcastAction order = player.ActiveFieldOrder;
-            if (_selection != order)
+            if (_selection != order || _showingStance != player.InWeaponStance)
             {
                 _selection = order;
-                _order.text = $"号令　{GroupBattleHud3D.OrderName(order)}";
+                _showingStance = player.InWeaponStance;
+                WeaponActions moves = _showingStance && _loadout != null ? _loadout.ResolveWeaponActions() : default;
+                _order.text = _showingStance ? $"弱 {moves.stanceLight?.attackName}　強 {moves.stanceHeavy?.attackName}"
+                    : $"号令　{GroupBattleHud3D.OrderName(order)}";
             }
             string prompt = player.GetInteractionPrompt(out bool lever);
             SetPrompt(_interaction, lever ? prompt : null);

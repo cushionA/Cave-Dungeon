@@ -48,12 +48,12 @@ MonoBehaviour:
     dark: 0
   damageMultiplier: 1.2
   effectSoundInfo:
-    hitEffect: {fileID: 0}
-    castEffect: {fileID: 0}
+    hitEffect: {fileID: 7198514730412559908, guid: 068ae3a508231ca56835270d51d28585, type: 3}
+    castEffect: {fileID: 7198514730412559908, guid: 068ae3a508231ca56835270d51d28585, type: 3}
     chargeEffect: {fileID: 0}
     trailEffect: {fileID: 0}
-    attackSound: {fileID: 0}
-    hitSound: {fileID: 0}
+    attackSound: {fileID: 8300000, guid: 81b940dda13c433d8f2176ad0897c7b4, type: 3}
+    hitSound: {fileID: 8300000, guid: dddefe1514984db48c32a6c6bd066527, type: 3}
     chargeSound: {fileID: 0}
     chargeCompleteSound: {fileID: 0}
     landingSound: {fileID: 0}

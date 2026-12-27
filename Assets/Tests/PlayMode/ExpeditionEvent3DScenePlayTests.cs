@@ -546,9 +546,9 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator HoldInteract()
         {
-            SetButton(GamepadButton.North, true);
+            SetButton(GamepadButton.East, true);
             yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
-            SetButton(GamepadButton.North, false);
+            SetButton(GamepadButton.East, false);
         }
 
         private void SetButton(GamepadButton button, bool pressed)

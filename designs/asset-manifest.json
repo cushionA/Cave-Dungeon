@@ -2959,5 +2959,453 @@
       "property": "attack"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-combat-combatcharge-wav",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Audio",
+    "description": "遠征の武器と魔法に使う仮素材 CombatCharge",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatCharge.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderHeavy",
+      "property": "chargeSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-combatflame-wav",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Audio",
+    "description": "遠征の武器と魔法に使う仮素材 CombatFlame",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatFlame.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderHeavy",
+      "property": "attackSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-combatimpact-wav",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Audio",
+    "description": "遠征の武器と魔法に使う仮素材 CombatImpact",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatImpact.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderHeavy",
+      "property": "hitSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-combatready-wav",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Audio",
+    "description": "遠征の武器と魔法に使う仮素材 CombatReady",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatReady.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderHeavy",
+      "property": "chargeCompleteSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-combatswing-wav",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Audio",
+    "description": "遠征の武器と魔法に使う仮素材 CombatSwing",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatSwing.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset",
+      "object": "PLACEHOLDER_ExpeditionGuardCut3D",
+      "property": "attackSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionburst-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionBurst",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBurst.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBurst.asset",
+      "object": "PLACEHOLDER_ExpeditionBurst",
+      "property": "persistentId"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflame1-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame1",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame1.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflame2-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame2",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame2.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "- {fileID"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflame3-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame3",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame3.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "- {fileID"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflare1-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlare1",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare1.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare1.asset",
+      "object": "PLACEHOLDER_ExpeditionFlare1",
+      "property": "persistentId"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflare2-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlare2",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare2.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "heavyFollowUp"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionflash-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlash",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlash.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "technique"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionfullmoon-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFullMoon",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFullMoon.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "property": "stanceHeavy"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditiongrimoire-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionGrimoire",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "property": "equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionmoonarc-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonArc",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonArc.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "property": "stanceLight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionmooncut1-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonCut1",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut1.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "property": "heavy"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionmooncut2-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonCut2",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut2.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "property": "heavyFollowUp"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionspark-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSpark",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSpark.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "stanceLight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionsun-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSun",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSun.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "property": "stanceHeavy"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionswordfinish-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSwordFinish",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordFinish.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "property": "heavyFollowUp"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-expeditionwave-asset",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "ScriptableObject",
+    "description": "遠征の武器と魔法に使う仮素材 ExpeditionWave",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionWave.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut2.asset",
+      "object": "PLACEHOLDER_ExpeditionMoonCut2",
+      "property": "companionProjectile"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-moonblade-mat",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Material",
+    "description": "遠征の武器と魔法に使う仮素材 MoonBlade",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "property": "trailMaterial"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-moonblade-prefab",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Prefab",
+    "description": "遠征の武器と魔法に使う仮素材 MoonBlade",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.prefab",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFullMoon.asset",
+      "object": "PLACEHOLDER_ExpeditionFullMoon",
+      "property": "projectilePrefab"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-binding",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Binding",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Binding"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-pages",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Pages",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Pages"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-gold-band",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Gold band",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Gold band"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-spine",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Spine",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Spine"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-grimoire",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Grimoire",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Grimoire"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-leather-mat",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Material",
+    "description": "魔導書の装丁 Leather",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Leather.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Grimoire",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-pages-mat",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Material",
+    "description": "魔導書の装丁 Pages",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Pages.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Grimoire",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-right-binding",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Binding",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Right Binding"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-right-pages",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Pages",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Right Pages"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-combat-book-right-gold-band",
+    "feature": "Expedition_WeaponCombat3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Gold band",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Right Gold band"
+    },
+    "status": "pending"
   }
 ]

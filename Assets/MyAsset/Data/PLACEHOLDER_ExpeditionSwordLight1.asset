@@ -34,7 +34,7 @@ MonoBehaviour:
     duration: 0.12
     usesInput: 0
   forwardLightExtraTime: 0.03
-  sprintLightExtraTime: 0.06
+  sprintLightExtraTime: 0.18
   chargeTimeMin: 0
   chargeTimeMax: 0
   chargeDamageMultiplier: 0
@@ -50,12 +50,12 @@ MonoBehaviour:
     dark: 0
   damageMultiplier: 1
   effectSoundInfo:
-    hitEffect: {fileID: 0}
+    hitEffect: {fileID: 7198514730412559908, guid: 068ae3a508231ca56835270d51d28585, type: 3}
     castEffect: {fileID: 0}
     chargeEffect: {fileID: 0}
     trailEffect: {fileID: 0}
-    attackSound: {fileID: 0}
-    hitSound: {fileID: 0}
+    attackSound: {fileID: 8300000, guid: 45a74e618d5c4caf9a6459facdfefe38, type: 3}
+    hitSound: {fileID: 8300000, guid: dddefe1514984db48c32a6c6bd066527, type: 3}
     chargeSound: {fileID: 0}
     chargeCompleteSound: {fileID: 0}
     landingSound: {fileID: 0}

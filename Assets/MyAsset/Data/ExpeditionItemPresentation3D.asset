@@ -31,7 +31,12 @@ MonoBehaviour:
   - category: 0
     itemId: 4204
     displayName: "触媒剣"
-    flavorText: "刀身に刻んだ溝に魔力を通す剣。強攻撃で選んだ魔法を使える。"
+    flavorText: "刀身に刻んだ溝に魔力を通す剣。強攻撃を溜めると、刀身と月刃が別々に敵を斬る。"
+    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
+    itemId: 4205
+    displayName: "炎の魔導書"
+    flavorText: "頁をめくるたび、手元に炎が広がる。構えからは火球を放ち、溜めた強攻撃で爆炎を連ねる。"
     icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4202

@@ -144,7 +144,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Gamepad_SelectionWrapsAndBUses_StaleRAndKeyboardCDoNotUse()
+        public IEnumerator Gamepad_SelectionWrapsAndWestUses_StaleRAndKeyboardCDoNotUse()
         {
             TapKey(Key.C);
             yield return new WaitForFixedUpdate();
@@ -167,11 +167,15 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(2, Count(k_FirstItem));
 
             _input.SwitchCurrentControlScheme("Gamepad", _pad);
-            TapPad(GamepadButton.DpadLeft);
+            for (int i = 1; i < GameManager.ConsumableBelt.SlotCount; i++)
+            {
+                TapPad(GamepadButton.DpadDown);
+                yield return new WaitForFixedUpdate();
+            }
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(GameManager.ConsumableBelt.SlotCount - 1, GameManager.ConsumableBelt.ActiveIndex);
-            TapPad(GamepadButton.DpadRight);
-            TapPad(GamepadButton.East);
+            TapPad(GamepadButton.DpadDown);
+            TapPad(GamepadButton.West);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(0, GameManager.ConsumableBelt.ActiveIndex);
             Assert.AreEqual(2, Count(k_FirstItem));
