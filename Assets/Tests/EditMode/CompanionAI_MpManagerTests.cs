@@ -352,6 +352,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void MpManager_FixedStepReturns_TransferExactlyThreeAndAHalfBars()
+        {
+            _world.actors[k_Owner] = new ActionActorState { resources = new CharacterResources { currentMp = 50f }, maxMp = 50 };
+            CompanionMpSettings settings = new CompanionMpSettings
+            {
+                baseRecoveryRate = 2f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 175,
+            };
+            using CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 175, settings);
+            foreach (int reserve in new[] { 125, 75, 25, 0 })
+            {
+                mgr.ApplyBarrierDamage(50f);
+                for (int tick = 0; tick < 1042; tick++) { mgr.Tick(0.02f); }
+                Assert.IsFalse(mgr.IsVanished);
+                Assert.AreEqual(reserve, mgr.ReserveMp);
+                Assert.AreEqual(reserve == 0 ? 25f : 50f, mgr.CurrentMp);
+            }
+
+            mgr.ApplyBarrierDamage(25f);
+            Assert.IsTrue(mgr.IsVanished);
+        }
+
+        [Test]
         public void MpManager_Tick_ReserveToCurrentTransfer_PreservesTotalMp()
         {
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 50, DefaultSettings());

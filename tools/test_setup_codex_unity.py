@@ -111,3 +111,18 @@ class SetupCodexUnityTests(unittest.TestCase):
         self.assert_blocked(self.setup(archive=archive), DEMO, DEMO + ".meta", PREFAB, PREFAB + ".meta")
         for path in excluded:
             self.assertEqual((self.project / path).read_text(), "local changes")
+
+    def test_2d_plugin_defines_require_physics2d(self):
+        for path in REQUIRED:
+            self.write(path)
+        self.write("Packages/packages-lock.json", '{"dependencies": {}}')
+        self.write("ProjectSettings/ProjectSettings.asset",
+                   "  scriptingDefineSymbols:\n    Standalone: TMP_PRESENT;USE_PHYSICS2D\n"
+                   "    Android: PHY2D_ENABLED;TMP_PRESENT\n")
+        result = self.setup("--check")
+        self.assertNotEqual(result.returncode, 0)
+        for name in ("USE_PHYSICS2D", "PHY2D_ENABLED"):
+            self.assertIn(name, result.stderr)
+        self.write("Packages/packages-lock.json", '{"dependencies": {"com.unity.modules.physics2d": {}}}')
+        result = self.setup("--check")
+        self.assertEqual(result.returncode, 0, result.stderr)

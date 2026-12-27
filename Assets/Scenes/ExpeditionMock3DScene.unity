@@ -3324,12 +3324,12 @@ MonoBehaviour:
   cooperationCooldown: 8
   wardDuration: 2
   wardDefense: 0.4
-  initialReserveMp: 30
+  initialReserveMp: 175
   mpSettings:
     baseRecoveryRate: 2
     mpRecoverActionRate: 0
     vanishRecoveryMultiplier: 1.2
-    maxReserveMp: 60
+    maxReserveMp: 175
   presentation: {fileID: 1183481718}
 --- !u!1 &699101744
 GameObject:
@@ -6482,6 +6482,10 @@ MonoBehaviour:
     equipment: {fileID: 11400000, guid: 62f7235460cd834c387d0b047df8f21e, type: 2}
     visual: {fileID: 1722716202}
     technique: {fileID: 11400000, guid: 455e8970314fca7d89249108fa70c77d, type: 2}
+    stance:
+      idle: {fileID: 0}
+      walk: {fileID: 0}
+      guard: {fileID: 7400000, guid: 42a2d7ae5b4347d39fa3f96c76ad4f86, type: 2}
   - itemId: 4232
     displayName: "坑道の鉄盾"
     equipment: {fileID: 11400000, guid: 175c3224d1c246b6bb5898efecdea05b, type: 2}

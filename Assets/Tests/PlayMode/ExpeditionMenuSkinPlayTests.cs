@@ -145,6 +145,9 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 yield return null;
 
+                Font font = normal.resolvedStyle.unityFontDefinition.font;
+                Assert.IsNotNull(font);
+                foreach (char glyph in "装備設定騎士") { Assert.IsTrue(font.HasCharacter(glyph), glyph.ToString()); }
                 Assert.AreNotEqual(normal.resolvedStyle.borderBottomColor, selected.resolvedStyle.borderBottomColor);
                 Assert.AreEqual(root.Q("prep-card").resolvedStyle.backgroundColor, root.Q("config-card").resolvedStyle.backgroundColor);
                 for (int i = 0; i < icons.Length; i++)

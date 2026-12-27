@@ -32,7 +32,7 @@ namespace Game.Runtime
         {
             private const string k_HpPrefix = "HP ";
             private const string k_MpPrefix = "　MP ";
-            private const string k_ReservePrefix = "総MP ";
+            private const string k_ReservePrefix = "予備 ";
             private const string k_StaminaPrefix = "　ST ";
             private const int k_MaxInt32TextLength = 11;
             private const int k_RatioTextLength = 2 * k_MaxInt32TextLength + 1;

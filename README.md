@@ -168,7 +168,7 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 - 許諾済みのOdin、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。復元時は AnyPortrait、ProCamera2D、SensorToolkit、2D デモとその専用素材を `.meta` ごと除外する。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
 
-Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
+この3Dプロジェクトでは Pixel Crushers の `USE_PHYSICS2D` と Master Audio の `PHY2D_ENABLED` を無効にする。セットアップ時には Physics 2D がない状態でこれらの定義が残っていないか確認する。Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
 
 各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
@@ -216,3 +216,5 @@ GitHub Actions の PR CI では、静的検査と補助ツールのテストを�
 ## ライセンス
 
 MIT
+
+UI用フォントの Noto Sans JP（Copyright 2014–2021 Adobe）は [SIL Open Font License 1.1](Assets/StreamingAssets/NotoSansJP-OFL.txt) に従います。配布用ビルドにもライセンス文を同梱します。

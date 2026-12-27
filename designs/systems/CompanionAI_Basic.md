@@ -39,7 +39,7 @@ Section: 2 — AI・仲間・連携
 仲間はHPを持たない。被ダメージはバリア（盾判定 = ダメージ計算式準拠）でMP消費して防ぐ。
 MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った時間が経つと復帰する。シスターは通常毎秒2、撤退中は1.2倍の毎秒2.4。最大MP50なら約20.8秒待つ。総MP（予備MP）が途中で尽きても、最初から空でも待ち時間は同じ。連携や行動による消費で0になった場合も同じ扱いとする。
 
-総MPから移せる分だけ現在MPを補充する。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
+遠征開始時の総MPは175/175。最大MP50を3回と半分補充できる。固定更新ごとに現在MPが実際に増えた量を総MPから差し引き、4回目の復帰でMP25に端数が残らないようにする。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
 
 ```
 [reserveMP] ──自然補充──→ [currentMP (max: maxMP)] ──消費──→ 魔法/連携/バリア
@@ -130,7 +130,7 @@ public class CompanionMpManager
 
 ガード消費はスタミナを参照しない。残りMPと同額なら防御が成立し、足りなければ通常はガード崩れになる。どちらもMPが0になれば消滅し、受理済みの詠唱・連携を被弾反応で中断しない。実際の精算は [CompanionMpManager](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs) に集約する。騎士とバリアのない味方・敵は従来のスタミナを使う。
 
-[東橋の技の設定](AIDataFlow3D.md) は近接で6、射撃で4を削る。[遠征の防御テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs)で背後から訓練相手の近接・橋の近接・橋の弾を順に受けたシスターのMPは50→50→44→40。1秒の回復でMP42、予備MP28。連携の初回は無料で42、8秒の待ち時間内の再使用は12を払い30になる。騎士の試作盾と両手持ちのガード強度はいずれも0。
+[東橋の技の設定](AIDataFlow3D.md) は近接で6、射撃で4を削る。[遠征の防御テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs)で背後から訓練相手の近接・橋の近接・橋の弾を順に受けたシスターのMPは50→50→44→40。1秒の回復でMP42、予備MP173。連携の初回は無料で42、8秒の待ち時間内の再使用は12を払い30になる。騎士の試作盾と両手持ちのガード強度はいずれも0。
 
 3Dのシスターが毒などで受ける周期ダメージも、状態異常が算出した量を同じMPバリアへ渡す。消滅中は残り時間が進み、周期ダメージによるMP消費・被弾通知は発生しない。復帰の時点で効果が残っていれば、次の周期から再びMPを消費する。通常の3D個体は周期ダメージをHPに受ける。被弾通知の `DamageResult.totalDamage` はバリアへの要求量を整数で表す（端数は切り上げ）。残量不足でも要求量を通知する。ガードで実際に削った量は `guardDamage`、精算用の要求量は `HitResolution.barrierDamage` に小数のまま保持する。 [状態異常の周期処理](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs)・[3Dシスターの受け側](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 

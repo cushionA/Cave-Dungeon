@@ -44,10 +44,10 @@ namespace Game.Runtime
         [SerializeField, Min(0f)] private float cooperationCooldown = 8f;
         [SerializeField, Min(0.1f)] private float wardDuration = 2f;
         [SerializeField, Range(0f, 1f)] private float wardDefense = 0.4f;
-        [SerializeField, Min(0)] private int initialReserveMp = 30;
+        [SerializeField, Min(0)] private int initialReserveMp = 175;
         [SerializeField] private CompanionMpSettings mpSettings = new CompanionMpSettings
         {
-            baseRecoveryRate = 2f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 60,
+            baseRecoveryRate = 2f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 175,
             exhaustedReturnRatio = 0.1f,
         };
         [SerializeField] private GameObject presentation;
