@@ -1403,15 +1403,15 @@
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs",
         "Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectSystem_LethalTick_ClampsHpAndEmitsDeathOnce、StatusEffectSystem_DamageTick_PublishesSynchronizedHpRatio。\n以前の記録。2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 30件成功。\n#469 期限分を含めて周期を確定し、複数人の失効は要約と陣営を揃えてから通知する。\n#480 最初の周期までの残り時間を単精度で比較し、同時なら発症順で適用する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 74件）。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectSystem_LethalTick_ClampsHpAndEmitsDeathOnce、StatusEffectSystem_DamageTick_PublishesSynchronizedHpRatio。\n以前の記録。2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 30件成功。\n#469 期限分を含めて周期を確定し、複数人の失効は要約と陣営を揃えてから通知する。\n#480 最初の周期までの残り時間を単精度で比較し、同時なら発症順で適用する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 74件）。\n小数の周期ダメージは重複を掛け、対象・効果・付与元の発症中だけ端数を繰り越す。HPに作用する最初の時刻を撃破順の比較に使う。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/SimulationTime.cs": "47a778c37ddf873557f63c68f733dce8d837bad2d84b24027be886c55023527c",
-        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "0a880347ee67cdcd49e9bde560743c779da5f1d2f487dcd7a7f79e29d423245a",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "7ce0d7736551168f40b596c69559521c02380b2ac842aa3bc980f4b0d4de5fd6",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "21be3af969151db92f8cd5f68bac40fd0331790629d371dd461d30a990d66cfd",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "9947ce6b447d20cdb48f95958a371f501b0b386803d74380f49312d323145b48",
-        "Assets/MyAsset/Runtime/GameManager.cs": "2be71db4e364dae73ecbc316404601a61749f90189948688baf1feefa170ebcd",
+        "Assets/MyAsset/Runtime/GameManager.cs": "46c8c3267f0a0eb6a33e724c0869443d6e3aa7efae97a1cec2f983c0ae368752",
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs": "5a3f580b607010ef5cd377e37cff7c9d73f2a86eaf147a77a814471a2c3628ed",
-        "Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs": "ec0f5b4c84c5a12a203d10bc7031004f5612c90fb03934d2b60b8a6861e8d64a",
+        "Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs": "83c567b67caa69cc564433e9e77848c2edce01c5701b61fcc4690118b827afce",
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "6f094e9627795410f4510d029b02b30a0d69d94a0dc81fb79f0be6c79cb0e706"
       }
     }
@@ -1857,6 +1857,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/Damage/DamageCalculator.cs",
+          "symbol": "DamageCalculator.ApplyReduction",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Damage/HpArmorLogic.cs",
           "symbol": "HpArmorLogic.ApplyDamage",
           "kind": "write"
@@ -1883,12 +1888,14 @@
         "Assets/Tests/EditMode/Integration_DamageHitReactionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/EditMode/DamageCorCalcTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs"
       ],
-      "notes": "Unity 6000.7.0f1 で確認。行動アーマー優先、基礎残量の下限0、削り切った一撃の倍率、次の技の保護、吹き飛びからの復帰を検証。\n#459 #468 強制反応を短縮せず、状態スタンを追撃に一度だけ含める。表示被害と実損失を区別する。\n#480 最後の硬直が解けた更新内でも、次の有効な被弾より先にアーマーを回復する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 97件、PlayMode.nelrd7iZ 209件）。",
+      "notes": "Unity 6000.7.0f1 で確認。行動アーマー優先、基礎残量の下限0、削り切った一撃の倍率、次の技の保護、吹き飛びからの復帰を検証。\n#459 #468 強制反応を短縮せず、状態スタンを追撃に一度だけ含める。表示被害と実損失を区別する。\n#480 最後の硬直が解けた更新内でも、次の有効な被弾より先にアーマーを回復する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 97件、PlayMode.nelrd7iZ 209件）。\n60%カットで軽減後が整数になる場合に余分な1点を引かない。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "c6b3ed4beac2b10fe64887cbedfe150d70b5b8f8ad6e2bd71b3073af764bf16a",
-        "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
+        "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "5912598089f3f7cd944d8e0064663bfc9ebcb297d9e39a668d929715c9b57a78",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "f54f3c480d45849a026261815b2daf7bb65a31cf3a9e983622229c6f5aee9701",
         "Assets/MyAsset/Core/Damage/HitReactionLogic.cs": "a77218b4c2125b15911f377e91c80ee00432ff8e948a7e5ce4a237e3a1d01178",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
@@ -1899,7 +1906,9 @@
         "Assets/Tests/EditMode/Integration_DamageHitReactionTests.cs": "73bc38b552eec4d265df3cb4506bb469c9710bc6ada4cb181780d42e64bbd03b",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0c515d5b1d9dc3b450ef6770ffc90844c056c033ec9322ba544b73a8e028e948",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "89f0dd725fa378af99ebabca84b485dad2967146d743f7538b7548e5c198a854"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "e1719fa361ee3c47d22e0724c9fbf703053c876cfa922e96ad27beb9910ea603",
+        "Assets/Tests/EditMode/DamageCorCalcTests.cs": "28c029bf94963eccfdc3fcf3c8e43394d2bff47b120c42beac15fdc00bc1e2f4",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "6f3c9b1343ddf63b72f5492ea4b18786d293e7d45f9b34b3b3a263e94ea9af30"
       }
     }
   },
@@ -2092,18 +2101,18 @@
         "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs"
       ],
-      "notes": "Unity 6000.7.0f1 で確認。構えとガードポイントの方向、前後の境界、同一IDの方向のみの変更、近接と飛び道具、ガード崩れ、消費を検証。",
+      "notes": "Unity 6000.7.0f1 で確認。構えとガードポイントの方向、前後の境界、同一IDの方向のみの変更、近接と飛び道具、ガード崩れ、消費を検証。\nガード攻撃の防御とスーパーアーマーは0.30秒に終了する。分割更新でも直前と到達時を区別する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/ActionEffectProcessor.cs": "22a02f37d88357b95433e7c0b90dc3db1fa24eeceddf8342930c5b40d44398ff",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "a92932a630275893117262bc28599f3284f0f1f9e777e9e6e2a642a503552c98",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "009ae8e6f8fb5b6e066ce10f6afc9ae0f6b770870ea3ba87a581b1aedcfc0b2d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "acf1b165f587f1f6d82fd7db838a5cbecba3e0f5e70d7bb80c3dd120f1563cf8",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
         "Assets/Tests/EditMode/ActionDefinitionSnapshotTests.cs": "8f9dfa13bda8c4fdf6a9cfc662080f6475fd6f0341ad3afe89d619e512cc9a30",
         "Assets/Tests/EditMode/ActionDefinitionValidationTests.cs": "b6d79ad77b4ce98caa3740fce2a4950860358aed2a17e9609302056e6ea86b83",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "4398cd141a5fa88b5d40d93cfc053002e8add8ee1738f65a4e1eff95b9b73b9b",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "3b5856130340b68486afa64127ff3f618cdba2f649d0d957b0efae1251cdd8a0",
         "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "1acda062591aaf2abebf27949355cf29230af5518a48873559adf37ba23ab4a3",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "57464257a46dd0c1cda92289a69372c9580772f0377fdad75066d32c6cbf3402",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "89f0dd725fa378af99ebabca84b485dad2967146d743f7538b7548e5c198a854"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "e1719fa361ee3c47d22e0724c9fbf703053c876cfa922e96ad27beb9910ea603"
       }
     }
   },
@@ -3928,31 +3937,33 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs",
-        "Assets/Tests/EditMode/ActionExecutionTests.cs"
+        "Assets/Tests/EditMode/ActionExecutionTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeOrder.cs"
       ],
-      "notes": "既存の攻撃入力から共通実行に入り、剣は有効フレームに前方ボックスと射線を照合して最も近い有効な敵へ一度命中する。床範囲は予備動作で接地面と円の中心を確定し、有効フレームに同じ面にいる攻撃対象へ命中する。騎士に敵対し、敵対個体に命中する攻撃だけが赤い床を表示する。円は支持床の形に合わせて切り抜かず、橋端や穴の上にも表示する。別階・別物理ワールド・古い世代を除外し、中断時に予告を消す。Unity 6000.6.8f1のEditModeで3D形状の2件を含むActionCatalogSnapshotTests 39件、PlayMode 10件が成功。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実入力の剣撃と命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの剣撃、3D攻撃の命中と床範囲を再確認した。 地面の危機表示を陣営で判定する変更では、実遠征の騎士の火炎円と火炎瓶は床を赤くせず命中し、敵が自陣営を攻撃する場合と騎士が別の物理空間にいる場合も、警告を出さず設定どおりに命中した。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 修正前には同条件で味方・同陣営向け攻撃の床予告が残った（PlayMode.S4zu6HZW）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 66件成功。\n#458 近接攻撃は Ground も遮蔽に含める。複数の行動を進めてから命中時の防御を読む。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 128件、PlayMode.nelrd7iZ 269件）。",
+      "notes": "既存の攻撃入力から共通実行に入り、剣は有効フレームに前方ボックスと射線を照合して最も近い有効な敵へ一度命中する。床範囲は予備動作で接地面と円の中心を確定し、有効フレームに同じ面にいる攻撃対象へ命中する。騎士に敵対し、敵対個体に命中する攻撃だけが赤い床を表示する。円は支持床の形に合わせて切り抜かず、橋端や穴の上にも表示する。別階・別物理ワールド・古い世代を除外し、中断時に予告を消す。Unity 6000.6.8f1のEditModeで3D形状の2件を含むActionCatalogSnapshotTests 39件、PlayMode 10件が成功。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実入力の剣撃と命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの剣撃、3D攻撃の命中と床範囲を再確認した。 地面の危機表示を陣営で判定する変更では、実遠征の騎士の火炎円と火炎瓶は床を赤くせず命中し、敵が自陣営を攻撃する場合と騎士が別の物理空間にいる場合も、警告を出さず設定どおりに命中した。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 修正前には同条件で味方・同陣営向け攻撃の床予告が残った（PlayMode.S4zu6HZW）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 66件成功。\n#458 近接攻撃は Ground も遮蔽に含める。複数の行動を進めてから命中時の防御を読む。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 128件、PlayMode.nelrd7iZ 269件）。\n同時に有効になる近接は開始ID順。別室の行動の解除順に左右されず、気絶・致死・ガード崩れ・相打ちと追撃が一致する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "fb9c41edd018f54cde937f471fbb82cb3f5f9b69a4ac37440a72403695518754",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "29bfdff072af0ea944c542d892d439a5b6eb165b25bb8b8e7ef8363df18dc7dd",
         "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "137cbf4a39df4ce131333abccac1d107f29abf2e6aafb441db74cd4c57090ae7",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "416d59ac30cd38f5b68077a4e5ebe1e512e069b8f412a0e609621c0f8970f5f5",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "83557e6878ca834d89dd2d8358679fd4d70a46081d25988ca82c448d03a7f6a5",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "2bae0134cdca25129abb4ba01aa1cac0f4bc2f57f6c7293ba7d955cd5902fb7a",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "c8512dc2df77767b01ac254e62d19b8194f228ea7372126d0290b639650f80f9",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9d37fc47015a2e727818bface56c22208ae26f5e50a492dd5ba467338f1a1cc0",
         "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "26c9bfe924218505fa79eb48d10c26f79f5ac14b326fba526c286e9622825c7d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f20a848ed6cd619ee290e66d037efc72b9be862eee96f4d042fd117bb9a49c6c",
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "c6277573ce262bfe385f0d3a9204a696f8cc952cfd805e806e07aec5aa33d6fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "337c2d7cd64130dfffd14467dce334e8d084da2dfc20a8db6606d98c0d87b51d",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "a46c37a4ddceff7eccb7288fb70a7d166158efda15b47c0cb689109aef26f9b0",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "c5e6b2bd53e5847249cc661a2cef65ff5791bb592238fcd3f4df39bfd598def0",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "8026daf105297fc2d78c83b7b040ecc5d5ae2a75ab57df543bee7fa51622da8a",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "fa28b13fc1efd2f45042f4913fbec1733177973cee89023901ab67832132c183",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "b7c55daea08c14ed32b99f0d815c6d4767fa0d361a8ea50ed23d22387628f245",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "4d8d6cda797b92b5088d63c41a17f4cecbc5f7a01012108872bf09d12749a3c5",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs": "2ba5ae50bdb6e2d10c051e50cb13b98768613f581e920e94cfee3f4438ab9b94",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeOrder.cs": "ba004954a122bb5ab72f1dc55a118d0ff2c04b399db41c8ba704aed57709ff91"
       }
     }
   },
@@ -4056,6 +4067,21 @@
           "kind": "update"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.AdvanceContacts",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.TryNextImpact",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.NextContact",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.FindFirstContact",
           "kind": "read"
@@ -4066,9 +4092,19 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.ResolveContact",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
           "symbol": "DamageReceiver.ReceiveProjectileDamage3D",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CompleteFinishingShots",
+          "kind": "update"
         }
       ],
       "tests": [
@@ -4080,32 +4116,32 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。\n発射待ちを含めた更新内の接触時刻順で処理し、同時だけ発射登録順。回避無敵への貫通は残数を維持し、命中派生は自然終了と同じ更新まで受け付ける。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Combat/AttackProfile3D.cs": "d043b01e82c3214c38ed1baae13bf6b26d775ff067e520e13aa1f218888fa0cd",
-        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "a34fbe2d79e3429c562171cdd7d8021ba46bdb970ac58a711bab178353cd899e",
-        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab": "6d76887a10bba17a66b6f9e02ddecb459c8a2300abddb1d5ecbda3a89710e5a1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "4e82a995d4e37ce2feee9713fed7347938879cb4ff274c7211f4ae659a54b242",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "7962c86ccf5396ef9a133fa4b25b0f21ce649398ed0be6bd4c1f43624c8766dc",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "2ddb9b47828a0ad868b47eda782b878d93e0ece3b8fd3ad380e3b82afbb52d56",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "0bbe6f944e131f50b9842978e172e20887485ca4b64f6bc9e755df976bdc9cea",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "10bc916f5d771e17f9ab5cf985d70d65794decfd1190a1572f54c4bf4d75e4ed",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "864399bcbd36139d855bf88bd221056f42339a7f746b07cf710bad4268b6c930",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
-        "Assets/MyAsset/Runtime/GameManager.cs": "2290231b129f599cd5c39e3b8fda62519e0fb7d757b57f69e983df9a2d132fc1",
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "36f885c7045f0ffe7db4165b05ddc89cccc8927ff6bbaba9a7a68af9d62f38fa",
+        "Assets/MyAsset/Runtime/GameManager.cs": "46c8c3267f0a0eb6a33e724c0869443d6e3aa7efae97a1cec2f983c0ae368752",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "c6277573ce262bfe385f0d3a9204a696f8cc952cfd805e806e07aec5aa33d6fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "0bb5dbdcddd1f3e30127f6fb0f7d1d4e73df2a4d48e291d56a8f3d03fe431472",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "cef842415b80cd65da34be2c7eea61943c67f1d6c13370871bcc58234f9d7a32",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "c5e6b2bd53e5847249cc661a2cef65ff5791bb592238fcd3f4df39bfd598def0",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "400d08899db75a1adfe67932a1d400b8262998492a346a3f2f0ae3441ce27a87",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "aa78df9791427a35dfbf3794e5cc83140a70db361db8bc1f42ca4700e60172d4",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "586096aff5ab4a8ffb83d8d87b9e62b4ae9d48cc9d146dc833c514496a688cf2",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "d8a6c5518f784309596d95e314fb4179fb9a006ecbc3e9f8a18b6fee14f52ed2",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "3669ea233be8bae85cdcb55ad6609c9e847d2919bf69b09a2bc2468de0b2b5fa",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs": "d42388b8c2e6a223fe09be11265d8305aa879bc5a61669fc0e8574f93b6fe637",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "c7d999a4a580e9342e26ae4ce0cb2097343673cf844276fef5c58c70c8d45026"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ff37736b4d1a107835d68a3cd42c5aaa3379ebde63ed29e7ad1d3bb071e77e14",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs": "9e8630a316d4d58d1587189d6db97a5d74f36cb81cbd3e37210d72c3597b60c7",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs": "9f3bcc17224938e3f95523873f88e9ebeeb420162ef5d1e55619f917fb079ca8"
       }
     }
   },
@@ -5078,15 +5114,13 @@
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。新typedStore12件と既存状態異常21件成功。初版typedbridgeは免疫/閾値未接続で12件中10失敗し、修正後12成功。既存状態の自動治療/自動発症は追加しない。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。新typedStore12件と既存状態異常21件成功。初版typedbridgeは免疫/閾値未接続で12件中10失敗し、修正後12成功。既存状態の自動治療/自動発症は追加しない。\n盾と耐性による軽減後の蓄積を複数の付与元で合算し、閾値ちょうどの被弾で発症させる。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
-        "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
-        "Assets/MyAsset/Core/Damage/StatusEffectManager.cs": "847167d2c21bccf0ada80b3a1617a21f5153bf97d44392c8c2b056d0224ba5cf",
-        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
+        "Assets/MyAsset/Core/Damage/StatusEffectManager.cs": "c9d2ff2a896efe82b145625f14a8d2fead7dae858b82b357a1e3f9ca7ff65a5e",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "7ce0d7736551168f40b596c69559521c02380b2ac842aa3bc980f4b0d4de5fd6",
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs": "4e011d4fb1b2abd643350b65674747faadfd2b281b2fe5de831f842fffd5e6f1",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "cf6824807fef71b136bee94b822f47a64c8c070c1d8c975a13c21c9d11214f71",
-        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "4ecbeee66e5cd7f8aefc6ff41b3dfdc7e685a434e652bd6c4b2c5356dcfe35c2"
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "be5ce1f254eba6e1270b4893abbc50c5a9cd0a9bee466d24f4550bb07f881602",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "b57d586de4e6ec43070f5b933f14a62377b919cfcfd22b6078c61d962eefdacd"
       }
     }
   },
@@ -5110,6 +5144,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs",
+          "symbol": "StatusEffectApplicationLogic.ApplyGroup",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
           "symbol": "StatusEffectSystem.GetDefense",
           "kind": "read"
@@ -5127,16 +5166,21 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs",
-        "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs"
+        "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。\n盾の状態異常カットはガード成功時だけ適用する。非ガードと崩れは耐性のみ適用する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
-        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
-        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "944fb5edf637ee4508b98f679fbd99ddb98a3ea3b48ac24b0d86ee4b5290da4c",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
-        "Assets/Tests/EditMode/StatusDefenseSystemTests.cs": "8d29cc434167bb0f43cf0f8abbf647949836eb4e4a1fdf7146303d842a756f8c",
-        "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83"
+        "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "a0a299cedfd53c9a131a45b30b450d6e6d39a0837253f469b1ac3a904932b8f7",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "7ce0d7736551168f40b596c69559521c02380b2ac842aa3bc980f4b0d4de5fd6",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "21be3af969151db92f8cd5f68bac40fd0331790629d371dd461d30a990d66cfd",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/Tests/EditMode/StatusDefenseSystemTests.cs": "5a2b0879b1ccd5323aeb2613c880394f6d815ed527a408f722ad118ef1e6bb20",
+        "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "e8eb8087ffc17c42b1ae2abbc76563b4ec97177453fe48ef674350f7324acb44",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "be5ce1f254eba6e1270b4893abbc50c5a9cd0a9bee466d24f4550bb07f881602",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "596c885a7b93990518c4614d6654de0084ae421cf3dee1ad46af4e39d666f769"
       }
     }
   },
@@ -10490,17 +10534,19 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/HitResolverTests.cs",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs"
       ],
-      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。HitResolverの角度境界と従来互換、およびDamageReceiver3Dの近接・飛翔体・爆風、ガードポイントを確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件、PlayMode.IbQaouVV 12件成功。",
+      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。HitResolverの角度境界と従来互換、およびDamageReceiver3Dの近接・飛翔体・爆風、ガードポイントを確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件、PlayMode.IbQaouVV 12件成功。\n直射弾は入射方向、爆風は爆心が基準。実際の鉄盾と重弩で射線に沿った位置による反転を防ぐ。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
-        "Assets/MyAsset/Core/Guard/GuardStats.cs": "8b7405f0634fb0cff634e17ced8d4319705f68636045ed57564bcb39ce7ca5c6",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "7dfb1b0243560bce8dcefe1cf4ff50b86174ac5467f5a4a358f6115b921de3eb",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "009ae8e6f8fb5b6e066ce10f6afc9ae0f6b770870ea3ba87a581b1aedcfc0b2d",
+        "Assets/MyAsset/Core/Guard/GuardStats.cs": "4ec852826ee63fb76ccd69b3868c8a3b4e66985a3e620cb66476a2c3c9bca58e",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "07d1962a440b21d8715fdb64c66db71578633de2ffdc4b6d3b333fa4e97a3741",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "3b5856130340b68486afa64127ff3f618cdba2f649d0d957b0efae1251cdd8a0",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs": "9f3bcc17224938e3f95523873f88e9ebeeb420162ef5d1e55619f917fb079ca8"
       }
     }
   },
@@ -12865,31 +12911,24 @@
         "Assets/Tests/PlayMode/ExpeditionDialogueActionsPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs"
       ],
-      "notes": "3D試作で騎士が依頼を受けて北の調査地点に到達し、工兵長に報告する。Quest Machineの成功通知で工兵種を解放し、シスターとの会話から編成を開いて確定済みの編成を出撃させる。本編の依頼と出現場所は作者が指定する。出撃後、同じ工兵が騎士に歩いて追いつくところまで確認した。 Unity 6000.6.8f1でExpeditionQuest3DScenePlayTests 1件、PlayerInteractionInput3DPlayTests 2件、ExpeditionDialogueActionsPlayTests 2件、ExpeditionAidUnlockPlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight、InteractHold_KeyboardChoosesTheNearestRegisteredSceneHook_PadCanUseItAgain、DialogueLua_WhenDeploymentIsUnavailable_UsesCanonicalUnlocksAndLeavesConfirmedSquadUntouched、QuestCompletion_OnlyAuthorMessageUnlocksSpeciesAndSurvivesReload。 767d17bで成功したAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight（PlayMode.CCp2aUc3）の証跡を照合した。1f7aa82でも依頼シーン・会話・出撃・試験コードは同一で、依頼の出撃に集団戦は設定されていない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 14件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 14件成功。",
+      "notes": "3D試作で騎士が依頼を受けて北の調査地点に到達し、工兵長に報告する。Quest Machineの成功通知で工兵種を解放し、シスターとの会話から編成を開いて確定済みの編成を出撃させる。本編の依頼と出現場所は作者が指定する。出撃後、同じ工兵が騎士に歩いて追いつくところまで確認した。 Unity 6000.6.8f1でExpeditionQuest3DScenePlayTests 1件、PlayerInteractionInput3DPlayTests 2件、ExpeditionDialogueActionsPlayTests 2件、ExpeditionAidUnlockPlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight、InteractHold_KeyboardChoosesTheNearestRegisteredSceneHook_PadCanUseItAgain、DialogueLua_WhenDeploymentIsUnavailable_UsesCanonicalUnlocksAndLeavesConfirmedSquadUntouched、QuestCompletion_OnlyAuthorMessageUnlocksSpeciesAndSurvivesReload。 767d17bで成功したAuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight（PlayMode.CCp2aUc3）の証跡を照合した。1f7aa82でも依頼シーン・会話・出撃・試験コードは同一で、依頼の出撃に集団戦は設定されていない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 14件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 14件成功。\n初期設定のE・B／○の短押しで工兵長との会話から受注へ進める。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "71f6cf25032a473c8efcb20769f5f71afdd26750e145c532a23b4c0f031e7b9e",
-        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "93d410d9323143f0f5e9d7d8f282a4bcdd1e0055a6f59abaa3ad7d0004140745",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "c0bd8e2f38ed3380fb180c624742bbb6b1df53617032c98558979d2202dbcd9f",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "a1420af505a338c479d1fe1da5bd155201ecd45a1b4bd34828cb55028fec9da7",
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "8981924f68b3da412d614ce8cbb6c9ee912646680c8d4adc33d12dbfc229d865",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "a9ffd181bf6fc86a159804bcfb8e0c10881531006a99b1d3811dd71cf1d6d9c1",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "a7cf13eb3ea9ed045c6ae98e1053ce03f9c40070153b763cc7faf3f36decc29b",
         "Assets/Integration/ExpeditionQuestDialogueLink.cs": "c3510bee4090d0d4010af299014f5758e45fce18953473f3a2be7603a5e5c63b",
         "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
         "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
         "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
-        "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "c8abaef09dafd628db520127041def3d38d2ac42e90be66c111c378d459d8a93",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "ec55191e495f7b4e514a8e54726dd8e23a76ce944e6688cf743a6baf7238efbf",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c",
-        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
+        "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "0a2a614990305010e62f867597c8791689cb39078e31efb97a156566bdc59dc8",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "60bd4e9a898aa9febe59766b730762dd8e8076f1a53f2b3fef68ea68317655be",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "0bbc3e74bf30a6e6ea8577991e18521d94700cece0aaaebfca7744c4a029dd95",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "efaac095dc9a30913ffda156501d9b37dc2c0b470f20fc2f593853a2bbdfe6a9",
         "Assets/Tests/PlayMode/ExpeditionDialogueActionsPlayTests.cs": "b309c9c1faab414324a77a398dc62702cefae98ce2ea8ce1db31c53735d31625",
-        "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a",
-        "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDatabase3D.asset": "c4ceade16b2eb29650173c2b8a07c7352be196d533cdd7f6c412798f99b677db",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestSquadRules3D.asset": "7d33e4aec2ad55ccefdcbd9e28289382e8b14eb23b1543cad5e28b0862003150",
-        "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab": "802854a125f5a05432912da6ac9df9f24c0e5039ba0f31ed038a12c27749a9eb",
-        "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineerInfo3D.asset": "c046a1852d49a04e0d982dfd1db750c1fa448ec05af778c7021444d5199e5ddc",
-        "ProjectSettings/ProjectSettings.asset": "e10a79b6f68d8e171cb6b165642b5bf9947ae30948b3ce8d28f430e4316a4fcd",
-        "Assets/MyAsset/UI/GameRuntimeTheme.tss": "4d84c3f6bae8bc73b43df9411a878c09d9f8fb434f7a1b30c1167191b78a194b"
+        "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a"
       }
     }
   },
@@ -13532,42 +13571,21 @@
       "tests": [
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs",
         "Assets/Tests/EditMode/InventoryUsageBeltTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BeltResume.cs"
       ],
-      "notes": "所持した消耗品を4枠に登録し、使い切った後も登録を保持して補充後に使える。所持品と選択をスロットごとに保存・復元する。MPの消費量を所持一覧と選択枠に表示する。試作マップで拾得イベントと実際のアイテムの使用を確認する。 Unity 6000.6.8f1でConsumableBeltPanel3DPlayTests 3件、InventoryUsageBeltTests 7件、ExpeditionConsumablesMockScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 9件、PlayMode.IbQaouVV 6件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 9件、PlayMode.T8YUI0Re 6件成功。",
+      "notes": "所持した消耗品を4枠に登録し、使い切った後も登録を保持して補充後に使える。所持品と選択をスロットごとに保存・復元する。MPの消費量を所持一覧と選択枠に表示する。試作マップで拾得イベントと実際のアイテムの使用を確認する。 Unity 6000.6.8f1でConsumableBeltPanel3DPlayTests 3件、InventoryUsageBeltTests 7件、ExpeditionConsumablesMockScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 9件、PlayMode.IbQaouVV 6件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 9件、PlayMode.T8YUI0Re 6件成功。\n探索中に閉じた後、攻撃・回避・疾走で編集を再開しない。HUDはクリック、パッドはポーズから開く。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
         "Assets/MyAsset/Core/Inventory/ConsumableBelt.cs": "3f503035f85d45fb2d29820c9f4ead2ff714cecf72f5bfdd57bfbbe573f3588d",
-        "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "346693776e34b16c03ae0df2455d8480b5f50e6348014b0a96b963a6d69a26e7",
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat": "19d0a3a8f14959c81c9481cf699d57c5057089374fae30b954781c390f8cca66",
-        "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat.meta": "fe42b7d20822347fe5375863c9a39e4d56a3279b6570059682716d4b7118d93a",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset": "085c1cb6dba01420631472067c8f5148d4d6e54db824d1948b13ea10a6a74f13",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset.meta": "be7e1c91f52fd1ed71c2948543dfda58dcc20a632d89713ca56c66881a4deff4",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskMotion3D.asset": "50e238d5c7e44d0672fee780010964fd3df192c14684939133111ac27acc61b0",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskMotion3D.asset.meta": "ba5ecb554291878f84ef870639f0a75f6a84c8f2129fc8ff1d5f116808f89042",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset": "9f45f3c50e5d9905b22ec8edeb0d23874a41ec84e7360caac44ecf047a17de53",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset.meta": "fa1da1c5b4343e87da2d1bcc50d218098a8c413fe889d9c9fb425ce240f3d061",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab": "8ad8c2c9c05ed71b9ef6363b9b89562d91bfee5aa91661cc318de971d81e2903",
-        "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab.meta": "9795932b523c30e22a07c765b4c871474ca386edc78128eb295a8ddd08026ea0",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "066d39965c49fbb858fb0711bbb8f8a9089912a3da96bbd028a6349874510cdf",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset.meta": "ac3342b222dfb78470653316014d75d4fdeb37e1e7c27e10f0d56b71bab81272",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset": "e06603ce6966b1b7f2092fdb67a538d59069a439adc13b021bd4689a2e87594b",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset.meta": "f1d492d66b391910e35fc2457e11af45ebac101950ee5eea0880cda0608c7635",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset": "f8fec711b646d11760090e58571a75af7a0539b339078e04908cbb20ce7ce76b",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset.meta": "a91b616d4cc0026bb476dfea59619ee771e25381c0dd2b53aeafe88b31e0f723",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtVfx3D.prefab": "51ffe7fa6a5f342d2834db273107dce0cbb3ac0a1442de280a6bfb97a47bccc6",
-        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtVfx3D.prefab.meta": "2a3261fbdb636bab92a5fe1e0f7740b6194ad3bf7fdfdc7ae4441a9e3fe2a137",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "3d2549ef91062572600df9819f088451245a75a5f07f04b6698a303453a77a48",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "b85702c9fe195419c953fd632e0e16c2549b53cf61abff549144b6d06f2f1007",
         "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs": "19c8ba42e442ac28babf976a3d1d4280bec1a02f5ed8a25514f7bdf49809ca7a",
-        "Assets/MyAsset/Runtime/GameManager.cs": "09bb5bec57736775baa2968a6a8901d5cae9aeeae513402b6404686e50b07fde",
-        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "bbbbc27178a414e5139b5d1f0baf118290ae76e34b0ba0e5d9ed94a08e660c21",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "3954103f4fdc461545836a690c5693c8ac7d66ca4633f213ba634c855a62d0dd",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
         "Assets/Tests/EditMode/InventoryUsageBeltTests.cs": "e921db2578f3d47358043ca71e17cad49145f65e4ee0df1d8ad10b60544db476",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "83ee4a821f0782b3f35dd5dec9d65b24c8db36df53d2ae7a864022d2f2fb05e1",
-        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
-        "designs/systems/InventorySystem.md": "fa50bf12a8b8646c62f863ada08211fed1f2175bc7441f5ddb8fb6693c85229d"
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "b7c55daea08c14ed32b99f0d815c6d4767fa0d361a8ea50ed23d22387628f245",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BeltResume.cs": "e5104d819de95925234ab75c6e010b65809f9e8e937d701528254eaf89b4de9f"
       }
     }
   },
@@ -13881,6 +13899,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.IsInteractionSaveCurrent",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
           "symbol": "ExpeditionSavePoint3D.SaveCurrentSlot",
           "kind": "call"
@@ -13901,6 +13924,11 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.ShouldRotateBackup",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
           "symbol": "ExpeditionSavePoint3D.TrySaveCurrentSlot",
           "kind": "output"
@@ -13908,18 +13936,20 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "試作シーンの操作で現在スロットへ保存し、ディスク確定後にHP・MP・スタミナを回復する。ディスク書き込みに失敗した場合は以前のスロットを保持する。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionCheckpointTests 4件, ExpeditionSavePointMockPlayTests 4件）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 4件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 4件成功。",
+      "notes": "試作シーンの操作で現在スロットへ保存し、ディスク確定後にHP・MP・スタミナを回復する。ディスク書き込みに失敗した場合は以前のスロットを保持する。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionCheckpointTests 4件, ExpeditionSavePointMockPlayTests 4件）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 4件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 4件成功。\n破損本体から復帰しても読めるバックアップを残す。押下後の保存枠変更は元の枠に戻しても取り消す。E・B／○の短押しで調べる。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "9685599f22a7da2b97d4ca5a012b10149e996d0f28d201d0c15a1286360a7ff8",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "93d410d9323143f0f5e9d7d8f282a4bcdd1e0055a6f59abaa3ad7d0004140745",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "bd57f42af7107de91a1302b99783c3ebbb2ca5401f4d931798212c4b916e06e8",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "53dab661a78c16e8f5ce55b5a1fcea6470b9b95af6d6353122db75974d8363b5",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "b85702c9fe195419c953fd632e0e16c2549b53cf61abff549144b6d06f2f1007",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "8981924f68b3da412d614ce8cbb6c9ee912646680c8d4adc33d12dbfc229d865",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "adf185d09d89cc30bbfd8bfb1ea0f61f43c0563127979797246a50a64be392fa",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
         "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs": "2135a2149adaf0a167e2db57d7d6d6e023cf97ec69e239e4ce60e322355ed76b",
-        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "d1d2664c163c3c52dfac0f6f7cd1fec453771643887407f6d3e21bbb8fb69326"
+        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "029e7ba609e374708ef8651f2fec90bbb99209d3ec5f9bdaf95d11873238014c",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "5572f1ba7a0b068c2f4b450f3f3e68ace413b99cf0e4a106ba734ce50291d239"
       }
     }
   },
@@ -14506,20 +14536,22 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
-        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs"
+        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "指定区画の読み込み成功と勝利を契機に、選択スロットと現在のHP・MP・スタミナ・アーマーを保存する。中止・古いスロット・旧世代の要求は保存せず、休息の回復を発生させない。 通知元の無効化後も受理した要求を常駐オブジェクトが処理する。後続の同スロット書き込み・削除や往復切り替えで旧要求を無効にする。保存待機を経由した区画のアンロード後に復元を確認した。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionAutosave3DPlayTests 5件）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 8件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 8件成功。\n#473 保存中の取引・敗北を区別し、ディスクとメモリの確定時にだけ収支の起点を変更する。公開後の保存項目の変更でも Changed で世代が進み、古い予約は失効する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 43件、PlayMode.nelrd7iZ 8件）。",
+      "notes": "指定区画の読み込み成功と勝利を契機に、選択スロットと現在のHP・MP・スタミナ・アーマーを保存する。中止・古いスロット・旧世代の要求は保存せず、休息の回復を発生させない。 通知元の無効化後も受理した要求を常駐オブジェクトが処理する。後続の同スロット書き込み・削除や往復切り替えで旧要求を無効にする。保存待機を経由した区画のアンロード後に復元を確認した。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionAutosave3DPlayTests 5件）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 8件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 8件成功。\n#473 保存中の取引・敗北を区別し、ディスクとメモリの確定時にだけ収支の起点を変更する。公開後の保存項目の変更でも Changed で世代が進み、古い予約は失効する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 43件、PlayMode.nelrd7iZ 8件）。\n復帰元の世代と保存内容の一致を確認し、破損した本体で正常な前世代を置換しない。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
         "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "f9e750d8aa711d949425b9d1df7c2511b0db85d96f01512f5e0336d61ca6eebb",
-        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "a04abc5718fe228c96621c1613a755901dfed5bf67d9a43236c15961c6a42b30",
+        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "58da33be8a4d50e9e6aaf3379c9a86f3b221cd4964cdf272ceba1a1fd947adbe",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "b85702c9fe195419c953fd632e0e16c2549b53cf61abff549144b6d06f2f1007",
         "Assets/MyAsset/Core/Save/SaveSlotData.cs": "4d8559991844c9758f5059a690df8f3671b76396be0f25fab575de81f1dec7d2",
         "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "6f8456de8a3554a0383c2174bba5978f6949ab3e2739fff8cac1ff79ac1c4e00",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "2acb8e40503a6f1fb6d9026b3257f755e67b6f423f4ae5fdfbbbca11ce26a9fc",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
         "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs": "380e4435ee92fc6f7feec4b09bfe5932332313692905fbccef370ea6e6a87ae2",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "ada92e040d504f6c164d830fe6975642b68c70ebf3e76bb88cef1195679130cb",
-        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "6f7abe51dd58514cf1c590daaa4c1754f0e61e15445a287a79f1014588934e1f"
+        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "6f7abe51dd58514cf1c590daaa4c1754f0e61e15445a287a79f1014588934e1f",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "5572f1ba7a0b068c2f4b450f3f3e68ace413b99cf0e4a106ba734ce50291d239"
       }
     }
   },
@@ -14739,8 +14771,8 @@
       "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.Advance",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.HitObstruction",
           "kind": "entry"
         },
         {
@@ -14772,14 +14804,15 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.ProjectileObstructions.cs"
       ],
-      "notes": "実弾が遮られた後の横移動と命中、遮蔽物がない場合の初弾、横へ移動できない床と固定の持ち場での通常射撃をPlayModeの検証対象とする。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 4件成功。実弾が壁に当たった後の射撃位置変更と、遮蔽なし・移動先なし・持ち場固定時の挙動を確認。",
+      "notes": "実弾が遮られた後の横移動と命中、遮蔽物がない場合の初弾、横へ移動できない床と固定の持ち場での通常射撃をPlayModeの検証対象とする。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 4件成功。実弾が壁に当たった後の射撃位置変更と、遮蔽なし・移動先なし・持ち場固定時の挙動を確認。\n遮蔽の時刻が先なら妨害を報告し、届かなくなった標的への命中は取り消す。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.ProjectileObstructions.cs": "ae881aee94c0d3af4710303a16105516a7ff6d5b6de989448c8ac5c2769e86f3",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.ProjectileObstructions.cs": "c2b372f5a8da5c32d7bc01913e6e2553aad97fa29bed2ed1035debf917cb60e4"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7ceec3aa18b57697635781b17691689f473b95a4696e1c64e4e1e6421075e14d",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "864399bcbd36139d855bf88bd221056f42339a7f746b07cf710bad4268b6c930",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.ProjectileObstructions.cs": "c2b372f5a8da5c32d7bc01913e6e2553aad97fa29bed2ed1035debf917cb60e4",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs": "9e8630a316d4d58d1587189d6db97a5d74f36cb81cbd3e37210d72c3597b60c7"
       }
     }
   },
@@ -14947,7 +14980,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.Advance",
+          "symbol": "ProjectileManager3D.NextContact",
           "kind": "call"
         },
         {
@@ -14971,22 +15004,19 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_ReflectionDrillReturnsAHostileBoltToItsCaster。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 468bec2 の 実配置の射手への反射と、同一の弾管理コードによる個別の反射境界8件 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の射手からの直進弾の反射と命中を再確認した（PlayMode.gYnplDxU）。 今回は実配置とその試験の証拠を更新し、弾管理の個別反射境界は再検証が残る。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 60件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 60件成功。",
+      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_ReflectionDrillReturnsAHostileBoltToItsCaster。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 468bec2 の 実配置の射手への反射と、同一の弾管理コードによる個別の反射境界8件 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の射手からの直進弾の反射と命中を再確認した（PlayMode.gYnplDxU）。 今回は実配置とその試験の証拠を更新し、弾管理の個別反射境界は再検証が残る。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 60件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 60件成功。\n反射面への到達を直撃と比較し、反射後の残区間でも改めて接触順を求める。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "84c8a944e45d823fbc5839410941d517c1a6f38d19ea2809f70a9a518f7d507d",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f706354e8cc67fd634ae7f9e0a05aeb318472ba04484e1f2602bfca5d5bf9e19",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
+        "Assets/MyAsset/Core/Damage/AttackContext.cs": "7e5447cea992b4bacd1efe053f7531b742f7b7002dfc9844f14d642a4517beb3",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "06211a3b8c31fae104767aa544e2ab29787910f8ce53af92fa75a5498c8a98e7",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "864399bcbd36139d855bf88bd221056f42339a7f746b07cf710bad4268b6c930",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "8b5b10277613c4fb489b38463b66218617f46e77c8aaaa2f073b60095d8bd5de",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "c454ef4e9f24f4d40a62d3bd3db23a1fabe9dad49b2c4da954ce2133a62756e5",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b38c7fbce69fc484f10d863086aefeea8e562a117af9abd02f4b8b1b00d9304b",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007",
-        "designs/systems/CoopAction.md": "5df27203958cbe18c87c89d06cff92d07916dd17b9c1c60f2697a5f1a50a138b"
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "da72ca25835a46e7ec81c40e5556b324503135cf06c4d15e9f0c89961faa92f3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "cd8c4edb7fa6b19999f9ae996e3646a387af5c466c2a5aa53896cd649ca61c3a",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "0914c343b5fabbf49d57a99c7c7f4286a9a44ce919eae15e8cd42f7f39c3f9f1",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007"
       }
     }
   },
@@ -17419,19 +17449,21 @@
       "tests": [
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
-        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs"
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。",
+      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。\n所持金上限付近では、受け取れる額を表示し、入金額と買い戻し額を揃える。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "3d2549ef91062572600df9819f088451245a75a5f07f04b6698a303453a77a48",
         "Assets/MyAsset/Core/Shop/ShopBuyback.cs": "a5dc1e1e7b4de7bade298c3561c13d9631c63bdff19aea4892d2c51c4d7edcbe",
-        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "e25b5df072e3356458df9f9ac6ff8d1374eca3363fc5f0420d84f27c491218aa",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "0fa9d84af282ccac9ab26db686cef4bcfe54b026e4489185e2efc01b031ee2f7",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "83496d7c307c70ac250a165b961f6d029ecc5f0a48f8d22e33e100118d2063a2",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "5a34e9d834d74199be1ce0ee987ddc6bcbff30c5d9dce76fa7e9b9761799cc77",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "ada92e040d504f6c164d830fe6975642b68c70ebf3e76bb88cef1195679130cb",
-        "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "a7a09b87d1312b770be2024ae22cef7fabe2d7211574647da0cb65dd1ad1b3d1",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c"
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "cfddec28b4b58f73c13289f2da625fc9204bf0fa76f72ab7e3b5f2c154d572d5",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "5572f1ba7a0b068c2f4b450f3f3e68ace413b99cf0e4a106ba734ce50291d239"
       }
     }
   },
@@ -17442,7 +17474,7 @@
       "title": "形式が不正な所持品項目を含むスロットのロードを中止する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
@@ -17460,6 +17492,11 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Deserialize",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
           "symbol": "SaveManager.TryLoadSlot",
           "kind": "output"
@@ -17467,15 +17504,19 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/InventoryUsageBeltTests.cs",
-        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs",
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "有効な型付き一覧またはJSON配列を解釈してから所持品を置き換える。Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout はnull・文字列の各ディスク枠をロードしても所持数、ベルトと選択枠が維持され、現行枠を再保存できることを確認する。ConsumableBelt_AndInventory_RestoreSeparateSlotsAndOlderMissingEntries は項目を持たない旧枠、InventoryManager_LegacyJsonRoundTrip_PreservesKeyEntriesAndRegularSlotCapacity は旧配列の重複行・個数を確認する。 Unity 6000.6.8f1で該当ケース成功（EditMode.kMTjLBXr）。\n改修前の記録。[P1][接続] 静的確認。有効な再開地点を持つスロットに InventoryManager の項目があり、値だけが null または配列以外の場合、データストアはその値を渡す。所持品の Deserialize は先に一覧を消去し、List<ItemEntry> と JArray のどちらでもなければ正常終了する。ロード確定後の保存で空の一覧が永続化される。現行Game.Core.dllのMono単体プローブでも、素材3個を所持した状態から値がnullまたは文字列のスロットをSaveDataStoreでファイルに書いて読み込み、SaveManager.Loadと再保存を行うと、各ケースでロード成功・スロット1・再読込後の残数0となった。受入条件は異常な既存項目を持つ候補を拒否し、現在の所持品・装備・スロットを維持すること。項目自体を持たない正規の旧セーブは引き続き空で初期化し、旧リストに格納される重複行や数量も保持する。 Unity 6000.6.8f1 の EditMode.jADp5xbw で成功。対象ケースは Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件成功。",
+      "notes": "有効な型付き一覧またはJSON配列を解釈してから所持品を置き換える。Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout はnull・文字列の各ディスク枠をロードしても所持数、ベルトと選択枠が維持され、現行枠を再保存できることを確認する。ConsumableBelt_AndInventory_RestoreSeparateSlotsAndOlderMissingEntries は項目を持たない旧枠、InventoryManager_LegacyJsonRoundTrip_PreservesKeyEntriesAndRegularSlotCapacity は旧配列の重複行・個数を確認する。 Unity 6000.6.8f1で該当ケース成功（EditMode.kMTjLBXr）。\n改修前の記録。[P1][接続] 静的確認。有効な再開地点を持つスロットに InventoryManager の項目があり、値だけが null または配列以外の場合、データストアはその値を渡す。所持品の Deserialize は先に一覧を消去し、List<ItemEntry> と JArray のどちらでもなければ正常終了する。ロード確定後の保存で空の一覧が永続化される。現行Game.Core.dllのMono単体プローブでも、素材3個を所持した状態から値がnullまたは文字列のスロットをSaveDataStoreでファイルに書いて読み込み、SaveManager.Loadと再保存を行うと、各ケースでロード成功・スロット1・再読込後の残数0となった。受入条件は異常な既存項目を持つ候補を拒否し、現在の所持品・装備・スロットを維持すること。項目自体を持たない正規の旧セーブは引き続き空で初期化し、旧リストに格納される重複行や数量も保持する。 Unity 6000.6.8f1 の EditMode.jADp5xbw で成功。対象ケースは Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件成功。\n不正な所持品の行を除外し、旧データの鍵の空き行・重複は維持する。復帰後の補給品3個を実際に取得できる。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "3d2549ef91062572600df9819f088451245a75a5f07f04b6698a303453a77a48",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "53dab661a78c16e8f5ce55b5a1fcea6470b9b95af6d6353122db75974d8363b5",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "b85702c9fe195419c953fd632e0e16c2549b53cf61abff549144b6d06f2f1007",
         "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "78ad9036acfc30786c4fe09853198f82c123887ad8c1c0c69f79ffb00790d3fa",
-        "Assets/Tests/EditMode/InventoryUsageBeltTests.cs": "e921db2578f3d47358043ca71e17cad49145f65e4ee0df1d8ad10b60544db476"
+        "Assets/Tests/EditMode/InventoryUsageBeltTests.cs": "e921db2578f3d47358043ca71e17cad49145f65e4ee0df1d8ad10b60544db476",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "e0985908819fd47c5f66c60752488accb82d6800a0b6d99a3990cf30a0eaa2a7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "5572f1ba7a0b068c2f4b450f3f3e68ace413b99cf0e4a106ba734ce50291d239"
       }
     }
   },
@@ -21255,6 +21296,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.ModifierHeld",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
           "symbol": "ExpeditionLoadoutPanel3D.UpdateShortcut",
           "kind": "read"
@@ -21268,18 +21314,21 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs"
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。",
+      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
         "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "10cd18cad76aff6de489159dbf82619403a424ce88f66555335801d1833d7d13",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "9a6659189ee3b9585dd62d296e1786c45239eb39366551f691779b290a753dcc",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f20a848ed6cd619ee290e66d037efc72b9be862eee96f4d042fd117bb9a49c6c",
         "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ccd50cfa2be0d0a1b6988f0fcd61c1660ae57a7a49f42dd441b630cdac9f68da",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "b8f8f33a11c0b73679a3a97188aaf6aba193f28aeec86bf5edb874cc4bb3b29a"
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "b8f8f33a11c0b73679a3a97188aaf6aba193f28aeec86bf5edb874cc4bb3b29a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf"
       }
     }
   },
@@ -23936,6 +23985,16 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.BufferHeavy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ResolveReleasedGuardAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
           "symbol": "PlayerCharacterInput3D.StartLightCombo / ContinueAttackCombo",
           "kind": "call"
         },
@@ -24110,51 +24169,53 @@
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs",
         "Assets/Tests/EditMode/ActionExecutionTests.cs",
-        "Assets/Tests/EditMode/WeaponComboCoreTests.cs"
+        "Assets/Tests/EditMode/WeaponComboCoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押し込み長押しを各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。 独立したQ／RBで装備の技、X／RTは通常武器の強攻撃または触媒武器の選択魔法に使う。ガードと弱の組み合わせは維持する。触媒剣の固有技も持ち方とコアで切り替え、強派生の予約を優先する。\n2026-12-24 東橋の試遊調整。剣と触媒剣の地上弱初段は前進を離す瞬間も直前の速度から延長を選ぶ。移動と接触検査は終了時刻を共有。通常前進1.25 m、疾走1.5 m、静止・ロック中の横移動と後退1 m。\n2026-12-24 東橋の試遊記録06。剣と触媒剣の弱一〜三段は各段の実行IDを回避元として記録する。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\n2026-12-24 東橋の試遊記録07。左スティックで地上近接の予備動作中だけ各段の方向を補正する。固有技の手動派生は追加入力時の正面から角度を測る。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。地上の手動近接は予備動作の最後の固定更新でも左スティックで反転できる。固有技の手動派生を含め、アーマー発生後と溜め中、攻撃判定中は向きを固定。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。固有技の踏み込みを剣技2.4m、火走り0.9mに変更。強攻撃は押下から約1.3秒で最大溜め。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと弱攻撃の同時押しでガード攻撃が出る。パッド・マウス各8方向で効果を確認。ガード解放と弱攻撃が重なると通常攻撃が出る。\nPR #479 の追加検証。ガードを左トリガーに変更し、押し込みを1から0.45まで戻したときにもガード攻撃が出ることを検証。押し込みを0.30まで戻すと構えが解け、再び全押しすると構え直すことも確認。\n#461 弱連撃は初段も後続も登録時の受付時間を使う。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 143件、PlayMode.nelrd7iZ 271件）。\n#484 固定更新の間にR2を0.30まで戻して押し直した場合も、初段と二段目の解放を別々に受け付ける。",
+      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押し込み長押しを各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。 独立したQ／RBで装備の技、X／RTは通常武器の強攻撃または触媒武器の選択魔法に使う。ガードと弱の組み合わせは維持する。触媒剣の固有技も持ち方とコアで切り替え、強派生の予約を優先する。\n2026-12-24 東橋の試遊調整。剣と触媒剣の地上弱初段は前進を離す瞬間も直前の速度から延長を選ぶ。移動と接触検査は終了時刻を共有。通常前進1.25 m、疾走1.5 m、静止・ロック中の横移動と後退1 m。\n2026-12-24 東橋の試遊記録06。剣と触媒剣の弱一〜三段は各段の実行IDを回避元として記録する。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\n2026-12-24 東橋の試遊記録07。左スティックで地上近接の予備動作中だけ各段の方向を補正する。固有技の手動派生は追加入力時の正面から角度を測る。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。地上の手動近接は予備動作の最後の固定更新でも左スティックで反転できる。固有技の手動派生を含め、アーマー発生後と溜め中、攻撃判定中は向きを固定。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。固有技の踏み込みを剣技2.4m、火走り0.9mに変更。強攻撃は押下から約1.3秒で最大溜め。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと弱攻撃の同時押しでガード攻撃が出る。パッド・マウス各8方向で効果を確認。ガード解放と弱攻撃が重なると通常攻撃が出る。\nPR #479 の追加検証。ガードを左トリガーに変更し、押し込みを1から0.45まで戻したときにもガード攻撃が出ることを検証。押し込みを0.30まで戻すと構えが解け、再び全押しすると構え直すことも確認。\n#461 弱連撃は初段も後続も登録時の受付時間を使う。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 143件、PlayMode.nelrd7iZ 271件）。\n#484 固定更新の間にR2を0.30まで戻して押し直した場合も、初段と二段目の解放を別々に受け付ける。\n固定更新前の強攻撃の再押下は二段目まで保持し、ガード攻撃開始前に盾を離した場合は通常弱へ戻す。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "2dcdae4b667a3f9163c1c27e296baa360c0a53ed9031eb406df70335c5f27443",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "58690b178d3c5617c16bd5bf3f2572da6a9a174fc97a9c4b2f62e4ca4da06af9",
-        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "730c94709a8fa41225d839b528a7b72d9cec5ca7f3c5c0029047ab53ad50c095",
-        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "29bfdff072af0ea944c542d892d439a5b6eb165b25bb8b8e7ef8363df18dc7dd",
+        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "b6aca730a62ff42a62f7d84ad505716cea79a8bf16eaa1e552a752a2b3fdc474",
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "6876f8f994ca57fb363662f0a1075dc52959051b1fa1d9e86980a8c2012aba27",
         "Assets/MyAsset/Core/Weapon/ComboManager.cs": "481d4bb14a5f50238483446eb8e83c14f8e39797455490472e5537773802b35c",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset": "dba1ed9ed13a3c32a184ce05f732725173bdb4e2c446773fa34d16fd1a112706",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight1.asset": "f9e50361ea62050ddf31f1eefec997f289e487fa6d1ba59e97423213da53f7da",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset": "79247f9d3c51d7c2856bdbbfdffc928c93955a76c00ac4f7d0d4514157e9a7b0",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset": "f6d13a4fec645daf96e0485fe8e0ac1339257457c2547da73e370b06e0693db5",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordTechnique.asset": "206d7c17f4e01de47032fb614733d8e17403198f9bf36a6645faba5fa887b252",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs": "bade7fc2b5a22b819e8ceda5abfc713f29a1866c5a7c52e22523b0a30e5d0e9c",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset": "0496cfe2c27f27c6f6cdaf2a838e560a64b1665ce7443b0f9f5b8f844d1a7afb",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight1.asset": "03b1fd44b5087f175cf82f68cdbad0c3155f89edee26b76e8ec14d4c2f645612",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset": "c2f2b2913ba92fd028896551d3e351f1e253a3795e3f54e33bbcb77b00f4b0fa",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset": "be45224434258f4fbe1b8931fb47c2704fabe236539425ed956d98055f5b7939",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordTechnique.asset": "08a11dc2eed44f0e0c9737bc7f2c607ae5f02d61a43a58019f1aa0cacbb790ff",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs": "bca5adf2a979c4542ed6d43e9b8ad2b622cb4f0f3f93a475cdb40b6a282089f7",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7ceec3aa18b57697635781b17691689f473b95a4696e1c64e4e1e6421075e14d",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "7f8452d0a13279e60842df2f9bddd9b49260f6dad0af96d0cfd0ec38e89a7088",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "06211a3b8c31fae104767aa544e2ab29787910f8ce53af92fa75a5498c8a98e7",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "2689812ca9302a8bdf1e67ef002e07031e375d93c9d10f349bcbf6e93bcdbcb4",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "c8512dc2df77767b01ac254e62d19b8194f228ea7372126d0290b639650f80f9",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "d21d4a57ec96ef50f80ca5237abd04bebe79eea1cd5c7b121b3b749ca53a226e",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9d37fc47015a2e727818bface56c22208ae26f5e50a492dd5ba467338f1a1cc0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5782d10e73608b4e4ba22106691c593e727147d763592a397a1d4607fc993a7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "9a6659189ee3b9585dd62d296e1786c45239eb39366551f691779b290a753dcc",
-        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "1cf4619fd4dc95ce90d24ef271467920a3d1d346466c6260e86ca0720afab5e1",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "bf6683abee7a442d2bad454506de4722a0ea3576b4d8f94dcd6fadf9d40972e2",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f20a848ed6cd619ee290e66d037efc72b9be862eee96f4d042fd117bb9a49c6c",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "816c2582a523a6f3648874fae4867cd51543fc2797eda70cc30a4fc67c576079",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "337c2d7cd64130dfffd14467dce334e8d084da2dfc20a8db6606d98c0d87b51d",
         "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
         "Assets/Tests/EditMode/WeaponComboCoreTests.cs": "16a66971e9284fb54dba7bc5ade345149f0ab63388f1fc7ba79f96f15c3cf5f3",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "e9625f6a037705c5f91a134c55103a8878ee25c8c4bb5190932bfe07cfa995eb",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "126ab9b579a70d733353125d1ffbd0d1ffe256f17a63aea06b5d51e2442aa433",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ff37736b4d1a107835d68a3cd42c5aaa3379ebde63ed29e7ad1d3bb071e77e14",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "3ce235ec71efccedc683933f8c3f21f54fe8a6c0be07a16e7aaff5f10c151975",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "2f5b619a2106cecf4e23dde29906e3c6d2c86ec8a072f92d06d07498c9b86d30",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "af3064c6f8b62f4a88c694e941c51009bff1497b25c5d419d1eab429bfa110c5",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "51516aebe4dd3bf7f3f354558dba19f78b08ab28b085a1aa02c31c033960201d",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "3ab335b880d2269934239b18a55f438b664078ad735b24c80e6e0b8945960d2c",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "0a1d693ed413ef27bea789f831611afcd0723546095802ca5e9527d5eea14ebb",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "9d4f82b63b718b3a78d17325248527d456b9a3ea3376811a26de8570d1d2bc88",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "fa28b13fc1efd2f45042f4913fbec1733177973cee89023901ab67832132c183",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "b8f8f33a11c0b73679a3a97188aaf6aba193f28aeec86bf5edb874cc4bb3b29a",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a804d48a57e85551c1a51469c895424d8eb2cd99e792c799866fc31690ad8eed",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "5d1758c7654dc84baf9021d298f7b52f5a24ddb81231816d4f0607079ffb613e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "220c9d01ace0439a63bf8d5e1ea0c93f1b8c55fb4779dd2c6fdbb3c5327308ee",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "f0d8969d7a48b4ff0129e33b1fc4b1b060ec9a058a3cf5b675e9479f45a7d4c4"
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "4cf8fc40827c4e6637a05f3ea82aa181283df759fe75e94a34fb275a106ae5bf",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "de52cd809eccc849ba5bf12673d21a9a1aca9d451803e65214c437ad068b682c",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "c9df8040bd5f9f2a62b3bae6041494d160e5939c168d881241b765db18f90fd8",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "43c10e7530de6feab6744ce50f61d9fb4c6b5f79776bf442f32e417e19f2604c",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "f0d8969d7a48b4ff0129e33b1fc4b1b060ec9a058a3cf5b675e9479f45a7d4c4",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf"
       }
     }
   },
@@ -25315,13 +25376,13 @@
         "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。保存とバックアップ、画像がない旧データ、破損や本文との不一致、表示切り替えを確認。",
+      "notes": "Unity 6000.7.0f1、Linux。保存とバックアップ、画像がない旧データ、破損や本文との不一致、表示切り替えを確認。\n手動保存と非同期保存のどちらも、正常な前世代を残すときは画像も一緒に保つ。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/SaveDataStore.Screenshot.cs": "2803bf02dbd7d5cf530aacb8908dbea560b52ae4f7a43efc526a51e465d653cd",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "f4b94985406940b304ec3057170b9ef9999d9d5d63c42107bacf3f11dcf55061",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "83f55f668e443cd79fe2d30e92e1120639e0b20203bb77026cd08a88fbe87eef",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "11753737c9dc6c3600a8d917303f91eaea395efef49d0f8ea26028dd1382cdd5",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "adf185d09d89cc30bbfd8bfb1ea0f61f43c0563127979797246a50a64be392fa",
         "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "fdd0193009fbd2ce4985024efc98c7d25be3edeacb7d643c373ba6c5a262ed1b",
-        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "9d589157257ebe0cf78f757104e022f18bcff9bc99a794b8fde1b6380b66c87c",
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "460be7145d766c8f75c0832bbf4b2b6fde84069f15ab9ee9d64809cea25ba7a9",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs": "869a9b8635cdf6717b60ac45ceed34a65300d9311ad91480bc753793c776119f"
       }
     }
@@ -25346,9 +25407,29 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs",
+          "symbol": "ExpeditionReinforcementDrill3D.HasPriorAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs",
+          "symbol": "ProjectileManager3D.HasPendingImpactOnRespawn",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.PendingAttack.cs",
+          "symbol": "ActionExecutionSystem.HasPendingAttack",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/World/Challenge/ChallengeRunner.cs",
           "symbol": "ChallengeRunner.Tick",
           "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.IsInTimeAttack",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs",
@@ -25370,17 +25451,22 @@
         "Assets/Tests/EditMode/ChallengeMode_RunnerTests.cs",
         "Assets/Tests/EditMode/Integration_ChallengeSaveSlotTests.cs",
         "Assets/Tests/EditMode/Leaderboard_RecordUpdateTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs",
+        "Assets/Tests/EditMode/ActionExecutionGroupTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。入口、勝敗、撤退、再挑戦、境界時刻とセーブ枠ごとの解放・記録を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。入口、勝敗、撤退、再挑戦、境界時刻とセーブ枠ごとの解放・記録を確認。\n前の攻撃が残る間は再決定を案内し、計測中は休息を止める。終了後の保存で記録を保持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/World/Challenge/ChallengeRunner.cs": "72b57fc6169be9ea7f7f863fc1ee5a66db0cabbc1d864a4257e372e17d289d21",
         "Assets/MyAsset/Core/World/Challenge/LeaderboardManager.cs": "e37651b3ed5b3112a2a676efe253be67383a9cdb14c9c2545a4e26a16d2832bd",
-        "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "b606739479c6bead68fd09ce0a74dfd26f83110743b428df759b5ac46eeb2ffb",
+        "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "04f7851308132a65651a799dfc3a9f7669bb4f8e2b3d0d695cd4d3d3c7288f48",
         "Assets/Tests/EditMode/ChallengeMode_RunnerTests.cs": "ea2929a2bd2134372de9a63124e5cc792c66246992622d47e4051a22d094ca71",
-        "Assets/Tests/EditMode/Integration_ChallengeSaveSlotTests.cs": "faca6ec2d97197fab0fb30cc7b7b620a13b8957d4c7968dab2a30ecdbb2971ce",
+        "Assets/Tests/EditMode/Integration_ChallengeSaveSlotTests.cs": "5e83ce58c39af8c3c5ef0f4166639f5bf4d8e46538f9b9020d4a84ef5fec9e90",
         "Assets/Tests/EditMode/Leaderboard_RecordUpdateTests.cs": "30b6a666542d39705255cbcc78a19b0846335c0a130a85c8bf7c28505747898b",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs": "6fb2e207185054c06c7a939ae6c241e0b6d0d689f0bb6d5730739eaa9b5f1c2d"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs": "31aae83d267d4e17902ce4fe3e60bd5921e1961d04cdc588da5e8a2cb03663b3",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.PendingAttack.cs": "3279620cfd669cf631a632a9553e3ae05830b06ea02fd0f534ab54773bd91a2d",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs": "b353fc72ca52c4470cde8dbba9bee4672718839f73b1c3f78ea8a4e5b53a2857",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ce2b8787450f66ac3f743049a5cc1646b70332793d232a2ecc4c13c0241eef07",
+        "Assets/Tests/EditMode/ActionExecutionGroupTests.cs": "c137239cd28223109234a5508576fef236e5538aa37bf7df0be49bfbb46a572c"
       }
     }
   },
@@ -25742,18 +25828,20 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs"
       ],
-      "notes": "個別の攻撃定義で威力と命中範囲を決め、MP不足時は近接だけを残す。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。 触媒剣と魔導書は途中で離すと通常の強攻撃となり、追加弾を発射せず、追加MPを消費しない。\n#484 L2を0.45まで戻した状態でも弱派生が出る。短押しで0.30まで戻してからゼロに戻しても、固有技の発動とMP消費は一度だけ。",
+      "notes": "個別の攻撃定義で威力と命中範囲を決め、MP不足時は近接だけを残す。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。 触媒剣と魔導書は途中で離すと通常の強攻撃となり、追加弾を発射せず、追加MPを消費しない。\n#484 L2を0.45まで戻した状態でも弱派生が出る。短押しで0.30まで戻してからゼロに戻しても、固有技の発動とMP消費は一度だけ。\nL2とR1・R2の同時押しは構えを先に解決して1回だけ詠唱する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "06211a3b8c31fae104767aa544e2ab29787910f8ce53af92fa75a5498c8a98e7",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "10bc916f5d771e17f9ab5cf985d70d65794decfd1190a1572f54c4bf4d75e4ed",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "d21d4a57ec96ef50f80ca5237abd04bebe79eea1cd5c7b121b3b749ca53a226e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "9a6659189ee3b9585dd62d296e1786c45239eb39366551f691779b290a753dcc",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "864399bcbd36139d855bf88bd221056f42339a7f746b07cf710bad4268b6c930",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f20a848ed6cd619ee290e66d037efc72b9be862eee96f4d042fd117bb9a49c6c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf"
       }
     }
   },
