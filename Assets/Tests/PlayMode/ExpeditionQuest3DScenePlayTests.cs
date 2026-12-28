@@ -485,6 +485,49 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(3, ReadGiverStage(second));
         }
 
+        private static readonly bool[] s_UseGamepad = { false, true };
+
+        [UnityTest]
+        public IEnumerator DefaultInteraction_TapToSpeakToForemanAndAcceptQuest(
+            [ValueSource(nameof(s_UseGamepad))] bool useGamepad)
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new();
+            Gamepad pad = _padBeforeLoad = InputSystem.AddDevice<Gamepad>();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return OpenQuestRoom();
+                NpcInteraction3D foreman = FindQuestNpc(FindInRoom<ExpeditionSummonDeployment3D>().GetComponent<NpcInteraction3D>());
+                PlayerCharacterInput3D controls = FindInRoom<PlayerCharacterInput3D>();
+                CharacterActor3D knight = controls.GetComponent<CharacterActor3D>();
+                PlayerInput input = knight.GetComponent<PlayerInput>();
+                input.neverAutoSwitchControlSchemes = true;
+                if (useGamepad) { input.SwitchCurrentControlScheme("Gamepad", pad); }
+                else { input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse); }
+                Place(knight, foreman.transform.position + Vector3.back - (knight.Motor.FeetPosition - knight.transform.position));
+                yield return new WaitForFixedUpdate();
+                Assert.That(controls.GetInteractionPrompt(out _), Does.StartWith(useGamepad ? "B" : "E").And.Contain("工兵長"));
+                if (useGamepad) { InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East)); }
+                else { InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E)); }
+                InputSystem.Update();
+                if (useGamepad) { InputSystem.QueueStateEvent(pad, new GamepadState()); }
+                else { InputSystem.QueueStateEvent(keyboard, new KeyboardState()); }
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                yield return null;
+                Assert.IsTrue(IsConversationActive());
+                yield return ChooseResponse("ExpeditionAcceptQuest");
+                Assert.AreEqual(1, ReadStage());
+                yield return CloseConversation();
+            }
+            finally
+            {
+                if (keyboard.added) { InputSystem.RemoveDevice(keyboard); }
+                if (mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+        }
+
         [UnityTest]
         public IEnumerator AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes()
         {

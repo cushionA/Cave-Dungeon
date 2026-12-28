@@ -28,7 +28,7 @@
         <ui:VisualElement name="drill-selection" class="drill-selection">
             <ui:Label name="drill-rules" class="drill-info" />
             <ui:Label name="drill-best" class="drill-record" />
-            <ui:Label text="開始すると訓練相手と臨時増援をリセットします。" class="drill-note" />
+            <ui:Label text="開始時に相手と臨時増援をリセット。計測中は休息・転移できません。" class="drill-note" />
             <ui:Button name="drill-time-attack" class="expedition-squad__confirm" />
         </ui:VisualElement>
     </ui:VisualElement>

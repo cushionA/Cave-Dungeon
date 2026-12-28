@@ -55,6 +55,8 @@ namespace Game.Runtime
 
         internal void RequireStartPoint() => _rules.text = "訓練の受付に戻って開始してください。";
 
+        internal void RequireAttackEnd() => _rules.text = "味方の攻撃が終わってから、もう一度開始してください。";
+
         internal void ShowClock()
         {
             Hide();

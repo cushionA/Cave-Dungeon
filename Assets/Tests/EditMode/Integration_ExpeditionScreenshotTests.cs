@@ -78,6 +78,30 @@ namespace Game.Tests.EditMode
             Assert.That(Directory.GetFiles(Path.GetDirectoryName(_file)), Is.Empty);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Screenshot_SavingAfterRecoveryKeepsBackupPreviewWithItsContents(bool autosave)
+        {
+            Save("camp", Pixels(1));
+            Save("bridge", Pixels(2));
+            File.WriteAllText(_file, "{");
+            ExpeditionSlot recovered = ExpeditionLaunch.ReadSlot(_store, 0, scene => scene == k_World);
+            Assert.IsTrue(ExpeditionLaunch.TryRestoreCheckpoint(_world.Saves, recovered, k_World, "camp", out _, _ => true));
+            if (autosave)
+            {
+                ExpeditionCheckpoint.AutosaveTicket ticket = new ExpeditionCheckpoint.AutosaveTicket(_world.Saves, _store);
+                ExpeditionCheckpoint.PendingWrite save = ticket.Begin(k_World, "vault", _vitals, null, Pixels(3));
+                save.Finish();
+                Assert.IsTrue(save.Succeeded);
+            }
+            else { Save("vault", Pixels(3)); }
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(3)));
+            File.Delete(_file);
+            ExpeditionSlotSummary fallback = List();
+            Assert.That(fallback.SavePointId, Is.EqualTo("camp"));
+            Assert.That(fallback.Screenshot, Is.EqualTo(Pixels(1)));
+        }
+
         [TestCase("corrupt")]
         [TestCase("oversized")]
         [TestCase("missing")]

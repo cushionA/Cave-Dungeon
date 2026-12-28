@@ -1,0 +1,228 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        private ExpeditionSavePoint3D MoveToCheckpoint(CharacterActor3D knight)
+        {
+            ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>("[PLACEHOLDER] Expedition save point");
+            Transform anchor = point.transform.Find("Resume anchor");
+            ExpeditionSavePoint3D.PlaceKnight(knight, anchor.position, anchor.rotation);
+            Physics.SyncTransforms();
+            return point;
+        }
+
+        private static readonly string[] s_RecoveryCases =
+            { "manual-missing", "manual-empty", "manual-truncated", "auto-missing", "auto-empty", "auto-truncated" };
+
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_RestoringThenSavingPreservesLastReadableGeneration(
+            [ValueSource(nameof(s_RecoveryCases))] string scenario)
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D point = MoveToCheckpoint(knight);
+            SaveManager saves = GameManager.Saves;
+            SaveDataStore store = point.Store;
+            int slot = saves.ActiveSlotIndex;
+            string path = Path.Combine(_saveDirectory, "saves", $"slot_{slot}.json");
+            GameManager.Flags.SetGlobalFlag("test.first", true);
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            string first = File.ReadAllText(path);
+            GameManager.Flags.SetGlobalFlag("test.first", false);
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            Assert.AreEqual(first, File.ReadAllText(path + ".bak"));
+            if (scenario.EndsWith("missing")) { File.Delete(path); }
+            else { File.WriteAllText(path, scenario.EndsWith("empty") ? "" : "{\"entries\":"); }
+
+            ExpeditionSlot recovered = ExpeditionLaunch.ReadSlot(store, slot, p => p == k_Mock);
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, recovered.Status);
+            Assert.IsTrue(point.TryRestoreFromTitle(saves, recovered));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.Flags.GetGlobalFlag("test.first"));
+            GameManager.Flags.SetGlobalFlag("test.after", true);
+            if (scenario.StartsWith("manual")) { Assert.IsTrue(point.TrySaveCurrentSlot()); }
+            else
+            {
+                ExpeditionCheckpoint.AutosaveTicket ticket = new ExpeditionCheckpoint.AutosaveTicket(saves, store);
+                ExpeditionCheckpoint.PendingWrite pending = point.BeginAutosave(knight.Actor, ticket, () => true);
+                Assert.IsNotNull(pending);
+                pending.Finish();
+                Assert.IsTrue(pending.Succeeded);
+            }
+
+            Assert.That(File.ReadAllText(path), Does.Contain("test.after"));
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, ExpeditionLaunch.ReadSlot(store, slot, p => p == k_Mock).Status);
+            File.Delete(path);
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, ExpeditionLaunch.ReadSlotSummary(store, slot, p => p == k_Mock).Status);
+            ExpeditionSlot fallback = ExpeditionLaunch.ReadSlot(store, slot, p => p == k_Mock);
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, fallback.Status);
+            Assert.AreEqual(first, File.ReadAllText(path + ".bak"));
+            Assert.IsTrue(point.TryRestoreFromTitle(saves, fallback));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.Flags.GetGlobalFlag("test.first"));
+            Assert.IsFalse(GameManager.Flags.GetGlobalFlag("test.after"));
+        }
+
+        private static readonly int[] s_SupplyCounts = { -5, -1, 0, 1 };
+
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_PickupAfterRestoreAddsThreeUsableDraughts(
+            [ValueSource(nameof(s_SupplyCounts))] int count)
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D point = MoveToCheckpoint(knight);
+            SaveManager saves = GameManager.Saves;
+            int slot = saves.ActiveSlotIndex;
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            SaveSlotData modified = point.Store.ReadFromDisk(slot);
+            List<ItemEntry> entries = new List<ItemEntry>();
+            for (int i = 0; i < GameManager.Inventory.ItemCount; i++)
+            {
+                ItemEntry item = GameManager.Inventory.GetEntry(i);
+                if (item.itemId != 4101) { entries.Add(item); }
+            }
+            entries.Add(new ItemEntry { itemId = 4101, count = count, maxStack = 99, category = ItemCategory.Consumable });
+            modified.entries[GameManager.Inventory.SaveId] = entries;
+            Assert.IsTrue(point.Store.TryWriteToDisk(modified));
+            ExpeditionSlot launch = ExpeditionLaunch.ReadSlot(point.Store, slot, p => p == k_Mock);
+            Assert.IsTrue(point.TryRestoreFromTitle(saves, launch));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            NpcInteraction3D supplies = Find<NpcInteraction3D>("Healing draught supplies");
+            ExpeditionSavePoint3D.PlaceKnight(knight, supplies.transform.position + Vector3.up * 0.04f, knight.transform.rotation);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(supplies.CanInteract(knight.Actor.Hash));
+            Assert.AreEqual(Mathf.Max(0, count), GameManager.Inventory.GetConsumableCount(4101));
+            yield return HoldPickupKey(keyboard);
+            Assert.AreEqual(Mathf.Max(0, count) + 3, GameManager.Inventory.GetConsumableCount(4101));
+            Assert.IsFalse(supplies != null && supplies.CanInteract(knight.Actor.Hash));
+        }
+
+        [UnityTest]
+        public IEnumerator DefaultInteraction_TapGamepadEastToRestAndSaveOnce()
+        {
+            using ModalTestInput routing = new();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            ExpeditionSavePoint3D point = MoveToCheckpoint(knight);
+            PlaceKnight(knight, point.transform.position);
+            yield return new WaitForFixedUpdate();
+            int events = 0;
+            point.Saved.AddListener(() => events++);
+            Assert.That(knight.GetComponent<PlayerCharacterInput3D>().GetInteractionPrompt(out _),
+                Does.StartWith("B").And.Contain("休息してセーブ"));
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 17;
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, events);
+            Assert.AreEqual(100, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
+        }
+
+        private static readonly bool[] s_ReturnToSlot = { false, true };
+
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_SlotChangeCancelsQueuedSaveAndTravelUntilNextPress(
+            [ValueSource(nameof(s_ReturnToSlot))] bool returnToOriginal)
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            ExpeditionSavePoint3D point = MoveToCheckpoint(knight);
+            SaveManager saves = GameManager.Saves;
+            saves.SetActiveSlot(1);
+            GameManager.Flags.SetGlobalFlag("test.other", true);
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            string path = Path.Combine(_saveDirectory, "saves", "slot_1.json");
+            string other = File.ReadAllText(path);
+            saves.SetActiveSlot(0);
+            GameManager.Flags.SetGlobalFlag("test.other", false);
+            PlaceKnight(knight, point.transform.position);
+            int events = 0;
+            point.Saved.AddListener(() => events++);
+            yield return new WaitForFixedUpdate();
+            Assert.That(knight.GetComponent<PlayerCharacterInput3D>().GetInteractionPrompt(out _), Does.Contain("セーブ"));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            InputSystem.Update();
+            saves.SetActiveSlot(1);
+            if (returnToOriginal) { saves.SetActiveSlot(0); }
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+
+            string originalPath = Path.Combine(_saveDirectory, "saves", "slot_0.json");
+            Assert.AreEqual(0, events);
+            Assert.IsFalse(knight.GetComponent<ExpeditionFastTravel3D>().IsOpen);
+            Assert.IsFalse(File.Exists(originalPath));
+            Assert.AreEqual(other, File.ReadAllText(path));
+            yield return HoldPickupKey(keyboard);
+            Assert.AreEqual(1, events);
+            Assert.AreEqual(returnToOriginal, File.Exists(originalPath));
+            Assert.AreEqual(returnToOriginal, other == File.ReadAllText(path));
+        }
+
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_SaleAtBalanceLimitShowsActualPriceOnBothButtons()
+        {
+            AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CurrencyManager money = GameManager.Currency;
+            InventoryManager bag = GameManager.Inventory;
+            Assert.AreEqual(1, bag.Add(4101, ItemCategory.Consumable, 1, 10));
+            int count = bag.GetConsumableCount(4101);
+            money.Add(int.MaxValue - 9 - money.Balance);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            Assert.IsTrue(merchant.TryInteract(knight));
+            VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            Assert.AreEqual("売る 8", shop.Q<Button>("shop-sell-0").text);
+            money.Add(8);
+            GameManager.Events.FireCurrencyChanged(8, money.Balance);
+            Assert.That(shop.Q<Button>("shop-sell-0").text, Does.Contain("売る 1").And.Contain("上限"));
+            Submit(shop, "shop-sell-0");
+            Assert.AreEqual(int.MaxValue, money.Balance);
+            Assert.AreEqual(count - 1, bag.GetConsumableCount(4101));
+            StringAssert.Contains("売る 0", shop.Q<Button>("shop-sell-0").text);
+            Assert.AreEqual("買い戻す 1", shop.Q<Button>("shop-buyback-0").text);
+            Submit(shop, "shop-buyback-0");
+            StringAssert.Contains("売る 1", shop.Q<Button>("shop-sell-0").text);
+            Assert.AreEqual(count, bag.GetConsumableCount(4101));
+            Assert.AreEqual(int.MaxValue - 1, money.Balance);
+            Submit(shop, "shop-close");
+        }
+    }
+}
+#endif

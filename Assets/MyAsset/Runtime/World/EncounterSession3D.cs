@@ -73,6 +73,15 @@ namespace Game.Runtime
             return false;
         }
 
+        internal static bool IsInTimeAttack(CharacterActor3D player)
+        {
+            foreach (EncounterSession3D session in s_Running)
+            {
+                if (session != null && session._timeAttack != null && session.ActiveKnight == player) { return true; }
+            }
+            return false;
+        }
+
         /// <summary>どこかの遭遇が始まった。会話中の部屋で戦闘が始まったら会話を終えるために使う。</summary>
         public static event Action<EncounterSession3D> AnyStarted;
 

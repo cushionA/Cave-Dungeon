@@ -321,6 +321,29 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ActionGroupSignalKind.Cancelled, _finished[0].kind);
         }
 
+        [TestCase(ActionGameplayFlags.Attack, true)]
+        [TestCase(ActionGameplayFlags.Cast, true)]
+        [TestCase(ActionGameplayFlags.Guard, false)]
+        public void ActionExecution_HasPendingAttackChecksQueueAndCurrentOwner(ActionGameplayFlags gameplay, bool attack)
+        {
+            ActorRegistry actors = UseActorRegistry();
+            Assert.IsTrue(actors.TryGet(k_Owner, out ActorRef owner));
+            int id = _system.RegisterDefinition(new ActionDefinitionData
+            {
+                resources = ActionResources.Hands, gameplay = gameplay, endMode = ActionEndMode.Manual,
+                actState = attack ? ActState.Attacking : ActState.Guarding, cancelPoint = -1f,
+            });
+            _system.Queue(new ActionRequest { ownerRef = owner, definitionId = id });
+            Assert.AreEqual(attack, _system.HasPendingAttack(owner));
+            _system.Tick(0f);
+            Assert.IsTrue(_system.GetPrimary(k_Owner, out ActionExecution active));
+            Assert.AreEqual(attack, _system.HasPendingAttack(owner));
+            actors.Unregister(k_Owner);
+            Assert.IsFalse(_system.HasPendingAttack(actors.Register(k_Owner)));
+            _system.Complete(active.instanceId);
+            Assert.IsFalse(_system.HasPendingAttack(owner));
+        }
+
         [Test]
         public void ActionExecution_CopyActiveAttackTargets_UsesOwnerGenerationAndTargetedGameplay()
         {

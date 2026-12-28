@@ -14,10 +14,10 @@ namespace Game.Runtime
         private InputAction _interactAction;
         private NpcInteraction3D _heldInteractionTarget;
         private ActorRef _heldInteractionOwner;
-        private (SaveManager Manager, ulong Revision) _heldInteractionSave;
+        private (SaveManager Manager, ulong Load, ulong Slot) _heldInteractionSave;
         private NpcInteraction3D _pendingInteractionTarget;
         private ActorRef _pendingInteractionOwner;
-        private (SaveManager Manager, ulong Revision) _pendingInteractionSave;
+        private (SaveManager Manager, ulong Load, ulong Slot) _pendingInteractionSave;
 
         private void BindInteraction(InputAction action)
         {
@@ -45,13 +45,15 @@ namespace Game.Runtime
             if (!TryGetInteractionOwner(out ActorRef owner)) { return; }
             SaveManager saves = GameManager.Saves;
             if (saves == null || saves.IsApplyingLoad) { return; }
-            _heldInteractionSave = (saves, saves.LoadRevision);
+            _heldInteractionSave = (saves, saves.LoadRevision, saves.ActiveSlotRevision);
 
             _heldInteractionTarget = FindInteractionTarget();
             _heldInteractionOwner = owner;
         }
 
         private string _lastPrompt, _lastBinding, _guideText;
+
+        internal bool HasQueuedAttack => _pendingAttack != null || _multiLockReleasePending;
 
         internal bool CanShowFieldGuide => isActiveAndEnabled && TryGetInteractionOwner(out _)
             && GameManager.Saves != null && !GameManager.Saves.IsApplyingLoad;
@@ -137,7 +139,7 @@ namespace Game.Runtime
         }
 
         private bool CanCompleteInteraction()
-            => _heldInteractionTarget != null && IsInputSaveCurrent(_heldInteractionSave)
+            => _heldInteractionTarget != null && IsInteractionSaveCurrent(_heldInteractionSave)
                 && TryGetInteractionOwner(out ActorRef owner) && owner == _heldInteractionOwner
                 && _heldInteractionTarget.TryGetDistanceSquared(_actor, out _);
 
@@ -173,13 +175,16 @@ namespace Game.Runtime
         {
             NpcInteraction3D target = _pendingInteractionTarget;
             ActorRef pressedOwner = _pendingInteractionOwner;
-            (SaveManager Manager, ulong Revision) save = _pendingInteractionSave;
+            (SaveManager Manager, ulong Load, ulong Slot) save = _pendingInteractionSave;
             _pendingInteractionTarget = null;
             _pendingInteractionOwner = default;
             _pendingInteractionSave = default;
-            return target != null && IsInputSaveCurrent(save) && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
+            return target != null && IsInteractionSaveCurrent(save) && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
                 && target.TryInteract(_actor);
         }
+
+        private static bool IsInteractionSaveCurrent((SaveManager Manager, ulong Load, ulong Slot) save)
+            => IsInputSaveCurrent((save.Manager, save.Load)) && save.Manager.ActiveSlotRevision == save.Slot;
 
         private static bool IsInputSaveCurrent((SaveManager Manager, ulong Revision) save)
             => save.Manager != null && ReferenceEquals(save.Manager, GameManager.Saves)
