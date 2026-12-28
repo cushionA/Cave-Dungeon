@@ -14,6 +14,7 @@ CAST_RULE = "CS-PERF-NONALLOC-001"
 OVERLAP_RULE = "CS-PERF-NONALLOC-002"
 SCENE_SEARCH_RULE = "CS-PERF-SCENE-SEARCH-001"
 CHARACTER_DATA_RULES = "CS-DATA-*"
+EMOJI_RULE = "MD-EMOJI-001"
 
 
 class LintPullRequestTests(unittest.TestCase):
@@ -71,6 +72,40 @@ class LintPullRequestTests(unittest.TestCase):
         result = self.lint("--diff", f"{self.base}...HEAD")
         self.assert_status(result, 0)
         self.assertEqual("ok", json.loads(result.stdout)["status"])
+
+    def test_emoji_rule_matches_only_the_two_inclusive_ranges(self):
+        path = "docs/example.md"
+        expected = "\u2600\u2615\u26ff\U0001f300\U0001f600\U0001faff"
+        self.write(path, "普通の日本語。\u25ff\u2700\U0001f2ff\U0001fb00\n" + expected)
+
+        result = self.lint("--rule", EMOJI_RULE, "--file", path)
+
+        self.assert_status(result, 0)
+        findings = json.loads(result.stdout)["findings"]
+        self.assertEqual([(2, char) for char in expected],
+                         [(item["line"], item["matched"]) for item in findings])
+
+    def test_emoji_rule_respects_document_exclusions(self):
+        for path in ("docs/FUTURE_TASKS.md", "docs/ARCHIVED_TASKS.md", ".claude/plans/nested/plan.md"):
+            with self.subTest(path=path):
+                self.write(path, "\u2600\U0001f600")
+                result = self.lint("--rule", EMOJI_RULE, "--file", path)
+                self.assert_status(result, 0)
+                self.assertEqual([], json.loads(result.stdout)["findings"])
+
+    def test_normal_diff_reports_emoji_without_regex_warnings(self):
+        path = "Assets/MyAsset/Runtime/Guide.cs"
+        self.write(path, "// 道案内 \U0001f600\n")
+        self.commit()
+
+        result = self.lint("--diff", f"{self.base}...HEAD")
+
+        self.assert_status(result, 0)
+        self.assertEqual("", result.stderr)
+        self.assertEqual([(EMOJI_RULE, "warning", path, "\U0001f600")], [
+            (item["pattern_id"], item["severity"], item["file"], item["matched"])
+            for item in json.loads(result.stdout)["findings"]
+        ])
 
     def test_invalid_git_revision_fails(self):
         result = self.lint("--diff", "missing-test-ref...HEAD")

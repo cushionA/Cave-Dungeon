@@ -372,7 +372,7 @@
       "severity": "warning",
       "language": ["md", "cs"],
       "exclude": ["docs/FUTURE_TASKS.md", "docs/ARCHIVED_TASKS.md", ".claude/plans/**"],
-      "pattern": "[\\u{1F300}-\\u{1FAFF}]|[\\u{2600}-\\u{26FF}]",
+      "pattern": "[\\U0001F300-\\U0001FAFF\\u2600-\\u26FF]",
       "message": "絵文字は規約外（ユーザー明示指示時と特定ドキュメント以外は不使用）",
       "source": "unity-conventions.md"
     },
