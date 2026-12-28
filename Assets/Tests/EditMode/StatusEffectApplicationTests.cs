@@ -64,23 +64,44 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0.5f, store.GetSummary(k_TargetHash).MoveSpeedMultiplier);
         }
 
-        [Test]
-        public void StatusEffectApplication_Accumulation_RespectsResistanceAcrossHits()
+        [TestCase(GuardResult.NoGuard, 80f)]
+        [TestCase(GuardResult.GuardBreak, 80f)]
+        [TestCase(GuardResult.Guarded, 40f)]
+        [TestCase(GuardResult.JustGuard, 40f)]
+        public void CombatBoundary_GuardCutOnlyAffectsDefendedTargetBuildup(GuardResult guard, float expected)
         {
             StatusEffectStore store = new StatusEffectStore();
             StatusEffectApplicationData[] applications =
             {
-                Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate, accumulation: 60f)
+                Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate,
+                    guardRule: StatusEffectGuardRule.Ignore, accumulation: 80f),
+                Application(StatusEffectId.AttackUp, StatusEffectApplicationMode.Accumulate,
+                    StatusEffectTarget.Source, StatusEffectGuardRule.Ignore, 80f),
+                Application(StatusEffectId.Burn, guardRule: StatusEffectGuardRule.Ignore),
+            };
+            StatusEffectApplicationLogic.Apply(applications, k_SourceHash, k_TargetHash, guard, 0.5f, store);
+            Assert.AreEqual(expected, store.GetAccumulation(k_TargetHash, StatusEffectId.Poison));
+            Assert.AreEqual(80f, store.GetAccumulation(k_SourceHash, StatusEffectId.AttackUp));
+            Assert.IsTrue(store.IsActive(k_TargetHash, StatusEffectId.Burn));
+        }
+
+        [Test]
+        public void StatusEffectApplication_Accumulation_RespectsShieldCutOnGuardAcrossHits()
+        {
+            StatusEffectStore store = new StatusEffectStore();
+            StatusEffectApplicationData[] applications =
+            {
+                Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate, guardRule: StatusEffectGuardRule.Ignore, accumulation: 60f)
             };
 
             for (int i = 0; i < 3; i++)
             {
                 Assert.AreEqual(StatusEffectId.None, StatusEffectApplicationLogic.Apply(applications,
-                    k_SourceHash, k_TargetHash, GuardResult.NoGuard, 0.5f, store));
+                    k_SourceHash, k_TargetHash, GuardResult.Guarded, 0.5f, store));
             }
             Assert.AreEqual(90f, store.GetAccumulation(k_TargetHash, StatusEffectId.Poison));
             Assert.AreEqual(StatusEffectId.Poison, StatusEffectApplicationLogic.Apply(applications,
-                k_SourceHash, k_TargetHash, GuardResult.NoGuard, 0.5f, store));
+                k_SourceHash, k_TargetHash, GuardResult.Guarded, 0.5f, store));
             Assert.IsTrue(store.IsActive(k_TargetHash, StatusEffectId.Poison));
         }
 

@@ -24,7 +24,7 @@ namespace Game.Core
         public float duration;
         public float tickTimer;
         public float tickInterval;
-        public int tickDamage;
+        public float tickDamage;
         public float modifier;
         public int stackCount;
         public int maxStack;

@@ -124,7 +124,7 @@ namespace Game.Core
                 int targetHash = targetsSource ? sourceHash : hitTargetHash;
                 bool applied = application.mode == StatusEffectApplicationMode.Immediate
                     ? writer.Apply(targetHash, application.info, sourceHash)
-                    : writer.Accumulate(targetHash, application.info, targetsSource ? 0f : statusCut, sourceHash);
+                    : writer.Accumulate(targetHash, application.info, guardSucceeded && !targetsSource ? statusCut : 0f, sourceHash);
                 if (applied && firstApplied == StatusEffectId.None)
                 {
                     firstApplied = application.info.effect;

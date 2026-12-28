@@ -14,7 +14,8 @@ namespace Game.Core
             public bool[] pendingTransitions;
             public Vector2? bufferedAttackDirection;
             public bool deferFirstAdvance;
-            public double fixedElapsed;
+            public double elapsed;
+            public double phaseElapsed;
             public bool fromAttackInput;
             public bool hitConfirmed;
         }
@@ -465,6 +466,8 @@ namespace Game.Core
                 if (pair.Value.deferFirstAdvance) { pair.Value.deferFirstAdvance = false; }
                 else { _tickInstances.Add(pair.Key); }
             }
+            // 同じ更新内の判定と自然終了からの派生予約は、辞書の空き位置に依存せず開始ID順にする。
+            if (_tickInstances.Count > 1) { _tickInstances.Sort(); }
             // 攻撃の判定開始を通知する前に、他の行動の防御時間・無敵時間も同じ時点まで進める。
             _tickActivations.Clear();
             for (int i = 0; i < _tickInstances.Count; i++)
@@ -881,7 +884,7 @@ namespace Game.Core
             _tickActivations.Clear();
         }
 
-        private bool BeginActive(Instance state, float elapsed, List<long> pendingActivations)
+        private bool BeginActive(Instance state, double elapsed, List<long> pendingActivations)
         {
             var definition = state.execution.definition;
             bool defer = pendingActivations != null && !definition.motionOnly
@@ -936,20 +939,21 @@ namespace Game.Core
                     }
                 }
             }
+            // 効果とモーションの境界を同じ時刻で判定する。相の残りも丸めずに次の相へ渡す。
+            double step = SimulationTime.EffectSeconds(deltaTime);
             bool charging = active.phase == AnimationPhase.Charging;
             if (!charging)
             {
                 if (active.definition.endMode == ActionEndMode.Timed && active.definition.durationMode == ActionDurationMode.Fixed)
                 {
-                    double elapsed = state.fixedElapsed + deltaTime;
-                    float duration = active.definition.duration;
-                    state.fixedElapsed = SimulationTime.Reached(elapsed, duration) ? duration : elapsed;
-                    deltaTime = Math.Min(deltaTime, Math.Max(0f, duration - active.elapsed));
-                    state.execution.elapsed = (float)state.fixedElapsed;
+                    double duration = SimulationTime.EffectSeconds(active.definition.duration);
+                    step = Math.Min(step, Math.Max(0d, duration - state.elapsed));
                 }
-                else { state.execution.elapsed += deltaTime; }
+                state.elapsed += step;
+                state.execution.elapsed = (float)state.elapsed;
             }
-            state.execution.phaseElapsed += deltaTime;
+            state.phaseElapsed += step;
+            state.execution.phaseElapsed = (float)state.phaseElapsed;
             while (_instances.TryGetValue(id, out state))
             {
                 active = state.execution;
@@ -963,11 +967,11 @@ namespace Game.Core
                             CompleteFixedIfExpired(state);
                             return;
                         }
-                        float remaining = active.phaseElapsed - duration;
+                        double remaining = Math.Max(0d, state.phaseElapsed - SimulationTime.EffectSeconds(duration));
                         if (active.holdForCharge && !active.released)
                         {
-                            state.execution.elapsed -= remaining;
-                            state.fixedElapsed = state.execution.elapsed;
+                            state.elapsed -= remaining;
+                            state.execution.elapsed = (float)state.elapsed;
                             ChangePhase(state, AnimationPhase.Charging, remaining);
                         }
                         else if (BeginActive(state, remaining, pendingActivations)) { return; }
@@ -979,6 +983,7 @@ namespace Game.Core
                             if (!active.fullyCharged && (active.phaseElapsed >= duration || Mathf.Approximately(active.phaseElapsed, duration)))
                             {
                                 // 溜め切った瞬間だけ、振り抜きと威力を一緒に切り替える。
+                                state.phaseElapsed = SimulationTime.EffectSeconds(duration);
                                 state.execution.phaseElapsed = duration;
                                 state.execution.fullyCharged = true;
                                 state.execution.chargeMultiplier = active.definition.chargeDamageMultiplier;
@@ -1006,7 +1011,8 @@ namespace Game.Core
                             CompleteFixedIfExpired(state);
                             return;
                         }
-                        ChangePhase(state, AnimationPhase.Recovery, active.phaseElapsed - duration);
+                        ChangePhase(state, AnimationPhase.Recovery,
+                            Math.Max(0d, state.phaseElapsed - SimulationTime.EffectSeconds(duration)));
                         break;
                     case AnimationPhase.Recovery:
                         if (active.definition.endMode == ActionEndMode.Timed
@@ -1037,10 +1043,11 @@ namespace Game.Core
             }
         }
 
-        private void ChangePhase(Instance state, AnimationPhase phase, float elapsed, bool notify = true)
+        private void ChangePhase(Instance state, AnimationPhase phase, double elapsed, bool notify = true)
         {
             state.execution.phase = phase;
-            state.execution.phaseElapsed = elapsed;
+            state.phaseElapsed = elapsed;
+            state.execution.phaseElapsed = (float)elapsed;
             if (!state.execution.definition.motionOnly && IsCurrentExecutionOwner(state.execution))
             {
                 CommitDerivedState(state.execution.ownerHash, !AffectsActState(state.execution.definition));

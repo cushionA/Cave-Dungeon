@@ -66,8 +66,8 @@ namespace Game.Core
             Validate();
             RequireFinite(statusCut, nameof(statusCut));
             StatusEffectDefense selected = Get(id);
-            double reduction = Clamp01((double)commonReduction + selected.accumulationReduction);
-            double legacyCut = Clamp01(statusCut);
+            double reduction = Clamp01(AuthoredValue(commonReduction) + AuthoredValue(selected.accumulationReduction));
+            double legacyCut = Clamp01(AuthoredValue(statusCut));
             selected.accumulationReduction = (float)(1d - (1d - reduction) * (1d - legacyCut));
             double threshold = selected.threshold == 0f ? DefaultThreshold : selected.threshold;
             selected.threshold = ClampThreshold(threshold * (1d + thresholdMultiplierBonus));
@@ -145,9 +145,14 @@ namespace Game.Core
 
         private static float AddFinite(float first, float second, float third, float fourth, double adjustment = 0d)
         {
-            double sum = (double)first + second + third + fourth + adjustment;
+            double sum = AuthoredValue(first) + AuthoredValue(second) + AuthoredValue(third)
+                + AuthoredValue(fourth) + adjustment;
             return (float)Math.Min(float.MaxValue, Math.Max(-float.MaxValue, sum));
         }
+
+        // 60% + 30% も単独の 90% と同じ軽減率にする。合成後では元の入力を区別できない。
+        private static double AuthoredValue(float value)
+            => value == 0f ? 0d : DamageCalculator.ToUnits(value) / DamageCalculator.k_UnitsPerPoint;
 
         private static double Clamp01(double value) => Math.Min(1d, Math.Max(0d, value));
 

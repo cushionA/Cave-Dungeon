@@ -36,13 +36,14 @@ namespace Game.Core
         private ActorRef[] _sourceRefs;
         private ActorRef[] _targetRefs;
         private StatusEffectId[] _effectIds;
-        private float[] _accumulations;
+        private double[] _accumulationUnits;
         private double[] _elapsedTimes;
         private double[] _durations;
         private double[] _tickTimers;
         private double[] _tickIntervals;
         private float[] _modifiers;
-        private int[] _tickDamages;
+        private double[] _tickDamageUnits;
+        private double[] _damageRemainders;
         private int[] _stackCounts;
         private int[] _maxStacks;
 
@@ -63,13 +64,14 @@ namespace Game.Core
             _sourceRefs = new ActorRef[length];
             _targetRefs = new ActorRef[length];
             _effectIds = new StatusEffectId[length];
-            _accumulations = new float[length];
+            _accumulationUnits = new double[length];
             _elapsedTimes = new double[length];
             _durations = new double[length];
             _tickTimers = new double[length];
             _tickIntervals = new double[length];
             _modifiers = new float[length];
-            _tickDamages = new int[length];
+            _tickDamageUnits = new double[length];
+            _damageRemainders = new double[length];
             _stackCounts = new int[length];
             _maxStacks = new int[length];
         }
@@ -144,13 +146,16 @@ namespace Game.Core
         }
 
         public float GetAccumulation(int targetHash, StatusEffectId id)
+            => (float)(GetAccumulationUnits(targetHash, id) / DamageCalculator.k_UnitsPerPoint);
+
+        private double GetAccumulationUnits(int targetHash, StatusEffectId id)
         {
-            float accumulation = 0f;
+            double accumulation = 0d;
             for (int i = 0; i < _count; i++)
             {
                 if (_targetHashes[i] == targetHash && _effectIds[i] == id)
                 {
-                    accumulation += _accumulations[i];
+                    accumulation += _accumulationUnits[i];
                 }
             }
             return accumulation;
@@ -190,9 +195,9 @@ namespace Game.Core
             }
             ValidateDefense(defense);
             if (defense.immune) { return false; }
-            float resistance = Math.Min(1f, Math.Max(0f, defense.accumulationReduction));
             float threshold = defense.threshold == 0f ? StatusEffectManager.k_DefaultThreshold : Math.Max(1f, defense.threshold);
-            float amount = Math.Max(0f, info.accumulateValue) * (1f - resistance);
+            double amount = DamageCalculator.ApplyReduction(
+                DamageCalculator.ToUnits(info.accumulateValue), defense.accumulationReduction);
             if (amount <= 0f)
             {
                 return false;
@@ -202,8 +207,8 @@ namespace Game.Core
             {
                 index = AddRow(targetHash, info.effect, sourceHash, targetRef, sourceRef);
             }
-            _accumulations[index] += amount;
-            if (GetAccumulation(targetHash, info.effect) < threshold)
+            _accumulationUnits[index] += amount;
+            if (GetAccumulationUnits(targetHash, info.effect) < DamageCalculator.ToUnits(threshold))
             {
                 return false;
             }
@@ -211,7 +216,7 @@ namespace Game.Core
             {
                 if (_targetHashes[i] == targetHash && _effectIds[i] == info.effect)
                 {
-                    _accumulations[i] = 0f;
+                    _accumulationUnits[i] = 0f;
                     if (_stackCounts[i] <= 0)
                     {
                         RemoveRow(i);
@@ -279,11 +284,11 @@ namespace Game.Core
             _tickIntervals[index] = interval;
             _elapsedTimes[index] = 0d;
             _durations[index] = SimulationTime.EffectSeconds(info.duration);
-            _tickDamages[index] = (int)Math.Min(int.MaxValue, Math.Max(0d, info.tickDamage));
+            _tickDamageUnits[index] = DamageCalculator.ToUnits(Math.Max(0f, info.tickDamage));
             _modifiers[index] = Math.Min(1f, Math.Max(0f, info.modifier));
             _stackCounts[index] = wasActive ? Math.Min(_stackCounts[index] + 1, maxStack) : 1;
             _maxStacks[index] = maxStack;
-            _accumulations[index] = 0f;
+            _accumulationUnits[index] = 0f;
             Changed?.Invoke(targetHash, info.effect, wasActive ? StatusEffectChangeKind.Refreshed : StatusEffectChangeKind.Applied);
             return true;
         }
@@ -298,7 +303,11 @@ namespace Game.Core
             _elapsedTimes[index] = elapsed;
             _tickTimers[index] += elapsed - previous;
             double periods = SimulationTime.ConsumePeriods(ref _tickTimers[index], _tickIntervals[index], elapsed);
-            return (int)Math.Min(int.MaxValue, periods * _tickDamages[index] * _stackCounts[index]);
+            if (periods == 0d || _tickDamageUnits[index] == 0d) { return 0; }
+            // 端数は同じ対象・効果・付与元の発症中だけ保持する。再付与で過去の周期は再計算しない。
+            double total = _damageRemainders[index] + periods * _tickDamageUnits[index] * _stackCounts[index];
+            _damageRemainders[index] = total % DamageCalculator.k_UnitsPerPoint;
+            return (int)Math.Min(int.MaxValue, total / DamageCalculator.k_UnitsPerPoint);
         }
 
         public int Tick(int targetHash, float deltaTime)
@@ -351,11 +360,14 @@ namespace Game.Core
                 {
                     continue;
                 }
-                // 到達判定と同じ入力精度で並べ、積算の丸め誤差だけで撃破順を変えない。
-                float firstPulseDelay = (float)(_tickIntervals[i] - _tickTimers[i]);
+                double timer = _tickTimers[i];
+                double remainder = _damageRemainders[i];
                 int damage = AdvanceRow(i, step);
                 if (damage > 0)
                 {
+                    // 端数だけの周期を飛ばし、実際に HP が減る最初の時刻で並べる。
+                    double first = Math.Ceiling((DamageCalculator.k_UnitsPerPoint - remainder)
+                        / (_tickDamageUnits[i] * _stackCounts[i]));
                     results.Add(new StatusEffectTick
                     {
                         instanceId = _instanceIds[i],
@@ -365,7 +377,7 @@ namespace Game.Core
                         sourceRef = _sourceRefs[i],
                         effectId = _effectIds[i],
                         damage = damage,
-                        firstPulseDelay = firstPulseDelay,
+                        firstPulseDelay = (float)(first * _tickIntervals[i] - timer),
                         activationOrder = _activationOrders[i],
                     });
                 }
@@ -502,12 +514,12 @@ namespace Game.Core
                 targetRef = _targetRefs[index],
                 sourceRef = _sourceRefs[index],
                 id = _effectIds[index],
-                accumulation = _accumulations[index],
+                accumulation = (float)(_accumulationUnits[index] / DamageCalculator.k_UnitsPerPoint),
                 remainTime = (float)Remaining(index),
                 duration = (float)_durations[index],
                 tickTimer = (float)Math.Max(0d, _tickTimers[index]),
                 tickInterval = (float)_tickIntervals[index],
-                tickDamage = _tickDamages[index],
+                tickDamage = (float)(_tickDamageUnits[index] / DamageCalculator.k_UnitsPerPoint),
                 modifier = _modifiers[index],
                 stackCount = _stackCounts[index],
                 maxStack = _maxStacks[index],
@@ -540,13 +552,14 @@ namespace Game.Core
             _targetRefs[index] = targetRef;
             _sourceRefs[index] = sourceRef;
             _effectIds[index] = id;
-            _accumulations[index] = 0f;
+            _accumulationUnits[index] = 0f;
             _elapsedTimes[index] = 0f;
             _durations[index] = 0f;
             _tickTimers[index] = 0f;
             _tickIntervals[index] = 0f;
             _modifiers[index] = 0f;
-            _tickDamages[index] = 0;
+            _tickDamageUnits[index] = 0d;
+            _damageRemainders[index] = 0d;
             _stackCounts[index] = 0;
             _maxStacks[index] = 0;
             _indices.Add(_instanceIds[index], index);
@@ -568,13 +581,14 @@ namespace Game.Core
             _targetRefs[index] = _targetRefs[last];
             _sourceRefs[index] = _sourceRefs[last];
             _effectIds[index] = _effectIds[last];
-            _accumulations[index] = _accumulations[last];
+            _accumulationUnits[index] = _accumulationUnits[last];
             _elapsedTimes[index] = _elapsedTimes[last];
             _durations[index] = _durations[last];
             _tickTimers[index] = _tickTimers[last];
             _tickIntervals[index] = _tickIntervals[last];
             _modifiers[index] = _modifiers[last];
-            _tickDamages[index] = _tickDamages[last];
+            _tickDamageUnits[index] = _tickDamageUnits[last];
+            _damageRemainders[index] = _damageRemainders[last];
             _stackCounts[index] = _stackCounts[last];
             _maxStacks[index] = _maxStacks[last];
             _indices[_instanceIds[index]] = index;
@@ -589,13 +603,14 @@ namespace Game.Core
             Array.Resize(ref _targetRefs, capacity);
             Array.Resize(ref _sourceRefs, capacity);
             Array.Resize(ref _effectIds, capacity);
-            Array.Resize(ref _accumulations, capacity);
+            Array.Resize(ref _accumulationUnits, capacity);
             Array.Resize(ref _elapsedTimes, capacity);
             Array.Resize(ref _durations, capacity);
             Array.Resize(ref _tickTimers, capacity);
             Array.Resize(ref _tickIntervals, capacity);
             Array.Resize(ref _modifiers, capacity);
-            Array.Resize(ref _tickDamages, capacity);
+            Array.Resize(ref _tickDamageUnits, capacity);
+            Array.Resize(ref _damageRemainders, capacity);
             Array.Resize(ref _stackCounts, capacity);
             Array.Resize(ref _maxStacks, capacity);
         }

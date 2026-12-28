@@ -11,6 +11,78 @@ namespace Game.Tests.PlayMode
     public sealed partial class SpatialCombat3DPlayTests
     {
 #if UNITY_EDITOR
+        public enum ShieldContact { Open, Back, Unguardable, Break, Guard, Just, Point, Block, OpenBlock }
+
+        private static IEnumerable ShieldContactCases()
+        {
+            foreach (ShieldContact contact in System.Enum.GetValues(typeof(ShieldContact)))
+            {
+                yield return (contact, false);
+                yield return (contact, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CombatBoundary_ShieldOnlyReducesBuildupOnSuccessfulDefense(
+            [ValueSource(nameof(ShieldContactCases))] (ShieldContact contact, bool projectile) sample)
+        {
+            ShieldContact contact = sample.contact;
+            CharacterActor3D source = CreateActor(_room, "Striker", Vector3.up * 0.1f, CharacterBelong.Enemy);
+            CharacterActor3D target = CreateActor(_room, "Guard", new Vector3(0f, 0.1f, sample.projectile ? 3f : 1.5f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            if (contact != ShieldContact.Back) { target.transform.rotation = Quaternion.LookRotation(Vector3.back); }
+            yield return null;
+            SynchronizeWorld(_room);
+            int hash = target.Actor.Hash;
+            GameManager.Equipment.Equip(hash, CreateEquipment(EquipSlot.Shield, new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                guardStats = new GuardStats { guardDirection = GuardDirection.Front, statusCut = 0.5f },
+            }));
+            AttackInfo attack = sample.projectile ? CreateProjectile(BulletMoveType.Straight) : CreateAttack(AttackShape3D.Melee);
+            attack.equipmentSource = AttackEquipmentSource.None;
+            attack.guardDamage = 15;
+            StatusEffectApplication poison = BuildUp(StatusEffectId.Poison, 80f);
+            poison.guardRule = contact == ShieldContact.Block || contact == ShieldContact.OpenBlock
+                ? StatusEffectGuardRule.Block : StatusEffectGuardRule.Ignore;
+            attack.statusEffects = new[] { poison };
+            if (contact != ShieldContact.Just) { attack.feature = AttackFeature.JustGuardImmune; }
+            if (contact == ShieldContact.Unguardable) { attack.feature |= AttackFeature.Unguardable; }
+            if (contact == ShieldContact.Break) { GameManager.Data.GetResources(hash).currentStamina = 1; }
+            if (contact == ShieldContact.Point)
+            {
+                GameManager.Actions.SetActionEffects(hash, new[]
+                {
+                    new ActionEffect { type = ActionEffectType.GuardPoint, duration = 2f },
+                });
+            }
+            else if (contact != ShieldContact.Open && contact != ShieldContact.OpenBlock && contact != ShieldContact.Just)
+            {
+                target.GetComponent<DamageReceiver>().SetGuarding(true);
+            }
+            Assert.IsTrue(GameManager.Actions.Execute3D(source, attack, target.Actor, out _));
+            for (int i = 0; i < 48 && _hits.Count == 0; i++)
+            {
+                if (contact == ShieldContact.Just && i == (sample.projectile ? 19 : 9))
+                {
+                    target.GetComponent<DamageReceiver>().SetGuarding(true);
+                }
+                Step(0.02f);
+            }
+            Assert.AreEqual(1, _hits.Count);
+            GuardResult expected = contact switch
+            {
+                ShieldContact.Guard or ShieldContact.Point or ShieldContact.Block => GuardResult.Guarded,
+                ShieldContact.Just => GuardResult.JustGuard,
+                ShieldContact.Break => GuardResult.GuardBreak,
+                _ => GuardResult.NoGuard,
+            };
+            Assert.AreEqual(expected, _hits[0].result.guardResult);
+            bool guarded = expected == GuardResult.Guarded || expected == GuardResult.JustGuard;
+            float amount = contact == ShieldContact.Block ? 0f : guarded ? 40f : 80f;
+            Assert.AreEqual(amount, GameManager.StatusEffects.Store.GetAccumulation(hash, StatusEffectId.Poison));
+        }
+
         private static readonly float[] s_ShortLocks = { 0.01f, 0.02f, 0.04f };
 
         [UnityTest]

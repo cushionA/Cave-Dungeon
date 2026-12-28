@@ -29,6 +29,7 @@ namespace Game.Core
         [LabelText("闇"), Range(0f, 1f)] public float darkCut;
 
         [MinValue(0)] public float guardStrength;
+        [Tooltip("通常・ジャストガード成功時に、耐性適用後の状態異常の蓄積を軽減する。")]
         [Range(0f, 1f)] public float statusCut;
         [EnumToggleButtons] public GuardDirection guardDirection;
         [LabelText("3D水平ガード角"), Range(0f, 360f)]

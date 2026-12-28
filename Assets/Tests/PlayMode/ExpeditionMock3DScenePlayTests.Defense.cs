@@ -11,6 +11,48 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
+        private static readonly (int count, float step, bool back, bool active)[] s_GuardAttackBoundary =
+        {
+            (1, 0.2999f, false, true),
+            (1, 0.2999f, true, true),
+            (1, 0.3f, false, false),
+            (3, 0.1f, false, false),
+            (15, 0.02f, false, false),
+            (15, 0.02f, true, false),
+            (30, 0.01f, false, false),
+        };
+
+        [UnityTest]
+        public IEnumerator CombatBoundary_GuardAttackProtectionEndsWithActivePhase(
+            [ValueSource(nameof(s_GuardAttackBoundary))] (int count, float step, bool back, bool active) sample)
+        {
+            yield return LoadDefenseDrill();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            DamageData hit = DefenseDrillHit(caster, knight);
+            hit.feature |= AttackFeature.JustGuardImmune;
+            if (sample.back) { hit.knockbackForce = new Vector2(8f, 2f); }
+            GameActionRuntime actions = GameManager.Actions;
+            Assert.IsTrue(actions.Execute3D(knight,
+                knight.GetComponent<PlayerCombatLoadout3D>().ResolveGuardAttack(), out long id));
+            for (int i = 0; i < sample.count; i++) { actions.Execution.Tick(sample.step); }
+
+            int hash = knight.Actor.Hash;
+            Assert.IsTrue(actions.Execution.TryGetInstance(id, out ActionExecution state));
+            Assert.AreEqual(sample.active ? AnimationPhase.Active : AnimationPhase.Recovery, state.phase);
+            ActionEffectProcessor.EffectState effects = actions.Execution.EvaluateEffects(hash);
+            Assert.AreEqual(sample.active, effects.hasGuardPoint);
+            Assert.AreEqual(sample.active, effects.hasGuardAttackEffect);
+            Assert.AreEqual(sample.active, effects.hasSuperArmor);
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentStamina = 30f;
+            Vector3 origin = knight.Body.bounds.center + knight.Motor.Facing * (sample.back ? -2f : 2f);
+            DamageResult result = knight.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, origin);
+            Assert.AreEqual(sample.active && !sample.back ? GuardResult.Guarded : GuardResult.NoGuard, result.guardResult);
+            HitReaction unprotected = sample.back ? HitReaction.Knockback : HitReaction.Flinch;
+            Assert.AreEqual(sample.active ? HitReaction.None : unprotected, result.hitReaction);
+        }
+
         private IEnumerator LoadDefenseDrill()
         {
             yield return LoadMock(makeActive: true);
