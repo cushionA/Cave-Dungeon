@@ -72,7 +72,9 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 
 ## 状態異常の防御データ（2026-10-27）
 
-攻撃側は引き続き共通の `StatusEffectApplicationData`（効果・蓄積/即時・付与先・ガード規則）を渡す。防御側は `StatusEffectDefenseProfile` を `CombatStats.statusDefense` に保持し、`StatusEffectSystem` が付与時の対象の現在値を読む。攻撃packetへ防御側の耐性を捕捉しない。
+攻撃側は引き続き共通の `StatusEffectApplicationData`（効果・蓄積/即時・付与先・ガード規則）を渡す。防御側は `StatusEffectDefenseProfile` を `CombatStats.statusDefense` に保持し、`StatusEffectSystem` が付与時の対象の現在値を読む。攻撃開始時の耐性は使わない。
+
+`StatusEffectDefenseProfile.Resolve` は合成した軽減率を一時的な `ResolvedStatusEffectDefense` に保持し、蓄積の判定まで倍精度を保つ。キャラクターごとの15効果の設定は従来のサイズで保持する。
 
 - **設定元**: `CharacterInfo.statusDefense` と、武器・盾・コアそれぞれの `EquipmentStatModifiers.statusDefense`。いずれも共通/個別軽減、共通閾値倍率、15効果別の閾値・免疫を持つ値型。配列や可変参照をSoAの防御値に持たせない。
 - **基礎耐性の互換**: 旧 `CharacterInfo.statusResistance` は名前・float型を保持し、登録時に `thresholdMultiplierBonus` へ一度加算する。既存tooltip/設計の意図どおり閾値を `1 + 値` 倍する値で、蓄積軽減率へ読み替えない。旧入力はInspectorで非表示、新規設定は `statusDefense` に統一する。旧値を新フィールドへ自動コピーしない。
