@@ -180,13 +180,13 @@ namespace Game.Core
         public bool Accumulate(ActorRef target, StatusEffectInfo info, float statusCut, ActorRef source)
             => Accumulate(target, info, new StatusEffectDefense { accumulationReduction = statusCut }, source);
 
-        public bool Accumulate(int targetHash, StatusEffectInfo info, in StatusEffectDefense defense, int sourceHash = 0)
+        public bool Accumulate(int targetHash, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, int sourceHash = 0)
             => AccumulateInternal(targetHash, info, defense, sourceHash, default, default);
 
-        public bool Accumulate(ActorRef target, StatusEffectInfo info, in StatusEffectDefense defense, ActorRef source)
+        public bool Accumulate(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source)
             => AccumulateInternal(target.Hash, info, defense, source.Hash, target, source);
 
-        private bool AccumulateInternal(int targetHash, in StatusEffectInfo info, in StatusEffectDefense defense,
+        private bool AccumulateInternal(int targetHash, in StatusEffectInfo info, in ResolvedStatusEffectDefense defense,
             int sourceHash, ActorRef targetRef, ActorRef sourceRef)
         {
             if (!IsValidInfo(info))
@@ -233,24 +233,23 @@ namespace Game.Core
         public bool Apply(ActorRef target, StatusEffectInfo info, ActorRef source)
             => ApplyInternal(target.Hash, info, source.Hash, target, source);
 
-        public bool Apply(int targetHash, StatusEffectInfo info, in StatusEffectDefense defense, int sourceHash = 0)
+        public bool Apply(int targetHash, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, int sourceHash = 0)
         {
             if (!IsValidInfo(info)) { return false; }
             ValidateDefense(defense);
             return !defense.immune && ApplyInternal(targetHash, info, sourceHash, default, default);
         }
 
-        public bool Apply(ActorRef target, StatusEffectInfo info, in StatusEffectDefense defense, ActorRef source)
+        public bool Apply(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source)
         {
             if (!IsValidInfo(info)) { return false; }
             ValidateDefense(defense);
             return !defense.immune && ApplyInternal(target.Hash, info, source.Hash, target, source);
         }
 
-        private static void ValidateDefense(in StatusEffectDefense defense)
+        private static void ValidateDefense(in ResolvedStatusEffectDefense defense)
         {
-            if (float.IsNaN(defense.accumulationReduction) || float.IsInfinity(defense.accumulationReduction)
-                || float.IsNaN(defense.threshold) || float.IsInfinity(defense.threshold))
+            if (!double.IsFinite(defense.ReductionUnits) || !IsFinite(defense.threshold))
             {
                 throw new ArgumentOutOfRangeException(nameof(defense), "Status defense must contain finite values.");
             }

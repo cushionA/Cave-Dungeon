@@ -30,7 +30,7 @@ namespace Game.Tests.EditMode
             StatusEffectStore store = new StatusEffectStore();
             StatusEffectDefenseProfile profile = new StatusEffectDefenseProfile { commonReduction = common };
             profile.poison.accumulationReduction = poison;
-            StatusEffectDefense defense = profile.Resolve(StatusEffectId.Poison, cut);
+            ResolvedStatusEffectDefense defense = profile.Resolve(StatusEffectId.Poison, cut);
             for (int i = 1; i <= hits; i++)
             {
                 Assert.AreEqual(i == hits, store.Accumulate(20, Effect(amount), defense, 1 + i % 2), $"hit {i}");
@@ -64,7 +64,7 @@ namespace Game.Tests.EditMode
             StatusEffectDefenseProfile basis = new StatusEffectDefenseProfile { commonReduction = 0.6f };
             StatusEffectDefenseProfile shield = new StatusEffectDefenseProfile { commonReduction = 0.3f };
             StatusEffectDefenseProfile profile = StatusEffectDefenseProfile.Combine(basis, default, shield, default);
-            StatusEffectDefense defense = profile.Resolve(StatusEffectId.Poison);
+            ResolvedStatusEffectDefense defense = profile.Resolve(StatusEffectId.Poison);
             Assert.IsTrue(new StatusEffectStore().Accumulate(20, Effect(1000f), defense));
         }
 

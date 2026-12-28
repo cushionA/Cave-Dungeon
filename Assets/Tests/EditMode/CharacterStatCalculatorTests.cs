@@ -66,7 +66,7 @@ namespace Game.Tests.EditMode
             typeof(CharacterBaseStats).GetField("statusThresholdBonusPerMnd")?.SetValue(authored, rate);
             basis = (CharacterBaseStats)authored;
             var growth = new CharacterGrowth { level = 1, allocatedStats = new StatModifier { mnd = 2 } };
-            StatusEffectDefense poison = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, default, default)
+            ResolvedStatusEffectDefense poison = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, default, default)
                 .combat.statusDefense.Resolve(StatusEffectId.Poison, 0.5f);
 
             Assert.AreEqual(expected, poison.threshold);

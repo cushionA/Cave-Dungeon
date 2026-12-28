@@ -10,19 +10,26 @@ namespace Game.Core
         /// <summary>素体の 0 は既定閾値。装備入力では発症閾値への加算補正。</summary>
         public float threshold;
         public bool immune;
+    }
 
-        // 盾と耐性の積を float に戻すと、閾値直下の入力まで同じ軽減率になってしまう。
-        [NonSerialized] private double _resolvedReductionUnits;
-        internal double ReductionUnits
+    /// <summary>被弾時だけ使う合成結果。全員の全効果に倍精度の値を常駐させない。</summary>
+    public readonly struct ResolvedStatusEffectDefense
+    {
+        // 合成率を float に戻すのは表示時だけ。蓄積では閾値直下の差を残す。
+        internal readonly double ReductionUnits;
+        public float accumulationReduction => (float)(ReductionUnits / DamageCalculator.k_UnitsPerPoint);
+        public readonly float threshold;
+        public readonly bool immune;
+
+        internal ResolvedStatusEffectDefense(double reductionUnits, float threshold, bool immune)
         {
-            readonly get => (float)(_resolvedReductionUnits / DamageCalculator.k_UnitsPerPoint) == accumulationReduction
-                ? _resolvedReductionUnits : DamageCalculator.ToUnits(accumulationReduction);
-            set
-            {
-                _resolvedReductionUnits = value;
-                accumulationReduction = (float)(value / DamageCalculator.k_UnitsPerPoint);
-            }
+            ReductionUnits = reductionUnits;
+            this.threshold = threshold;
+            this.immune = immune;
         }
+
+        public static implicit operator ResolvedStatusEffectDefense(StatusEffectDefense value)
+            => new(DamageCalculator.ToUnits(value.accumulationReduction), value.threshold, value.immune);
     }
 
     /// <summary>全効果共通と個別の防御入力。配列や参照を持たず、SoAの値として格納できる。</summary>
@@ -74,7 +81,7 @@ namespace Game.Core
         }
 
         /// <summary>個別・共通軽減を合算し、従来のカット率は残存蓄積へ乗算する。</summary>
-        public readonly StatusEffectDefense Resolve(StatusEffectId id, float statusCut = 0f)
+        public readonly ResolvedStatusEffectDefense Resolve(StatusEffectId id, float statusCut = 0f)
         {
             Validate();
             RequireFinite(statusCut, nameof(statusCut));
@@ -83,10 +90,10 @@ namespace Game.Core
             double resistance = Math.Clamp(DamageCalculator.ToUnits(commonReduction)
                 + DamageCalculator.ToUnits(selected.accumulationReduction), 0d, unit);
             double guard = Math.Clamp(DamageCalculator.ToUnits(statusCut), 0d, unit);
-            selected.ReductionUnits = unit - (unit - resistance) * (unit - guard) / unit;
+            double reductionUnits = unit - (unit - resistance) * (unit - guard) / unit;
             double threshold = selected.threshold == 0f ? DefaultThreshold : AuthoredValue(selected.threshold);
-            selected.threshold = ClampThreshold(threshold * (1d + AuthoredValue(thresholdMultiplierBonus)));
-            return selected;
+            return new ResolvedStatusEffectDefense(reductionUnits,
+                ClampThreshold(threshold * (1d + AuthoredValue(thresholdMultiplierBonus))), selected.immune);
         }
 
         /// <summary>有限値だけを許容する。装備の軽減率/閾値には負の補正も指定できる。</summary>

@@ -53,7 +53,7 @@ namespace Game.Core
                 return Apply(target, info, source);
             }
             if (!CanApply(hash, info)) { return false; }
-            StatusEffectDefense defense = GetDefense(hash, info.effect);
+            ResolvedStatusEffectDefense defense = GetDefense(hash, info.effect);
             return Store.Apply(hash, info, defense, sourceHash);
         }
 
@@ -66,25 +66,25 @@ namespace Game.Core
                 return Accumulate(target, info, statusCut, source);
             }
             if (!CanApply(hash, info)) { return false; }
-            StatusEffectDefense defense = GetDefense(hash, info.effect, statusCut);
+            ResolvedStatusEffectDefense defense = GetDefense(hash, info.effect, statusCut);
             return Store.Accumulate(hash, info, defense, sourceHash);
         }
 
         private bool Apply(ActorRef target, in StatusEffectInfo info, ActorRef source)
         {
             if (!_actors.IsCurrent(target) || !CanApply(target.Hash, info)) { return false; }
-            StatusEffectDefense defense = GetDefense(target.Hash, info.effect);
+            ResolvedStatusEffectDefense defense = GetDefense(target.Hash, info.effect);
             return Store.Apply(target, info, defense, source);
         }
 
         private bool Accumulate(ActorRef target, in StatusEffectInfo info, float statusCut, ActorRef source)
         {
             if (!_actors.IsCurrent(target) || !CanApply(target.Hash, info)) { return false; }
-            StatusEffectDefense defense = GetDefense(target.Hash, info.effect, statusCut);
+            ResolvedStatusEffectDefense defense = GetDefense(target.Hash, info.effect, statusCut);
             return Store.Accumulate(target, info, defense, source);
         }
 
-        private StatusEffectDefense GetDefense(int targetHash, StatusEffectId effect, float statusCut = 0f)
+        private ResolvedStatusEffectDefense GetDefense(int targetHash, StatusEffectId effect, float statusCut = 0f)
         {
             return _data.GetStatusDefense(targetHash).Resolve(effect, statusCut);
         }

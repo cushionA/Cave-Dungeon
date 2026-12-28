@@ -58,7 +58,7 @@ namespace Game.Core
             return Store.Accumulate(_targetHash, info, statusCut, sourceHash);
         }
 
-        public bool Accumulate(StatusEffectInfo info, in StatusEffectDefense defense, int sourceHash = 0)
+        public bool Accumulate(StatusEffectInfo info, in ResolvedStatusEffectDefense defense, int sourceHash = 0)
         {
             return Store.Accumulate(_targetHash, info, defense, sourceHash);
         }
@@ -80,7 +80,7 @@ namespace Game.Core
             return Store.Apply(_targetHash, info, sourceHash);
         }
 
-        public bool Apply(StatusEffectInfo info, in StatusEffectDefense defense, int sourceHash = 0)
+        public bool Apply(StatusEffectInfo info, in ResolvedStatusEffectDefense defense, int sourceHash = 0)
         {
             return Store.Apply(_targetHash, info, defense, sourceHash);
         }
