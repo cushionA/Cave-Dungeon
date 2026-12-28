@@ -16,6 +16,50 @@ namespace Game.Tests.PlayMode
     {
         private static readonly ElementalStatus s_DrillDefense = new() { slash = 5, strike = 2, pierce = 4, fire = 3 };
 
+        private static readonly int[] s_RecoveryShields = { k_StancePracticeShield, k_StanceIronShield };
+
+        [UnityTest]
+        public IEnumerator ShieldGuardRecovery_HeldShieldSlowsOnlyNaturalRecoveryUntilRelease(
+            [ValueSource(nameof(s_RecoveryShields))] int shieldId)
+        {
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(shieldId));
+            int owner = _knight.Actor.Hash;
+            SendPad(new GamepadState().WithButton(GamepadButton.LeftShoulder));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+
+            GameManager.Data.GetResources(owner).currentStamina = 50f;
+            GameManager.Instance.SimulationTick(0.02f, 0.02f);
+            GameManager.Instance.SimulationTick(0.5f, 0.52f);
+            Assert.AreEqual(50f, GameManager.Data.GetVitals(owner).currentStamina);
+            GameManager.Instance.SimulationTick(0.25f, 0.77f);
+            Assert.AreEqual(54f, GameManager.Data.GetVitals(owner).currentStamina, 0.001f);
+
+            SendPad(default);
+            Assert.IsFalse(GameManager.Data.GetDefenseState(owner).isGuarding);
+            GameManager.Instance.SimulationTick(0.25f, 1.02f);
+            Assert.AreEqual(59f, GameManager.Data.GetVitals(owner).currentStamina, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator ShieldGuardRecovery_TwoHandedGuardWithStoredShieldKeepsFullRate()
+        {
+            GameManager.Inventory.Add(k_StanceIronShield, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(k_StanceIronShield));
+            Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+            int owner = _knight.Actor.Hash;
+            Assert.IsFalse(GameManager.Equipment.GetHolder(owner).HasShield);
+            SendPad(new GamepadState().WithButton(GamepadButton.LeftShoulder));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            GameManager.Data.GetResources(owner).currentStamina = 50f;
+            GameManager.Instance.SimulationTick(0.02f, 0.02f);
+            GameManager.Instance.SimulationTick(0.75f, 0.77f);
+            Assert.AreEqual(55f, GameManager.Data.GetVitals(owner).currentStamina, 0.001f);
+            SendPad(default);
+        }
+
         [UnityTest]
         public IEnumerator ExpeditionDamage_SameGuardedTarget_MeasuresSwordStagesChargeAndTechniques()
         {

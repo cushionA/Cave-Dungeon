@@ -29,12 +29,14 @@ namespace Game.Runtime
         {
             if (_sprint != null)
             {
+                _sprint.started -= CheckPartialDodgeRelease;
                 _sprint.performed -= BeginDodgePress;
                 _sprint.canceled -= ReleaseDodgePress;
             }
             _sprint = action;
             if (_sprint != null)
             {
+                _sprint.started += CheckPartialDodgeRelease;
                 _sprint.performed += BeginDodgePress;
                 _sprint.canceled += ReleaseDodgePress;
             }
@@ -46,6 +48,12 @@ namespace Game.Runtime
             _dodgeButton = button;
             _dodgePressOwner = owner;
             _dodgePressedAt = context.time;
+        }
+
+        private void CheckPartialDodgeRelease(InputAction.CallbackContext context)
+        {
+            // トリガーは解放閾値を下回ると started に戻り、完全に戻した時点で canceled が届く。
+            if (!context.action.IsPressed() && context.action.WasReleasedThisFrame()) { ReleaseDodgePress(context); }
         }
 
         private void ReleaseDodgePress(InputAction.CallbackContext context)
@@ -69,7 +77,8 @@ namespace Game.Runtime
 
         private bool IsSprintHeld()
         {
-            return _dodgeButton != null && _dodgeButton.device.added && _dodgeButton.isPressed
+            // 押し込みを緩めた後も、回避と同じ入力アクションの解放閾値まで疾走を維持する。
+            return _dodgeButton != null && _dodgeButton.device.added && _sprint?.IsPressed() == true
                 && ReferenceEquals(_sprint.activeControl, _dodgeButton)
                 && InputState.currentTime - _dodgePressedAt >= k_DodgeTapSeconds
                 && TryGetDodgeOwner(out ActorRef owner) && owner == _dodgePressOwner;

@@ -2460,10 +2460,10 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "dbd095115ae525451b5e35b260f04044d390a897e60441bdc4b8e1b9b58f858a",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "ee057622fcebb0ffbc41d5a4e8f34cb80fc71de2656922b03d0971bd9e1760a9",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs": "eac21f7466441b759f519341f6e81bac4406c3ac9bdae86e2aaffed70adb9a77",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe"
       }
     }
   },
@@ -9110,7 +9110,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "designs/systems/Common_Section1.md": "ca12bc7457cf4995af28b3ceb36a7dc76f4e12f9b78b2087437f26fc74cddc21",
         "designs/systems/EquipmentSystem.md": "933e086431bdc11e8b47233cf7edcb0ce00c0d036105a89a05f6fad44cebd999"
       }
@@ -9548,7 +9548,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "34de5677f0bb3972525e87544245fa9ed3c0c262d9b63afc18b82bf54564131d",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "fea3afde906b717d7a6a768be96afd8d7f067760d6507415796eb66343f56b80"
       }
@@ -9946,7 +9946,7 @@
         "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "4ecbeee66e5cd7f8aefc6ff41b3dfdc7e685a434e652bd6c4b2c5356dcfe35c2",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "573b95cd6894eea94514eeabdffa030de452656e0364ecea7212f9b1931dd21e",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
@@ -14229,7 +14229,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
-          "symbol": "PlayerCharacterInput3D.ReleaseDodgePress",
+          "symbol": "PlayerCharacterInput3D.CheckPartialDodgeRelease / PlayerCharacterInput3D.ReleaseDodgePress",
           "kind": "entry"
         },
         {
@@ -14252,14 +14252,14 @@
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
         "Assets/Tests/EditMode/PlayerCharacterInput3DEditModeTests.cs"
       ],
-      "notes": "接地中のShiftと左スティック短押しで、スタミナ消費と無敵を持つ共通回避を実行する。長押し、空中、マップ変更、壁衝突を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 13件成功。",
+      "notes": "接地中のShiftと左スティック短押しで、スタミナ消費と無敵を持つ共通回避を実行する。長押し、空中、マップ変更、壁衝突を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 13件成功。\nUnity 6000.7.0f1（Linux）で GamepadTriggerTap_DodgesOnceAtPartialReleaseBeforeReturningToZero を検証した。右トリガーに割り当てた回避は、押し込み1から0.45では待機し、0.3で開始する。0まで戻したときは再発動せず、スタミナ消費は1回分。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "ee057622fcebb0ffbc41d5a4e8f34cb80fc71de2656922b03d0971bd9e1760a9",
         "Assets/Tests/EditMode/PlayerCharacterInput3DEditModeTests.cs": "d823ec5b0c4536b00be2fb359dc74c39675a17dbc814986e23780ec90dfa6246",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe"
       }
     }
   },
@@ -14278,19 +14278,41 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs",
+          "symbol": "CharacterDefenseState.isGuarding",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs",
+          "symbol": "EquipmentHolder.HasShield",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.shieldGuardStaminaRecoveryMultiplier",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
           "symbol": "CharacterActor3D.RecoverStamina",
           "kind": "write"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs"
       ],
-      "notes": "回避中の停止、消費後の回復待ち、枯渇ペナルティ、能力値の速度と上限、再登録後の初期化を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 13件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 13件成功。",
+      "notes": "回避中の停止、消費後の回復待ち、枯渇ペナルティ、能力値の速度と上限、再登録後の初期化を確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 13件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 13件成功。\n#503 盾を構えたときだけ重量補正後の自然回復速度に倍率を掛ける。Unity 6000.7.0f1（Linux）で遠征の試作盾・鉄盾は回復開始後0.25秒で50から54、解除後の0.25秒で59になった。両手持ちでは50から55。変更前は盾2種とも55で失敗。変更後は ShieldGuardRecovery_ 3件と PlayerDodgeInput3DPlayTests 21件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/MyAsset/Runtime/GameManager.cs": "09bb5bec57736775baa2968a6a8901d5cae9aeeae513402b6404686e50b07fde",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
+        "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "c6b3ed4beac2b10fe64887cbedfe150d70b5b8f8ad6e2bd71b3073af764bf16a",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "1aea750da31868abcc835226b79a3334cf7b280e062e284c90d8ea7b41580771",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "9b437a11094ace85ff0e4ba0e8af43bc01dede1fff327145d5634b38f953e998",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "593bc12444318b67957e3282a1ec6b7a55a7fb105d0f11cc2f97bdffda2db55b",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2be71db4e364dae73ecbc316404601a61749f90189948688baf1feefa170ebcd",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ff37736b4d1a107835d68a3cd42c5aaa3379ebde63ed29e7ad1d3bb071e77e14",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
+        "designs/systems/ParryGuardSystem.md": "ec41ba55b271a0e7f88ae0255556e7ce35252e9844fa6ec79996679ac1b7a864",
+        "designs/systems/PlayerMovement.md": "14128608cd8d3fe5aff7be9576af5b71b5fb6f8133712f8a90fed97ea7deac93"
       }
     }
   },
@@ -15789,8 +15811,8 @@
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "ee057622fcebb0ffbc41d5a4e8f34cb80fc71de2656922b03d0971bd9e1760a9",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "designs/systems/EquipmentSystem.md": "933e086431bdc11e8b47233cf7edcb0ce00c0d036105a89a05f6fad44cebd999"
       }
     }
@@ -15866,7 +15888,7 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "designs/systems/EquipmentSystem.md": "933e086431bdc11e8b47233cf7edcb0ce00c0d036105a89a05f6fad44cebd999"
       }
     }
@@ -15916,7 +15938,7 @@
         "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "8e96bccfb79bb83cd15f7b97632afade9807948849ed333352e5355d0e79f5b4",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
         "Assets/MyAsset/Runtime/GameManager.cs": "09bb5bec57736775baa2968a6a8901d5cae9aeeae513402b6404686e50b07fde",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "designs/systems/EquipmentSystem.md": "933e086431bdc11e8b47233cf7edcb0ce00c0d036105a89a05f6fad44cebd999"
       }
     }
@@ -16077,7 +16099,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "fa28b13fc1efd2f45042f4913fbec1733177973cee89023901ab67832132c183",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5ae62bc627ba5e63d90fd339ad09a63144feef854a9e642f81c9980bdfb0fc30",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "f0d8969d7a48b4ff0129e33b1fc4b1b060ec9a058a3cf5b675e9479f45a7d4c4",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "44da7097aaf24cf8c0ca0edd6f27dcee583dd8a37976f7bae546474a24807714",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "34de5677f0bb3972525e87544245fa9ed3c0c262d9b63afc18b82bf54564131d"
       }
     }
@@ -16153,7 +16175,7 @@
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "c12a91ae1e7dbc74eed3bd8ccea552a5f9985847ac48714986347996d074950f",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "a46c37a4ddceff7eccb7288fb70a7d166158efda15b47c0cb689109aef26f9b0",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "371c3ff9be58c3ef9203be5746cd597cf3f02a566737af7ef2b6df0a150f6e86",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "9fdab8c6516b5770744183b2626aeca931e2b746fcba6e26345864a5d32bbfea"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe"
       }
     }
   },
@@ -24265,12 +24287,12 @@
         "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "730c94709a8fa41225d839b528a7b72d9cec5ca7f3c5c0029047ab53ad50c095",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "9837066d3bf31a2b4f0f30fed36ee1683624a2d922ff3aceaa5e651961802dd6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "c8512dc2df77767b01ac254e62d19b8194f228ea7372126d0290b639650f80f9",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "f8a4140defdf4c892d37825f2d58ee6dbe820f686496441558e7337b16e51da5",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "ee057622fcebb0ffbc41d5a4e8f34cb80fc71de2656922b03d0971bd9e1760a9",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "871af3c8c3d8f221c7e1cc19a38a3173f1346da7c7407eff1e5e557acf742704",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "3ce235ec71efccedc683933f8c3f21f54fe8a6c0be07a16e7aaff5f10c151975",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "e2d48c28c147e6e79caa292929ec559a5c5cd83a689c35f82ea48fc33c675a57",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "44da7097aaf24cf8c0ca0edd6f27dcee583dd8a37976f7bae546474a24807714"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe"
       }
     }
   },
@@ -24864,17 +24886,17 @@
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs"
       ],
-      "notes": "疾走中は実移動速度を攻撃に引き継ぎ、跳躍には地上の助走を要する。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。",
+      "notes": "疾走中は実移動速度を攻撃に引き継ぎ、跳躍には地上の助走を要する。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。\nUnity 6000.7.0f1（Linux）の PlayMode で Sprint_GamepadTriggerKeepsSpeedAndCostUntilReleased を確認した。右トリガーを1から0.45へ緩めても疾走速度とスタミナ消費を保ち、0.3で歩行に戻る。そこから0.45に戻しても再発動しない。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs": "bca5adf2a979c4542ed6d43e9b8ad2b622cb4f0f3f93a475cdb40b6a282089f7",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7ceec3aa18b57697635781b17691689f473b95a4696e1c64e4e1e6421075e14d",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "486b60990b6a2a649aa04ab123867cad2cedac48332a677488139821a64ff123",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "a2bf1fc4e6b28deb5accab0e785657dff7e95edcbee144bb6de90d872d6a139a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "ee057622fcebb0ffbc41d5a4e8f34cb80fc71de2656922b03d0971bd9e1760a9",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0d09a95df64f4c4f99036872d5117616cbdce5de89a42e4f621db4af81dec706",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Movement.cs": "5dc5fdd913a834c8a81648bc568a865056e7868a4deec0054a29b7407e2afff6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "2d55d8171e75b1877ba6ffe9c46fba3cdd9b249e454687c1fc5408373e3dd4c2",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "b04a5102dd24c16ddff535f0123fd5c8ee8d9fce140d9e4265704be91540f948",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "516197459835166fca2abca8562cfed95a0dee082e008e036b45a731196615fe",
         "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs": "633628e2812108a4b38e9f402eb897ac129db1e0a4e1aa756a4be0f6bc51cba0"
       }
     }

@@ -195,6 +195,11 @@ namespace Game.Runtime
                 if (!dodging && recovery.rate > 0f && current < maximum)
                 {
                     float multiplier = WeightStaminaRecoveryMultiplier();
+                    if (data.GetDefenseState(_objectHash).isGuarding && GameManager.Equipment.GetHolder(_objectHash).HasShield)
+                    {
+                        float guardRate = characterInfo.shieldGuardStaminaRecoveryMultiplier;
+                        if (guardRate is >= 0f and < 1f) { multiplier *= guardRate; }
+                    }
                     float next = multiplier == 1f
                         ? current + recovery.rate * recoveryTime
                         : (float)(current + (double)recovery.rate * recoveryTime * multiplier);

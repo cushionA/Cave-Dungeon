@@ -136,6 +136,96 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GamepadTriggerTap_DodgesOnceAtPartialReleaseBeforeReturningToZero()
+        {
+            InputAction sprint = BindSprintToRightTrigger();
+            yield return new WaitForFixedUpdate();
+
+            int owner = _knight.Actor.Hash;
+            double pressTime = _devices.currentTime;
+            SetTrigger(1f, pressTime);
+            SetTrigger(0.45f, pressTime + 0.01d);
+            Assert.IsTrue(sprint.IsPressed());
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+
+            SetTrigger(0.3f, pressTime + 0.04d);
+            Assert.IsTrue(sprint.WasReleasedThisFrame());
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.AreEqual(100f - k_DodgeCost, Stamina());
+
+            GameManager.Actions.Execution.Tick(k_DodgeDuration + Time.fixedDeltaTime);
+            SetTrigger(0f, pressTime + 0.10d);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.AreEqual(100f - k_DodgeCost, Stamina());
+
+            void SetTrigger(float depth, double time)
+            {
+                _devices.currentTime = time;
+                InputSystem.QueueStateEvent(_gamepad, new GamepadState { leftStick = Vector2.up, rightTrigger = depth });
+                InputSystem.Update();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sprint_GamepadTriggerKeepsSpeedAndCostUntilReleased()
+        {
+            InputAction sprint = BindSprintToRightTrigger();
+            yield return new WaitForFixedUpdate();
+
+            int owner = _knight.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).sprintSpeedMultiplier = 1.75f;
+            GameManager.Data.GetMoveParams(owner).sprintStaminaPerSecond = 14f;
+            float speed = _knight.Motor.MoveSpeed;
+            float cost = 14f * Time.fixedDeltaTime;
+            SetTrigger(1f);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 1.75f).Within(0.025f));
+
+            float before = Stamina();
+            SetTrigger(0.45f);
+            Assert.IsTrue(sprint.IsPressed());
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 1.75f).Within(0.025f));
+            Assert.That(Stamina(), Is.EqualTo(before - cost).Within(0.001f));
+
+            float after = Stamina();
+            SetTrigger(0.3f);
+            Assert.IsFalse(sprint.IsPressed());
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(after);
+            SetTrigger(0.45f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(after);
+
+            void SetTrigger(float depth)
+            {
+                InputSystem.QueueStateEvent(_gamepad, new GamepadState { leftStick = Vector2.up, rightTrigger = depth });
+                InputSystem.Update();
+            }
+        }
+
+        private InputAction BindSprintToRightTrigger()
+        {
+            // 描画更新ごとに進む模擬時計で、物理更新待ちの短押しが長押しに化けるのを防ぐ。
+            InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+            _input.SwitchCurrentControlScheme("Gamepad", _gamepad);
+            InputAction sprint = _input.actions["Player/Sprint"];
+            InputAction heavy = _input.actions["Player/HeavyAttack"];
+            int sprintIndex = sprint.GetBindingIndex(group: "Gamepad");
+            int heavyIndex = heavy.GetBindingIndex(group: "Gamepad");
+            string original = sprint.bindings[sprintIndex].effectivePath;
+            sprint.ApplyBindingOverride(sprintIndex, heavy.bindings[heavyIndex].effectivePath);
+            heavy.ApplyBindingOverride(heavyIndex, original);
+            return sprint;
+        }
+
+        [UnityTest]
         public IEnumerator GamepadTap_WhenWallStopsDodgeAndMapChanges_CancelsTheSharedAction()
         {
             _input.SwitchCurrentControlScheme("Gamepad", _gamepad);
