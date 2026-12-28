@@ -15,6 +15,7 @@ namespace Game.Core
         public int CurrentStep => _currentStep;
         public int MaxSteps => _maxSteps;
         public bool InInputWindow => _inInputWindow;
+        public bool HasQueuedChain => _chainQueued;
 
         public ComboManager(int maxSteps)
         {

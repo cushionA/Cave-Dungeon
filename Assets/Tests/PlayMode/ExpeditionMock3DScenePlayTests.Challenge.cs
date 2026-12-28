@@ -5,6 +5,8 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -36,6 +38,82 @@ namespace Game.Tests.PlayMode
 
         private static LeaderboardEntry[] TrainingRecords(int slot)
             => (LeaderboardEntry[])GameManager.Saves.Save(slot).entries["LeaderboardManager"];
+
+        [UnityTest]
+        public IEnumerator DrillChallenge_UnrelatedAllyArrowKeepsFlyingWhenTimingStarts()
+        {
+            yield return OpenTrainingPost();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D opponent = Find<CharacterActor3D>("[PLACEHOLDER] Drill opponent");
+            ActorRef practice = opponent.Actor;
+            GameManager.Instance.enabled = false;
+            var shape = new AttackProfile3D { shape = AttackShape3D.Projectile,
+                targetLayers = LayerMask.GetMask("Player"), projectileRadius = .1f };
+            var heal = new MagicDefinition { magicType = MagicType.Recover, healAmount = 10,
+                bulletProfile = new BulletProfile { speed = 4, lifeTime = 2, moveType = BulletMoveType.Straight } };
+            var context = AttackContext.Capture(knight.Actor, default, 1f, CharacterBelong.Ally, null,
+                targetRelations: AttackTargetRelation.Friendly);
+            Assert.IsTrue(GameManager.Projectiles3D.Spawn(knight.gameObject.scene, knight.Body.bounds.center,
+                Vector3.up, shape, heal, default, context, default));
+            int arrows = GameManager.Projectiles3D.ActiveCount;
+            Submit(TrainingDocument(), "drill-time-attack");
+            Assert.AreNotEqual(practice, opponent.Actor);
+            Assert.AreEqual(arrows, GameManager.Projectiles3D.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator DrillChallenge_EnterConfirmsWithoutQueuingAnAttack()
+        {
+            using ModalTestInput routing = new();
+            Keyboard keys = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return OpenTrainingPost();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D opponent = Find<CharacterActor3D>("[PLACEHOLDER] Drill opponent");
+            ActorRef practice = opponent.Actor;
+            var control = knight.GetComponent<PlayerCharacterInput3D>();
+            control.enabled = true;
+            var input = knight.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+            yield return null;
+            TrainingDocument().Q<Button>("drill-time-attack").Focus();
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Enter));
+            yield return null;
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.AreNotEqual(practice, opponent.Actor);
+            Assert.IsFalse(control.HasQueuedAttack);
+            Assert.IsFalse(GameManager.Actions.Execution.HasPendingAttack(knight.Actor));
+        }
+
+        [UnityTest]
+        public IEnumerator DrillChallenge_QueuedStanceSpellMustResolveInPractice()
+        {
+            using ModalTestInput routing = new();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return OpenTrainingPost();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D opponent = Find<CharacterActor3D>("[PLACEHOLDER] Drill opponent");
+            ActorRef practice = opponent.Actor;
+            var control = knight.GetComponent<PlayerCharacterInput3D>();
+            control.enabled = true;
+            var input = knight.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            Assert.IsTrue(knight.GetComponent<PlayerCombatLoadout3D>().TryEquipWeapon(4205));
+            yield return new WaitForFixedUpdate();
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1 }.WithButton(GamepadButton.RightShoulder));
+            InputSystem.Update();
+            Submit(TrainingDocument(), "drill-time-attack");
+            Assert.AreEqual(practice, opponent.Actor);
+            Assert.IsTrue(control.HasQueuedAttack);
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.HasPendingAttack(knight.Actor));
+        }
 
         private static readonly bool[] s_BeforeLaunch = { true, false };
 

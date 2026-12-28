@@ -63,6 +63,10 @@ namespace Game.Runtime
         internal void RegisterGameplayClickBlocker(Func<Vector2, bool> blocker) => _gameplayClickBlockers.Add(blocker);
         internal void UnregisterGameplayClickBlocker(Func<Vector2, bool> blocker) => _gameplayClickBlockers.Remove(blocker);
 
+        private readonly List<Func<bool>> _submitBlockers = new();
+        internal void RegisterSubmitBlocker(Func<bool> blocker) => _submitBlockers.Add(blocker);
+        internal void UnregisterSubmitBlocker(Func<bool> blocker) => _submitBlockers.Remove(blocker);
+
         private bool IsGameplayClickBlocked(Vector2 position)
         {
             foreach (var blocker in _gameplayClickBlockers)
@@ -150,6 +154,7 @@ namespace Game.Runtime
             if (_jump != null) { _jump.performed -= QueueJump; }
             if (_guard != null)
             {
+                _guard.started -= CheckPartialRelease;
                 _guard.performed -= BeginGuard;
                 _guard.canceled -= CancelGuard;
             }
@@ -189,6 +194,7 @@ namespace Game.Runtime
             if (_jump != null) { _jump.performed += QueueJump; }
             if (_guard != null)
             {
+                _guard.started += CheckPartialRelease;
                 _guard.performed += BeginGuard;
                 _guard.canceled += CancelGuard;
             }
@@ -216,7 +222,9 @@ namespace Game.Runtime
         private void CheckPartialRelease(InputAction.CallbackContext context)
         {
             // アナログ入力は解放閾値を下回っても、ゼロに戻るまでは canceled ではなく started に戻る。
-            if (!context.action.IsPressed() && context.action.WasReleasedThisFrame()) { ReleaseAttack(context); }
+            if (context.action.IsPressed() || !context.action.WasReleasedThisFrame()) { return; }
+            if (context.action == _guard) { CancelGuard(context); }
+            else { ReleaseAttack(context); }
         }
 
         private void ReleaseAttack(InputAction.CallbackContext context)
@@ -317,9 +325,18 @@ namespace Game.Runtime
             }
         }
 
-        private bool BlockedByOverlay(InputAction.CallbackContext context) =>
-            context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
-            && IsGameplayClickBlocked(mouse.position.ReadValue());
+        private bool BlockedByOverlay(InputAction.CallbackContext context)
+        {
+            if (context.control.device is Keyboard keyboard && context.control == keyboard.enterKey)
+            {
+                foreach (var blocker in _submitBlockers)
+                {
+                    if (blocker()) { return true; }
+                }
+            }
+            return context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
+                && IsGameplayClickBlocked(mouse.position.ReadValue());
+        }
 
         private static bool AboveReleaseThreshold(ButtonControl button) =>
             button.ReadValue() > button.pressPointOrDefault * InputSystem.settings.buttonReleaseThreshold;
@@ -389,7 +406,7 @@ namespace Game.Runtime
             // 受理された別行動の Started で連撃を切る。拒否された操作では次段の予約を失わない。
             if (MultiLockTargeting3D.GetRange(definition) > 0f)
             {
-                BeginMultiLock(context, definition, requiresGuard);
+                BeginMultiLock(context, action, definition, requiresGuard);
                 return;
             }
             _pendingHeavyFollow = default;
@@ -518,7 +535,10 @@ namespace Game.Runtime
                 if (ReferenceEquals(changed, _cooperationAction)) { ClearPendingCooperation(); }
                 if (ReferenceEquals(changed, _pendingAttackAction)) { ClearPendingAttack(); }
                 if (ReferenceEquals(changed, _chargeAction)) { CancelChargingInput(); }
-                if (ReferenceEquals(changed, _multiLockAction)) { CancelMultiLock(); }
+                if (ReferenceEquals(changed, _multiLockAction) || ReferenceEquals(changed, _multiLockInput))
+                {
+                    CancelMultiLock();
+                }
                 CancelItemInputIfDisabled(changed);
             }
         }

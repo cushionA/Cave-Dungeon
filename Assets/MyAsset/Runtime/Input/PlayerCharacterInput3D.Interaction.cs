@@ -53,7 +53,8 @@ namespace Game.Runtime
 
         private string _lastPrompt, _lastBinding, _guideText;
 
-        internal bool HasQueuedAttack => _pendingAttack != null || _multiLockReleasePending;
+        internal bool HasQueuedAttack => _pendingAttack != null || _multiLockReleasePending
+            || _stanceQueued != null || _combo?.HasQueuedChain == true;
 
         internal bool CanShowFieldGuide => isActiveAndEnabled && TryGetInteractionOwner(out _)
             && GameManager.Saves != null && !GameManager.Saves.IsApplyingLoad;

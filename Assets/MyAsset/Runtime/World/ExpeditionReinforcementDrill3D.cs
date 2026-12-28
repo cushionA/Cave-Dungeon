@@ -170,7 +170,8 @@ namespace Game.Runtime
                 data.GetAllHashes(hashes);
                 foreach (int hash in hashes)
                 {
-                    if (data.GetManaged(hash) is not CharacterActor3D actor || actor.gameObject.scene != gameObject.scene
+                    if (data.GetManaged(hash) is not CharacterActor3D actor
+                        || !LevelStreamingController.CanUseExpeditionScene(actor.gameObject.scene, gameObject.scene)
                         || (actor != player && AttackTargetRules.GetRelation(side, data.GetFlags(hash).Belong, false)
                             != AttackTargetRelation.Friendly)) { continue; }
                     if (GameManager.Actions.Execution.HasPendingAttack(actor.Actor)) { return true; }

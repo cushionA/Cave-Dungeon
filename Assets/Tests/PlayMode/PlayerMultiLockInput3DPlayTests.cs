@@ -99,6 +99,32 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SkillHold_ModifiedEnterKeepsCatalystCostWhenReleased()
+        {
+            Keyboard keys = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            _playerInput.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            var catalyst = (EquipmentDefinition)typeof(PlayerCharacterInput3D).GetField("fixedWeapon3D", fields)
+                .GetValue(_adapter);
+            typeof(EquipmentDefinition).GetField("_catalystScaling", fields).SetValue(catalyst,
+                new[] { new CatalystScaling { manaCost = AnimationCurve.Constant(0f, 100f, .5f) } });
+            var spell = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D", fields).GetValue(_adapter);
+            spell.mpCost = 8;
+            var target = AddEnemy("Mark", new Vector3(0f, 1.2f, 3f));
+            yield return null;
+            Physics.SyncTransforms();
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentMp = 10;
+            SetButton(keys.leftShiftKey, true);
+            SetButton(keys.enterKey, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            SetButton(keys.leftShiftKey, false);
+            SetButton(keys.enterKey, false);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(6, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp);
+        }
+
+        [UnityTest]
         public IEnumerator SkillHold_GamepadMovesFromLastMark_ReleasesOneProjectileForEachSelectedActor()
         {
             CharacterActor3D first = AddEnemy("First", new Vector3(0f, 1.2f, 3f));

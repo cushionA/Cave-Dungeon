@@ -15,6 +15,8 @@ namespace Game.Runtime
         private readonly List<int> _candidateHashes = new List<int>(64);
         private readonly List<ActorRef> _multiLockTargets = new List<ActorRef>(ActionTargetSelection.MaxTargets);
         private InputAction _look;
+        // 解放を検出する元の入力と、修飾キーを反映して触媒補正を選ぶ行動を区別する。
+        private InputAction _multiLockInput;
         private InputAction _multiLockAction;
         private ButtonControl _multiLockButton;
         private AttackInfo _multiLockDefinition;
@@ -51,7 +53,8 @@ namespace Game.Runtime
             }
         }
 
-        private void BeginMultiLock(InputAction.CallbackContext context, AttackInfo definition, bool requiresGuard)
+        private void BeginMultiLock(InputAction.CallbackContext context, InputAction action, AttackInfo definition,
+            bool requiresGuard)
         {
             SaveManager saves = GameManager.Saves;
             if (_multiLockButton != null || context.control is not ButtonControl button || !button.isPressed
@@ -61,7 +64,8 @@ namespace Game.Runtime
             ClearPendingAttack();
             CancelChargingInput();
             _multiLockRevision++;
-            _multiLockAction = context.action;
+            _multiLockInput = context.action;
+            _multiLockAction = action;
             _multiLockButton = button;
             _multiLockDefinition = definition;
             _multiLockRequiresGuard = requiresGuard;
@@ -83,7 +87,7 @@ namespace Game.Runtime
 
         private void ReleaseMultiLock(InputAction.CallbackContext context)
         {
-            if (_multiLockButton == null || context.action != _multiLockAction) { return; }
+            if (_multiLockButton == null || context.action != _multiLockInput) { return; }
             if (!IsMultiLockInputActive() || _multiLockButton.isPressed || _multiLockTargets.Count == 0)
             {
                 CancelMultiLock();
@@ -96,7 +100,8 @@ namespace Game.Runtime
 
         private bool IsMultiLockInputActive()
         {
-            return _multiLockAction != null && _multiLockAction.enabled && IsInputSaveCurrent(_multiLockSave)
+            return _multiLockAction?.enabled == true && _multiLockInput?.enabled == true
+                && IsInputSaveCurrent(_multiLockSave)
                 && _playerInput.currentActionMap == _gameplayMap
                 && (_multiLockButton == null || _multiLockButton.device.added)
                 && _motor.isActiveAndEnabled && _actor != null && _actor.isActiveAndEnabled
@@ -107,7 +112,7 @@ namespace Game.Runtime
         private void CancelMultiLock()
         {
             _multiLockButton = null;
-            _multiLockAction = null;
+            _multiLockInput = _multiLockAction = null;
             _multiLockDefinition = null;
             _multiLockRequiresGuard = false;
             _multiLockOwner = default;
