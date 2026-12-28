@@ -6525,7 +6525,7 @@
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "3d05d1b65e2f4da57a06950c80b408e108f7121d9e131d418131e04511c847b2",
         "Assets/Tests/EditMode/CompanionAISettings_MetadataTests.cs": "e762d53bc1d00b199c2943e134db7eefe94abff9f91dd5a6224775ddb634a1b6",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dec0f348f5aa9871139c7d225106652ae5e687fe299ce5d88ec4d9a62f835734",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "74fb5578a44aec184ba946427e22d35022553a6540f7aeed0e84d1ffc8b4647c"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a"
       }
     }
   },
@@ -20588,16 +20588,16 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。 同名モードは一覧と選択肢に共通の番号を付け、2件目への自動切り替えとショートカットが保存・再読込で維持されることを確認する。決定の連続入力で編集画面を重ねず、行動欄から操作を続けられる。",
+      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。 同名モードは一覧と選択肢に共通の番号を付け、2件目への自動切り替えとショートカットが保存・再読込で維持されることを確認する。決定の連続入力で編集画面を重ねず、行動欄から操作を続けられる。\n#456 Unity 6000.7.0f1（Linux、PlayMode.Apguags6）。戦術卓を開き直すと、ルールがガード、騎士を追従の順で並び、基本行動にガードが表示されることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "3ebc0b07cbde6976e4fce725845075a80275764024aed2ef00dd56d1fc661aa2",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "040c0593395571565373b458fce85557a6f6c0a5cd28530e2d1242ece69ebc02",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "403a98b9b24d29783c7c793eb21f18ded7691dc7d5ee771263aaee95a042f678",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
-        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uss": "145e9a6acb2b3d3f59ed98babd80c2dca59be35317ab43cb492953672a9bc584",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "48587d9e635b58a2d0febb64d3709adefe03e5b13597c509ead0d0af200d2f06",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2cfcde858ef33a4f82743757e90c1b5040a766217a8b2d201733820ae8ba0ad0"
+        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uss": "c911b579244498d931dba6114f6e2cc063e411b3a793057d37bf951917db83c3",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "c9df8040bd5f9f2a62b3bae6041494d160e5939c168d881241b765db18f90fd8"
       }
     }
   },
@@ -20634,12 +20634,12 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。",
+      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\n#456 Unity 6000.7.0f1（Linux、PlayMode.Apguags6）。追従85%に当たる場合と外れる場合を固定し、保存前はそれぞれ追従とガード、ガードを先頭に保存した後は両方ともガードになることを確認した。追従の発動率は85%のまま。 全件実行（PlayMode.xofIxcN8）でもこの試験を含む仲間AI設定の22件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "8d645e954dce04b038f52979b0851b1644060429726db8be0f52cf15a3b0cdda",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7fd8dbabcc216d43864c1617e64c81cb907e467ae3d0371619487fa45922277b"
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "403a98b9b24d29783c7c793eb21f18ded7691dc7d5ee771263aaee95a042f678",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a"
       }
     }
   },

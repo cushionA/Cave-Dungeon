@@ -444,13 +444,17 @@ namespace Game.Tests.PlayMode
             observation.BeginSnapshot(1, 0f);
             observation.AddActor(AIActorObservation.Capture(owner, GameManager.Data.GetVitals(owner.Hash),
                 GameManager.Data.GetCombatStats(owner.Hash), GameManager.Data.GetFlags(owner.Hash)));
-            int Choose(AIMode mode)
+            // 同じ2通りの初回抽選を並べ替えの前後で比較する。個体の登録順には依存させない。
+            const uint k_FollowHitSeed = 1;
+            const uint k_FollowMissSeed = 10;
+            SustainedAction Choose(AIMode mode, uint seed)
             {
                 Assert.IsTrue(new AIObservedActionPolicy(mode).TryChoose(observation, owner, out ActionSlot action,
-                    AIRuleChance.ForOwner(owner.Hash)));
-                return action.paramId;
+                    new AIRuleChance(seed)));
+                return (SustainedAction)action.paramId;
             }
-            Assert.AreEqual((int)SustainedAction.Follow, Choose(tactic.modes[0]));
+            Assert.AreEqual(SustainedAction.Follow, Choose(tactic.modes[0], k_FollowHitSeed));
+            Assert.AreEqual(SustainedAction.Guard, Choose(tactic.modes[0], k_FollowMissSeed));
             Assert.That(Root.Q<Label>("mode-summary-0").text, Does.Contain("ガード").And.Contain("2"));
             void OpenDetails()
             {
@@ -476,12 +480,16 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(100, saved.actionRules[0].probability);
             Assert.AreEqual((int)SustainedAction.Follow, saved.actions[saved.actionRules[1].actionIndex].paramId);
             Assert.AreEqual(85, saved.actionRules[1].probability);
-            Assert.AreEqual((int)SustainedAction.Guard, Choose(saved));
+            Assert.AreEqual(SustainedAction.Guard, Choose(saved, k_FollowHitSeed));
+            Assert.AreEqual(SustainedAction.Guard, Choose(saved, k_FollowMissSeed));
 
             panel.OpenFor(sister);
             yield return null;
             OpenDetails();
-            Assert.AreEqual("ガード", Root.Q<Button>(className: "unified-action-row")
+            CollectionAssert.AreEqual(new[] { "ガード", "騎士を追従" },
+                Root.Query<Button>(className: "unified-action-row").ToList()
+                    .Select(row => row.Q<Label>(className: "unified-action-row__action").text));
+            Assert.AreEqual("ガード", Root.Q(className: "unified-action-row--default")
                 .Q<Label>(className: "unified-action-row__action").text);
         }
 
