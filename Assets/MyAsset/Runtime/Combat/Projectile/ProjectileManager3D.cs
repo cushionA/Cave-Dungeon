@@ -72,9 +72,11 @@ namespace Game.Runtime
             public float elapsed;
             public float stepStart;
             public float stepDuration;
+            public float stepEnd;
             public float remainingDistance;
             public float appearRemaining;
             public float moveStartRemaining;
+            public float NextDelay => appearRemaining > 0f ? appearRemaining : moveStartRemaining;
             public bool IsWaiting => appearRemaining > 0f || moveStartRemaining > 0f;
             public bool partOfVolley;
             public int remainingHits;
@@ -484,37 +486,43 @@ namespace Game.Runtime
                 if (!transformsCurrent) { Physics.SyncTransforms(); }
                 foreach (Shot shot in _tick)
                 {
+                    shot.stepStart = 0f;
                     shot.stepDuration = 0f;
                     if (!shot.active) { continue; }
                     if (!CanSimulate(shot)) { Retire(shot); continue; }
-                    Vector3? targetCenter = null;
-                    if (shot.explicitTarget.IsValid)
-                    {
-                        if (TryGetTargetBody(shot, shot.explicitTarget, out ActorBody3D target))
-                        {
-                            targetCenter = target.center;
-                        }
-                        else
-                        {
-                            shot.explicitTarget = default;
-                        }
-                    }
-
-                    float flightTime = deltaTime;
-                    if (shot.IsWaiting && !PrepareLaunch(shot, targetCenter, ref flightTime)) { continue; }
-                    if (!shot.visual.activeSelf) { ShowProjectile(shot); }
-                    if (!CanSimulate(shot)) { Retire(shot); continue; }
-                    float remaining = shot.profile.lifeTime - shot.elapsed;
-                    float duration = Mathf.Min(flightTime, remaining);
-                    if (duration <= 0f) { continue; }
-                    PrepareFlight(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), deltaTime - flightTime, duration);
+                    if (!shot.IsWaiting) { BeginFlight(shot, deltaTime); }
                 }
-                AdvanceContacts();
+                AdvanceContacts(deltaTime);
             }
             finally
             {
                 _tick.Clear();
                 _isTicking = false;
+            }
+        }
+
+        private void BeginFlight(Shot shot, float deltaTime)
+        {
+            Vector3? targetCenter = null;
+            if (shot.explicitTarget.IsValid)
+            {
+                if (TryGetTargetBody(shot, shot.explicitTarget, out ActorBody3D target)) { targetCenter = target.center; }
+                else { shot.explicitTarget = default; }
+            }
+
+            if (shot.IsWaiting)
+            {
+                // 表示・発射はそれぞれの時刻で射手と標的を再検査する。先行した弾が射手を倒す場合がある。
+                float wait = Mathf.Min(shot.NextDelay, deltaTime - shot.stepStart);
+                shot.stepStart += wait;
+                if (!PrepareLaunch(shot, targetCenter, wait)) { return; }
+            }
+            if (!shot.visual.activeSelf) { ShowProjectile(shot); }
+            if (!CanSimulate(shot)) { Retire(shot); return; }
+            float duration = Mathf.Min(deltaTime - shot.stepStart, shot.profile.lifeTime - shot.elapsed);
+            if (duration > 0f)
+            {
+                PrepareFlight(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), duration);
             }
         }
 
@@ -529,7 +537,7 @@ namespace Game.Runtime
             }
         }
 
-        private bool PrepareLaunch(Shot shot, Vector3? targetCenter, ref float flightTime)
+        private bool PrepareLaunch(Shot shot, Vector3? targetCenter, float wait)
         {
             // 受理済みの弾は行動が終わっても残す。射手の世代を参照するのは離れるまで。
             if (!MultiLockTargeting3D.TryGetActor(shot.context.Owner, out CharacterActor3D owner)
@@ -555,13 +563,12 @@ namespace Game.Runtime
                 }
             }
             MoveShot(shot, position);
-            float hidden = Mathf.Min(flightTime, shot.appearRemaining);
-            shot.appearRemaining -= hidden;
-            flightTime -= hidden;
-            if (shot.appearRemaining > 0f) { return false; }
-            float visible = Mathf.Min(flightTime, shot.moveStartRemaining);
-            shot.moveStartRemaining -= visible;
-            flightTime -= visible;
+            if (shot.appearRemaining > 0f)
+            {
+                shot.appearRemaining -= wait;
+                if (shot.appearRemaining > 0f) { return false; }
+            }
+            else { shot.moveStartRemaining -= wait; }
             if (shot.moveStartRemaining == 0f) { return true; }
             if (!shot.visual.activeSelf) { ShowProjectile(shot); }
             return false;
@@ -584,7 +591,7 @@ namespace Game.Runtime
             }
         }
 
-        private void PrepareFlight(Shot shot, Vector3? targetCenter, float start, float duration)
+        private void PrepareFlight(Shot shot, Vector3? targetCenter, float duration)
         {
             using ProfilerMarker.AutoScope sample = s_AdvanceMarker.Auto();
             if (!shot.groundImpact.HasValue && targetCenter.HasValue && shot.profile.moveType == BulletMoveType.Homing)
@@ -602,7 +609,7 @@ namespace Game.Runtime
 
             float distance = shot.Speed * duration;
             if (!float.IsFinite(distance)) { Retire(shot); return; }
-            shot.stepStart = start;
+            shot.stepEnd = shot.stepStart + duration;
             shot.stepDuration = duration;
             shot.remainingDistance = distance;
         }

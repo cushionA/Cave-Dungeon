@@ -192,7 +192,7 @@ namespace Game.Core
         }
 
         private bool TryStart(ActionRequest request, out long instanceId, out long groupId, bool allowInterruptedSource,
-            long completedSourceId = 0)
+            long completedSourceId = 0, Predicate<long> deferForHit = null)
         {
             using GroupMutation mutation = new GroupMutation(this);
             instanceId = 0;
@@ -344,7 +344,7 @@ namespace Game.Core
                 return true;
             }
             Notify(state, ActionSignalKind.PhaseChanged);
-            Advance(instanceId, 0f);
+            Advance(instanceId, 0f, deferForHit: deferForHit);
             return true;
         }
 
@@ -450,7 +450,8 @@ namespace Game.Core
                 {
                     if (current)
                     {
-                        accepted = TryStart(queued.request, out long id, out _, queued.allowInterruptedSource);
+                        accepted = TryStart(queued.request, out long id, out _, queued.allowInterruptedSource,
+                            deferForHit: deferForHit);
                         if (accepted && queued.attackInputSourceId != 0 && _instances.TryGetValue(id, out Instance started))
                         {
                             // 移動処理は Tick の前。派生が移動できる最初の固定ステップまで経過を進めない。
@@ -1056,8 +1057,13 @@ namespace Game.Core
                 for (int i = 0; i < transitions.Count; ++i)
                 {
                     ActionTransition transition = transitions[i];
+                    // 命中が確定した近接技の完了順を、残った追加弾の有無で入れ替えない。
+                    if (state.triggeredTransitions[i] || state.pendingTransitions[i]) { continue; }
                     if (transition.trigger != ActionSignalKind.HitConfirmed
-                        && !(transition.trigger == ActionSignalKind.Completed && transition.requiresHit)) { continue; }
+                        && !(transition.trigger == ActionSignalKind.Completed && transition.requiresHit && !state.hitConfirmed))
+                    {
+                        continue;
+                    }
                     if (deferForHit(id)) { return; }
                     break;
                 }

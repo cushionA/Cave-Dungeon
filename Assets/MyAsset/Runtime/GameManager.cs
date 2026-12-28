@@ -236,7 +236,7 @@ namespace Game.Runtime
         private bool DeferForProjectile(long id)
         {
             if (Projectiles3D?.HasShotForAction(id) != true) { return false; }
-            _finishingShots.Add(id);
+            if (!_finishingShots.Contains(id)) { _finishingShots.Add(id); }
             return true;
         }
 

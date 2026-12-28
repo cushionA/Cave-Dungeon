@@ -147,6 +147,84 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(test.lethal ? 10 : 7, data.GetVitals(far.Actor.Hash).currentMp);
         }
 
+        [UnityTest]
+        public IEnumerator ProjectileTiming_QueuedInstantShotCanChainInItsOnlyStep()
+        {
+            var owner = CreateActor(_room, "Archer", Vector3.up * .1f, CharacterBelong.Ally);
+            var target = CreateActor(_room, "Close", new Vector3(0, .1f, 1.6f));
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo first = CreateProjectile(BulletMoveType.Straight);
+            AttackInfo instant = CreateProjectile(BulletMoveType.Straight);
+            instant.motion.info = default;
+            instant.projectileInfo.speed = 100;
+            first.transitions = HitFollowUp(instant);
+            instant.transitions = HitFollowUp(CreateAttack(AttackShape3D.Melee));
+            int ownerHash = owner.Actor.Hash;
+            GameManager.Data.GetResources(ownerHash).currentMp = 10;
+            Assert.IsTrue(GameManager.Actions.Execute3D(owner, first, target.Actor, out _));
+            while (_time < 1.5f) { Step(.02f); }
+            Assert.AreEqual(3, _hits.Count);
+            Assert.AreEqual(4, GameManager.Data.GetVitals(ownerHash).currentMp);
+        }
+
+        private static readonly (float step, bool early)[] s_WithinStep =
+        {
+            (.02f, true), (.02f, false), (.001f, true), (.001f, false)
+        };
+
+        [UnityTest]
+        public IEnumerator ProjectileTiming_DeathCancelsOnlyShotsStillWaiting(
+            [ValueSource(nameof(s_WithinStep))] (float step, bool early) test)
+        {
+            var owner = CreateActor(_room, "Shooter", Vector3.up * .1f, CharacterBelong.Ally);
+            var enemy = CreateActor(_room, "Delayed shooter", new Vector3(0, .1f, 2.4f));
+            var target = CreateActor(_room, "Target", new Vector3(0, .1f, 3.9f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+            GameManager.Data.GetResources(enemy.Actor.Hash).currentHp = 1;
+            AttackInfo hit = CreateProjectile(BulletMoveType.Straight);
+            AttackInfo delayed = CreateProjectile(BulletMoveType.Straight);
+            hit.projectileInfo.speed = delayed.projectileInfo.speed = 100;
+            delayed.projectileInfo.appearDelay = .003f;
+            delayed.projectileInfo.moveStartDelay = test.early ? .002f : .016f;
+            Assert.IsTrue(GameManager.Actions.Execute3D(owner, hit, out _));
+            Assert.IsTrue(GameManager.Actions.Execute3D(enemy, delayed, out _));
+            GameManager.Actions.Execution.Tick(.25f);
+            GameManager.Actions.Tick();
+            Assert.AreEqual(2, GameManager.Projectiles3D.ActiveCount);
+            for (float t = 0; t < .04f; t += test.step) { GameManager.Projectiles3D.SimulationTick(test.step); }
+            Assert.IsTrue(_hits.Exists(e => e.attacker == owner.Actor.Hash && e.result.isKill));
+            Assert.AreEqual(test.early, Hp(target) < k_InitialHp);
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator ProjectileTiming_ExpiredRecoveryCannotRespondToLaterDamage(
+            [ValueSource(nameof(s_WithinStep))] (float step, bool early) test)
+        {
+            var enemy = CreateActor(_room, "Shooter", Vector3.up * .1f);
+            var ally = CreateActor(_room, "Ally", new Vector3(0, .1f, 2.4f), CharacterBelong.Ally);
+            var healer = CreateActor(_room, "Healer", new Vector3(3, .1f, 2.4f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo hit = CreateProjectile(BulletMoveType.Straight);
+            hit.projectileInfo.speed = 100;
+            Assert.IsTrue(GameManager.Actions.Execute3D(enemy, hit, out _));
+            GameManager.Actions.Execution.Tick(.25f);
+            GameManager.Actions.Tick();
+            MagicDefinition heal = VisualTestMagic(null);
+            heal.magicType = MagicType.Recover;
+            heal.healAmount = 100;
+            heal.bulletProfile.lifeTime = test.early ? .005f : .04f;
+            Assert.IsTrue(GameManager.Projectiles3D.Spawn(_room, ally.Body.bounds.center, Vector3.forward,
+                hit.attack3D, heal, default, VisualTestContext(healer), ally.Actor));
+            for (float t = 0; t < .06f; t += test.step) { GameManager.Projectiles3D.SimulationTick(test.step); }
+            Assert.AreEqual(1, _hits.Count);
+            Assert.AreEqual(test.early ? k_InitialHp - _hits[0].result.totalDamage : k_InitialHp, Hp(ally));
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+        }
+
         private static readonly string[] s_OvertakingCases = { "overtake", "delay", "tie" };
 
         [UnityTest]

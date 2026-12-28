@@ -1667,6 +1667,21 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator IncomingShots_OffsetFlightUsesTheSameHeadingAsTheDirectGuard()
+        {
+            var source = Actor("Shooter", Vector3.forward * 6f, CharacterBelong.Ally, CharacterFeature.Player);
+            var defender = Actor("Guard", Vector3.zero, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            yield return null;
+            CombatStats stats = GameManager.Data.GetCombatStats(defender.ObjectHash);
+            stats.guardStats = new GuardStats { guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 60 };
+            GameManager.Data.SetCombatStats(defender.ObjectHash, stats);
+            SpawnGuardTestShot(source, defender, new Vector3(.3f, 0, .4f), Vector3.back);
+            Physics.SyncTransforms();
+            Assert.IsTrue(GameManager.Projectiles3D.HasIncomingGuardableShot(defender, .45f));
+        }
+
         private void SpawnGuardTestShot(CharacterActor3D source, CharacterActor3D defender, Vector3 offset, Vector3 direction,
             LayerMask obstructionLayers = default)
         {

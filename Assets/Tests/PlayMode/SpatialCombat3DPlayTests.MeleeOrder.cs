@@ -9,7 +9,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
-        public enum Duel { Direct, Follow, Armor, Lethal, Stun, GuardBreak, Earlier }
+        public enum Duel { Direct, Follow, Armor, ArmorWithBolt, Lethal, Stun, GuardBreak, Earlier }
 
         private static IEnumerable DuelCases()
         {
@@ -47,13 +47,19 @@ namespace Game.Tests.PlayMode
             int hashB = b.Actor.Hash;
             AttackInfo strikeA = CreateDuelAttack(hashA, sample.mode);
             AttackInfo strikeB = CreateDuelAttack(hashB, sample.mode);
+            if (sample.mode == Duel.ArmorWithBolt)
+            {
+                strikeA.companionProjectile = CreateProjectile(BulletMoveType.Straight);
+                strikeA.companionProjectile.projectileInfo.speed = .1f;
+                strikeA.companionProjectile.projectileInfo.lifetime = 30f;
+            }
             Assert.IsTrue(actions.Execute3D(a, strikeA, b.Actor, out long idA));
             if (sample.mode == Duel.Earlier) { Step(0.02f); }
             Assert.IsTrue(actions.Execute3D(b, strikeB, a.Actor, out long idB));
             Assert.Less(idA, idB);
             for (int i = 0; i < 80; i++) { Step(0.02f); }
 
-            bool exchange = sample.mode == Duel.Armor;
+            bool exchange = sample.mode is Duel.Armor or Duel.ArmorWithBolt;
             bool follow = sample.mode == Duel.Follow || exchange;
             Assert.AreEqual((exchange ? 2 : 1) + (follow ? 1 : 0), _hits.Count);
             Assert.AreEqual(idA, _hits[0].result.actionInstanceId);
@@ -77,7 +83,7 @@ namespace Game.Tests.PlayMode
             if (mode == Duel.Lethal) { GameManager.Data.GetResources(hash).currentHp = 1; }
             AttackInfo attack = CreateAttack(AttackShape3D.Melee);
             attack.guardDamage = 10;
-            if (mode is Duel.Armor or Duel.Lethal or Duel.Stun or Duel.GuardBreak)
+            if (mode is Duel.Armor or Duel.ArmorWithBolt or Duel.Lethal or Duel.Stun or Duel.GuardBreak)
             {
                 ActionEffectType type = mode == Duel.GuardBreak ? ActionEffectType.GuardPoint : ActionEffectType.SuperArmor;
                 attack.actionEffects = new[] { new ActionEffect { type = type, duration = 0.3f } };
@@ -88,7 +94,7 @@ namespace Game.Tests.PlayMode
                 stun.mode = StatusEffectApplicationMode.Immediate;
                 attack.statusEffects = new[] { stun };
             }
-            if (mode == Duel.Follow || mode == Duel.Armor)
+            if (mode is Duel.Follow or Duel.Armor or Duel.ArmorWithBolt)
             {
                 AttackInfo follow = CreateAttack(AttackShape3D.Melee);
                 follow.mpCost = 3;

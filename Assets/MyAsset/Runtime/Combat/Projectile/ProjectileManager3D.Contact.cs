@@ -7,14 +7,16 @@ namespace Game.Runtime
     public sealed partial class ProjectileManager3D
     {
         // 発射待ちを含めた更新内の時刻で比較する。貫通・反射後の次の接触も他弾と競合する。
-        private void AdvanceContacts()
+        private void AdvanceContacts(float deltaTime)
         {
-            while (TryNextImpact(out Shot first, out Contact contact, out float time))
+            while (TryNextImpact(deltaTime, out Shot first, out Contact contact, out float time))
             {
                 // 被弾で壁・個体が移動しても、他弾が通過済みの区間には遡らない。
                 foreach (Shot other in _tick)
                 {
                     if (other == first || !other.active || other.stepDuration <= 0f || other.stepStart >= time) { continue; }
+                    // 先に寿命を終えた弾は、この接触で対象の状態が変わっても再検査しない。
+                    if (other.stepEnd < time) { FinishFlightStep(other); continue; }
                     float travel = Mathf.Min(other.remainingDistance, (time - other.stepStart) * other.Speed);
                     if (travel <= 0f) { continue; }
                     AdvanceUnobstructed(other, travel);
@@ -23,6 +25,11 @@ namespace Game.Runtime
                 }
 
                 if (!CanSimulate(first)) { Retire(first); continue; }
+                if (first.IsWaiting)
+                {
+                    BeginFlight(first, deltaTime);
+                    continue;
+                }
                 if (first.groundImpact is GroundAttack3D landing)
                 {
                     AdvanceGroundImpact(first, landing, contact.distance, allowLanding: true);
@@ -33,33 +40,56 @@ namespace Game.Runtime
 
                 first.stepStart = time;
                 first.remainingDistance -= contact.distance;
-                if (first.remainingDistance <= 0f) { first.remainingDistance = 0f; }
+                if (first.active && first.remainingDistance <= 0f)
+                {
+                    first.remainingDistance = 0f;
+                    FinishFlightStep(first);
+                }
                 // 通知で消えた標的・遮蔽物の後ろまで、残りの区間を再照会する。
-                if (_active.Count > 0) { Physics.SyncTransforms(); }
+                if (_active.Count > 0 && !contact.reflector.IsValid) { Physics.SyncTransforms(); }
             }
 
             foreach (Shot shot in _tick)
             {
-                if (!shot.active || shot.stepDuration <= 0f) { continue; }
-                if (shot.remainingDistance > 0f) { AdvanceUnobstructed(shot, shot.remainingDistance); }
-                float life = shot.profile.lifeTime - shot.elapsed;
-                shot.elapsed += shot.stepDuration;
-                if (shot.stepDuration >= life) { Retire(shot); }
+                if (!shot.active) { continue; }
+                if (shot.IsWaiting && shot.stepStart < deltaTime) { BeginFlight(shot, deltaTime); }
+                if (shot.stepDuration > 0f) { FinishFlightStep(shot); }
             }
         }
 
-        private bool TryNextImpact(out Shot first, out Contact impact, out float time)
+        private void FinishFlightStep(Shot shot)
+        {
+            if (shot.remainingDistance > 0f) { AdvanceUnobstructed(shot, shot.remainingDistance); }
+            float life = shot.profile.lifeTime - shot.elapsed;
+            shot.elapsed += shot.stepDuration;
+            if (shot.stepDuration >= life) { Retire(shot); }
+            shot.stepDuration = 0f;
+        }
+
+        private bool TryNextImpact(float deltaTime, out Shot first, out Contact impact, out float time)
         {
             first = null;
             impact = default;
             time = float.PositiveInfinity;
             foreach (Shot shot in _tick)
             {
-                if (!shot.active || shot.stepDuration <= 0f) { continue; }
+                if (!shot.active) { continue; }
                 if (!CanSimulate(shot)) { Retire(shot); continue; }
-                Contact candidate = NextContact(shot);
-                if (!candidate.found) { continue; }
-                float arrival = shot.stepStart + (shot.Speed > 0f ? candidate.distance / shot.Speed : 0f);
+                Contact candidate = default;
+                float arrival;
+                if (shot.IsWaiting)
+                {
+                    if (shot.NextDelay > deltaTime - shot.stepStart) { continue; }
+                    arrival = shot.stepStart + shot.NextDelay;
+                }
+                else
+                {
+                    if (shot.stepDuration <= 0f) { continue; }
+                    candidate = NextContact(shot);
+                    if (!candidate.found) { continue; }
+                    arrival = Mathf.Min(shot.stepEnd,
+                        shot.stepStart + (shot.Speed > 0f ? candidate.distance / shot.Speed : 0f));
+                }
                 if (first != null && (arrival > time || (arrival == time && shot.leaseId > first.leaseId))) { continue; }
                 first = shot;
                 impact = candidate;

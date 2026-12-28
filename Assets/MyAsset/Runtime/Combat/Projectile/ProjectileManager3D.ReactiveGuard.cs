@@ -37,7 +37,7 @@ namespace Game.Runtime
 
                     Vector3 offset = shot.position - body.center;
                     if (Vector3.Dot(shot.direction, offset) >= 0f) { continue; }
-                    if (!GuardJudgmentLogic.CanGuardFrom3D(guard, facing, offset))
+                    if (!GuardJudgmentLogic.CanGuardFrom3D(guard, facing, -shot.direction))
                     {
                         continue;
                     }
