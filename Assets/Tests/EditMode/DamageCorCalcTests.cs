@@ -5,6 +5,23 @@ namespace Game.Tests.EditMode
 {
     public class DamageCorCalcTests
     {
+        [TestCase(5, 0.6f, 2)]
+        [TestCase(9, 0.6f, 3)]
+        [TestCase(10, 0.6f, 4)]
+        [TestCase(11, 0.6f, 4)]
+        [TestCase(15, 0.6f, 6)]
+        [TestCase(20, 0.6f, 8)]
+        [TestCase(25, 0.6f, 10)]
+        [TestCase(30, 0.6f, 12)]
+        [TestCase(10, 0.8f, 2)]
+        [TestCase(10, 0.6000001f, 3)]
+        public void CombatBoundary_GuardCutsOnlyDiscardRealFractions(int raw, float cut, int expected)
+        {
+            int damage = DamageCalculator.CalculateTotalDamageWithElementalCut(
+                new ElementalStatus { slash = raw }, 1f, default, new GuardStats { slashCut = cut }, true);
+            Assert.AreEqual(expected, damage);
+        }
+
         [TestCase(64000, 0, 64000)]
         [TestCase(100000, 100000, 50000)]
         public void DamageCalculator_StackedAttackBuff_DoesNotOverflowSquare(int attack, int defense, int expected)

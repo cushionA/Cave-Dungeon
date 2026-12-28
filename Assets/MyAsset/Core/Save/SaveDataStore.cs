@@ -14,14 +14,14 @@ namespace Game.Core
     ///
     /// 書き込み (アトミック方式):
     /// 1. 一時ファイル (filePath + ".tmp") へ本体を書き込み。
-    /// 2. filePath が既存なら File.Replace(temp, filePath, backup) で置換 + 旧ファイルを .bak に退避 (単一 OS 命令)。
+    /// 2. filePath が既存なら File.Replace(temp, filePath, backup) で置換 + 読める旧ファイルを .bak に退避。
     ///    filePath 不在 (初回 / 復旧後) なら .tmp → filePath を File.Move。.bak は既存があれば手付かずで残す。
     /// これにより電源断や異常終了時でも filePath と backupPath のどちらかは整合した状態で残る。
     /// File.Replace は OS が提供するアトミック置換であり、旧実装の「Step 2 で .bak を delete してから Move」
     /// による .bak 自殺シナリオ (Issue #74) を構造的に排除する。
     ///
     /// 破損対策:
-    /// - 保存前に既存ファイルを .bak にコピーして一世代バックアップを残す。
+    /// - 旧ファイルが破損している場合は .bak とそのプレビューを更新しない。
     /// - 読み込みでJSONパース失敗 / 必須フィールド欠落を検知した場合は .bak からフォールバック読み込みする。
     /// - .bak も壊れていれば null を返す（呼び出し側が空データとして扱う従来動作）。
     /// </summary>
@@ -59,7 +59,7 @@ namespace Game.Core
         public int CurrentVersion => _migrator.CurrentVersion;
 
         /// <summary>SaveSlotDataをJSONファイルとしてディスクに書き出す。
-        /// アトミック書き込み: .tmp に本体を書く → File.Replace で filePath を置換 + 旧ファイルを .bak に退避。
+        /// アトミック書き込み: .tmp に本体を書く → File.Replace で filePath を置換 + 読める旧ファイルを .bak に退避。
         /// filePath 不在時 (初回 / 復旧後) は .tmp → filePath を File.Move し、既存 .bak は破壊しない。
         /// 途中で電源断しても filePath または .bak のどちらかは整合した状態で残る。</summary>
         public void WriteToDisk(SaveSlotData slotData) => TryWriteToDisk(slotData);
@@ -103,16 +103,17 @@ namespace Game.Core
                     Debug.LogError($"[SaveDataStore] 一時ファイル書き込みに失敗しました (slot={slotData.slotIndex}, path='{tempPath}'): {ex.Message}");
                     return false;
                 }
-                bool replaced;
+                bool rotateBackup;
                 try
                 {
+                    rotateBackup = ShouldRotateBackup(filePath, backupPath);
                     // 再挑戦候補のシリアライズ中に保存・取込があれば、元ファイルを上書きしない。
                     if (canReplace != null && !canReplace())
                     {
                         TryDeleteTemp(tempPath);
                         return false;
                     }
-                    replaced = ReplacePreparedFile(tempPath, filePath, backupPath);
+                    ReplacePreparedFile(tempPath, filePath, rotateBackup ? backupPath : null);
                 }
                 catch (Exception ex)
                 {
@@ -122,17 +123,22 @@ namespace Game.Core
                 }
                 RecordSlotMutation(filePath);
                 slotData.source = source;
-                CommitScreenshot(filePath, replaced, ScreenshotKey(fileJson), slotData.pendingScreenshot);
+                CommitScreenshot(filePath, rotateBackup, ScreenshotKey(fileJson), slotData.pendingScreenshot);
                 slotData.pendingScreenshot = null;
                 return true;
             }
         }
 
-        private static bool ReplacePreparedFile(string tempPath, string filePath, string backupPath)
+        // 一覧が破損本体から .bak に退避する場合は、書き込みでも同じ世代（画像を含む）を残す。
+        // 移行試験等で明示的に新しい版を置き換える場合は、従来どおりその版を退避する。
+        private bool ShouldRotateBackup(string path, string backup)
+            => File.Exists(path) && (!File.Exists(backup)
+                || TryReadSummaryFile(path, default, out _, out bool newer, out _) || newer);
+
+        private static void ReplacePreparedFile(string tempPath, string filePath, string backupPath)
         {
-            if (!File.Exists(filePath)) { File.Move(tempPath, filePath); return false; }
-            File.Replace(tempPath, filePath, backupPath);
-            return true;
+            if (File.Exists(filePath)) { File.Replace(tempPath, filePath, backupPath); }
+            else { File.Move(tempPath, filePath); }
         }
 
         private string SerializeSlot(SaveSlotData slotData)

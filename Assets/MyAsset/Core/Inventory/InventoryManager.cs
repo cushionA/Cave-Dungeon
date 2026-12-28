@@ -34,7 +34,13 @@ namespace Game.Core
                 _ => throw new ArgumentException("InventoryManager の保存項目には所持品の配列が必要です。"),
             };
             _items.Clear();
-            _items.AddRange(items);
+            foreach (ItemEntry row in items)
+            {
+                // 旧版の鍵は同じIDの複数行・非正数の空き行を保持し、取得時に AddKeyItem が再利用する。
+                if (row.itemId < 0 || row.maxStack <= 0 || !Enum.IsDefined(typeof(ItemCategory), row.category)
+                    || (row.count < 0 && row.category != ItemCategory.KeyItem)) { continue; }
+                _items.Add(row);
+            }
             _countsDirty = true;
         }
 

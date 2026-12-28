@@ -806,8 +806,11 @@ namespace Game.Tests.PlayMode
             if (!keepHeld) { SetButton(GamepadButton.LeftTrigger, false); }
         }
 
+        private static readonly bool[] s_ReleaseGuardWithTrigger = { false, true };
+
         [UnityTest]
-        public IEnumerator GuardLight_MultiLockCancelsWhenGuardIsReleasedBeforeAttack()
+        public IEnumerator GuardLight_MultiLockCancelsWhenGuardIsReleasedBeforeAttack(
+            [ValueSource(nameof(s_ReleaseGuardWithTrigger))] bool trigger)
         {
             const int weaponId = 1882, shieldId = 1883;
             var gear = CreateGear(EquipSlot.Weapon, 2);
@@ -829,12 +832,30 @@ namespace Game.Tests.PlayMode
             var adapter = _knight.GetComponent<PlayerCharacterInput3D>();
             var target = CreateTarget("Lock target", Vector3.forward * 4f);
             GameManager.SampleCharacterSpatial();
-            SetButton(GamepadButton.LeftShoulder, true);
+            if (trigger)
+            {
+                InputAction guard = _playerInput.actions["Player/Guard"];
+                _playerInput.actions["Player/WeaponSkill"].Disable();
+                guard.ApplyBindingOverride(guard.GetBindingIndex(group: "Gamepad"), "<Gamepad>/leftTrigger");
+            }
+            SetButton(trigger ? GamepadButton.LeftTrigger : GamepadButton.LeftShoulder, true);
             yield return new WaitForFixedUpdate();
-            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.RightShoulder));
+            GamepadState aiming = new GamepadState().WithButton(GamepadButton.RightShoulder);
+            if (trigger) { aiming.leftTrigger = 1f; }
+            else { aiming = aiming.WithButton(GamepadButton.LeftShoulder); }
+            InputSystem.QueueStateEvent(_pad, aiming);
             InputSystem.Update();
             CollectionAssert.AreEqual(new[] { target.Actor }, adapter.MultiLockTargets);
-            SetButton(GamepadButton.RightShoulder, true);
+            if (trigger)
+            {
+                aiming.leftTrigger = .3f;
+                InputSystem.QueueStateEvent(_pad, aiming);
+                InputSystem.Update();
+                aiming.leftTrigger = 1f;
+                InputSystem.QueueStateEvent(_pad, aiming);
+                InputSystem.Update();
+            }
+            else { SetButton(GamepadButton.RightShoulder, true); }
             Assert.That(adapter.MultiLockTargets, Is.Empty);
             SetButton(GamepadButton.RightShoulder, false);
             yield return new WaitForFixedUpdate();

@@ -9,7 +9,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_Unspecified_PreservesZeroCutAndThreshold100()
         {
-            StatusEffectDefense result = default(StatusEffectDefenseProfile).Resolve(StatusEffectId.Poison);
+            ResolvedStatusEffectDefense result = default(StatusEffectDefenseProfile).Resolve(StatusEffectId.Poison);
             Assert.AreEqual(0f, result.accumulationReduction);
             Assert.AreEqual(100f, result.threshold);
             Assert.IsFalse(result.immune);
@@ -62,8 +62,8 @@ namespace Game.Tests.EditMode
                 commonReduction = 0.2f,
                 poison = new StatusEffectDefense { accumulationReduction = 0.3f, threshold = 150f, immune = true },
             };
-            StatusEffectDefense poison = profile.Resolve(StatusEffectId.Poison, 0.4f);
-            StatusEffectDefense burn = profile.Resolve(StatusEffectId.Burn, 0.4f);
+            ResolvedStatusEffectDefense poison = profile.Resolve(StatusEffectId.Poison, 0.4f);
+            ResolvedStatusEffectDefense burn = profile.Resolve(StatusEffectId.Burn, 0.4f);
             Assert.AreEqual(0.7f, poison.accumulationReduction, 0.00001f);
             Assert.AreEqual(150f, poison.threshold);
             Assert.IsTrue(poison.immune);

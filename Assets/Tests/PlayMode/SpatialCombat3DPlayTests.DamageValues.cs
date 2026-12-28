@@ -64,6 +64,35 @@ namespace Game.Tests.PlayMode
         }
 
 #if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator CombatBoundary_IronShieldCutsEachPhysicalChannelBeforeLethalDamage()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Striker", new Vector3(0f, 0.1f, 1.6f));
+            CharacterActor3D defender = CreateActor(_room, "Guard", Vector3.up * 0.1f,
+                CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            SynchronizeWorld(_room);
+            int hash = defender.Actor.Hash;
+            EquipmentDefinition shield = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset");
+            GameManager.Equipment.Equip(hash, shield);
+            CombatStats stats = GameManager.Data.GetCombatStats(hash);
+            stats.defense = default;
+            GameManager.Data.SetCombatStats(hash, stats);
+            GameManager.Data.GetResources(hash).currentHp = 12;
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(hash, true, out _));
+            ElementalStatus attack = new ElementalStatus { slash = 10, strike = 10, pierce = 10 };
+            DamageData hit = new DamageData
+            {
+                motionValue = 1f, attackElement = Element.Slash, guardDamage = 4, feature = AttackFeature.JustGuardImmune,
+            };
+            AttackContext.Capture(attacker.Actor, attack, 1f, CharacterBelong.Enemy, null).ApplyTo(ref hit, defender.Actor);
+            DamageResult result = defender.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, attacker.transform.position);
+            Assert.AreEqual(GuardResult.Guarded, result.guardResult);
+            Assert.AreEqual(12, result.totalDamage);
+            Assert.IsTrue(result.isKill);
+        }
+
         private static readonly (string attack, string weapon, int expectedDamage)[] AuthoredBaseDamageCases =
         {
             ("MineCrossbow3D", "ExpeditionBowEquipment", 16),

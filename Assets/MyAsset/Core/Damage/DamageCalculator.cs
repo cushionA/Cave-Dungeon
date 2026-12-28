@@ -115,14 +115,29 @@ namespace Game.Core
             }
 
             int baseDmg = CalculateBaseDamage(attack, motionValue, defense);
-            float channelDmg = baseDmg;
-            if (cut > 0f)
+            return (int)ApplyReduction(baseDmg, cut);
+        }
+
+        // 0.6f をそのまま 1 から引くと 10 の 60% カットが 3 になる。
+        // 元の float に戻る最短の小数を使う。33.3f を直接100万倍して丸めると1単位足りない。
+        internal const double k_UnitsPerPoint = 1_000_000d;
+
+        internal static double ToUnits(float value)
+        {
+            if (value == 0f) { return 0d; }
+            for (double scale = 1d; scale <= k_UnitsPerPoint; scale *= 10d)
             {
-                float clampedCut = cut > 1f ? 1f : cut;
-                channelDmg *= (1f - clampedCut);
+                double rounded = System.Math.Round(value * scale);
+                if ((float)(rounded / scale) == value) { return rounded * (k_UnitsPerPoint / scale); }
             }
-            // channelDmg は非負 (baseDmg>=0, (1-cut)>=0 のため)。明示の意図でFloorToInt。
-            return UnityEngine.Mathf.FloorToInt(channelDmg);
+            return value * k_UnitsPerPoint;
+        }
+
+        internal static double ApplyReduction(double amount, float cut)
+        {
+            if (!(cut > 0f)) { return amount; }
+            if (cut >= 1f) { return 0d; }
+            return amount * (k_UnitsPerPoint - ToUnits(cut)) / k_UnitsPerPoint;
         }
     }
 }

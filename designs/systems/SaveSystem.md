@@ -41,7 +41,7 @@ Section: 1 — MVP
 
 各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。戦闘準備中は世界の固定更新を継続し、画面を閉じるか無効化するまでプレイ時間の加算だけを止める。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
 
-本体を読めない場合は同じ枠のバックアップを確認し、両方とも存在しない場合にだけ空き枠を表示する。選択時はその枠の本文を読み、シーン切替中の差し替えは確定前の本文比較で検出する。再挑戦も同じ枠とチェックポイントを再検証する。[起動判定](../../Assets/MyAsset/Core/Save/ExpeditionLaunch.cs)・[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs)
+本体を読めない場合は同じ枠のバックアップを確認し、両方とも存在しない場合にだけ空き枠を表示する。本体が欠損・空・途中で切断されていた場合、復帰後の最初の手動保存とオートセーブでは、読めた `.bak` とその画像を残して本体だけを置き換える。その次の保存からは正常な本体と画像を前世代へ送る。選択時はその枠の本文を読み、シーン切替中の差し替えは確定前の本文比較で検出する。再挑戦も同じ枠とチェックポイントを再検証する。[起動判定](../../Assets/MyAsset/Core/Save/ExpeditionLaunch.cs)・[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs)
 
 ### 保存時の画像
 
@@ -77,7 +77,7 @@ Section: 1 — MVP
 
 遠征モックの石碑では、イベントの通常終了とスキップで保存する既存の完了フラグを、頭上の操作案内にも適用する。完了前のスロットでは案内を表示し、完了済みのスロットでは非表示にする。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)・[石碑のPlayMode試験](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)
 
-坑道奥の[区画B](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)で巻き上げ機に近づき、操作ボタンを長押しすると、レバーが倒れて区画Bの `test.streaming.optional-chest-ready` が立つ。ゴブリン工兵の解放済みフラグも揃うと通用口が開き、回復薬の宝箱を取れる。工兵を編成に入れる必要はない。先にレバーを引いた場合は工兵長の依頼を案内する。測量を報告して戻ると、レバーは解除済みのまま通用口が開く。[遠征での入力・再訪試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.MineLever.cs)
+坑道奥の[区画B](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)で巻き上げ機に近づき、「調べる」を押すと、レバーが倒れて区画Bの `test.streaming.optional-chest-ready` が立つ。ゴブリン工兵の解放済みフラグも揃うと通用口が開き、回復薬の宝箱を取れる。工兵を編成に入れる必要はない。先にレバーを引いた場合は工兵長の依頼を案内する。測量を報告して戻ると、レバーは解除済みのまま通用口が開く。[遠征での入力・再訪試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.MineLever.cs)
 
 レバーの状態は区画フラグから復元する。解除前のスロットに戻ると再び操作できる。閉扉のコライダーと石像に使う試験個体も複合条件に合わせて切り替え、区画の解放や未達成スロットの復元で古い個体の登録世代を失効する。回復薬の取得履歴は配置IDで記録する。取得済みのスロットでは区画を読み直しても再取得できない。[区画の切替試験](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs)
 
@@ -91,7 +91,11 @@ Section: 1 — MVP
 
 ## セーブポイント機能
 
-遠征の試作シーンでは入口の `SAVE` に近づき、操作ボタン（キーボードの E、ゲームパッドの Y）を長押しして保存する。現在のスロットへの書き込みが成功すると、騎士のHP・MP・スタミナが全回復し、目印が `SAVED` に変わる。保存には通常の遠征編成、物語の進捗、現在の周回と再開地点が含まれる。再開時は同じシーンの同じ `Save Point Id` に対応する `Resume Anchor` に騎士を配置する。[3Dセーブポイント](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) [試作シーン](../../Assets/Scenes/ExpeditionMock3DScene.unity)
+遠征の試作シーンでは入口の `SAVE` に近づき、「休息してセーブ」の案内が出たら「調べる」を押す。初期設定はキーボードの E またはゲームパッドの右ボタン（Xbox の B／PlayStation の ○）で、長押しは不要。Y／△は短押しで持ち方、長押しで武器枠を切り替える。割り当てを変更した場合は画面の案内に従う。
+
+押してから操作を処理するまでにロードや保存枠の変更があった場合は、元の枠に戻していても保存と転移メニューの表示を取り消す。変更後の枠に保存するには、もう一度押す。工兵訓練のタイムアタック中は休息と転移が使えない。[入力・再保存の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs)
+
+現在のスロットへの書き込みが成功すると、騎士のHP・MP・スタミナが全回復し、目印が `SAVED` に変わる。保存には通常の遠征編成、物語の進捗、現在の周回と再開地点が含まれる。再開時は同じシーンの同じ `Save Point Id` に対応する `Resume Anchor` に騎士を配置する。[3Dセーブポイント](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) [試作シーン](../../Assets/Scenes/ExpeditionMock3DScene.unity)
 
 指定区画への到達や指定遭遇の勝利では、同じスロットに現在のHP・MP・スタミナ・アーマーをオートセーブする。戦闘で消耗していれば「つづきから」でもその残量を現在の上限内で引き継ぐ。再開地点には消耗した騎士が安全に行動を始められる場所を指定する。入口で手動保存する場合は、休息による回復後の値を保存する。[オートセーブ](../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs)
 

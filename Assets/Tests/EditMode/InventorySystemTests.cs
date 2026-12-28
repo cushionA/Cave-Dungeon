@@ -57,6 +57,27 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(int.MaxValue, _inventory.GetConsumableCount(id));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InventoryRestore_InvalidRowsCannotAbsorbPickupsOrDisplaceLegacyKeys(bool fromDisk)
+        {
+            System.Collections.Generic.List<ItemEntry> entries = new()
+            {
+                new() { itemId = 4101, category = ItemCategory.Consumable, count = -5, maxStack = 99 },
+                new() { itemId = 4101, category = ItemCategory.Consumable, count = 1, maxStack = -1 },
+                new() { itemId = 4101, category = (ItemCategory)255, count = 1, maxStack = 99 },
+                new() { itemId = -1, category = ItemCategory.Material, count = 1, maxStack = 99 },
+                default,
+                new() { itemId = 42, category = ItemCategory.KeyItem, count = 1, maxStack = 1 },
+                new() { itemId = 42, category = ItemCategory.KeyItem, count = 1, maxStack = 1 },
+            };
+            ((ISaveable)_inventory).Deserialize(fromDisk ? Newtonsoft.Json.Linq.JArray.FromObject(entries) : entries);
+            Assert.AreEqual(2, _inventory.GetCount(42, ItemCategory.KeyItem));
+            Assert.AreEqual(0, _inventory.RegularSlotCount);
+            Assert.AreEqual(3, _inventory.Add(4101, ItemCategory.Consumable, 3, 99));
+            Assert.AreEqual(3, _inventory.GetConsumableCount(4101));
+        }
+
         [Test]
         public void InventoryManager_Add_IncreasesItemCount()
         {

@@ -18,6 +18,8 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 | 触媒剣 | 剣の三連撃 | 月光斬り / 月刃を追加 | 剣技 | 弧月 5 MP / 満月 10 MP |
 | 炎の魔導書 | 近距離の炎三段 | 炎の扇 / 連鎖爆炎 | 火遁で後退 6 MP | 火球 4 MP / 大火球 9 MP |
 
+構えと攻撃を同時に押しても、構えを先に押した場合と同じ魔法を選ぶ。炎の魔導書ではL2＋R1で火球、L2＋R2で大火球を一度だけ詠唱し、L2を離しても火遁は追加で出ない。[構えの入力と消費MPの試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs)
+
 どちらも溜め切ったときだけ追加弾に4 MPを使う。途中で離すと通常の強攻撃になり、追加弾のMP消費はない。MPが足りなければ近距離の判定だけを出す。通常の弱・強と両立する魔法は武器の一部とし、構えからの火球には毎回MPを必要とする。コアで個別の技を上書きできる。魔導書に熾火のコアを付けると構え強が三連射になる。
 
 固定武器の検証シーンには従来の詠唱経路がある。シスターと敵の魔法も各自の設定から決まる。
@@ -40,6 +42,9 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 - **二段階の待機** `appearDelay` 秒は非表示、続く `moveStartDelay` 秒は表示して待つ。両方とも固定更新で発射位置に追従し、寿命・加速・接触・反射・ロック警告・AIの接近弾数は飛び始めてから有効にする。待機が終わった更新は残り時間だけ進む。旧 `spawnDelay` の値は非表示時間として引き継ぐ。待機中の射手の死亡・登録解除・世代交代では弾と着弾予告を回収する。
 - **個別の追加弾** `AttackInfo.projectileInfo.additionalShots` に直進・追尾の `BulletProfile` を並べると、基本の `projectileCount` 発に各設定が1発ずつ加わる。追加弾の `spreadAngle` は照準からの水平角度で、負が左、正が右。各弾の速度・加速・寿命・追尾・発射位置・待機時間を個別に指定できる。マルチロックでは標的ごとに基本弾1発と追加弾1組を放つ。床を予告する地面着弾弾は引き続き単発。MP消費と入力受付は共通アクション1回分で、`Active` 到達時に全弾を登録し、その後に行動が中断しても登録済みの弾は残る。連射を中断した直後も、最後の待機弾が射出口を離れるまでは次の射撃を受け付けない。[登録時の検査と複製](../../Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs) と [待機・位置・命中の検証](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs) を参照。
 - **貫通と接触爆発** `projectileInfo.pierceCount` は直撃後に貫通できる人数で、直撃は最大 `pierceCount + 1` 人。地面着弾を使わずに `aoeRadius` を正にすると、攻撃弾が人に当たるたび接触時の弾の中心から遮蔽のない範囲に同じ攻撃を適用する。追加弾は `hitLimit`（総直撃人数、未設定は1）と `explodeRadius` で個別に設定する。1発につき各対象の世代ごとに1回だけ命中する。爆風を受けた相手への再直撃はなく、爆風の人数は貫通回数を消費しない。壁や装置は貫通しない。地面着弾は直進単発で貫通なし、回復・支援弾は爆発なし。[重弩](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyBolt3D.asset) は1人を貫通し、重弩と熾火の[三連火矢](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderVolley.asset) は初弾だけ半径1.4mの爆風を起こす。[命中の検証](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs)
+
+- **接触の順序**　同じ固定更新内では各弾の発射待ち時間と接触までの距離・速度から到達時刻を求め、早い順に処理する。時刻が等しい場合だけ発射登録順を使う。表示と発射もそれぞれの待機が終わる時刻で射手を確認する。先に寿命が尽きた弾は再判定しない。直撃・反射・起爆・地面着弾の後は他の弾を含めて残った区間を再検査し、貫通後の接触も同じ規則で比較する。
+- **回避中の貫通**　貫通可能な攻撃弾が回避無敵の個体に触れたら、同じ個体への再接触を除外し、直撃人数を減らさずに進む。無効な直撃にはダメージ・状態異常・命中演出・命中派生がない。接触爆発は従来の接触位置を使い、周囲への効果を個別に判定する。通常ガード、非貫通弾、回避以外の無敵による接触は従来どおり扱う。[到達時刻と回避の試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs)
 - **回復弾と支援弾** 通常の直進・追尾弾に `MagicType.Recover` と正の `healAmount` を指定すると、命中した生存中の対象のHPを最大値まで回復する。装備の攻撃力、ガード、怯み、武器の攻撃時効果は使わない。状態効果を持たない純回復弾では、HP満タンの個体を自動追尾と接触の対象から外す。`MagicType.Support` は技の `statusEffects` だけを適用する。対象の陣営は `targetPolicy` で設定し、味方への支援は `Friendly` を明示する。通常は射手本人を通過する。対象を `Self` のみに限定した場合や、`Self` を許可して射手本人を明示指定した場合は、回復・支援弾を本人に当てられる。回復・支援では危険弾の警告、反射、爆発物の起爆を行わない。[癒やしの矢](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHealingArrow3D.asset) はMP8で負傷した味方1人のHPを24回復する。予備動作の中断では発射を止め、開始時のMP消費は維持する。[支援の実行テスト](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Restoration.cs)
 - **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。[対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
 - **回帰テスト** [魔法入力からの発射](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)、[射手消失後に保持する攻撃入力](../../Assets/Tests/EditMode/ActorReferenceSnapshotTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。

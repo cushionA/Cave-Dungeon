@@ -161,7 +161,7 @@
 
 別のローカルDBへ取り込む場合、この親機能の初回登録は `python tools/feature-db.py add DungeonExpedition_AllyRoster --category system`。その後、取り込む経路を含むJSONを `import-call-paths --file` に渡す。全体マニフェストを使う場合は、そこに登場する他の親機能も先に登録しておく。
 
-`ExpeditionQuest3DTestScene` では、工兵長のそばでE／パッドのY・△を長押しして依頼を受ける。北の測量標へ行って報告すると、Quest Machineの成功通知で工兵が解放される。シスターとの会話から「探索編成を開く」を選び、デッキを保存または読み込み、人数・コストを確認して編成を確定する。シスターに改めて話しかけて「確定した編成を呼ぶ」を選ぶと出撃する。会話、依頼進捗、解放、編成とデッキは同じゲームのセーブスロットで扱う。[遠征の3D試作部屋](../Assets/Scenes/ExpeditionQuest3DTestScene.unity)
+`ExpeditionQuest3DTestScene` では、工兵長のそばで「工兵長と話す」が出たら「調べる」を押し、会話で依頼を受ける。初期設定はキーボードの E またはゲームパッドの右ボタン（Xbox の B／PlayStation の ○）で、長押しは不要。Y／△は短押しで持ち方、長押しで武器枠を切り替える。割り当てを変更した場合は画面の案内に従う。北の測量標へ行って報告すると、Quest Machineの成功通知で工兵が解放される。シスターとの会話から「探索編成を開く」を選び、デッキを保存または読み込み、人数・コストを確認して編成を確定する。シスターに改めて話しかけて「確定した編成を呼ぶ」を選ぶと出撃する。会話、依頼進捗、解放、編成とデッキは同じゲームのセーブスロットで扱う。[遠征の3D試作部屋](../Assets/Scenes/ExpeditionQuest3DTestScene.unity)
 
 依頼ごとに `ExpeditionQuestDialogueLink` の `Quest Giver` と `Quest Conversant` を設定する。会話相手には `DialogueSystemTrigger` に指定したNPCのTransformを割り当てる。会話の段階表示・受注・報告は、現在の相手に一意に対応する依頼を使う。
 

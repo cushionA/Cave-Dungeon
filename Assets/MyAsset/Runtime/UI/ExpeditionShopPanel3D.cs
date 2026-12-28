@@ -15,7 +15,7 @@ namespace Game.Runtime
 
         private enum MenuInputState { Active, Disabled, Released }
 
-        private readonly List<(ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy)> _rows = new();
+        private readonly List<(ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy, Button sell)> _rows = new();
         private UIDocument _document;
         private VisualElement _root;
         private VisualElement _overlay;
@@ -89,7 +89,7 @@ namespace Game.Runtime
             }
 
             BuildDocument();
-            _currencyChanges = GameManager.Events.OnCurrencyChanged.Subscribe(change => _balance.text = $"所持金 {change.newTotal}");
+            _currencyChanges = GameManager.Events.OnCurrencyChanged.Subscribe(change => UpdateBalance(change.newTotal));
             if (_flags != null) { _flags.Changed += ScheduleListingRefresh; }
             UpdateTotals();
             return true;
@@ -226,15 +226,14 @@ namespace Game.Runtime
                     { name = $"shop-buy-{i}", text = $"買う {listing.BuyPrice}" };
                 buttons.Add(buy);
                 if (CanPurchase(listing) && RemainingStock(listing) != 0) { firstBuy ??= buy; }
+                Button sell = null;
                 if (InventoryManager.CanSell(listing.Category))
                 {
-                    buttons.Add(new Button(() => Trade(overlay, listing, sell: true))
-                    {
-                        name = $"shop-sell-{i}", text = $"売る {ShopLogic.CalculateSellPrice(listing.BuyPrice)}",
-                    });
+                    sell = new Button(() => Trade(overlay, listing, sell: true)) { name = $"shop-sell-{i}" };
+                    buttons.Add(sell);
                 }
                 row.Add(buttons);
-                _rows.Add((listing, row, owned, buy));
+                _rows.Add((listing, row, owned, buy, sell));
                 listings.Add(row);
             }
             _buyback = new VisualElement { name = "shop-buyback" };
@@ -327,7 +326,7 @@ namespace Game.Runtime
         /// <summary>売った品の出品。名前と1枠の上限に使う。</summary>
         private bool TryFindListing(in ShopBuyback.Entry entry, out ExpeditionShopCatalog3D.Listing found)
         {
-            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _) in _rows)
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _, Button _) in _rows)
             {
                 if (listing.ItemId == entry.ItemId && listing.Category == entry.Category)
                 {
@@ -379,13 +378,25 @@ namespace Game.Runtime
         private int RemainingStock(in ExpeditionShopCatalog3D.Listing listing)
             => GameManager.ShopStock.Remaining(_shop.GetStockKey(listing), listing.StockLimit);
 
+        private void UpdateBalance(int balance)
+        {
+            _balance.text = $"所持金 {balance}";
+            int room = int.MaxValue - balance;
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _, Button sell) in _rows)
+            {
+                if (sell == null) { continue; }
+                int price = ShopLogic.CalculateSellPrice(listing.BuyPrice);
+                sell.text = price > room ? $"売る {room}（所持金上限）" : $"売る {price}";
+            }
+        }
+
         private void UpdateTotals()
         {
             _listingRefreshPending = false;
-            _balance.text = $"所持金 {GameManager.Currency.Balance}";
+            UpdateBalance(GameManager.Currency.Balance);
             InventoryManager inventory = GameManager.Inventory;
             RebuildBuyback();
-            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy) in _rows)
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy, Button _) in _rows)
             {
                 int count = inventory.GetCount(listing.ItemId, listing.Category);
                 bool canPurchase = CanPurchase(listing);

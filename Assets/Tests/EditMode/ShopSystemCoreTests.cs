@@ -250,6 +250,31 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, inventory.GetCount(itemId));
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(4)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(9)]
+        public void ShopBuyback_AtBalanceLimit_SaleAndBuybackCannotLoseMoney(int room)
+        {
+            int balance = int.MaxValue - room;
+            CurrencyManager currency = new CurrencyManager(balance);
+            InventoryManager inventory = new InventoryManager();
+            ShopBuyback buyback = new ShopBuyback();
+            inventory.Add(4101, ItemCategory.Consumable, 2, 99);
+            bool sold = ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback,
+                "mine", 4101, ItemCategory.Consumable, 20);
+            Assert.IsTrue(sold);
+            int credited = System.Math.Min(room, 8);
+            Assert.AreEqual(balance + credited, currency.Balance);
+            Assert.AreEqual(credited, buyback.Get("mine", 0).Price);
+            Assert.AreEqual(BuybackResult.Bought, ShopLogic.BuyBack(currency, inventory, buyback, "mine", 0, 99));
+            Assert.AreEqual(0, buyback.Count("mine"));
+            Assert.AreEqual(balance, currency.Balance);
+            Assert.AreEqual(2, inventory.GetConsumableCount(4101));
+        }
+
         [Test]
         public void ShopBuyback_SoldItem_IsBoughtBackAtTheSalePriceAndLeavesTheRecord()
         {

@@ -70,12 +70,13 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>お気に入りの品を除いて売却し、その店の買い戻しの記録に売値で残す。</summary>
+        /// <summary>お気に入りの品を除いて売却し、その店の買い戻しの記録に実入金額で残す。</summary>
         public static bool TrySell(CurrencyManager currency, InventoryManager inventory, InventoryFavorites favorites,
             ShopBuyback buyback, string storeKey, int itemId, ItemCategory category, int buyPrice)
         {
+            int before = currency.Balance;
             if (favorites.IsFavorite(category, itemId) || !TrySell(currency, inventory, itemId, category, buyPrice)) { return false; }
-            buyback.Record(storeKey, new ShopBuyback.Entry(itemId, category, CalculateSellPrice(buyPrice)));
+            buyback.Record(storeKey, new ShopBuyback.Entry(itemId, category, currency.Balance - before));
             return true;
         }
 
@@ -88,7 +89,7 @@ namespace Game.Core
         {
             if (index < 0 || index >= buyback.Count(storeKey)) { return BuybackResult.NoEntry; }
             ShopBuyback.Entry entry = buyback.Get(storeKey, index);
-            // 売値0の品（安い品の端数切り捨て）は、支払いなしで戻す。
+            // 入金0の品（安い品の端数切り捨て・所持金上限）は、支払いなしで戻す。
             if (entry.Price > 0 && !currency.TrySpendInShop(entry.Price)) { return BuybackResult.NotEnoughFunds; }
             if (inventory.Add(entry.ItemId, entry.Category, 1, maxStack) <= 0)
             {

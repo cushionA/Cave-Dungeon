@@ -94,6 +94,7 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || !player.IsAlive
                 || (_isRetreatPost && (_drill == null || !_drill.IsTraining))
                 || (_pickup != null && !_pickup.HasItems)
+                || (interactionType == InteractionType.SavePoint && EncounterSession3D.IsInTimeAttack(player))
                 || !(interactionRadius > 0f)
                 || !float.IsFinite(interactionRadius)
                 || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0

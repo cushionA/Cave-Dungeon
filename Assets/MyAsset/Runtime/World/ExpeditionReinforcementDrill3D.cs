@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Game.Core;
+using UnityEngine.Pool;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -131,6 +133,12 @@ namespace Game.Runtime
                 return;
             }
 
+            if (HasPriorAttack(player))
+            {
+                _view.RequireAttackEnd();
+                return;
+            }
+
             // 通常訓練の残りHPや増援を引き継いで開始位置・撃破タイムを短縮できないようにする。
             encounter.AbortEncounter();
             if (!IsCurrent || _opponent == null || !isActiveAndEnabled) { return; }
@@ -144,6 +152,32 @@ namespace Game.Runtime
             _timing = true;
             _view.ShowClock();
             _view.UpdateClock(timeAttack.TimeLimit, true);
+        }
+
+        private bool HasPriorAttack(CharacterActor3D player)
+        {
+            if (player.TryGetComponent(out PlayerCharacterInput3D input) && input.HasQueuedAttack) { return true; }
+            if (GameManager.Projectiles3D != null && GameManager.Projectiles3D.HasPendingImpactOnRespawn(_opponent))
+            {
+                return true;
+            }
+
+            // 仲間の攻撃も撃破条件を満たす。入力済みの攻撃を消さず、通常訓練側で最後まで解決する。
+            SoACharaDataDic data = GameManager.Data;
+            CharacterBelong side = data.GetFlags(player.Actor.Hash).Belong;
+            using (ListPool<int>.Get(out List<int> hashes))
+            {
+                data.GetAllHashes(hashes);
+                foreach (int hash in hashes)
+                {
+                    if (data.GetManaged(hash) is not CharacterActor3D actor
+                        || !LevelStreamingController.CanUseExpeditionScene(actor.gameObject.scene, gameObject.scene)
+                        || (actor != player && AttackTargetRules.GetRelation(side, data.GetFlags(hash).Belong, false)
+                            != AttackTargetRelation.Friendly)) { continue; }
+                    if (GameManager.Actions.Execution.HasPendingAttack(actor.Actor)) { return true; }
+                }
+            }
+            return false;
         }
 
         public void Withdraw()

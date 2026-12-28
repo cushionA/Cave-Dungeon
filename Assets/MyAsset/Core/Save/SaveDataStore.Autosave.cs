@@ -62,6 +62,7 @@ namespace Game.Core
             private readonly byte[] _primary;
             private readonly byte[] _backup;
             internal int Slot { get; }
+            internal bool FromBackup => _backup != null;
 
             internal CheckpointSource(int slot, byte[] primary, byte[] backup = null)
             {
@@ -92,6 +93,7 @@ namespace Game.Core
             internal string TempPath;
             internal byte[] PriorMain;
             internal byte[] PriorBackup;
+            internal bool RotateBackup;
             internal byte[] Screenshot;
             internal ulong? ScreenshotKey;
         }
@@ -136,6 +138,9 @@ namespace Game.Core
             };
             if (source != null && source.Slot == candidate.slotIndex
                 && !source.MatchesFiles(stage.PriorMain, stage.PriorBackup)) { return null; }
+            // 読み込み元の指紋が一致すれば本体の再検証は不要。
+            stage.RotateBackup = source != null && source.Slot == candidate.slotIndex
+                ? !source.FromBackup : ShouldRotateBackup(path, GetBackupFilePath(candidate.slotIndex));
             if (candidate.deferredJson != null)
             {
                 foreach (var entry in candidate.deferredJson)
@@ -174,10 +179,10 @@ namespace Game.Core
                     if (GetSlotRevision(slot) != expectedRevision || !canCommit()
                         || !StillMatches(path, stage.PriorMain) || !StillMatches(backup, stage.PriorBackup)
                         || !canCommit()) { return false; }
-                    bool hadMain = ReplacePreparedFile(stage.TempPath, path, backup);
+                    ReplacePreparedFile(stage.TempPath, path, stage.RotateBackup ? backup : null);
                     replaced = true;
                     RecordSlotMutation(path);
-                    CommitScreenshot(path, hadMain, stage.ScreenshotKey, stage.Screenshot);
+                    CommitScreenshot(path, stage.RotateBackup, stage.ScreenshotKey, stage.Screenshot);
                 }
 #if UNITY_EDITOR
                 AutosaveReplacedForTest?.Invoke();

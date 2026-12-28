@@ -73,6 +73,11 @@ namespace Game.Core
         public float staminaRecoveryRate;
 
         [TitleGroup("基礎ステータス")]
+        [Tooltip("盾を構えている間のスタミナ自然回復速度の倍率。装備重量による補正に乗算する。")]
+        [Range(0f, 1f)]
+        public float shieldGuardStaminaRecoveryMultiplier = 0.8f;
+
+        [TitleGroup("基礎ステータス")]
         [Tooltip("消費後の回復開始までの遅延（秒）")]
         [MinValue(0)]
         public float staminaRecoveryDelay;

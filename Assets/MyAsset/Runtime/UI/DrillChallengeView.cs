@@ -50,10 +50,16 @@ namespace Game.Runtime
             _start.text = $"タイムアタック開始  {challenge.TimeLimit:0.#}秒";
             _rules.text = $"{challenge.ChallengeName}　{challenge.Description}";
             _selection.Q<Label>("drill-best").text = BestSummary(best);
+            if (_input != null) { _input.RegisterSubmitBlocker(HasStartFocus); }
             _start.Focus();
         }
 
+        // 探索入力を止めない受付画面でも、開始ボタンへの決定を通常攻撃に使わない。
+        private bool HasStartFocus() => _start.focusController?.focusedElement == _start;
+
         internal void RequireStartPoint() => _rules.text = "訓練の受付に戻って開始してください。";
+
+        internal void RequireAttackEnd() => _rules.text = "味方の攻撃が終わってから、もう一度開始してください。";
 
         internal void ShowClock()
         {
@@ -105,7 +111,11 @@ namespace Game.Runtime
 
         internal void Hide()
         {
-            if (_input != null) { _input.UnregisterGameplayClickBlocker(BlocksClick); }
+            if (_input != null)
+            {
+                _input.UnregisterGameplayClickBlocker(BlocksClick);
+                _input.UnregisterSubmitBlocker(HasStartFocus);
+            }
             _selection.style.display = DisplayStyle.None;
             _clock.style.display = DisplayStyle.None;
             _result.style.display = DisplayStyle.None;

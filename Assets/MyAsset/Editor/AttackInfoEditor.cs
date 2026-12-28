@@ -46,6 +46,18 @@ namespace Game.Editor
             // バリデーション
             EditorGUILayout.Space(8);
             ValidateAttackInfo(info);
+            if (info.projectileInfo.hasProjectile && info.transitions != null)
+            {
+                foreach (ActionTransitionDefinition transition in info.transitions)
+                {
+                    if (transition.trigger != ActionSignalKind.HitConfirmed
+                        && !(transition.trigger == ActionSignalKind.Completed && transition.requiresHit)) { continue; }
+                    EditorGUILayout.HelpBox("命中派生は技が自然終了する固定更新の着弾まで有効です。"
+                        + "弾の寿命が長くても、その後はダメージだけが発生し派生しません。"
+                        + "遠くまで派生させる場合は弾速・発射待ち時間・硬直を調整してください。", MessageType.Info);
+                    break;
+                }
+            }
         }
 
         private static string DescribeAttackPower(AttackInfo info)

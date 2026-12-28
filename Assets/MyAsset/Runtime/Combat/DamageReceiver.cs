@@ -112,15 +112,15 @@ namespace Game.Runtime
 
         /// <summary>射手が消えた後も、発射時の攻撃入力と物理ワールドで飛翔体の命中を処理する。</summary>
         internal DamageResult ReceiveProjectileDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
-            AttackPresentationCue presentation = default)
-            => attack.isProjectile ? ResolveDamage3D(attack, origin, world, presentation) : default;
+            AttackPresentationCue presentation = default, Vector3? incoming = null)
+            => attack.isProjectile ? ResolveDamage3D(attack, origin, world, presentation, incoming) : default;
 
         /// <summary>爆心を攻撃の方向とし、起爆の原因になった個体の世代と陣営で爆風を解決する。</summary>
         internal DamageResult ReceiveExplosionDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
             => !attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
 
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
-            AttackPresentationCue presentation = default)
+            AttackPresentationCue presentation = default, Vector3? incoming = null)
         {
             CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
@@ -132,7 +132,8 @@ namespace Game.Runtime
 
             Scene scene = target.gameObject.scene;
             Vector3 hitPosition = target.Body.bounds.center;
-            Vector3 toAttacker = origin - hitPosition;
+            // 直撃は入射方向、爆風と近接は発生位置を基準にする。
+            Vector3 toAttacker = incoming.HasValue ? -incoming.Value : origin - hitPosition;
             toAttacker.y = 0f;
             Vector3 facing = target.Motor.Facing;
             Vector2 horizontalAttackOffset = GuardJudgmentLogic.HorizontalAttackOffset3D(facing, toAttacker);

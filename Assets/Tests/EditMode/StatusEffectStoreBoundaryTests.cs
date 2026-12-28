@@ -14,6 +14,77 @@ namespace Game.Tests.EditMode
                 tickDamage = 1f, tickInterval = 1f, modifier = 0.25f,
             };
 
+        [TestCase(0.5f, 4, 8)]
+        [TestCase(0.75f, 2, 6)]
+        [TestCase(1.5f, 2, 12)]
+        [TestCase(1f, 4, 16)]
+        [TestCase(0.5f, 1, 2)]
+        [TestCase(0f, 4, 0)]
+        public void CombatBoundary_PoisonCarriesFractionsPerSourceAcrossPulses(
+            float damage, int stacks, int expected)
+        {
+            StatusEffectInfo info = Info();
+            info.duration = 2f;
+            info.tickInterval = 0.5f;
+            info.tickDamage = damage;
+            info.maxStack = 4;
+            StatusEffectStore coarse = new StatusEffectStore();
+            StatusEffectStore fine = new StatusEffectStore();
+            for (int i = 0; i < stacks; i++)
+            {
+                Assert.IsTrue(coarse.Apply(20, info, 1));
+                Assert.IsTrue(fine.Apply(20, info, 1));
+            }
+            Assert.AreEqual(expected, coarse.Tick(20, 2f));
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            int total = 0;
+            for (int i = 1; i <= 100; i++)
+            {
+                fine.TickAll(0.02f, ticks);
+                foreach (StatusEffectTick tick in ticks) { total += tick.damage; }
+                Assert.AreEqual((int)(i / 25 * damage * stacks), total, $"step {i}");
+            }
+            Assert.AreEqual(expected, total);
+            Assert.AreEqual(0, fine.Count);
+        }
+
+        [Test]
+        public void CombatBoundary_PoisonDoesNotShareRemainderBetweenSourcesOrLifetimes()
+        {
+            StatusEffectInfo info = Info();
+            info.tickDamage = 0.5f;
+            info.duration = 2f;
+            StatusEffectStore store = new StatusEffectStore();
+            store.Apply(20, info, 1);
+            store.Apply(20, info, 2);
+            Assert.AreEqual(0, store.Tick(20, 1f));
+            store.Apply(20, info, 1);
+            Assert.AreEqual(2, store.Tick(20, 1f));
+            Assert.AreEqual(0, store.Tick(20, 1f));
+            store.Apply(20, info, 1);
+            Assert.AreEqual(0, store.Tick(20, 1f));
+        }
+
+        [Test]
+        public void CombatBoundary_DecimalPoisonResolvesInOrderOfFirstDamagingPulse()
+        {
+            StatusEffectStore store = new StatusEffectStore(1);
+            StatusEffectInfo info = Info();
+            info.tickInterval = 0.1f;
+            info.tickDamage = 0.1f;
+            store.Apply(20, info, 1);
+            Assert.AreEqual(0.1f, store.GetActiveEffect(0).tickDamage);
+            info.tickInterval = 0.75f;
+            info.tickDamage = 1f;
+            store.Apply(20, info, 2);
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
+            store.TickAll(1f, ticks);
+            Assert.AreEqual(2, ticks.Count);
+            Assert.AreEqual(2, ticks[0].sourceHash);
+            Assert.AreEqual(1, ticks[1].sourceHash);
+            Assert.AreEqual(1, ticks[1].damage);
+        }
+
         [TestCase(false, 1, 10f)]
         [TestCase(true, 1, 10f)]
         [TestCase(false, 500, 0.02f)]

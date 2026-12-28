@@ -230,15 +230,46 @@ namespace Game.Runtime
             _spatialSampler.SampleAll();
         }
 
+        private readonly List<long> _finishingShots = new();
+        private Predicate<long> _deferForProjectile;
+
+        private bool DeferForProjectile(long id)
+        {
+            if (Projectiles3D?.HasShotForAction(id) != true) { return false; }
+            if (!_finishingShots.Contains(id)) { _finishingShots.Add(id); }
+            return true;
+        }
+
+        private void CompleteFinishingShots()
+        {
+            // 中断・死亡で既に終了した ID に Complete は作用しない。次の更新に受付を持ち越さない。
+            try
+            {
+                for (int i = 0; i < _finishingShots.Count; ++i) { _core.Actions.Complete(_finishingShots[i]); }
+            }
+            finally { _finishingShots.Clear(); }
+        }
+
         bool ISimulationTickWorld.AdvanceSimulationActions(float deltaTime, float currentTime)
         {
             _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
-            _core.Actions.Tick(deltaTime);
-            return _actions.TickSimulationActions();
+            try
+            {
+                _core.Actions.Tick(deltaTime, _deferForProjectile ??= DeferForProjectile);
+                return _actions.TickSimulationActions();
+            }
+            catch
+            {
+                CompleteFinishingShots();
+                throw;
+            }
         }
 
         void ISimulationTickWorld.AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent)
-            => Projectiles3D?.SimulationTick(deltaTime, transformsCurrent);
+        {
+            try { Projectiles3D?.SimulationTick(deltaTime, transformsCurrent); }
+            finally { CompleteFinishingShots(); }
+        }
 
         private int _playTimeHolds;
 
