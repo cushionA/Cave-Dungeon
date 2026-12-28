@@ -190,7 +190,6 @@ namespace Game.Runtime
             }
             RestoreInputMap();
             Refresh();
-            _open?.Focus();
         }
 
         private void RestoreInputMap()
@@ -358,6 +357,8 @@ namespace Game.Runtime
             _summary.style.unityFontStyleAndWeight = FontStyle.Bold;
             _panel.Add(_summary);
             _open = ButtonFor("consumable-belt-open", "消耗品", Open);
+            // 移動スティックで HUD が選択され、疾走ボタンで編集が始まるのを防ぐ。パッドではポーズ画面から開く。
+            _open.focusable = false;
             _panel.Add(_open);
             _editor = new VisualElement { name = "consumable-belt-editor" };
             _editor.RegisterCallback<NavigationCancelEvent>(evt =>

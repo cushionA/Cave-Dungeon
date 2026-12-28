@@ -40,6 +40,7 @@ namespace Game.Runtime
         private ActorRef _pendingAttackOwner;
         private ButtonControl _pendingAttackButton;
         private bool _pendingAttackReleased;
+        private (ButtonControl Button, bool Released) _pendingHeavyFollow;
         private GameActionRuntime _chargeRuntime;
         private InputAction _chargeAction;
         private ButtonControl _chargeButton;
@@ -220,6 +221,7 @@ namespace Game.Runtime
 
         private void ReleaseAttack(InputAction.CallbackContext context)
         {
+            if (ReferenceEquals(context.control, _pendingHeavyFollow.Button)) { _pendingHeavyFollow.Released = true; }
             if (ReferenceEquals(context.control, _followButton)) { _followReleased = true; }
             if (ReleaseStance(context)) { return; }
             ReleaseMultiLock(context);
@@ -261,13 +263,13 @@ namespace Game.Runtime
         private void CancelGuard(InputAction.CallbackContext context)
         {
             ReleaseAttack(context);
-            ClearGuardInput();
+            ClearGuardInput(released: context.control is ButtonControl button && button.device.added && !AboveReleaseThreshold(button));
         }
 
-        private void ClearGuardInput()
+        private void ClearGuardInput(bool released = false)
         {
             _heldGuardOwner = default;
-            if (_pendingRequiresGuard) { ClearPendingAttack(); }
+            if (_pendingRequiresGuard && !released) { ClearPendingAttack(); }
             if (_multiLockRequiresGuard) { CancelMultiLock(); }
             StopGuarding();
         }
@@ -277,11 +279,16 @@ namespace Game.Runtime
             ActorRef owner = _heldGuardOwner;
             if (!owner.IsValid) { return; }
             // トリガーはゼロまで戻さずに解放すると canceled が届かない。
-            if (runtime == null || _guard == null || !_guard.enabled || !_guard.IsPressed()
+            if (runtime == null || _guard == null || !_guard.enabled
                 || _playerInput.currentActionMap != _gameplayMap
                 || _actor == null || !_actor.IsAlive || _actor.Actor != owner)
             {
                 ClearGuardInput();
+                return;
+            }
+            if (!_guard.IsPressed())
+            {
+                ClearGuardInput(released: true);
                 return;
             }
             if (GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions)
@@ -327,12 +334,18 @@ namespace Game.Runtime
                 return true;
             }
             // 同じ状態イベントで弱攻撃やベルト操作が先に通知されても、今回のガードの押下・解放を使う。
-            foreach (InputControl control in _guard.controls)
+            return !ModifierHeld(device) && PressedWith(_guard, device) != null;
+        }
+
+        private static ButtonControl PressedWith(InputAction action, InputDevice device)
+        {
+            if (action?.enabled != true) { return null; }
+            foreach (InputControl control in action.controls)
             {
                 if (control is ButtonControl button && button.device == device
-                    && button.isPressed && button.wasPressedThisFrame) { return true; }
+                    && button.isPressed && button.wasPressedThisFrame) { return button; }
             }
-            return false;
+            return null;
         }
 
         private void QueueAttack(InputAction.CallbackContext context)
@@ -343,7 +356,7 @@ namespace Game.Runtime
             ActorRef owner = _actor.Actor;
             InputAction action = context.action;
             if (IsModified(context)) { action = action == _guard ? _weaponSkill : _heavyAttack; }
-            if (action == null || !action.enabled || TryStanceBranch(action, owner)) { return; }
+            if (action == null || !action.enabled || TryStanceBranch(action, owner, context)) { return; }
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
             if ((action == _attack || action == _heavyAttack)
                 && TryBufferTechniqueInput(owner, action == _attack
@@ -353,7 +366,7 @@ namespace Game.Runtime
             if (action == _weaponSkill)
             {
                 definition = ResolveTechnique(owner);
-                if (hasLoadout && BeginStance(owner, definition, context)) { return; }
+                if (hasLoadout && BeginStance(owner, definition, context.control as ButtonControl, context.time)) { return; }
             }
             else if (action == _heavyAttack)
             {
@@ -379,6 +392,7 @@ namespace Game.Runtime
                 BeginMultiLock(context, definition, requiresGuard);
                 return;
             }
+            _pendingHeavyFollow = default;
             _pendingAttackAction = action;
             _pendingRequiresGuard = requiresGuard;
             _pendingAttackButton = context.control as ButtonControl;
@@ -526,6 +540,7 @@ namespace Game.Runtime
 
         private void ClearPendingAttack()
         {
+            _pendingHeavyFollow = default;
             _pendingAttackAction = null;
             _pendingRequiresGuard = false;
             _pendingAttackButton = null;
@@ -534,13 +549,35 @@ namespace Game.Runtime
             _pendingAttackOwner = default;
         }
 
+        private void ResolveReleasedGuardAttack()
+        {
+            // 即時のガード攻撃だけ、開始前に盾を下ろしたら同時解除と同じ通常弱に戻す。
+            if (!_pendingRequiresGuard || _heldGuardOwner.IsValid) { return; }
+            if (_combatLoadout == null || _actor == null || _actor.Actor != _pendingAttackOwner
+                || _pendingAttackButton?.device.added != true || _pendingAttack != _combatLoadout.ResolveGuardAttack())
+            {
+                ClearPendingAttack();
+                return;
+            }
+            AttackInfo light = _combatLoadout.ResolveWeaponAttack();
+            if (!_pendingRequiresGuard || light == null || MultiLockTargeting3D.GetRange(light) > 0f
+                || TryBufferLightAttack(_pendingAttackOwner))
+            {
+                ClearPendingAttack();
+                return;
+            }
+            _pendingAttack = light;
+            _pendingRequiresGuard = false;
+        }
+
         private bool MatchesGuardAction(ActorRef actor, InputAction action, AttackInfo attack)
             => _heldGuardOwner == actor && _guardingOwner == actor && _combatLoadout != null
                 && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
                 && action == _attack && attack == _combatLoadout.ResolveGuardAttack();
 
         private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
-            ButtonControl button, bool released, bool requiresGuard, bool followUp = false, bool stanceBranch = false)
+            ButtonControl button, bool released, bool requiresGuard, bool followUp = false, bool stanceBranch = false,
+            (ButtonControl Button, bool Released) heavyFollow = default)
         {
             // 予約後に装備・コア・持ち方が変わった場合、別の技や古い技を発動させない。
             if (!stanceBranch && action == _weaponSkill && ResolveTechnique(_actor.Actor) != attack) { return; }
@@ -573,7 +610,7 @@ namespace Game.Runtime
             if (!followUp && action == _heavyAttack && _combatLoadout != null && _motor.IsGrounded
                 && attack.attack3D.shape == AttackShape3D.Melee)
             {
-                StartHeavyCombo(runtime, attack, execution);
+                StartHeavyCombo(runtime, attack, execution, heavyFollow);
             }
             if (!execution.holdForCharge) { return; }
             _chargeRuntime = runtime;
@@ -674,6 +711,7 @@ namespace Game.Runtime
             // ガードの自動再開で自然終了直後の連撃予約を取り消さない。
             ContinueAttackCombo(actionsRuntime);
             ApplyGuardInput(actionsRuntime);
+            ResolveReleasedGuardAttack();
             if (_multiLockAction != null && !IsMultiLockInputActive()) { CancelMultiLock(); }
             if (_pendingAttack != null || _multiLockReleasePending)
             {
@@ -681,6 +719,7 @@ namespace Game.Runtime
                 InputAction immediateAction = _pendingAttackAction;
                 ButtonControl immediateButton = _pendingAttackButton;
                 bool immediateReleased = _pendingAttackReleased;
+                (ButtonControl Button, bool Released) heavyFollow = _pendingHeavyFollow;
                 ActorRef immediateOwner = _pendingAttackOwner;
                 bool requiresGuard = _pendingRequiresGuard;
                 ClearPendingAttack();
@@ -698,7 +737,8 @@ namespace Game.Runtime
                     }
                     else if (actor == immediateOwner && (!requiresGuard || MatchesGuardAction(actor, immediateAction, immediateAttack)))
                     {
-                        BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased, requiresGuard);
+                        BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased, requiresGuard,
+                            heavyFollow: heavyFollow);
                     }
                     if (_actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive || _actor.Actor != actor)
                     {

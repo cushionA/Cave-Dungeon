@@ -17,26 +17,47 @@ namespace Game.Runtime
 
         private bool IsModified(InputAction.CallbackContext context) =>
             (context.action == _attack || context.action == _guard)
-            && context.control.device is Mouse && _modifier?.IsPressed() == true;
+            && ModifierHeld(context.control.device);
 
-        private bool BeginStance(ActorRef owner, AttackInfo art, InputAction.CallbackContext context)
+        private bool ModifierHeld(InputDevice device)
         {
-            if (art == null || context.control is not ButtonControl button) { return false; }
+            if (device is not (Keyboard or Mouse) || _modifier?.enabled != true) { return false; }
+            // 同じキーボードの状態通知で修飾キーも変化したときは、通知順にかかわらず今回の値を使う。
+            foreach (InputControl control in _modifier.controls)
+            {
+                if (control is ButtonControl button && button.isPressed) { return true; }
+            }
+            return false;
+        }
+
+        private bool BeginStance(ActorRef owner, AttackInfo art, ButtonControl button, double time)
+        {
+            if (art == null || button == null) { return false; }
+            // 同時押しで攻撃側が先に分岐を予約したときは、後から届く構えで消さない。
+            if (_stanceButton == button && _stanceOwner == owner && _stanceArt == art && _stanceStart == time) { return true; }
             WeaponActions moves = _combatLoadout.ResolveWeaponActions();
             if (moves.technique != art || (moves.stanceLight == null && moves.stanceHeavy == null)) { return false; }
             if (!_motor.IsGrounded || GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions
                 || GameManager.Actions.IsMovementBlocked(owner.Hash)) { return true; }
             _stanceOwner = owner;
             _stanceArt = art;
-            _stanceStart = context.time;
+            _stanceStart = time;
             _stanceButton = button;
             _stanceQueued = null;
             return true;
         }
 
-        private bool TryStanceBranch(InputAction action, ActorRef owner)
+        private bool TryStanceBranch(InputAction action, ActorRef owner, InputAction.CallbackContext context)
         {
-            if (_stanceButton == null || _stanceOwner != owner || (action != _attack && action != _heavyAttack)) { return false; }
+            if (action != _attack && action != _heavyAttack) { return false; }
+            if (_stanceButton == null && _weaponSkill?.enabled == true && _combatLoadout != null && _combatLoadout.isActiveAndEnabled)
+            {
+                InputDevice device = context.control.device;
+                ButtonControl skill = PressedWith(_weaponSkill, device);
+                if (skill == null && ModifierHeld(device)) { skill = PressedWith(_guard, device); }
+                if (skill != null) { BeginStance(owner, ResolveTechnique(owner), skill, context.time); }
+            }
+            if (_stanceButton == null || _stanceOwner != owner) { return false; }
             if (_stanceQueued == null && AboveReleaseThreshold(_stanceButton))
             {
                 WeaponActions moves = _combatLoadout.ResolveWeaponActions();
@@ -110,16 +131,32 @@ namespace Game.Runtime
         private ButtonControl _followButton;
         private bool _followReleased;
 
-        private void StartHeavyCombo(GameActionRuntime runtime, AttackInfo attack, in ActionExecution execution)
+        private void StartHeavyCombo(GameActionRuntime runtime, AttackInfo attack, in ActionExecution execution,
+            (ButtonControl Button, bool Released) follow)
         {
             if (!runtime.TryGetAttackSettings(execution.instanceId, out AttackExecutionSettings settings)) { return; }
             _heavyOpener = attack;
             StartChain(runtime, execution, 2, settings.InputWindow);
+            if (follow.Button != null)
+            {
+                _followButton = follow.Button;
+                _followReleased = follow.Released;
+                _combo.QueueChain();
+            }
         }
 
         private bool BufferHeavy(ActorRef owner, ButtonControl button)
         {
-            if (_heavyOpener == null || owner != _comboOwner || button == null) { return false; }
+            if (button == null) { return false; }
+            // 固定更新前に初段を離してから押し直した場合も、初段とは別に二段目の解放まで覚える。
+            if (_pendingAttackAction == _heavyAttack && _pendingAttackOwner == owner && _pendingAttackReleased
+                && _pendingAttack != null && _pendingAttack.attack3D.shape == AttackShape3D.Melee
+                && _combatLoadout != null && _motor.IsGrounded)
+            {
+                if (_pendingHeavyFollow.Button == null) { _pendingHeavyFollow = (button, false); }
+                return true;
+            }
+            if (_heavyOpener == null || owner != _comboOwner) { return false; }
             // 初段を離した後は予備動作中の素早い二度押しも受け付ける。
             if (_comboInstance != 0 && (!_comboExecution.TryGetInstance(_comboInstance, out ActionExecution current)
                 || (!current.released && !_chargeReleasePending
