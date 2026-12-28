@@ -14,6 +14,22 @@ namespace Game.Editor
     /// </summary>
     public static class GameEditorTools
     {
+        [MenuItem("Game/更新/会話アニメーションを再保存")]
+        public static void UpgradeDialogueCanvasClips()
+        {
+            const string k_Canvas = "Assets/Plugins/Pixel Crushers/Dialogue System/Prefabs/Art/Animation/Canvas Group Animator/";
+            string[] paths = { k_Canvas + "Hide.anim", k_Canvas + "Hidden.anim" };
+            foreach (string path in paths)
+            {
+                if (AssetDatabase.LoadAssetAtPath<AnimationClip>(path) == null)
+                {
+                    throw new System.IO.InvalidDataException($"会話アニメーションを読み込めません: {path}");
+                }
+            }
+
+            AssetDatabase.ForceReserializeAssets(paths, ForceReserializeAssetsOptions.ReserializeAssets);
+        }
+
         // ─────────────────────────────────────────────
         //  ScriptableObject一括作成
         // ─────────────────────────────────────────────

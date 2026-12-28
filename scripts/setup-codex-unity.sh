@@ -57,8 +57,11 @@ print(match.group(1))
 PY
 )"
 
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/sistergame-unity-setup.XXXXXXXX")"
+trap 'rm -rf -- "$scratch"' EXIT
+dialogue_canvas='Assets/Plugins/Pixel Crushers/Dialogue System/Prefabs/Art/Animation/Canvas Group Animator'
 if "$check_only"; then assets_archive=''; fi
-python3 - "$project_root" "$assets_archive" <<'PY'
+python3 - "$project_root" "$assets_archive" "$dialogue_canvas" "$scratch" <<'PY'
 import pathlib, shutil, sys, tarfile
 root = pathlib.Path(sys.argv[1]).resolve()
 retired = tuple(pathlib.PurePosixPath('Assets') / name for name in (
@@ -124,6 +127,11 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
             destination.parent.mkdir(parents=True, exist_ok=True)
             with archive.extractfile(member) as source, destination.open('wb') as output:
                 shutil.copyfileobj(source, output)
+    # A partial archive must not trigger a rewrite of an existing local clip.
+    restored = {destination for member, destination in entries if member.isfile()}
+    canvas = root / sys.argv[3]
+    if all(canvas / name in restored for name in ('Hide.anim', 'Hidden.anim', 'Hide.anim.meta', 'Hidden.anim.meta')):
+        (pathlib.Path(sys.argv[4]) / 'restored-dialogue-clips').touch()
 print('[unity-setup] Restored the injected local asset archive.')
 PY
 
@@ -158,9 +166,6 @@ missing = [name for name, present in required.items() if not present]
 if missing:
     raise SystemExit('Missing private assets: ' + ', '.join(missing) + '. Inject an authorized local tar archive with UNITY_PRIVATE_ASSETS_ARCHIVE and run setup.')
 PY
-
-scratch="$(mktemp -d "${TMPDIR:-/tmp}/sistergame-unity-setup.XXXXXXXX")"
-trap 'rm -rf -- "$scratch"' EXIT
 
 unity_json() {
     unity "$@" --non-interactive --format json >"$scratch/cli.json" 2>"$scratch/cli.stderr" || return $?
@@ -253,6 +258,35 @@ if ! nuget_ready; then
     "$nuget_tools/nugetforunity" restore "$project_root" >"$scratch/nuget-restore.log" 2>&1 \
         || fail 'NuGet package restore failed.'
     nuget_ready || fail 'NuGet restore did not produce the required package assemblies.'
+fi
+
+legacy_dialogue_clips() {
+    python3 - "$project_root" "$dialogue_canvas" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+canvas = pathlib.Path(sys.argv[2])
+for name in ('Hide.anim', 'Hidden.anim'):
+    clip = root / canvas / name
+    if clip.is_file():
+        version = re.search(rb'^  serializedVersion: (\d+)\r?$', clip.read_bytes(), re.M)
+        if version and int(version[1]) < 6:
+            print(canvas / name)
+PY
+}
+
+legacy_clips="$(legacy_dialogue_clips)"
+if [[ -n "$legacy_clips" ]]; then
+    printf '[unity-setup] 旧形式の会話アニメーションを検出しました。\n%s\n' "$legacy_clips" >&2
+    if [[ ! -f "$scratch/restored-dialogue-clips" ]]; then
+        printf '[unity-setup] README.md の「会話アニメーションの更新」を参照してください。\n' >&2
+    else
+        mkdir -p "$project_root/Logs"
+        unity run "$project_root" --editor-version "$editor_version" --non-interactive --no-tail \
+            --log-file "$project_root/Logs/upgrade-dialogue-clips.log" \
+            -- -nographics -executeMethod Game.Editor.GameEditorTools.UpgradeDialogueCanvasClips
+        legacy_clips="$(legacy_dialogue_clips)"
+        [[ -z "$legacy_clips" ]] || fail "会話アニメーションの更新に失敗しました: $legacy_clips"
+    fi
 fi
 
 if ! "$check_only" && [[ -f "$project_root/scripts/setup-unity-skills.sh" ]]; then

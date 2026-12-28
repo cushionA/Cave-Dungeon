@@ -12,6 +12,7 @@ using UnityEngine.Playables;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.Timeline;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
@@ -152,6 +153,12 @@ namespace Game.Tests.PlayMode
             Talk(knight, npc);
             Assert.IsTrue(IsConversationActive());
             yield return new WaitForSeconds(0.35f);
+            Component dialogueUI = (Component)ReadDialogue(_dialogueManager, "dialogueUI");
+            VisualElement panel = dialogueUI.GetComponentsInChildren<UIDocument>()
+                .Select(document => document.rootVisualElement.Q("DialoguePanel")).Single(element => element != null);
+            Assert.AreEqual(DisplayStyle.Flex, panel.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, panel.Q("NPCSubtitlePanel").resolvedStyle.display);
+            Assert.IsNotEmpty(panel.Q<Label>("NPCSubtitleLabel").text);
             Vector3 direction = Vector3.ProjectOnPlane(npc.transform.position - knight.transform.position, Vector3.up).normalized;
             Assert.Greater(Vector3.Dot(knight.transform.forward, direction), 0.95f);
             Assert.Greater(Vector3.Dot(foreman.transform.forward, -direction), 0.95f);
@@ -162,6 +169,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(IsConversationActive());
             Assert.Greater(Mathf.Abs(body.localPosition.y - height), 0.0001f, "会釈中の待機動作");
             yield return CloseConversation();
+            Assert.AreEqual(DisplayStyle.None, panel.resolvedStyle.display);
         }
 
         [UnityTest]

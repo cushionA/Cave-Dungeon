@@ -6525,7 +6525,7 @@
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "3d05d1b65e2f4da57a06950c80b408e108f7121d9e131d418131e04511c847b2",
         "Assets/Tests/EditMode/CompanionAISettings_MetadataTests.cs": "e762d53bc1d00b199c2943e134db7eefe94abff9f91dd5a6224775ddb634a1b6",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dec0f348f5aa9871139c7d225106652ae5e687fe299ce5d88ec4d9a62f835734",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "74fb5578a44aec184ba946427e22d35022553a6540f7aeed0e84d1ffc8b4647c"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a"
       }
     }
   },
@@ -11182,7 +11182,7 @@
         "Assets/Tests/EditMode/LeverUseLogicTests.cs": "63608477fa059e50535190c8e21e6b353f37b3f5ed8f0f2aa01a47b341fdb2d3",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58"
       }
     }
   },
@@ -20167,13 +20167,13 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。",
+      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。\n#454 Unity 6000.7.0f1（Linux、PlayMode.dn3CBidY）。会話用クリップの再保存後、依頼シーンと遠征モックで工兵長の字幕を確認。会話終了時にパネルが閉じ、遠征で探索入力が復帰した。ExpeditionQuest3DScenePlayTests 20件成功。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "b57a3b6dc258e22e8e899aaa24e9b7e64e9d6bc2fe39451979513f882b3ac686",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "224872193c3b3a349faaf1c3d78164b0077aaf8f23449122443c323dcd8eef2b",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3714a0c1a417102c55a9be29b69e3f0f78ce86983cd46f8b4ac09f115a24fe27"
       }
     }
   },
@@ -20588,16 +20588,16 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。 同名モードは一覧と選択肢に共通の番号を付け、2件目への自動切り替えとショートカットが保存・再読込で維持されることを確認する。決定の連続入力で編集画面を重ねず、行動欄から操作を続けられる。",
+      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。 同名モードは一覧と選択肢に共通の番号を付け、2件目への自動切り替えとショートカットが保存・再読込で維持されることを確認する。決定の連続入力で編集画面を重ねず、行動欄から操作を続けられる。\n#456 Unity 6000.7.0f1（Linux、PlayMode.Apguags6）。戦術卓を開き直すと、ルールがガード、騎士を追従の順で並び、基本行動にガードが表示されることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "3ebc0b07cbde6976e4fce725845075a80275764024aed2ef00dd56d1fc661aa2",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "040c0593395571565373b458fce85557a6f6c0a5cd28530e2d1242ece69ebc02",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "403a98b9b24d29783c7c793eb21f18ded7691dc7d5ee771263aaee95a042f678",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
-        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uss": "145e9a6acb2b3d3f59ed98babd80c2dca59be35317ab43cb492953672a9bc584",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "48587d9e635b58a2d0febb64d3709adefe03e5b13597c509ead0d0af200d2f06",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2cfcde858ef33a4f82743757e90c1b5040a766217a8b2d201733820ae8ba0ad0"
+        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uss": "c911b579244498d931dba6114f6e2cc063e411b3a793057d37bf951917db83c3",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "c9df8040bd5f9f2a62b3bae6041494d160e5939c168d881241b765db18f90fd8"
       }
     }
   },
@@ -20634,12 +20634,12 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。",
+      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\n#456 Unity 6000.7.0f1（Linux、PlayMode.Apguags6）。追従85%に当たる場合と外れる場合を固定し、保存前はそれぞれ追従とガード、ガードを先頭に保存した後は両方ともガードになることを確認した。追従の発動率は85%のまま。 全件実行（PlayMode.xofIxcN8）でもこの試験を含む仲間AI設定の22件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "8d645e954dce04b038f52979b0851b1644060429726db8be0f52cf15a3b0cdda",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7fd8dbabcc216d43864c1617e64c81cb907e467ae3d0371619487fa45922277b"
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "403a98b9b24d29783c7c793eb21f18ded7691dc7d5ee771263aaee95a042f678",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "297600fc3383669e84277d8bf30030f002b7bf9806d88d185ded904841bdb67a"
       }
     }
   },
@@ -23045,7 +23045,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
         "Assets/Tests/EditMode/ExpeditionEventConversationHoldTests.cs": "f13bbf43580a7ae46691d46971c9fe42f042c6898622dabe5ab880262a856862",
         "Assets/Tests/PlayMode/ExpeditionEventConversationHoldPlayTests.cs": "3e23fab5e8393daf6b8b00c97042ef2136e4e2c9ae8ef76d8aa481327cc51fe8",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3714a0c1a417102c55a9be29b69e3f0f78ce86983cd46f8b4ac09f115a24fe27"
       }
     }
   },
@@ -23737,7 +23737,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "d02ab1b56e1918151865f4ab4ee034c09829f0b5a8a6114a2634bbdb71fa7971",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "a387112376f4e6d7507b7ad6a72faeb7885de26e0515778037882944488d3948",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "652046b8442767d412b7e627460b4022236565a297f51c3e711598582893cbf2",
         "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
@@ -24792,7 +24792,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。 東橋の拡張に合わせてアーチ、柱と旗、外周の岩、地図の区画を更新。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック時の視点補正後も壁際の寄り、視点の復帰、マウス操作を再検証。宝物庫で鍵、解錠、箱、シスターとの会話の順に案内を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。 東橋の拡張に合わせてアーチ、柱と旗、外周の岩、地図の区画を更新。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック時の視点補正後も壁際の寄り、視点の復帰、マウス操作を再検証。宝物庫で鍵、解錠、箱、シスターとの会話の順に案内を確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。「調べる」は押した時点で確定し、押している間は最初の対象を表示する。離すと現在位置の案内に切り替わることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/MineKitImporter.Halls.cs": "202a34489913a75d04f54024204a550d34796a66289b900adbab70ed3ef27e8a",
         "Assets/MyAsset/Editor/MineKitImporter.cs": "6369e12ef6dab704c600bc7458d9dc162d91e4166b59adc1be08ece62e8ddd93",
@@ -24804,7 +24804,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "371c3ff9be58c3ef9203be5746cd597cf3f02a566737af7ef2b6df0a150f6e86",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1db57bae94e31942b4106b7b675b64d0919a28013155e70538d555f0eba339f6",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58"
       }
     }
   },
@@ -24962,7 +24962,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。初期装備から外れた旧セーブ用の追尾弾と、触媒剣の構え弱・強でガード削りが0であることを確認した。橋の敵による騎士のスタミナとシスターのMPの消費も再検証した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
@@ -24982,7 +24982,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "5b1b532c96939264691c49d99345d734ec8c4ae3db6acd3059d35b4ddeeb838e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "804eb0742ce0fe6b706e2b2129a1193d11f785d1d7fbb34fe0ea4ec7537f1bde",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "e538fbd9a3dadbfacaa71da00df73567f86366077eac99c6e87719a2dcfa53a1",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7"
       }
