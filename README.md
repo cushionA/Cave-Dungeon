@@ -170,13 +170,21 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 
 この3Dプロジェクトでは Pixel Crushers の `USE_PHYSICS2D` と Master Audio の `PHY2D_ENABLED` を無効にする。セットアップ時には Physics 2D がない状態でこれらの定義が残っていないか確認する。Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。Editor ロゴがある場合は `Assets/Editor Default Resources/Quest Machine/questMachineLogo.png` とその `.meta` も復元できる。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
 
-各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
+各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。Dialogue System の旧形式のクリップは[会話アニメーションの更新](#会話アニメーションの更新)を参照する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
 範囲予告用の任意アセット「Skill & Attack Indicators」v1.4.0 は、Unity 6.6 の `EntityId` API に合わせて同梱の `TreeViewUtility.cs` と `EditorAnimationExtensions.cs` を更新した版を使う。復元用の非公開アーカイブには `Assets/DTT/` と `Assets/DTT.meta` を含める。
 
 2026-11-06にはUnity 6000.6.8f1、Odin Inspector/Validator 4.1.0.0、AnyPortrait 1.7.0と正式UPM更新後の環境で、EditMode 2,097件・PlayMode 223件がすべて成功した。第三者アセットの実体はGitへ含めていない。
 
 テストのXML・Editorログ・CLI結果は実行ごとに別ディレクトリへ保存する。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`で制限時間、`UNITY_TEST_RESULTS_DIR`で保存先を指定できる。XML未生成・0件・失敗は成功として扱わない。ローカルのシェル検証だけでクラウド上のEditor起動成功とは扱わず、環境編集で認証とテストを確認してから再公開する。
+
+#### 会話アニメーションの更新
+
+Dialogue System の `Prefabs/Art/Animation/Canvas Group Animator/` にある `Hide.anim` と `Hidden.anim` は、Unity 6.7 で再保存した版を、元の `.meta` と一緒に非公開アーカイブに含める。AnimationClip の形式は6以上が必要で、6000.7.0f1 で再保存すると8になる。
+
+- `UNITY_PRIVATE_ASSETS_ARCHIVE` から2本とその `.meta` をすべて復元し、旧形式が残っている場合、セットアップはEditorをバッチ起動して2本を再保存する。元のアーカイブは変わらない。
+- `--check` は旧形式のパスを表示し、ファイルを書き換えない。既存の作業コピーではUnityの「Game → 更新 → 会話アニメーションを再保存」を使える。更新した2本だけを非公開アーカイブ内の同じ場所に戻す。アセットとアーカイブはGitに追加しない。
+- 復元後は `UNITY_TEST_FILTER=ExpeditionQuest3DScenePlayTests bash scripts/run-unity-tests.sh PlayMode` で会話の表示と終了、操作の復帰を確認する。出力先の `editor.log` で上記2本に `below the supported minimum (6)` が出ていないことを確認する。
 
 #### 旧2Dアセットの退避
 

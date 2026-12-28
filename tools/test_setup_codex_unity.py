@@ -12,6 +12,7 @@ import unittest
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/setup-codex-unity.sh"
 DEMO = "Assets/Plugins/Pixel Crushers/Quest Machine/Demo"
 PREFAB = "Assets/Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest HUD.prefab"
+CANVAS = "Assets/Plugins/Pixel Crushers/Dialogue System/Prefabs/Art/Animation/Canvas Group Animator"
 REQUIRED = (
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Attributes.dll",
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Editor.dll",
@@ -37,7 +38,7 @@ class SetupCodexUnityTests(unittest.TestCase):
         # Only these commands are visible. No real installer, CLI, or user credentials are used.
         tools = self.folder / "bin"
         tools.mkdir()
-        for name in ("bash", "dirname", "mktemp", "rm"):
+        for name in ("bash", "dirname", "mkdir", "mktemp", "rm"):
             (tools / name).symlink_to(shutil.which(name))
         (tools / "python3").symlink_to(sys.executable)
         doubles = {
@@ -45,7 +46,8 @@ class SetupCodexUnityTests(unittest.TestCase):
             "id": "echo 0",
             "apt-get": "exit 0",
             "apt-cache": "exit 0",
-            "unity": """echo '{"success":true,"data":{"active":true,"items":[{"version":"6000.7.0f1","status":"accepted"}]}}'""",
+            "unity": """if [ "$1" = run ]; then echo "$*" >> "$HOME/editor-runs"; fi
+echo '{"success":true,"data":{"active":true,"items":[{"version":"6000.7.0f1","status":"accepted"}]}}'""",
         }
         for name in ("curl", "dotnet", "git", "tar", "timeout", "xvfb-run", "xauth"):
             doubles[name] = "exit 99"
@@ -126,3 +128,60 @@ class SetupCodexUnityTests(unittest.TestCase):
         self.write("Packages/packages-lock.json", '{"dependencies": {"com.unity.modules.physics2d": {}}}')
         result = self.setup("--check")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_dialogue_clip_check_reports_only_legacy_assets_and_never_rewrites_them(self):
+        for path in REQUIRED:
+            self.write(path)
+        legacy = "AnimationClip:\n  serializedVersion: 4\n"
+        current = "AnimationClip:\n  serializedVersion: 7\n  m_Settings:\n    serializedVersion: 2\n"
+        for name in ("Hide", "Hidden"):
+            self.write(f"{CANVAS}/{name}.anim", legacy)
+        self.write(f"{CANVAS}/Show.anim", legacy)
+        result = self.setup("--check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("Hide", "Hidden"):
+            path = f"{CANVAS}/{name}.anim"
+            self.assertIn(path, result.stderr)
+            self.assertEqual(legacy, (self.project / path).read_text())
+            self.write(path, current)
+        self.assertNotIn("Show.anim", result.stderr)
+        result = self.setup("--check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(".anim", result.stderr)
+
+    def test_only_a_full_legacy_clip_restore_runs_the_editor_and_checks_its_result(self):
+        archive = self.folder / "dialogue.tar"
+        runs = self.folder / "editor-runs"
+        legacy = b"AnimationClip:\n  serializedVersion: 4\n"
+        current = b"AnimationClip:\n  serializedVersion: 8\n"
+
+        def pack(clips):
+            with tarfile.open(archive, "w") as output:
+                for path, data in (dict.fromkeys(REQUIRED, b"x") | clips).items():
+                    member = tarfile.TarInfo(path)
+                    member.size = len(data)
+                    output.addfile(member, io.BytesIO(data))
+
+        for name in ("Hide", "Hidden"):
+            self.write(f"{CANVAS}/{name}.anim", legacy.decode())
+        pack({f"{CANVAS}/Hide.anim": legacy})
+        result = self.setup(archive=archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(runs.exists())
+
+        clips = {f"{CANVAS}/{name}.anim": legacy for name in ("Hide", "Hidden")}
+        metadata = {path + ".meta": b"unchanged" for path in clips}
+        pack({**clips, **metadata})
+        # The CLI double exits successfully without upgrading the files.
+        result = self.setup(archive=archive)
+        self.assertIn("-executeMethod Game.Editor.GameEditorTools.UpgradeDialogueCanvasClips", runs.read_text())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("会話アニメーションの更新に失敗", result.stderr)
+        self.assertNotIn("Ready:", result.stdout)
+
+        pack({**dict.fromkeys(clips, current), **metadata})
+        result = self.setup(archive=archive)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(1, len(runs.read_text().splitlines()))
+        for path, data in metadata.items():
+            self.assertEqual(data, (self.project / path).read_bytes())

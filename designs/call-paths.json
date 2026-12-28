@@ -20167,13 +20167,13 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。",
+      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。\n#454 Unity 6000.7.0f1（Linux、PlayMode.dn3CBidY）。会話用クリップの再保存後、依頼シーンと遠征モックで工兵長の字幕を確認。会話終了時にパネルが閉じ、遠征で探索入力が復帰した。ExpeditionQuest3DScenePlayTests 20件成功。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "b57a3b6dc258e22e8e899aaa24e9b7e64e9d6bc2fe39451979513f882b3ac686",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "224872193c3b3a349faaf1c3d78164b0077aaf8f23449122443c323dcd8eef2b",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3714a0c1a417102c55a9be29b69e3f0f78ce86983cd46f8b4ac09f115a24fe27"
       }
     }
   },
@@ -23045,7 +23045,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
         "Assets/Tests/EditMode/ExpeditionEventConversationHoldTests.cs": "f13bbf43580a7ae46691d46971c9fe42f042c6898622dabe5ab880262a856862",
         "Assets/Tests/PlayMode/ExpeditionEventConversationHoldPlayTests.cs": "3e23fab5e8393daf6b8b00c97042ef2136e4e2c9ae8ef76d8aa481327cc51fe8",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3714a0c1a417102c55a9be29b69e3f0f78ce86983cd46f8b4ac09f115a24fe27"
       }
     }
   },
