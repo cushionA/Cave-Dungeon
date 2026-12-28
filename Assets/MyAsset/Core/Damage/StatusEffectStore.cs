@@ -196,8 +196,9 @@ namespace Game.Core
             ValidateDefense(defense);
             if (defense.immune) { return false; }
             float threshold = defense.threshold == 0f ? StatusEffectManager.k_DefaultThreshold : Math.Max(1f, defense.threshold);
-            double amount = DamageCalculator.ApplyReduction(
-                DamageCalculator.ToUnits(info.accumulateValue), defense.accumulationReduction);
+            const double unit = DamageCalculator.k_UnitsPerPoint;
+            double amount = DamageCalculator.ToUnits(info.accumulateValue)
+                * (unit - Math.Clamp(defense.ReductionUnits, 0d, unit)) / unit;
             if (amount <= 0f)
             {
                 return false;

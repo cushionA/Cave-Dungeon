@@ -119,14 +119,18 @@ namespace Game.Core
         }
 
         // 0.6f をそのまま 1 から引くと 10 の 60% カットが 3 になる。
-        // 6桁の小数で元の float に戻る値だけ整数単位で扱い、隣接する入力値は区別する。
+        // 元の float に戻る最短の小数を使う。33.3f を直接100万倍して丸めると1単位足りない。
         internal const double k_UnitsPerPoint = 1_000_000d;
 
         internal static double ToUnits(float value)
         {
-            double scaled = value * k_UnitsPerPoint;
-            double rounded = System.Math.Round(scaled);
-            return (float)(rounded / k_UnitsPerPoint) == value ? rounded : scaled;
+            if (value == 0f) { return 0d; }
+            for (double scale = 1d; scale <= k_UnitsPerPoint; scale *= 10d)
+            {
+                double rounded = System.Math.Round(value * scale);
+                if ((float)(rounded / scale) == value) { return rounded * (k_UnitsPerPoint / scale); }
+            }
+            return value * k_UnitsPerPoint;
         }
 
         internal static double ApplyReduction(double amount, float cut)

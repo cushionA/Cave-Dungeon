@@ -14,6 +14,7 @@ namespace Game.Tests.EditMode
                 duration = duration, tickInterval = 1f, tickDamage = 1f,
             };
 
+        [TestCase(0.6f, 0.8000001f, 0f, 250f, 6)]
         [TestCase(0.6f, 0f, 0f, 50f, 5)]
         [TestCase(0.8f, 0f, 0f, 250f, 2)]
         [TestCase(0.8f, 0f, 0f, 100f, 5)]
@@ -36,6 +37,25 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(i == hits, store.IsActive(20, StatusEffectId.Poison));
             }
             Assert.AreEqual(0f, store.GetAccumulation(20, StatusEffectId.Poison));
+        }
+
+        [Test]
+        public void CombatBoundary_OneDecimalPointSurvivesAccumulationAndPulses()
+        {
+            var store = new StatusEffectStore();
+            Assert.IsFalse(store.Accumulate(20, Effect(33.3f), 0f));
+            Assert.IsTrue(store.Accumulate(20, Effect(66.7f), 0f));
+            StatusEffectInfo poison = Effect();
+            poison.tickDamage = 16.8f;
+            Assert.IsTrue(store.Apply(21, poison));
+            Assert.AreEqual(84, store.Tick(21, 5f));
+        }
+
+        [Test]
+        public void CombatBoundary_ThresholdBonusUsesAuthoredPercentage()
+        {
+            var profile = new StatusEffectDefenseProfile { thresholdMultiplierBonus = -.7f };
+            Assert.IsTrue(new StatusEffectStore().Accumulate(20, Effect(30), profile.Resolve(StatusEffectId.Poison)));
         }
 
         [Test]
