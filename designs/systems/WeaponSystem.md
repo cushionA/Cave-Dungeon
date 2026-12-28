@@ -23,6 +23,8 @@ Section: 1 — MVP
 
 [行動実行器](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs) の `Signal` は `HitConfirmed` と `Custom` のみを受け付ける。開始・段階変更・解放・終了は実行器が生成し、攻撃入力は専用の受付で検証する。外部から段階変更を再送して同じ判定を発動させることはできない。[命中と防御の処理順](DamageSystem.md#3dのデータフロー)
 
+射撃の命中派生は、発射した技が自然終了する固定更新の飛翔体判定まで受け付ける。HPダメージがあり、ガードに成功しなかった場合に元の行動IDへ命中を伝える。完了時の派生は一度だけ予約し、開始できたときに費用を払う。中断・死亡・終了後の弾で新しい技は始まらない。弾はその後も寿命まで飛ぶため、派生できる距離は弾の射程より短くなり得る。制作時は [攻撃設定](../../Assets/MyAsset/Editor/AttackInfoEditor.cs) で弾速、発射待ち時間と硬直を確認する。[終了前後の試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs)
+
 2026-10-28のコピー整理は、外部.NET/C#9の純回帰650件と、累積変更C#103ファイル×3構成の構文確認で検証した。Unity型/API・Native SoA・物理/ライフサイクルの実行とProfiler計測は未実施。詳細は[構造体コピーの整理記録](../struct-copy-flow.json)、実行証拠は`/workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*`と`CopyFlow-README.txt`を参照する。
 
 以下の構成表・例にはMVP時の設計案を含む。現在の受付・費用・寿命は上記の共通実行契約を参照する。

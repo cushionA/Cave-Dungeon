@@ -70,6 +70,9 @@ namespace Game.Runtime
             public Vector3 position;
             public Vector3 direction;
             public float elapsed;
+            public float stepStart;
+            public float stepDuration;
+            public float remainingDistance;
             public float appearRemaining;
             public float moveStartRemaining;
             public bool IsWaiting => appearRemaining > 0f || moveStartRemaining > 0f;
@@ -106,6 +109,8 @@ namespace Game.Runtime
             public float distance;
             public ActorRef actor;
             public Collider propCollider;
+            public ActorRef reflector;
+            public Vector3 normal;
         }
 
         private readonly struct ContactTrace
@@ -454,6 +459,15 @@ namespace Game.Runtime
             finally { _nearby.Clear(); }
         }
 
+        internal bool HasShotForAction(long actionId)
+        {
+            foreach (Shot shot in _active)
+            {
+                if (shot.attack.actionInstanceId == actionId && CanSimulate(shot)) { return true; }
+            }
+            return false;
+        }
+
         internal void SimulationTick(float deltaTime, bool transformsCurrent = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulationTickMarker.Auto();
@@ -470,6 +484,7 @@ namespace Game.Runtime
                 if (!transformsCurrent) { Physics.SyncTransforms(); }
                 foreach (Shot shot in _tick)
                 {
+                    shot.stepDuration = 0f;
                     if (!shot.active) { continue; }
                     if (!CanSimulate(shot)) { Retire(shot); continue; }
                     Vector3? targetCenter = null;
@@ -492,10 +507,9 @@ namespace Game.Runtime
                     float remaining = shot.profile.lifeTime - shot.elapsed;
                     float duration = Mathf.Min(flightTime, remaining);
                     if (duration <= 0f) { continue; }
-                    Advance(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), duration);
-                    shot.elapsed += duration;
-                    if (duration >= remaining) { Retire(shot); }
+                    PrepareFlight(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), deltaTime - flightTime, duration);
                 }
+                AdvanceContacts();
             }
             finally
             {
@@ -570,15 +584,10 @@ namespace Game.Runtime
             }
         }
 
-        private void Advance(Shot shot, Vector3? targetCenter, float duration)
+        private void PrepareFlight(Shot shot, Vector3? targetCenter, float start, float duration)
         {
             using ProfilerMarker.AutoScope sample = s_AdvanceMarker.Auto();
-            if (shot.groundImpact is GroundAttack3D impact)
-            {
-                AdvanceGroundImpact(shot, impact, duration);
-                return;
-            }
-            if (targetCenter.HasValue && shot.profile.moveType == BulletMoveType.Homing)
+            if (!shot.groundImpact.HasValue && targetCenter.HasValue && shot.profile.moveType == BulletMoveType.Homing)
             {
                 Vector3 toTarget = targetCenter.Value - shot.position;
                 if (toTarget.sqrMagnitude > 0.0001f)
@@ -593,12 +602,20 @@ namespace Game.Runtime
 
             float distance = shot.Speed * duration;
             if (!float.IsFinite(distance)) { Retire(shot); return; }
-            AdvanceContacts(shot, distance);
+            shot.stepStart = start;
+            shot.stepDuration = duration;
+            shot.remainingDistance = distance;
         }
 
-        private bool TryReflect(Shot shot, float distance, in Contact contact, out float distanceToShield)
+        private Contact NextContact(Shot shot)
         {
-            distanceToShield = 0f;
+            float distance = shot.remainingDistance;
+            if (shot.groundImpact is GroundAttack3D impact)
+            {
+                float landing = (FlightDestination(impact, shot.shape) - shot.position).magnitude;
+                return new Contact { found = landing <= distance || Mathf.Approximately(landing, distance), distance = landing };
+            }
+            Contact contact = FindFirstContact(shot, distance);
             if (shot.magicType != MagicType.Attack || shot.reflectedFrom.IsValid || distance <= 0f
                 || !ProjectileReflectionShield3D.TryFindContact(shot.context, shot.world, shot.position, shot.direction,
                     distance, shot.shape.projectileRadius, out float hitDistance, out Vector3 normal,
@@ -606,11 +623,15 @@ namespace Game.Runtime
                 || (contact.found && hitDistance >= contact.distance
                     && (contact.actor != bearer || !Mathf.Approximately(hitDistance, contact.distance))))
             {
-                return false;
+                return contact;
             }
+            return new Contact { found = true, distance = hitDistance, reflector = reflector.Actor, normal = normal };
+        }
 
-            ActorRef newOwner = reflector.Actor;
-            Vector3 impact = shot.position + shot.direction * hitDistance;
+        private void Reflect(Shot shot, in Contact contact)
+        {
+            ActorRef newOwner = contact.reflector;
+            Vector3 impact = shot.position + shot.direction * contact.distance;
             shot.reflectedFrom = shot.context.Owner;
             shot.context = shot.context.Reflect(newOwner, _data.GetFlags(newOwner.Hash).Belong);
             shot.shape.targetLayers = shot.shape.targetLayers.value | shot.shooterLayerMask;
@@ -618,10 +639,8 @@ namespace Game.Runtime
             StopHoming(shot);
             shot.attack.actionInstanceId = 0;
             shot.explosiveContact = new ExplosiveContact(null);
-            shot.direction = Vector3.Reflect(shot.direction, normal).normalized;
+            shot.direction = Vector3.Reflect(shot.direction, contact.normal).normalized;
             MoveShot(shot, impact);
-            distanceToShield = hitDistance;
-            return true;
         }
 
         private void TryDetonateContact(Shot shot, float distance, in Contact contact)
@@ -654,20 +673,20 @@ namespace Game.Runtime
             }
             if (shot.context.HasStatusEffects)
             {
-                float statusCut = _data.GetCombatValues(actor.Hash).guardStats.statusCut;
-                GameManager.StatusEffects.ApplyApplications(shot.context, actor.Hash, GuardResult.NoGuard, statusCut);
+                GameManager.StatusEffects.ApplyApplications(shot.context, actor.Hash, GuardResult.NoGuard, 0f);
             }
             AttackPresentation3D.Play(shot.scene, position, Quaternion.identity, shot.attack.hitPresentation3D);
         }
 
-        private static void ApplyDamage(Shot shot, CharacterActor3D defender, ActorRef actor, Vector3 origin)
+        private static void ApplyDamage(Shot shot, CharacterActor3D defender, ActorRef actor, Vector3 origin,
+            Vector3? incoming = null)
         {
             DamageReceiver receiver = defender != null ? defender.Damageable : null;
             if (receiver == null) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(shot.context.Owner.Hash, actor.Hash,
                 shot.attack, shot.context.AttackStats, isProjectile: true);
             shot.context.ApplyTo(ref damage, actor);
-            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world, shot.attack.hitPresentation3D);
+            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world, shot.attack.hitPresentation3D, incoming);
         }
 
         private static ProjectileSpatialSample<PhysicsScene> SampleFlight(Shot shot)

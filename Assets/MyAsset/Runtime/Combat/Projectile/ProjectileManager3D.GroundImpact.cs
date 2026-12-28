@@ -56,12 +56,11 @@ namespace Game.Runtime
             }
         }
 
-        private void AdvanceGroundImpact(Shot shot, in GroundAttack3D impact, float duration)
+        private void AdvanceGroundImpact(Shot shot, in GroundAttack3D impact, float maximumTravel, bool allowLanding)
         {
             Vector3 center = impact.Center;
             Vector3 offset = FlightDestination(impact, shot.shape) - shot.position;
             float distance = offset.magnitude;
-            float maximumTravel = shot.Speed * duration;
             if (!float.IsFinite(distance) || !float.IsFinite(maximumTravel))
             {
                 Retire(shot);
@@ -77,7 +76,7 @@ namespace Game.Runtime
                 return;
             }
 
-            if (travel < distance)
+            if (!allowLanding || travel < distance)
             {
                 MoveShot(shot, shot.position + shot.direction * travel);
                 return;

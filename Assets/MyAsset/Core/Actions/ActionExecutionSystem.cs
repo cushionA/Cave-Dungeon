@@ -420,7 +420,10 @@ namespace Game.Core
             return removed;
         }
 
-        public void Tick(float deltaTime)
+        public void Tick(float deltaTime) => Tick(deltaTime, null);
+
+        /// <summary>同じ更新内に命中判定が残る技は、呼び出し側が判定直後に Complete する。</summary>
+        public void Tick(float deltaTime, Predicate<long> deferForHit)
         {
             if (_disposed || !Finite(deltaTime) || deltaTime < 0f || _notificationDepth > 0)
             {
@@ -472,7 +475,7 @@ namespace Game.Core
             _tickActivations.Clear();
             for (int i = 0; i < _tickInstances.Count; i++)
             {
-                Advance(_tickInstances[i], deltaTime, _tickActivations);
+                Advance(_tickInstances[i], deltaTime, _tickActivations, deferForHit);
             }
             for (int i = 0; i < _tickActivations.Count; i++)
             {
@@ -480,7 +483,7 @@ namespace Game.Core
                 if (!_instances.TryGetValue(id, out Instance state) || state.execution.phase != AnimationPhase.Active
                     || !CanApplyExecutionEffects(id)) { continue; }
                 Notify(state, ActionSignalKind.PhaseChanged);
-                Advance(id, 0f);
+                Advance(id, 0f, deferForHit: deferForHit);
             }
             PruneCompletedSources();
         }
@@ -894,7 +897,8 @@ namespace Game.Core
             return defer;
         }
 
-        private void Advance(long id, float deltaTime, List<long> pendingActivations = null)
+        private void Advance(long id, float deltaTime, List<long> pendingActivations = null,
+            Predicate<long> deferForHit = null)
         {
             if (!_instances.TryGetValue(id, out Instance state))
             {
@@ -964,7 +968,7 @@ namespace Game.Core
                         duration = active.definition.anticipationDuration;
                         if (active.phaseElapsed < duration)
                         {
-                            CompleteFixedIfExpired(state);
+                            CompleteFixedIfExpired(state, deferForHit);
                             return;
                         }
                         double remaining = Math.Max(0d, state.phaseElapsed - SimulationTime.EffectSeconds(duration));
@@ -1002,13 +1006,13 @@ namespace Game.Core
                         if (active.definition.durationMode == ActionDurationMode.Fixed
                             && active.definition.anticipationDuration + active.definition.activeDuration + active.definition.recoveryDuration <= 0f)
                         {
-                            CompleteFixedIfExpired(state);
+                            CompleteFixedIfExpired(state, deferForHit);
                             return;
                         }
                         duration = active.definition.activeDuration;
                         if (active.phaseElapsed < duration)
                         {
-                            CompleteFixedIfExpired(state);
+                            CompleteFixedIfExpired(state, deferForHit);
                             return;
                         }
                         ChangePhase(state, AnimationPhase.Recovery,
@@ -1018,14 +1022,14 @@ namespace Game.Core
                         if (active.definition.endMode == ActionEndMode.Timed
                             && active.definition.durationMode == ActionDurationMode.Fixed)
                         {
-                            CompleteFixedIfExpired(state);
+                            CompleteFixedIfExpired(state, deferForHit);
                             return;
                         }
                         if (active.phaseElapsed < active.definition.recoveryDuration)
                         {
                             return;
                         }
-                        End(id, ActionSignalKind.Completed);
+                        FinishTimed(state, deferForHit);
                         return;
                     default:
                         return;
@@ -1033,14 +1037,32 @@ namespace Game.Core
             }
         }
 
-        private void CompleteFixedIfExpired(Instance state)
+        private void CompleteFixedIfExpired(Instance state, Predicate<long> deferForHit)
         {
             ActionDefinitionSnapshot definition = state.execution.definition;
             if (definition.endMode == ActionEndMode.Timed && definition.durationMode == ActionDurationMode.Fixed
                 && state.execution.elapsed >= definition.duration)
             {
-                End(state.execution.instanceId, ActionSignalKind.Completed);
+                FinishTimed(state, deferForHit);
             }
+        }
+
+        private void FinishTimed(Instance state, Predicate<long> deferForHit)
+        {
+            long id = state.execution.instanceId;
+            if (deferForHit != null)
+            {
+                var transitions = state.execution.definition.transitions;
+                for (int i = 0; i < transitions.Count; ++i)
+                {
+                    ActionTransition transition = transitions[i];
+                    if (transition.trigger != ActionSignalKind.HitConfirmed
+                        && !(transition.trigger == ActionSignalKind.Completed && transition.requiresHit)) { continue; }
+                    if (deferForHit(id)) { return; }
+                    break;
+                }
+            }
+            End(id, ActionSignalKind.Completed);
         }
 
         private void ChangePhase(Instance state, AnimationPhase phase, double elapsed, bool notify = true)
