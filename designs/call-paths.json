@@ -11182,7 +11182,7 @@
         "Assets/Tests/EditMode/LeverUseLogicTests.cs": "63608477fa059e50535190c8e21e6b353f37b3f5ed8f0f2aa01a47b341fdb2d3",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58"
       }
     }
   },
@@ -23737,7 +23737,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "d02ab1b56e1918151865f4ab4ee034c09829f0b5a8a6114a2634bbdb71fa7971",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "a387112376f4e6d7507b7ad6a72faeb7885de26e0515778037882944488d3948",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "652046b8442767d412b7e627460b4022236565a297f51c3e711598582893cbf2",
         "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
@@ -24792,7 +24792,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。 東橋の拡張に合わせてアーチ、柱と旗、外周の岩、地図の区画を更新。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック時の視点補正後も壁際の寄り、視点の復帰、マウス操作を再検証。宝物庫で鍵、解錠、箱、シスターとの会話の順に案内を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。 東橋の拡張に合わせてアーチ、柱と旗、外周の岩、地図の区画を更新。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック時の視点補正後も壁際の寄り、視点の復帰、マウス操作を再検証。宝物庫で鍵、解錠、箱、シスターとの会話の順に案内を確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。「調べる」は押した時点で確定し、押している間は最初の対象を表示する。離すと現在位置の案内に切り替わることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/MineKitImporter.Halls.cs": "202a34489913a75d04f54024204a550d34796a66289b900adbab70ed3ef27e8a",
         "Assets/MyAsset/Editor/MineKitImporter.cs": "6369e12ef6dab704c600bc7458d9dc162d91e4166b59adc1be08ece62e8ddd93",
@@ -24804,7 +24804,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "371c3ff9be58c3ef9203be5746cd597cf3f02a566737af7ef2b6df0a150f6e86",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1db57bae94e31942b4106b7b675b64d0919a28013155e70538d555f0eba339f6",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58"
       }
     }
   },
@@ -24962,7 +24962,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。初期装備から外れた旧セーブ用の追尾弾と、触媒剣の構え弱・強でガード削りが0であることを確認した。橋の敵による騎士のスタミナとシスターのMPの消費も再検証した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
@@ -24982,7 +24982,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "5b1b532c96939264691c49d99345d734ec8c4ae3db6acd3059d35b4ddeeb838e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "804eb0742ce0fe6b706e2b2129a1193d11f785d1d7fbb34fe0ea4ec7537f1bde",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "e538fbd9a3dadbfacaa71da00df73567f86366077eac99c6e87719a2dcfa53a1",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7"
       }

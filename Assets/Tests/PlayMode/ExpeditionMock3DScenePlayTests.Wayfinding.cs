@@ -84,7 +84,7 @@ namespace Game.Tests.PlayMode
             Assert.That(controls.GetInteractionPrompt(out _), Does.Contain("回復薬"));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             InputSystem.Update();
-            Assert.AreEqual(InputActionPhase.Started, _pickupActions.FindAction("Player/Interact", true).phase);
+            Assert.AreEqual(InputActionPhase.Performed, _pickupActions.FindAction("Player/Interact", true).phase);
             PlaceKnight(knight, Find<NpcInteraction3D>("[PLACEHOLDER] Expedition save point").transform.position);
             Assert.That(controls.GetInteractionPrompt(out _), Does.Contain("回復薬"));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
