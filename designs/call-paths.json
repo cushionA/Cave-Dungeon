@@ -17283,6 +17283,42 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "exclude-reinforcement-clicks-from-belt-operations",
+      "title": "増援編成のクリックでベルトを切り替えたり消費したりしない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs",
+          "symbol": "PlayerCharacterInput3D.QueueItemPress",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.BlockedByOverlay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs",
+          "symbol": "ExpeditionSquadPanel.BlocksGameplayClick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionPointerInput.cs",
+          "symbol": "ExpeditionPointerInput.BlocksGameplayClick",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
+      ],
+      "notes": "#533。既定の攻撃とベルトの前・次・使用を左クリックに割り当てた各場合について、増援追加が編成だけに反映され、ボタン外のクリックでは通常操作ができることを試験する。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "suspend-native-player-input-while-editing-companion-tactics",
       "title": "戦術卓の編集中は騎士の入力をUIに渡し、保存・戻る後に探索操作を復帰する",
       "implementation_status": "implemented",
@@ -24125,6 +24161,53 @@
   {
     "feature": "UISystem_HUD",
     "path": {
+      "key": "pick-visible-map-pins-and-follow-the-cursor",
+      "title": "地図で遠方のピンを選び操作位置を表示し続ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.Render",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.OnChartMove / OnChartPointerDown / OnChartSubmit",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.FindVisiblePin / TogglePinAtCursor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/MapPins.cs",
+          "symbol": "MapPins.TryAdd / RemoveAt",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.RefreshPins / ScrollToCursor",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionWorldMap.uss",
+          "symbol": ".map-knight / .map-pin / .map-cursor",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
+      ],
+      "notes": "#536。通常遠征と暁鐘遠征で北側までカーソルを動かし、決定とクリックでピンを追加・削除する。中心と縁を選んだときの個数、編集後のスクロール位置を試験する。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
       "key": "open-the-expedition-map-from-the-pause-menu-with-time-stopped",
       "title": "ポーズ画面から、時間を止めたまま全体マップを開いてポーズ画面へ戻る",
       "implementation_status": "implemented",
@@ -26150,6 +26233,52 @@
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ce2b8787450f66ac3f743049a5cc1646b70332793d232a2ecc4c13c0241eef07",
         "Assets/Tests/EditMode/ActionExecutionGroupTests.cs": "c137239cd28223109234a5508576fef236e5538aa37bf7df0be49bfbb46a572c"
       }
+    }
+  },
+  {
+    "feature": "ChallengeMode_ExpeditionTimeAttack",
+    "path": {
+      "key": "consume-drill-submit-until-the-button-is-released",
+      "title": "訓練の決定入力を攻撃・回避から除外する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/DrillChallengeView.cs",
+          "symbol": "DrillChallengeView.Show / HasSubmitFocus",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
+          "symbol": "PlayerCharacterInput3D.BeginDodgePress / ReleaseDodgePress",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.BlockedByOverlay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "UI / Submit",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/DrillChallengeView.cs",
+          "symbol": "DrillChallengeView.Hide",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
+      ],
+      "notes": "#555。訓練の開始、退出、結果を Enter とパッドで決定し、攻撃と回避を入れ替えても余計な行動・スタミナ消費がないこと、閉じた後の新たな操作が有効なことを試験する。"
     }
   },
   {

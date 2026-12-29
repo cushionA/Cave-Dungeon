@@ -167,6 +167,19 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WorldMap_DistantPin_UsesTheVisibleMarkAndKeepsTheCursorInView()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return ExpeditionMock3DScenePlayTests.CheckDistantMapPin(All<ExpeditionWorldMap3D>(_entrance).Single(),
+                    _knight.GetComponent<PlayerInput>(), mouse);
+            }
+            finally { InputSystem.RemoveDevice(mouse); }
+        }
+
+        [UnityTest]
         public IEnumerator WorldMap_OpeningAtSouthernCamp_ShowsCurrentLocationInTheViewport()
         {
             ExpeditionWorldMap3D map = All<ExpeditionWorldMap3D>(_entrance).Single();

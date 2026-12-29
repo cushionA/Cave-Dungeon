@@ -7,11 +7,10 @@ namespace Game.Runtime
     /// <summary>全体マップのピン。平面図の上でカーソルを動かし、決定で置く・外す。</summary>
     public sealed partial class ExpeditionWorldMap3D
     {
-        /// <summary>十字キー1回でカーソルが動く距離（メートル）。</summary>
-        private const float k_CursorStep = 1f;
-        /// <summary>この距離以内のピンは、置く代わりに外す（メートル）。</summary>
-        private const float k_PinPickRadius = 1.5f;
+        private const float k_MinCursorStep = 1f;
+        private const float k_ChartStep = 6f;
 
+        private VisualElement _pinLayer;
         private VisualElement _cursor;
         private Label _pinStatus;
         private Vector2 _cursorPoint;
@@ -25,12 +24,33 @@ namespace Game.Runtime
             chart.RegisterCallback<NavigationSubmitEvent>(OnChartSubmit);
             chart.RegisterCallback<PointerDownEvent>(OnChartPointerDown);
             _pinStatus = view.Q<Label>("map-pin-status");
-            _cursorPoint = TryGetKnightPoint(out Vector2 knightPoint) ? knightPoint : _world.center;
+            _cursorPoint = TryGetKnightPoint(out Vector2 knightPoint) ? knightPoint
+                : _currentArea >= 0 ? areas[_currentArea].shape.bounds.center : _world.center;
             _cursorPoint = MapProjection.Clamp(_world, _cursorPoint);
         }
 
         private void RenderPins(VisualElement chart)
         {
+            _pinLayer = new VisualElement { pickingMode = PickingMode.Ignore };
+            _pinLayer.StretchToParentSize();
+            chart.Add(_pinLayer);
+            _cursor = new VisualElement { name = "map-cursor", pickingMode = PickingMode.Ignore };
+            _cursor.AddToClassList("map-cursor");
+            _cursor.RegisterCallback<GeometryChangedEvent>(OnCursorMoved);
+            chart.Add(_cursor);
+            RefreshPins();
+        }
+
+        private void OnCursorMoved(GeometryChangedEvent evt)
+        {
+            _cursor.schedule.Execute(ScrollToCursor);
+        }
+
+        private void ScrollToCursor() => _cursor?.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(_cursor);
+
+        private void RefreshPins()
+        {
+            _pinLayer.Clear();
             MapPins pins = GameManager.MapPins;
             int count = pins != null ? pins.Count : 0;
             for (int i = 0; i < count; i++)
@@ -40,11 +60,8 @@ namespace Game.Runtime
                 mark.AddToClassList("map-pin");
                 mark.style.left = PercentX(pin.x);
                 mark.style.top = PercentFromNorth(pin.y);
-                chart.Add(mark);
+                _pinLayer.Add(mark);
             }
-            _cursor = new VisualElement { name = "map-cursor", pickingMode = PickingMode.Ignore };
-            _cursor.AddToClassList("map-cursor");
-            chart.Add(_cursor);
             PositionCursor();
             ShowPinStatus(null);
         }
@@ -60,9 +77,15 @@ namespace Game.Runtime
                 _ => Vector2.zero,
             };
             if (step == Vector2.zero || _cursor == null) { return; }
-            ((VisualElement)evt.currentTarget).focusController?.IgnoreEvent(evt);
+            VisualElement chart = (VisualElement)evt.currentTarget;
+            chart.focusController?.IgnoreEvent(evt);
             evt.StopPropagation();
-            _cursorPoint = MapProjection.Clamp(_world, _cursorPoint + step * k_CursorStep);
+            // 1m が表示上の1単位に満たない遠征では、縮尺に合わせて移動量を増やす。
+            bool horizontal = step.x != 0f;
+            float extent = horizontal ? _world.width : _world.height;
+            float length = horizontal ? chart.contentRect.width : chart.contentRect.height;
+            float distance = length > 0f && extent > length ? k_ChartStep * extent / length : k_MinCursorStep;
+            _cursorPoint = MapProjection.Clamp(_world, _cursorPoint + step * distance);
             PositionCursor();
         }
 
@@ -76,9 +99,9 @@ namespace Game.Runtime
         {
             if (evt.button != 0 || _cursor == null) { return; }
             VisualElement chart = (VisualElement)evt.currentTarget;
-            Rect area = chart.contentRect;
+            Rect area = _pinLayer.contentRect;
             if (area.width <= 0f || area.height <= 0f) { return; }
-            Vector2 fraction = new Vector2(evt.localPosition.x / area.width, evt.localPosition.y / area.height);
+            Vector2 fraction = Rect.PointToNormalized(area, _pinLayer.WorldToLocal(evt.position));
             _cursorPoint = MapProjection.Clamp(_world, MapProjection.FromFraction(_world, fraction));
             chart.Focus();
             evt.StopPropagation();
@@ -89,13 +112,32 @@ namespace Game.Runtime
         {
             MapPins pins = GameManager.MapPins;
             if (_overlay == null || pins == null || !CanKeepOpen()) { return; }
-            int near = pins.FindNearest(_cursorPoint, k_PinPickRadius);
+            int near = FindVisiblePin(pins);
             string message = null;
             if (near >= 0) { pins.RemoveAt(near); }
             else if (!pins.TryAdd(_cursorPoint)) { message = $"ピンは{MapPins.k_Capacity}個まで置けます"; }
             _isMinimapDirty = true;
-            Render();
+            RefreshPins();
             if (message != null) { ShowPinStatus(message); }
+        }
+
+        private int FindVisiblePin(MapPins pins)
+        {
+            Vector2 fraction = MapProjection.ToFraction(_world, _cursorPoint);
+            Vector2 point = _pinLayer.LocalToWorld(Rect.NormalizedToPoint(_pinLayer.contentRect, fraction));
+            int nearest = -1;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                // 同じフレームに再決定したときは、まだマークのレイアウトが確定していない。
+                if (pins.Get(i) == _cursorPoint) { return i; }
+                if (i >= _pinLayer.childCount) { break; }
+                VisualElement mark = _pinLayer[i];
+                if (!mark.ContainsPoint(mark.WorldToLocal(point))) { continue; }
+                float distance = (mark.worldBound.center - point).sqrMagnitude;
+                if (distance < best) { best = distance; nearest = i; }
+            }
+            return nearest;
         }
 
         private void PositionCursor()

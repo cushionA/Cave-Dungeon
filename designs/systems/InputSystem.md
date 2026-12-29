@@ -9,6 +9,10 @@ HUDの「消耗品」をクリックして開いたベルトは、「閉じる�
 
 ベルトの選択品は R／□ で使う。ボタン変更前の保存済み設定はバインド ID で読み、重複時は空いたキーへ移す。
 
+増援編成のボタンを左クリックしたときは、キー変更後もベルトの選択・使用やガード中の戦術切替を予約しない。ボタンの外で押した入力は通常どおり扱う。
+
+[訓練画面](../../Assets/MyAsset/Runtime/UI/DrillChallengeView.cs)の開始・退出・結果のボタンにフォーカスがある間は、UI の決定に使うボタンを押しても騎士の攻撃や回避を予約しない。画面が閉じてから離した場合も回避しない。移動は受付中も可能で、訓練画面を閉じた後に押し直すと攻撃や回避ができる。[入力の回帰試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs)
+
 [ベルトの入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs) は使用・前・次の押下時に操作者の世代、保存管理者、ロード世代、選択枠の世代を記録する。固定更新までにいずれかが変わればその押下を破棄する。読み込みに失敗し元の状態が維持された場合、予約は有効なままにする。[入力とロードの試験](../../Assets/Tests/PlayMode/PlayerItemInput3DPlayTests.cs)
 
 [PlayerCharacterInput3D](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs) は `PlayerInput.actions` の `Player` マップを取得し、アクションごとに `started`、`performed`、`canceled` のうち必要なイベントを購読する。コールバック内で値を読み、移動ベクトルと入力の予約を保持する。`FixedUpdate` で移動方向をカメラ基準の水平ベクトルに変換し、移動とジャンプを `CharacterMotor3D` に渡す。戦闘入力は `GameActionRuntime` などに渡す。

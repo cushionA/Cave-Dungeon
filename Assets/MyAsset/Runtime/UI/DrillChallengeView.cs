@@ -20,6 +20,7 @@ namespace Game.Runtime
         private readonly Button _exit;
         private readonly VisualElement _result;
         private readonly Button _dismiss;
+        private Button _submit;
         private int _shownTenths = -1;
 
         internal DrillChallengeView(VisualElement root, ExpeditionReinforcementDrill3D drill, PlayerCharacterInput3D input)
@@ -45,17 +46,25 @@ namespace Game.Runtime
 
         internal void ShowSelection(ChallengeDefinition challenge, LeaderboardEntry best)
         {
-            Hide();
-            _selection.style.display = DisplayStyle.Flex;
+            Show(_selection, _start);
             _start.text = $"タイムアタック開始  {challenge.TimeLimit:0.#}秒";
             _rules.text = $"{challenge.ChallengeName}　{challenge.Description}";
             _selection.Q<Label>("drill-best").text = BestSummary(best);
-            if (_input != null) { _input.RegisterSubmitBlocker(HasStartFocus); }
             _start.Focus();
         }
 
-        // 探索入力を止めない受付画面でも、開始ボタンへの決定を通常攻撃に使わない。
-        private bool HasStartFocus() => _start.focusController?.focusedElement == _start;
+        private void Show(VisualElement screen, Button submit)
+        {
+            Hide();
+            _submit = submit;
+            screen.style.display = DisplayStyle.Flex;
+            if (_input == null) { return; }
+            _input.RegisterSubmitBlocker(HasSubmitFocus);
+            if (screen != _selection) { _input.RegisterGameplayClickBlocker(BlocksClick); }
+        }
+
+        private bool HasSubmitFocus() => _submit != null && _submit.enabledInHierarchy
+            && _submit.focusController?.focusedElement == _submit;
 
         internal void RequireStartPoint() => _rules.text = "訓練の受付に戻って開始してください。";
 
@@ -63,9 +72,7 @@ namespace Game.Runtime
 
         internal void ShowClock()
         {
-            Hide();
-            if (_input != null) { _input.RegisterGameplayClickBlocker(BlocksClick); }
-            _clock.style.display = DisplayStyle.Flex;
+            Show(_clock, _exit);
             _shownTenths = -1;
         }
 
@@ -83,9 +90,7 @@ namespace Game.Runtime
 
         internal void ShowResult(ChallengeResult result, LeaderboardEntry best, string outcome)
         {
-            Hide();
-            if (_input != null) { _input.RegisterGameplayClickBlocker(BlocksClick); }
-            _result.style.display = DisplayStyle.Flex;
+            Show(_result, _dismiss);
             _result.Q<Label>("drill-outcome").text = result.isNewRecord ? $"{outcome}　自己ベスト更新" : outcome;
             _result.Q<Label>("drill-score").text =
                 $"{result.clearTime:0.00}秒　スコア {result.score}　ランク {Rank(result.rank)}";
@@ -114,8 +119,9 @@ namespace Game.Runtime
             if (_input != null)
             {
                 _input.UnregisterGameplayClickBlocker(BlocksClick);
-                _input.UnregisterSubmitBlocker(HasStartFocus);
+                _input.UnregisterSubmitBlocker(HasSubmitFocus);
             }
+            _submit = null;
             _selection.style.display = DisplayStyle.None;
             _clock.style.display = DisplayStyle.None;
             _result.style.display = DisplayStyle.None;
