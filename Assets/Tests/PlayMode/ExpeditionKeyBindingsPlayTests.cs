@@ -106,6 +106,49 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GamepadRelease_ResetOrRemovalDoesNotCommitSwap(bool remove)
+        {
+            const string shoulder = "<Gamepad>/rightShoulder", south = "<Gamepad>/buttonSouth";
+            InputAction attack = _actions["Player/Attack"], sprint = _actions["Player/Sprint"];
+            string result = null;
+            Assert.IsTrue(_settings.BeginRebind(Find(attack, shoulder).id, message => result = message));
+            _devices.Press(_pad.buttonSouth);
+            Assert.IsTrue(_settings.IsListening);
+            Assert.IsFalse(PlayerPrefs.HasKey(ExpeditionKeyBindings.k_Preference));
+            if (remove) { InputSystem.RemoveDevice(_pad); }
+            else { InputSystem.ResetDevice(_pad); }
+            InputSystem.Update();
+            Assert.IsFalse(_settings.IsListening);
+            Assert.AreEqual("入力の変更を取り消しました。", result);
+            Assert.AreEqual(shoulder, Find(attack, shoulder).effectivePath);
+            Assert.AreEqual(south, Find(sprint, south).effectivePath);
+            Assert.IsFalse(PlayerPrefs.HasKey(ExpeditionKeyBindings.k_Preference));
+        }
+
+        [Test]
+        public void GamepadRelease_ResetOfOtherDeviceStillRequiresReleaseAndSwapsOnlyOnce()
+        {
+            const string shoulder = "<Gamepad>/rightShoulder", south = "<Gamepad>/buttonSouth";
+            InputAction attack = _actions["Player/Attack"], sprint = _actions["Player/Sprint"];
+            Gamepad other = InputSystem.AddDevice<Gamepad>();
+            int completed = 0;
+            Assert.IsTrue(_settings.BeginRebind(Find(attack, shoulder).id, _ => completed++));
+            _devices.Press(_pad.buttonSouth);
+            InputSystem.ResetDevice(other);
+            InputSystem.Update();
+            Assert.IsTrue(_settings.IsListening);
+            Assert.AreEqual(0, completed);
+            _devices.Release(_pad.buttonSouth);
+            InputSystem.ResetDevice(_pad);
+            InputSystem.Update();
+            Assert.AreEqual(1, completed);
+            Assert.AreEqual(south, Find(attack, shoulder).effectivePath);
+            Assert.AreEqual(shoulder, Find(sprint, south).effectivePath);
+            Assert.IsTrue(PlayerPrefs.HasKey(ExpeditionKeyBindings.k_Preference));
+        }
+
         [Test]
         public void GamepadDuplicateSwapsBothActionsAndLeavesMenuSubmitIntact()
         {

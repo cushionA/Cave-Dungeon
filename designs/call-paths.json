@@ -22073,7 +22073,7 @@
       "title": "キーコンフィグの操作説明を読み、割り当てを変更・初期化して騎士の操作に反映する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
@@ -22092,7 +22092,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
-          "symbol": "ExpeditionKeyBindings.BeginRebind / CompleteAfterRelease",
+          "symbol": "ExpeditionKeyBindings.BeginRebind / OnCapturedDeviceChange / CompleteAfterRelease",
           "kind": "event"
         },
         {
@@ -22133,21 +22133,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
-      "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
-        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "10cd18cad76aff6de489159dbf82619403a424ce88f66555335801d1833d7d13",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
-        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "b8f8f33a11c0b73679a3a97188aaf6aba193f28aeec86bf5edb874cc4bb3b29a",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "331ea15c588023f55f8a8d66e7dc39665d8b5703116b6f3b67a98185357e4c77",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c588fdd0db0be0b55ece1f823689ea4c6123078babaa33ee3a14e5e1d2053e44"
-      }
+      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。"
     }
   },
   {
