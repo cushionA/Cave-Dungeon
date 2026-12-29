@@ -17,6 +17,7 @@ namespace Game.Core
         Flee,
         ShootExplosive,
         PullLever,
+        MpRecover,
     }
 
     public enum ActionVariant : byte
@@ -87,6 +88,7 @@ namespace Game.Core
             command.sustained.duration = slot.paramValue;
             switch ((SustainedAction)slot.paramId)
             {
+                case SustainedAction.MpRecover: command.kind = ActionCommandKind.MpRecover; break;
                 case SustainedAction.Guard: command.kind = ActionCommandKind.Guard; break;
                 case SustainedAction.Idle: command.kind = ActionCommandKind.Idle; break;
                 case SustainedAction.MoveToTarget: command.kind = ActionCommandKind.MoveToTarget; break;

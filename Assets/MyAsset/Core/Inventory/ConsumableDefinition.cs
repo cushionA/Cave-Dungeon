@@ -10,6 +10,8 @@ namespace Game.Core
         [SerializeField, Min(0)] private int itemId;
         [SerializeField] private string displayName;
         [SerializeField] private ActionDefinition useAction;
+        [SerializeField, Tooltip("騎士が使う回復品の効果を、本人のHPから同行するシスターの予備MPに変更する。")]
+        private bool restoreCompanionReserve;
         [SerializeField, Min(1)] private int basePower = 20;
         [SerializeField] private StatType scalingStat;
         [SerializeField, Min(0f)] private float statScale;
@@ -26,6 +28,7 @@ namespace Game.Core
         public int ItemId => itemId;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
         public ActionDefinition UseAction => useAction;
+        public bool RestoreCompanionReserve => restoreCompanionReserve;
         public int BasePower => basePower;
         public StatType ScalingStat => scalingStat;
         public float StatScale => statScale;

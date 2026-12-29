@@ -28045,5 +28045,139 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
       }
     }
+  },
+  {
+    "feature": "CompanionAI_SharedMp",
+    "path": {
+      "key": "focus-sister-mp-recovery",
+      "title": "シスターが戦術で立ち止まって予備MPを速く移し、被弾や連携で専念を中断する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.BuildSustainedPickerContent",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionCommand.cs",
+          "symbol": "ActionCommand.FromLegacySlot",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.StartMpRecovery",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.Tick",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.InterruptFocus",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.StopMpRecovery",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "#550 予備切れ、満タン、時間切れでも終了する。戦術編集で旧アイテム使用を候補から外し、保存済みの行動番号は読み飛ばす。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "2637634ad5311d89af038d9d4dd22a9723cd90326dac5e8bbee99ee15bd3369d",
+        "Assets/MyAsset/Core/Actions/ActionCommand.cs": "c2d0c07b96bc1e843165f558eaf31f204a56594b7af2f5a7c2167ee7ff9589e6",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a77da3863fe2eb3d9b8d2665bfc879e3f459b5583e4b161e8595c1a3372b44f0",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5b1efd05ca77b96524e8dbcd2251292b362752d9ad463bf80ebb7f7f7d10ee09",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "c83b60a1df027a3a8c840d78ff49e9c9c4b0d88bcbc3bbd72ab4b33cb6595865",
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "3983a815dfedefd464d512e5a7f66952d7f3af3814ca217af4ffac1996eb2115",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "4fd69764a6ab0759d19e4104e7b1125d5e01893abdd13c15268c7a76d4267e2c",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "11b5db6822b33be5376de7c622f9487d9c1f852dd8eb489fe05c98b77c7bf960"
+      }
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "use-sister-mp-draught-from-knight-belt",
+      "title": "騎士が商店で買ったMP薬をベルトから使い、同行するシスターの予備MPを補充する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.Trade",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TryBuy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/ConsumableBelt.cs",
+          "symbol": "ConsumableBelt.TryAssign",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs",
+          "symbol": "PlayerItemUse3D.TryUseActive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs",
+          "symbol": "GameActionRuntime.TryUseConsumable3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.GetRestorableReserve",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs",
+          "symbol": "GameActionRuntime.TryCommitConsumable",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.RestoreReserveMp",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+      ],
+      "notes": "#551 消耗品4103。効果発揮時に対象やセーブ枠が異なる場合と、消滅中や予備満タンの場合は消費しない。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "2637634ad5311d89af038d9d4dd22a9723cd90326dac5e8bbee99ee15bd3369d",
+        "Assets/MyAsset/Core/Inventory/ConsumableBelt.cs": "3f503035f85d45fb2d29820c9f4ead2ff714cecf72f5bfdd57bfbbe573f3588d",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "83496d7c307c70ac250a165b961f6d029ecc5f0a48f8d22e33e100118d2063a2",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a77da3863fe2eb3d9b8d2665bfc879e3f459b5583e4b161e8595c1a3372b44f0",
+        "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "8566591722337a77a13d3239558920bcf078f130a868edfb924bb1f447056bf0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "5a34e9d834d74199be1ce0ee987ddc6bcbff30c5d9dce76fa7e9b9761799cc77",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "7b9f64ee4b93aeabf077f521ee445a7cc1e09bbf4a567447d5c6561e37ab95c1"
+      }
+    }
   }
 ]

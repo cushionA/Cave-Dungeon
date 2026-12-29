@@ -222,6 +222,42 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SisterRecovery_PickerSavesFocusAndRetiresItemUse()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            var original = NewTactic("Support");
+            sister.SetAIConfig(original);
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("即時行動"));
+            Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(b => b.text.StartsWith("アイテム使用")));
+            Submit(DialogButton("継続行動"));
+            Button focus = DialogButton("MP回復専念");
+            Assert.IsTrue(focus.enabledInHierarchy);
+            Assert.That(focus.tooltip, Does.Contain("予備MP"));
+            Submit(focus);
+            // 親のモード編集にも判定間隔の数値欄が残っているため、専念の継続時間を指定する。
+            Root.Q("dialog-layer").Query<FloatField>().ToList()
+                .Single(field => field.label == "最大継続時間(秒)").value = 2.5f;
+            Submit(DialogButton("決定"));
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+            AIMode saved = sister.GetAIConfig().modes[0];
+            ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
+            Assert.AreEqual(ActionExecType.Sustained, action.execType);
+            Assert.AreEqual((int)SustainedAction.MpRecover, action.paramId);
+            Assert.AreEqual(2.5f, action.paramValue);
+            Assert.AreEqual(original.modes[0].judgeInterval, saved.judgeInterval);
+        }
+
+        [UnityTest]
         public IEnumerator ActionPicker_PullLever_IsNotListedForSisterWithoutLevers()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);

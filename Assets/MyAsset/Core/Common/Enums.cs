@@ -258,7 +258,7 @@ namespace Game.Core
         Dodge,
         WarpToTarget,
         WarpBehind,
-        UseItem,
+        UseItem = 3, // 旧戦術の読込専用。消耗品を使えるのは騎士だけ。
         BodySlam = 5, // 保存済みの行動番号 4 は欠番。
         ShootExplosive,
         /// <summary>シスターがつながったレバーの操作地点まで行って引く（#327）。</summary>

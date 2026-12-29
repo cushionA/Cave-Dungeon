@@ -17,6 +17,8 @@ namespace Game.Runtime
             public readonly SaveManager saves;
             public readonly int slot;
             public readonly ulong loadRevision;
+            public readonly ulong slotRevision;
+            public readonly CompanionMpManager companionReserve;
             public readonly int itemId;
             public readonly bool consume;
             public readonly int mpCost;
@@ -34,7 +36,8 @@ namespace Game.Runtime
             public bool committed;
 
             public ConsumableUse(PlayerItemUse3D presenter, ActorRef owner, ActionCatalog.Entry action,
-                InventoryManager inventory, SaveManager saves, ConsumableDefinition item, bool usesLegacyPresentation)
+                InventoryManager inventory, SaveManager saves, ConsumableDefinition item,
+                CompanionMpManager companionReserve, bool usesLegacyPresentation)
             {
                 this.presenter = presenter;
                 this.owner = owner;
@@ -43,6 +46,8 @@ namespace Game.Runtime
                 this.saves = saves;
                 slot = saves.ActiveSlotIndex;
                 loadRevision = saves.LoadRevision;
+                slotRevision = saves.ActiveSlotRevision;
+                this.companionReserve = companionReserve;
                 itemId = item.ItemId;
                 consume = item.ConsumeOnUse;
                 mpCost = item.MpCost;
@@ -71,12 +76,19 @@ namespace Game.Runtime
             SaveManager saves = GameManager.Saves;
             if (_startingConsumable != null || presenter == null || !presenter.isActiveAndEnabled
                 || owner == null || !owner.IsAlive || !owner.Body.enabled || item == null || item.UseAction == null
-                || inventory == null || saves == null || inventory.GetConsumableCount(item.ItemId) <= 0
+                || inventory == null || saves == null || saves.IsApplyingLoad || inventory.GetConsumableCount(item.ItemId) <= 0
                 || item.MpCost < 0 || item.BasePower <= 0 || !Finite(item.StatScale) || item.StatScale < 0f) { return false; }
 
             ActorRef actor = owner.Actor;
             if ((_data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) == 0
                 || !HasConsumableMp(_data.GetResources(actor.Hash).currentMp, item.MpCost)) { return false; }
+
+            CompanionMpManager reserve = null;
+            if (item.RestoreCompanionReserve)
+            {
+                reserve = RestorableReserve(owner);
+                if (reserve == null || item.UseAction is AttackInfo) { return false; }
+            }
 
             int definitionId;
             try { definitionId = _catalog.Register(item.UseAction, actor); }
@@ -92,7 +104,7 @@ namespace Game.Runtime
                 return false;
             }
 
-            _startingConsumable = new ConsumableUse(presenter, actor, entry, inventory, saves, item,
+            _startingConsumable = new ConsumableUse(presenter, actor, entry, inventory, saves, item, reserve,
                 usesLegacyPresentation: owner.AnimationController == null);
             try
             {
@@ -103,6 +115,12 @@ namespace Game.Runtime
                 }, out instanceId);
             }
             finally { _startingConsumable = null; }
+        }
+
+        private static CompanionMpManager RestorableReserve(CharacterActor3D owner)
+        {
+            var companion = owner.PlayerControls != null ? owner.PlayerControls.Companion : null;
+            return companion != null ? companion.GetRestorableReserve(owner) : null;
         }
 
         private static bool CanReleaseItemAttack(CharacterActor3D owner, AttackShape3D shape, Element element)
@@ -140,6 +158,9 @@ namespace Game.Runtime
                 || owner.Actor != use.owner || !owner.Body.enabled || _data.GetFlags(use.owner.Hash).IsVanished
                 || !scene.isLoaded || !ReferenceEquals(GameManager.Saves, use.saves)
                 || use.saves.ActiveSlotIndex != use.slot || use.saves.LoadRevision != use.loadRevision
+                || use.saves.ActiveSlotRevision != use.slotRevision || use.saves.IsApplyingLoad
+                // 個体の登録世代が変わると予備MPの管理者も替わる。別のシスターに薬を渡さない。
+                || (use.companionReserve != null && use.companionReserve != RestorableReserve(owner))
                 || use.inventory.GetConsumableCount(use.itemId) <= 0
                 || use.isAttack != (combat != null)
                 || (combat != null && !CanReleaseItemAttack(owner, combat.attack3D.shape, combat.attack.attackElement))
@@ -155,7 +176,11 @@ namespace Game.Runtime
             if (use.consume && !ItemUsageLogic.TryUseConsumable(use.inventory, use.itemId)) { return false; }
             if (use.mpCost > 0) { vitals.currentMp -= use.mpCost; }
 
-            if (combat == null)
+            if (use.companionReserve != null)
+            {
+                use.companionReserve.RestoreReserveMp(power);
+            }
+            else if (combat == null)
             {
                 vitals.currentHp = (int)Math.Min(maxHp, (long)vitals.currentHp + power);
             }

@@ -58,3 +58,10 @@ MonoBehaviour:
     displayName: "炎の魔導書"
     buyPrice: 10
     maxStack: 1
+  - itemId: 4103
+    category: 3
+    displayName: "シスターのMP薬"
+    buyPrice: 20
+    maxStack: 99
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: ea7701b79524470e9dccbb8552bf0ed8, type: 2}

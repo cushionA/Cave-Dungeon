@@ -20,6 +20,8 @@ namespace Game.Runtime
         private readonly CharacterActor3D _knight;
         private readonly PlayerCharacterInput3D _knightInput;
         private readonly GameActionRuntime _actions;
+        private readonly CompanionMpManager _mp;
+        private double _focusStoppedAt = double.NegativeInfinity;
         private readonly GameEvents _events;
         private readonly SaveManager _saves;
         private readonly AttackInfo[] _attacks;
@@ -67,15 +69,18 @@ namespace Game.Runtime
         private EncounterExplosiveAim3D.Selection _selectedExplosive;
 
         public int ActiveModeIndex => _modes.CurrentModeIndex;
-        public bool IsExecuting => _instance != 0 && _actions.Execution.TryGetInstance(_instance, out _);
+        public bool IsExecuting => _motion == ActionCommandKind.MpRecover
+            || _instance != 0 && _actions.Execution.TryGetInstance(_instance, out _);
         public event Action OnActionCompleted;
 
         internal CompanionTactics3D(CharacterActor3D owner, CharacterActor3D knight, GameActionRuntime actions,
             AttackInfo[] attacks, float sightRange, LayerMask obstructionLayers, float followDistance,
-            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null, Lever3D[] levers = null)
+            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null, Lever3D[] levers = null,
+            CompanionMpManager mp = null)
         {
             _levers = levers ?? Array.Empty<Lever3D>();
             _owner = owner;
+            _mp = mp;
             _ownerRef = owner.Actor;
             _knight = knight;
             _knightInput = knight != null ? knight.GetComponent<PlayerCharacterInput3D>() : null;
@@ -103,7 +108,7 @@ namespace Game.Runtime
 
         private bool CanChangeMode()
         {
-            if (_motion != ActionCommandKind.Unsupported && Time.fixedTime < _motionEnd) { return false; }
+            if (_motion != ActionCommandKind.Unsupported && _motion != ActionCommandKind.MpRecover && Time.fixedTime < _motionEnd) { return false; }
             if (_instance != 0 && _actions.Execution.TryGetInstance(_instance, out ActionExecution ownAction)
                 && !ownAction.canCancel) { return false; }
             return !_actions.Execution.GetPrimary(_ownerRef.Hash, out ActionExecution primary)
@@ -316,7 +321,7 @@ namespace Game.Runtime
             }
 
             bool accepted = ResolveMode(orderAttempt, permitModeChange, deltaTime, out bool waitForBoundary);
-            if (evaluateActions && hasObservation && !waitForBoundary)
+            if (evaluateActions && hasObservation && !waitForBoundary && _motion != ActionCommandKind.MpRecover)
             {
                 _judgment.Tick(deltaTime, null, Time.fixedTime);
             }
@@ -530,8 +535,9 @@ namespace Game.Runtime
 
         private void RecordIncomingHit(DamageResult hit, int _, int __)
         {
-            if (hit.defenderRef != _ownerRef || hit.totalDamage <= 0 || !hit.attackerRef.IsValid
-                || _saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(hit.attackerRef)) { return; }
+            if (hit.defenderRef != _ownerRef || hit.totalDamage <= 0) { return; }
+            InterruptFocus();
+            if (!hit.attackerRef.IsValid || _saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(hit.attackerRef)) { return; }
 
             if (_hitLoadRevision != _saves.LoadRevision)
             {
@@ -631,11 +637,30 @@ namespace Game.Runtime
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
             or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive
-            or ActionCommandKind.PullLever or ActionCommandKind.Dodge;
+            or ActionCommandKind.PullLever or ActionCommandKind.Dodge or ActionCommandKind.MpRecover;
+
+        private bool CanFocus(float timeout) => _mp != null && _mp.CanFocus && float.IsFinite(timeout) && timeout >= 0f
+            && _focusStoppedAt != Time.fixedTimeAsDouble && !_actions.Execution.GetPrimary(_ownerRef.Hash, out _)
+            && !GameManager.Data.GetStatusEffects(_ownerRef.Hash).BlocksActions;
+
+        internal void InterruptFocus()
+        {
+            if (_motion != ActionCommandKind.MpRecover) { return; }
+            _mp.StopMpRecovery();
+            // 同じ固定更新で期限切れや被弾直後の再選択が起きないようにする。
+            _focusStoppedAt = Time.fixedTimeAsDouble;
+            _motion = ActionCommandKind.Unsupported;
+            _motionEnd = 0f;
+        }
 
         private bool CanUseObservedAction(ActionSlot slot, int targetHash)
         {
+            if (slot.execType == ActionExecType.Sustained && slot.paramId == (int)SustainedAction.MpRecover)
+            {
+                return CanFocus(slot.paramValue);
+            }
             if (slot.execType != ActionExecType.Instant) { return true; }
+            if (slot.paramId == (int)InstantAction.UseItem) { return false; }
             if (slot.paramId == (int)InstantAction.ShootExplosive) { return TrySelectExplosive(targetHash); }
             if (slot.paramId == (int)InstantAction.PullLever) { return _encounter == null && TrySelectLever(targetHash); }
             if (slot.paramId == (int)InstantAction.Dodge)
@@ -671,7 +696,15 @@ namespace Game.Runtime
             if (!Supports(command.kind)) { return new ActionDispatchResult(ActionDispatchStatus.Unsupported); }
             if (IsExecuting) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
             ActorRef target = _observation.TryGetActor(targetHash, out AIActorObservation captured) ? captured.actor : default;
-            if (command.kind == ActionCommandKind.ShootExplosive)
+            if (command.kind == ActionCommandKind.MpRecover)
+            {
+                if (!CanFocus(command.sustained.duration)) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
+                _mp.StartMpRecovery(command.sustained.duration);
+                _motion = command.kind;
+                _motionTarget = default;
+                _motionEnd = float.PositiveInfinity;
+            }
+            else if (command.kind == ActionCommandKind.ShootExplosive)
             {
                 if ((_selectedExplosive.Prop == null || _explosiveObservationTick != _observation.Tick
                     || _selectedExplosive.Enemy != target) && !TrySelectExplosive(targetHash))
@@ -768,6 +801,7 @@ namespace Game.Runtime
 
         public void CancelForModeChange(bool force)
         {
+            InterruptFocus();
             if (_instance != 0) { _actions.Execution.Cancel(_instance, force); }
             _instance = 0;
             _motion = ActionCommandKind.Unsupported;

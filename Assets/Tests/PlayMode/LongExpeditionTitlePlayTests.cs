@@ -140,6 +140,81 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator SisterRecovery_MockBeltRestoresOnlyTheCurrentSistersReserve() => CheckSisterDraught(false);
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_LongBeltRestoresOnlyTheCurrentSistersReserve() => CheckSisterDraught(true);
+
+        private IEnumerator CheckSisterDraught(bool journey)
+        {
+            const int itemId = 4103;
+            if (journey) { yield return LaunchJourney(); }
+            else
+            {
+                yield return LoadTitle();
+                Submit(Slot(0));
+                yield return WaitFor(WorldStarted, "遠征の起動");
+            }
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            Scene scene = SceneManager.GetActiveScene();
+            var knight = Find<CharacterActor3D>(scene, "[PLACEHOLDER] Knight");
+            var sister = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<CompanionController3D>()).Single();
+            var use = knight.GetComponent<PlayerItemUse3D>();
+            var item = use.Items.SingleOrDefault(entry => entry.ItemId == itemId);
+            Assert.IsNotNull(item, "騎士の消耗品にシスターのMP薬を登録する");
+            var merchant = Find<NpcInteraction3D>(scene, "[PLACEHOLDER] Expedition mock merchant");
+            ExpeditionSavePoint3D.PlaceKnight(knight, merchant.transform.position + new Vector3(0f, .05f, -.65f), Quaternion.identity);
+            GameManager.Currency.Add(60);
+            int balance = GameManager.Currency.Balance;
+            Assert.IsTrue(merchant.TryInteract(knight));
+            var shop = Find<UIDocument>(scene, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            var display = shop.Q($"item-display-Consumable-{itemId}");
+            Assert.IsNotNull(display);
+            Assert.That(display.Q<Label>("item-display-details").text, Does.Contain("予備MP"));
+            var buy = display.parent.Query<Button>().ToList().Single(b => b.name?.StartsWith("shop-buy-") == true);
+            for (int i = 0; i < 3; i++) { ConfigPanelTestInput.Submit(buy); }
+            ConfigPanelTestInput.Submit(shop.Q<Button>("shop-close"));
+            Assert.AreEqual(balance - 60, GameManager.Currency.Balance);
+            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(itemId));
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, itemId));
+            Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+            var mp = sister.Mp;
+            Assert.IsFalse(use.TryUseActive(), "予備が満タンなら開始しない");
+            mp.ConsumeMp(40f);
+            float depleted = mp.CurrentMp;
+            mp.StartMpRecovery();
+            mp.Tick(1f);
+            Assert.AreEqual(depleted + 6f, mp.CurrentMp, .001f, "両方の野営地で専念時に追加回復する");
+            mp.StopMpRecovery();
+            mp.Tick(13f);
+            var execution = GameManager.Actions.Execution;
+            float reserve = mp.ReserveMp;
+            float current = mp.CurrentMp;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp -= 10;
+            int hp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            Assert.IsTrue(use.TryUseActive());
+            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(itemId));
+            execution.Tick(item.UseAction.GetMotion().preMotionDuration);
+            Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(itemId));
+            Assert.AreEqual(reserve + 25f, mp.ReserveMp, .001f);
+            Assert.AreEqual(current, mp.CurrentMp);
+            Assert.AreEqual(hp, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
+            execution.Tick(1f);
+            Assert.IsTrue(use.TryUseActive());
+            mp.RestoreReserveMp(mp.MaxReserveMp);
+            execution.Tick(1f);
+            Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(itemId), "発動前に予備が満タンになった");
+            mp.ConsumeMp(15f);
+            mp.Tick(1f);
+            Assert.IsTrue(use.TryUseActive());
+            mp.ApplyBarrierDamage(mp.CurrentMp);
+            execution.Tick(1f);
+            Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(itemId), "発動前にシスターが消滅した");
+            Assert.IsFalse(use.TryUseActive());
+        }
+
         private IEnumerator LaunchJourney()
         {
             yield return LoadTitle(titlePath: k_JourneyTitle);

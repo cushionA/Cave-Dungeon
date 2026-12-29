@@ -858,6 +858,116 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        private static CompanionAIConfig FocusTactic(float timeout = 0f)
+        {
+            var legacy = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.UseItem, paramValue = 4103f };
+            var focus = new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.MpRecover, paramValue = timeout };
+            Assert.IsFalse(CompanionController3D.SupportsAIAction(legacy));
+            return new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    actions = new[] { legacy, focus },
+                    actionRules = new[]
+                    {
+                        new AIRule { probability = 100, actionIndex = 0 },
+                        new AIRule { probability = 100, actionIndex = 1, conditions = new[] { new AICondition
+                        {
+                            conditionType = AIConditionType.MpRatio, filter = new TargetFilter { includeSelf = true },
+                            compareOp = CompareOp.Less, operandA = 50,
+                        } } },
+                    },
+                    defaultActionIndex = -1,
+                    judgeInterval = new Vector2(.1f, .04f),
+                } },
+            };
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_LegacyItemFallsThroughAndFocusStopsToTransferOnlyReserve()
+        {
+            var knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Companion);
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            yield return new WaitForFixedUpdate();
+            controller.SetAIConfig(FocusTactic());
+            Assert.AreEqual(1, GameManager.Inventory.Add(4103, ItemCategory.Consumable, 1, 99));
+            CompanionMpManager mp = controller.GetDamageBarrier(sister.Actor);
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = mp.MaxMp * .5f - .25f;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mp.IsRecovering);
+            float before = mp.CurrentMp;
+            float reserve = mp.ReserveMp;
+            float position = sister.transform.position.z;
+            for (int i = 0; i < 10; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(mp.IsRecovering, "開始条件を外れても自然終了まで専念する");
+            Assert.That(mp.CurrentMp - before, Is.EqualTo(6f * Time.fixedDeltaTime * 10).Within(.002f));
+            Assert.That(reserve - mp.ReserveMp, Is.EqualTo(mp.CurrentMp - before).Within(.002f));
+            Assert.That(sister.transform.position.z, Is.EqualTo(position).Within(.02f));
+            Assert.AreEqual(1, GameManager.Inventory.GetConsumableCount(4103));
+            controller.SetAIConfig(default);
+            Assert.IsFalse(mp.IsRecovering);
+            for (int i = 0; i < 10; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Greater(sister.transform.position.z, position);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_HitCooperationAndDisableInterruptFocus()
+        {
+            var knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.right * 2f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            yield return new WaitForFixedUpdate();
+            controller.SetAIConfig(FocusTactic());
+            CompanionMpManager mp = controller.GetDamageBarrier(sister.Actor);
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = 22f;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mp.IsRecovering);
+            LandHitOnSister(enemy, sister);
+            Assert.IsFalse(mp.IsRecovering);
+            Assert.IsFalse(mp.IsVanished);
+            for (int i = 0; !mp.IsRecovering && i < 50; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(mp.IsRecovering);
+            Assert.IsTrue(controller.TryCooperate(knight));
+            Assert.IsFalse(mp.IsRecovering);
+            for (int i = 0; !mp.IsRecovering && i < 50; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(controller.IsCooperating);
+            Assert.IsTrue(mp.IsRecovering);
+            controller.enabled = false;
+            Assert.IsFalse(mp.IsRecovering);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_TimeoutDoesNotSlideAndVanishClearsTheAction()
+        {
+            var knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.back * 3f, CharacterBelong.Ally, CharacterFeature.Companion);
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            yield return new WaitForFixedUpdate();
+            controller.SetAIConfig(FocusTactic(.12f));
+            CompanionMpManager mp = controller.GetDamageBarrier(sister.Actor);
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = 10f;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mp.IsRecovering);
+            for (int i = 0; mp.IsRecovering && i < 10; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(mp.IsRecovering);
+            for (int i = 0; !mp.IsRecovering && i < 10; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(mp.IsRecovering);
+            mp.ApplyBarrierDamage(mp.CurrentMp);
+            Assert.IsTrue(mp.IsVanished);
+            Assert.IsFalse(mp.IsRecovering);
+            float position = sister.transform.position.z;
+            mp.Tick(mp.ReturnSecondsRemaining + .01f);
+            Assert.IsFalse(mp.IsVanished);
+            Assert.IsFalse(mp.IsRecovering);
+            for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Greater(sister.transform.position.z, position);
+        }
+
         internal static CompanionAIConfig DodgeTactic(bool fallbackGuard = false)
         {
             var dodge = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.Dodge };

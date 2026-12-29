@@ -760,6 +760,7 @@ namespace Game.Runtime
             }
             if (!hasTacticalOrder && _interrupt.Holds(owner))
             {
+                if (sister != null) { sister.InterruptFocus(); }
                 actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
                 return;
             }
@@ -768,6 +769,7 @@ namespace Game.Runtime
             if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
             if (movementBlocked || reactiveGuard)
             {
+                if (sister != null) { sister.InterruptFocus(); }
                 if (!autonomous && _orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally
                     && CanReceiveRally(pending, owner))
                 {
@@ -793,6 +795,8 @@ namespace Game.Runtime
                 }
                 return;
             }
+            // 号令・隊列の移動に切り替わった場合、個別戦術の加速回復は持ち越さない。
+            if (sister != null) { sister.InterruptFocus(); }
             if (!autonomous && member.EscortTarget == null && TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
             {
                 actor.Motor.SimulateFixedStep(leverMove, leverJump, Time.fixedDeltaTime);

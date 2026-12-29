@@ -855,6 +855,21 @@
     "status": "pending"
   },
   {
+    "id": "ph-sister-mp-draught3d-asset",
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "type": "ScriptableObject",
+    "description": "騎士がシスターの予備MPを補う消耗品。両遠征のベルトと商店で同じ定義を使う。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_SisterMpDraught3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerItemUse3D",
+      "property": "items.Array.data[2]"
+    },
+    "status": "pending"
+  },
+  {
     "id": "ph-ember-flask3d-asset",
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "type": "ScriptableObject",

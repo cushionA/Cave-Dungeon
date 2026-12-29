@@ -9,7 +9,7 @@ namespace Game.Core
         private readonly CompanionMpSettings _settings;
         private double _reserveMp;
         private double _vanishRecovery;
-        private bool _isRecovering;
+        private float _focusRemaining;
         private bool _disposed;
 
         public float CurrentMp => TryGetActor(out ActionActorState actor) ? actor.resources.currentMp : 0f;
@@ -17,7 +17,11 @@ namespace Game.Core
         public float ReserveMp => (float)_reserveMp;
         public int MaxReserveMp => _settings.maxReserveMp;
         public bool IsVanished => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished;
-        public bool IsRecovering => _isRecovering;
+        public bool IsRecovering => _focusRemaining > 0f;
+        public bool CanFocus => TryGetActor(out ActionActorState actor) && CanFocusWith(actor);
+        private bool CanFocusWith(in ActionActorState actor) => _reserveMp > 0d && _settings.mpRecoverActionRate > 0f
+            && float.IsFinite(_settings.mpRecoverActionRate)
+            && !actor.flags.IsVanished && actor.resources.currentMp > 0f && actor.resources.currentMp < actor.maxMp;
         private float VanishRate => _settings.baseRecoveryRate * _settings.vanishRecoveryMultiplier;
         public float ReturnSecondsRemaining => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished && VanishRate > 0f
             ? (float)Math.Max(0d, (actor.maxMp - _vanishRecovery) / VanishRate) : 0f;
@@ -46,6 +50,7 @@ namespace Game.Core
         {
             if (IsVanished || !TryGetActor(out _)) { return 0f; }
             float spent = ConsumeMp(mpCost);
+            if (spent > 0f) { StopMpRecovery(); }
             if (CurrentMp <= 0f) { EnterVanishState(); }
             return spent;
         }
@@ -57,9 +62,18 @@ namespace Game.Core
             if (!TryGetActor(out actor)) { return; }
 
             bool vanished = actor.flags.IsVanished;
-            float rate = vanished ? VanishRate
-                : _settings.baseRecoveryRate + (_isRecovering ? _settings.mpRecoverActionRate : 0f);
-            float budget = Math.Max(0f, rate * deltaTime);
+            float budget = Math.Max(0f, (vanished ? VanishRate : _settings.baseRecoveryRate) * deltaTime);
+            if (IsRecovering)
+            {
+                if (!CanFocusWith(actor)) { StopMpRecovery(); }
+                else
+                {
+                    // 期限をまたぐ固定更新では、専念していた時間だけ加算する。
+                    float focused = Math.Min(_focusRemaining, Math.Max(deltaTime, 0f));
+                    budget += _settings.mpRecoverActionRate * focused;
+                    _focusRemaining -= focused;
+                }
+            }
             // 総MPが尽きても、満タンまで回復できたはずの時間は短縮しない。
             if (vanished) { _vanishRecovery += budget; }
             float before = actor.resources.currentMp;
@@ -68,6 +82,7 @@ namespace Game.Core
             // 固定更新ごとの丸め誤差が予備に蓄積しないよう、共有MPの実際の増分だけを移す。
             double transferred = (double)actor.resources.currentMp - before;
             _reserveMp = recovery == _reserveMp ? 0d : Math.Max(0d, _reserveMp - transferred);
+            if (actor.resources.currentMp >= actor.maxMp || _reserveMp <= 0d) { StopMpRecovery(); }
             if (vanished && _reserveMp <= 0d)
             {
                 float minimum = actor.maxMp * _settings.ResolveExhaustedReturnRatio();
@@ -79,12 +94,13 @@ namespace Game.Core
             if (returned) { OnReturn?.Invoke(); }
         }
 
-        public void StartMpRecovery()
+        public void StartMpRecovery(float timeout = 0f)
         {
-            if (!IsVanished && TryGetActor(out _)) { _isRecovering = true; }
+            if (IsRecovering || !CanFocus || !float.IsFinite(timeout) || timeout < 0f) { return; }
+            _focusRemaining = SustainedActionMetadata.IsUnlimited(timeout) ? float.PositiveInfinity : timeout;
         }
 
-        public void StopMpRecovery() => _isRecovering = false;
+        public void StopMpRecovery() => _focusRemaining = 0f;
 
         public void RestoreReserveMp(int amount)
         {
@@ -96,7 +112,7 @@ namespace Game.Core
             if (!TryGetActor(out ActionActorState actor)) { return; }
             actor.flags.IsVanished = true;
             _vanishRecovery = 0d;
-            _isRecovering = false;
+            StopMpRecovery();
             actor.resources.currentMp = 0f;
             _world.CommitActor(_ownerHash, actor);
             OnVanish?.Invoke();
@@ -111,7 +127,7 @@ namespace Game.Core
         public void Dispose()
         {
             _disposed = true;
-            _isRecovering = false;
+            StopMpRecovery();
             OnVanish = null;
             OnReturn = null;
         }

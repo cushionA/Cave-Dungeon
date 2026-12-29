@@ -1,4 +1,4 @@
-// 行動ピッカーダイアログ関連 (タブ: 攻撃/詠唱/即時/継続/アイテム) を担当する partial。
+// 行動ピッカーダイアログ関連 (タブ: 攻撃/詠唱/即時/継続) を担当する partial。
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,23 +14,12 @@ namespace Game.Runtime
     /// </summary>
     public partial class CompanionAISettingsController
     {
-        // =========================================================================
-        // Action Picker Popup (Tabs: 攻撃/詠唱/即時/継続/アイテム使用)
-        // 号令(Broadcast)タブは仲間AIでは使わないため非表示。
-        // UseItem は Instant タブから分離して独立したアイテム選択タブにする。
-        // =========================================================================
-
-        /// <summary>
-        /// 行動ピッカーのタブ識別子。ActionExecType と 1:1 ではなく、
-        /// アイテム使用は InstantAction.UseItem の別タブとして扱う。
-        /// </summary>
         private enum PickerTabId : byte
         {
             Attack,
             Cast,
             Instant,
             Sustained,
-            Item,
         }
 
         /// <summary>
@@ -44,7 +33,6 @@ namespace Game.Runtime
                 case PickerTabId.Cast:      return "詠唱/発射";
                 case PickerTabId.Instant:   return "即時行動";
                 case PickerTabId.Sustained: return "継続行動";
-                case PickerTabId.Item:      return "アイテム使用";
                 default:                    return "?";
             }
         }
@@ -55,13 +43,11 @@ namespace Game.Runtime
             PickerTabId.Cast => "魔法、スキル、支援、召喚から、ルールで使う技を選びます。",
             PickerTabId.Instant => "回避や爆発物への射撃など、その場で一度行う行動を選びます。",
             PickerTabId.Sustained => "移動やガードなどを選び、その行動を続ける時間を指定します。",
-            PickerTabId.Item => "ルールの条件を満たしたときに使うアイテムを選びます。",
             _ => string.Empty,
         };
 
         /// <summary>
         /// 既存 ActionSlot から、ピッカーを開くときの初期タブを決める。
-        /// Instant.UseItem はアイテムタブへ、それ以外は該当 ActionExecType へマップ。
         /// </summary>
         private static PickerTabId ResolveInitialTab(ActionSlot slot)
         {
@@ -70,8 +56,7 @@ namespace Game.Runtime
                 case ActionExecType.Attack:    return PickerTabId.Attack;
                 case ActionExecType.Cast:      return PickerTabId.Cast;
                 case ActionExecType.Sustained: return PickerTabId.Sustained;
-                case ActionExecType.Instant:
-                    return slot.paramId == (int)InstantAction.UseItem ? PickerTabId.Item : PickerTabId.Instant;
+                case ActionExecType.Instant:   return PickerTabId.Instant;
                 // Broadcast や未対応タイプは攻撃タブ扱い（仲間AIでは Broadcast 未使用）
                 default: return PickerTabId.Attack;
             }
@@ -102,7 +87,6 @@ namespace Game.Runtime
                 PickerTabId.Cast,
                 PickerTabId.Instant,
                 PickerTabId.Sustained,
-                PickerTabId.Item,
             };
 
             Dictionary<PickerTabId, Button> tabButtons = new Dictionary<PickerTabId, Button>();
@@ -171,14 +155,11 @@ namespace Game.Runtime
                 case PickerTabId.Sustained:
                     BuildSustainedPickerContent(container, onPicked);
                     break;
-                case PickerTabId.Item:
-                    BuildItemPickerContent(container, onPicked);
-                    break;
             }
         }
 
         /// <summary>
-        /// 即時行動（Instant）のピッカー。アイテム使用は専用タブに並べる。
+        /// 旧戦術の読込専用のアイテム使用は候補から除く。
         /// </summary>
         private void BuildInstantPickerContent(VisualElement container, Action<ActionSlot> onPicked)
         {
@@ -228,62 +209,6 @@ namespace Game.Runtime
                     DisableUnsupportedAction(item);
                 }
                 else if (!IsActionUnlocked(ActionExecType.Instant, paramId))
-                {
-                    DisableLockedAction(item);
-                }
-                AddPickerItem(container, item);
-            }
-        }
-
-        /// <summary>
-        /// アイテム使用ピッカー。_itemCatalog から候補を並べる。
-        /// 選択された ActionSlot は InstantAction.UseItem + paramValue=itemId の形で返す。
-        /// </summary>
-        private void BuildItemPickerContent(VisualElement container, Action<ActionSlot> onPicked)
-        {
-            if (_itemCatalog == null || _itemCatalog.Length == 0)
-            {
-                Label empty = new Label("(アイテムカタログが未設定です)");
-                empty.AddToClassList("mode-detail-empty");
-                container.Add(empty);
-                return;
-            }
-
-            // UseItem アクション自体が未解放ならアイテム全体も使用不可扱い
-            bool unlocked = IsActionUnlocked(ActionExecType.Instant, (int)InstantAction.UseItem);
-
-            for (int i = 0; i < _itemCatalog.Length; i++)
-            {
-                CompanionItemEntry entry = _itemCatalog[i];
-                if (entry == null)
-                {
-                    continue;
-                }
-                int itemId = entry.itemId;
-                string displayName = string.IsNullOrEmpty(entry.itemName)
-                    ? ("アイテム#" + itemId)
-                    : entry.itemName;
-
-                Button item = new Button(() =>
-                {
-                    ActionSlot slot = new ActionSlot
-                    {
-                        execType = ActionExecType.Instant,
-                        paramId = (int)InstantAction.UseItem,
-                        paramValue = itemId,
-                        displayName = displayName,
-                    };
-                    onPicked?.Invoke(slot);
-                });
-                item.text = displayName;
-                item.tooltip = string.IsNullOrEmpty(entry.description)
-                    ? $"条件を満たしたときに「{displayName}」を使います。" : entry.description;
-                item.AddToClassList("action-picker-item");
-                if (!IsRuntimeActionSupported(ActionExecType.Instant, (int)InstantAction.UseItem))
-                {
-                    DisableUnsupportedAction(item);
-                }
-                else if (!unlocked)
                 {
                     DisableLockedAction(item);
                 }
