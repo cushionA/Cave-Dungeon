@@ -33,21 +33,6 @@ namespace Game.Core
 
         public void RemoveAt(int index) => _pins.RemoveAt(index);
 
-        /// <summary><paramref name="radius"/> 以内で最も近いピンの番号。なければ -1。</summary>
-        public int FindNearest(Vector2 position, float radius)
-        {
-            int found = -1;
-            float best = radius * radius;
-            for (int i = 0; i < _pins.Count; i++)
-            {
-                float distance = (_pins[i] - position).sqrMagnitude;
-                if (distance > best) { continue; }
-                best = distance;
-                found = i;
-            }
-            return found;
-        }
-
         object ISaveable.Serialize()
         {
             List<string> saved = new List<string>(_pins.Count);
