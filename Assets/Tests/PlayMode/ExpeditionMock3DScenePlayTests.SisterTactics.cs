@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
+using UnityEngine.UIElements;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -11,6 +13,89 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
+        private static void SelectTacticsOption(VisualElement root, string text)
+        {
+            Button button = root.Q("dialog-layer").Children().Last().Query<Button>().ToList()
+                .Single(option => option.text == text);
+            Assert.IsTrue(button.enabledInHierarchy);
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+
+        [UnityTest]
+        public IEnumerator TacticsTable_Homing_OffersNearestEnemyForAuthoredMode()
+            => VerifyHomingTactic(addMode: false);
+
+        [UnityTest]
+        public IEnumerator TacticsTable_Homing_NewModeUsesExistingTargetAndNewShortcut()
+            => VerifyHomingTactic(addMode: true);
+
+        private IEnumerator VerifyHomingTactic(bool addMode)
+        {
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var controller = sister.GetComponent<CompanionController3D>();
+            var editor = Find<CompanionAISettingsController>("Expedition companion AI settings");
+            editor.OpenFor(controller);
+            yield return null;
+            var root = editor.GetComponent<UIDocument>().rootVisualElement;
+            int index = addMode ? controller.GetAIConfig().modes.Length : 0;
+            if (addMode)
+            {
+                Button add = root.Q<Button>(className: "mode-slot--add");
+                using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+                submit.target = add;
+                add.SendEvent(submit);
+            }
+            Submit(root, $"mode-edit-{index}");
+            Assert.IsNull(root.Q("suggest-nearest-enemy"));
+            SelectTacticsOption(root, "＋ 行動を追加");
+            SelectTacticsOption(root, "追尾弾");
+            SelectTacticsOption(root, "保存");
+            if (addMode) { Assert.IsNull(root.Q("suggest-nearest-enemy")); }
+            else { Submit(root, "suggest-nearest-enemy"); }
+            SelectTacticsOption(root, "保存");
+            if (addMode)
+            {
+                Submit(root, "shortcut-tab-button");
+                var choice = root.Q<DropdownField>("shortcut-dropdown-0");
+                choice.index = index + 1;
+                Assert.AreEqual(root.Q<Button>($"mode-edit-{index}").text, choice.value);
+            }
+            Submit(root, "save-button");
+            Submit(root, "back-button");
+            var mode = controller.GetAIConfig().modes[index];
+            Assert.AreEqual(0, mode.targetRules.Single().actionIndex);
+            Assert.AreEqual(TargetSortKey.Distance, mode.targetSelects.Single().sortKey);
+            Assert.AreEqual(CharacterBelong.Enemy, mode.targetSelects[0].filter.belong);
+            Assert.AreEqual(sister.GetComponent<EncounterCombatant3D>().Attack.PersistentId,
+                mode.actions[mode.actionRules.Single().actionIndex].actionDefinitionId);
+            if (addMode)
+            {
+                Assert.IsTrue(controller.TryActivateTacticShortcut(knight, 0));
+                for (int i = 0; i < 50 && controller.ActiveModeIndex != index; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.AreEqual(index, controller.ActiveModeIndex);
+            }
+            var combat = Find<EncounterCombat3D>("East bridge battle");
+            var shield = Find<CharacterActor3D>("Shield ally A");
+            shield.gameObject.SetActive(true);
+            var enemy = Find<CharacterActor3D>("Enemy vanguard A");
+            yield return EnterSisterBattle(knight, combat, sister);
+            ArrangeBridgeAttacks(combat, shield, sister, enemy, 7f);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(shield.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 5f }));
+            bool fired = false;
+            using var starts = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == sister.Actor
+                    && notice.execution.targetRef == enemy.Actor) { fired = true; }
+            });
+            for (int i = 0; i < 100 && !fired; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(fired, "射程内の敵を狙って追尾弾を撃つ");
+        }
+
         [UnityTest]
         public IEnumerator BridgeSister_UneditedEscortsKnightAndFollowsTheShieldHit()
         {

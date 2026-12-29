@@ -30,6 +30,40 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void RemoveMiddleMode_SaveAndReload_PreservesDestinationsAndPriority()
+        {
+            foreach (string name in new[] { "A", "B", "C" })
+            {
+                Assert.IsTrue(_logic.AddModeToBuffer(new AIMode { modeName = name }));
+            }
+            ModeTransitionRule Transition(int from, int to) => new() { sourceModeIndex = from, targetModeIndex = to };
+            _logic.SetTransitionRulesInBuffer(new[]
+            {
+                Transition(0, 1), Transition(1, 2), Transition(-1, 1),
+                Transition(0, 2), Transition(2, 0), Transition(-1, 2),
+            });
+            _logic.ApplyBufferToCurrentTactic();
+            Assert.IsTrue(_logic.RemoveModeFromBuffer(1));
+            Assert.AreEqual(6, _logic.CurrentTactic.modeTransitionRules.Length);
+            string id = _logic.SaveBufferAsNewPreset("AC");
+            Assert.NotNull(id);
+            CompanionAIConfig saved = _tacticalRegistry.GetById(id).Value;
+            Assert.AreEqual("A", saved.modes[0].modeName);
+            Assert.AreEqual("C", saved.modes[1].modeName);
+            CollectionAssert.AreEqual(new[] { Transition(0, 1), Transition(1, 0), Transition(-1, 1) }, saved.modeTransitionRules);
+
+            RuleModeDecider decider = new();
+            ushort[] ids = { 7, 9 };
+            decider.Configure(saved.modeTransitionRules, ids);
+            foreach (ushort current in ids)
+            {
+                var view = new ModeDecisionView(null, ids, new ActorDecisionState(current, 0, 0), 0, 0, 1);
+                Assert.IsTrue(decider.TryPropose(view, out ModeProposal proposal));
+                Assert.AreEqual(current == 7 ? 9 : 7, proposal.ModeId);
+            }
+        }
+
+        [Test]
         public void CompanionAISettingsLogic_Initial_State_IsClean()
         {
             Assert.IsFalse(_logic.IsDirty);

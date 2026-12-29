@@ -1,6 +1,7 @@
 // モード詳細/モード遷移/統合行動ルール編集ダイアログ (コアダイアログ群) を担当する partial。
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Game.Core;
@@ -94,27 +95,18 @@ namespace Game.Runtime
             targetSelectsSection.Add(targetSelectsList);
 
             Action rebuildTargetSelects = null;
-            rebuildTargetSelects = () => RebuildTargetSelectList(
-                targetSelectsList,
-                () => working.targetSelects,
-                arr => working.targetSelects = arr,
-                rebuildTargetSelects,
-                () => working.targetRules,
-                arr => working.targetRules = arr);
-            rebuildTargetSelects();
+            Action rebuildTargetRules = null;
+            rebuildTargetSelects = () =>
+            {
+                RebuildTargetSelectList(targetSelectsList, () => working.targetSelects,
+                    arr => working.targetSelects = arr, rebuildTargetSelects,
+                    () => working.targetRules, arr => working.targetRules = arr);
+                rebuildTargetRules();
+            };
 
             Button addTargetSelectButton = new Button(() =>
             {
-                AITargetSelect newTs = new AITargetSelect
-                {
-                    sortKey = TargetSortKey.Distance,
-                    isDescending = false,
-                    filter = new TargetFilter
-                    {
-                        belong = CharacterBelong.Enemy,
-                        includeSelf = false,
-                    },
-                };
+                AITargetSelect newTs = NearestEnemy();
                 int newCount = (working.targetSelects != null ? working.targetSelects.Length : 0) + 1;
                 AITargetSelect[] newArr = new AITargetSelect[newCount];
                 if (working.targetSelects != null)
@@ -140,23 +132,36 @@ namespace Game.Runtime
             targetRulesList.AddToClassList("mode-detail-list");
             targetRulesSection.Add(targetRulesList);
 
-            Action rebuildTargetRules = null;
-            rebuildTargetRules = () => RebuildTargetRuleList(
-                targetRulesList,
-                () => working.targetRules,
-                arr => working.targetRules = arr,
-                () => working,
-                rebuildTargetRules);
-            rebuildTargetRules();
+            var targetHint = new VisualElement();
+            void RefreshTargetHint()
+            {
+                targetHint.Clear();
+                if (working.targetRules.Length != 0 || !RequiresTarget(working)) { return; }
+                var warning = new Label("狙う相手が未設定です。敵を指定する行動を使うには標的を設定してください。");
+                warning.AddToClassList("modal-dialog__body");
+                targetHint.Add(warning);
+                var suggest = new Button(() =>
+                {
+                    int index = working.targetSelects.Length;
+                    Array.Resize(ref working.targetSelects, index + 1);
+                    working.targetSelects[index] = NearestEnemy();
+                    working.targetRules = new[] { AlwaysTarget(index) };
+                    rebuildTargetSelects();
+                }) { name = "suggest-nearest-enemy", text = "近い敵を狙う" };
+                suggest.AddToClassList("secondary-button");
+                targetHint.Add(suggest);
+            }
+            rebuildTargetRules = () =>
+            {
+                RebuildTargetRuleList(targetRulesList, () => working.targetRules,
+                    arr => working.targetRules = arr, () => working, rebuildTargetRules);
+                RefreshTargetHint();
+            };
+            rebuildTargetSelects();
 
             Button addTargetRuleButton = new Button(() =>
             {
-                AIRule newRule = new AIRule
-                {
-                    conditions = new AICondition[0],
-                    actionIndex = 0,
-                    probability = 100,
-                };
+                AIRule newRule = AlwaysTarget(0);
                 int newCount = (working.targetRules != null ? working.targetRules.Length : 0) + 1;
                 AIRule[] newArr = new AIRule[newCount];
                 if (working.targetRules != null)
@@ -188,6 +193,7 @@ namespace Game.Runtime
             Label actionHint = new Label("最初に条件が合った行動を取ります。どれも合わない時は基本行動に戻ります。");
             actionHint.AddToClassList("section-hint");
             actionSection.Add(actionHint);
+            actionSection.Add(targetHint);
 
             VisualElement unifiedList = new VisualElement();
             unifiedList.AddToClassList("mode-detail-list");
@@ -197,32 +203,21 @@ namespace Game.Runtime
 
             // struct working を reassign する必要があるので getter/setter closure で書き戻す
             Action rebuildUnified = null;
-            rebuildUnified = () => RebuildUnifiedActionList(
-                unifiedList,
-                () => working,
-                m => working = m,
-                rebuildUnified);
+            rebuildUnified = () =>
+            {
+                RebuildUnifiedActionList(unifiedList, () => working, m => working = m, rebuildUnified);
+                RefreshTargetHint();
+            };
             rebuildUnified();
 
             Button addActionRuleButton = new Button(() =>
             {
                 ShowActionPickerDialog(PickerTabId.Attack, picked =>
                 {
-                    working = CompanionAISettingsLogic.AddActionRuleWithNewSlot(
-                        working,
-                        new AICondition[0],
-                        picked,
-                        100);
-                    rebuildUnified();
-                    // 追加直後に編集ダイアログを開いて条件入力を促す。
-                    // 行クリック経路と完全に同じ共通エントリを使い、振る舞いを一元化する。
-                    int newIdx = working.actionRules.Length - 1;
-                    OpenActionRuleEditorForIndex(
-                        newIdx,
-                        isNewlyAdded: true,
-                        () => working,
-                        m => working = m,
-                        rebuildUnified);
+                    AIMode draft = CompanionAISettingsLogic.AddActionRuleWithNewSlot(
+                        working, Array.Empty<AICondition>(), picked, 100);
+                    OpenActionRuleEditorForIndex(draft.actionRules.Length - 1, isNewlyAdded: true,
+                        () => draft, m => working = m, rebuildUnified);
                 });
             });
             addActionRuleButton.text = "＋ 行動を追加";
@@ -234,14 +229,15 @@ namespace Game.Runtime
             VisualElement buttons = BuildButtonRow();
             buttons.Add(BuildDialogButton("保存", "primary-button", () =>
             {
-                // modeId を空にして独立コピー扱い（参照リンクを切る安全弁）
-                working.modeId = "";
-                // 編集中に発生した orphan ActionSlot を保存時に一括 GC し、
-                // actionRules/defaultActionIndex を詰め後のインデックスにリマップする
-                working = CompanionAISettingsLogic.GcOrphanActionSlots(working);
-                _logic.UpdateModeInBuffer(slotIndex, working);
-                RefreshEditor();
-                RefreshDirtyIndicator();
+                // 未変更なら出撃時の号令やプリセットの参照先を保ち、編集済みにしない。
+                if (!SameModeSettings(modes[slotIndex], working))
+                {
+                    working.modeId = "";
+                    working = CompanionAISettingsLogic.GcOrphanActionSlots(working);
+                    _logic.UpdateModeInBuffer(slotIndex, working);
+                    RefreshEditor();
+                    RefreshDirtyIndicator();
+                }
                 _modeSlotsContainer.Q<Button>($"mode-edit-{slotIndex}").Focus();
             }));
             buttons.Add(BuildDialogButton("キャンセル", "secondary-button", null));
@@ -351,6 +347,10 @@ namespace Game.Runtime
                     AIMode m = getMode();
                     if (m.actionRules != null && idx < m.actionRules.Length)
                     {
+                        if (editedMeta.replacement.HasValue)
+                        {
+                            m = CompanionAISettingsLogic.ReplaceActionRuleSlot(m, idx, editedMeta.replacement.Value);
+                        }
                         AIRule r = m.actionRules[idx];
                         r.conditions = editedMeta.conditions;
                         r.probability = editedMeta.probability;
@@ -360,13 +360,6 @@ namespace Game.Runtime
                         m.actionRules = rules.ToArray();
                         setMode(m);
                     }
-                    rebuild();
-                },
-                onActionChanged: pickedNewSlot =>
-                {
-                    AIMode m = getMode();
-                    m = CompanionAISettingsLogic.ReplaceActionRuleSlot(m, idx, pickedNewSlot);
-                    setMode(m);
                     rebuild();
                 },
                 onDuplicate: () =>
@@ -503,14 +496,14 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// 編集ダイアログから返ってくる「ルールのメタ情報（条件・確率）」。
-        /// ActionSlot 差し替えは別コールバックで通知するため、ここには含めない。
+        /// 行動詳細で保存した内容。差し替えた技も判定順を変える前の規則に適用する。
         /// </summary>
         private struct EditedRuleMeta
         {
             public AICondition[] conditions;
             public byte probability;
             public int priority;
+            public ActionSlot? replacement;
         }
 
         // =========================================================================
@@ -530,11 +523,11 @@ namespace Game.Runtime
             int priority,
             bool isNewlyAdded,
             Action<EditedRuleMeta> onConfirmMeta,
-            Action<ActionSlot> onActionChanged,
             Action onDuplicate,
             Action onDelete)
         {
             AIRule working = CloneRule(initialRule);
+            ActionSlot? replacement = null;
 
             string titleText = isNewlyAdded ? "追加した行動の条件を設定" : FormatRuleActionName(working, parentMode);
             VisualElement dialog = BuildModalDialog(
@@ -563,9 +556,7 @@ namespace Game.Runtime
                     ResolveInitialTabSafe(parentMode, working.actionIndex),
                     picked =>
                     {
-                        // 親UI側で ReplaceActionRuleSlot を呼ぶ（共有判定込み）。
-                        // 本ダイアログはスタック下層に残るので、ここでは chip のラベルだけ更新する。
-                        onActionChanged?.Invoke(picked);
+                        replacement = picked;
                         UpdateActionChipLabel(actionChip, picked);
                     });
             });
@@ -592,39 +583,11 @@ namespace Game.Runtime
                 rebuildConditions);
             rebuildConditions();
 
-            Button addCondButton = new Button(() =>
+            Button addCondButton = BuildAddConditionButton(50, updated =>
             {
-                // 新規条件を追加し、その場で編集ダイアログを開いて入力を促す
-                int newCount = (working.conditions != null ? working.conditions.Length : 0) + 1;
-                AICondition[] newArr = new AICondition[newCount];
-                if (working.conditions != null)
-                {
-                    for (int i = 0; i < working.conditions.Length; i++)
-                    {
-                        newArr[i] = working.conditions[i];
-                    }
-                }
-                AICondition blank = new AICondition
-                {
-                    conditionType = AIConditionType.HpRatio,
-                    compareOp = CompareOp.LessEqual,
-                    operandA = 50,
-                    operandB = 0,
-                    filter = new TargetFilter(),
-                };
-                newArr[newCount - 1] = blank;
-                working.conditions = newArr;
+                Array.Resize(ref working.conditions, working.conditions.Length + 1);
+                working.conditions[^1] = updated;
                 rebuildConditions();
-
-                int addedIdx = newCount - 1;
-                ShowConditionEditorDialog(blank, updated =>
-                {
-                    if (working.conditions != null && addedIdx < working.conditions.Length)
-                    {
-                        working.conditions[addedIdx] = updated;
-                    }
-                    rebuildConditions();
-                });
             });
             addCondButton.text = "＋ 条件を追加";
             addCondButton.tooltip = "新しい条件を追加（すべて AND で結合されます）";
@@ -678,6 +641,7 @@ namespace Game.Runtime
                     conditions = working.conditions,
                     probability = working.probability,
                     priority = priorityField.index,
+                    replacement = replacement,
                 };
                 onConfirmMeta?.Invoke(meta);
             }));
@@ -814,38 +778,11 @@ namespace Game.Runtime
                 rebuildConditions);
             rebuildConditions();
 
-            Button addCondButton = new Button(() =>
+            Button addCondButton = BuildAddConditionButton(30, updated =>
             {
-                int newCount = (working.conditions != null ? working.conditions.Length : 0) + 1;
-                AICondition[] newArr = new AICondition[newCount];
-                if (working.conditions != null)
-                {
-                    for (int i = 0; i < working.conditions.Length; i++)
-                    {
-                        newArr[i] = working.conditions[i];
-                    }
-                }
-                AICondition blank = new AICondition
-                {
-                    conditionType = AIConditionType.HpRatio,
-                    compareOp = CompareOp.LessEqual,
-                    operandA = 30,
-                    operandB = 0,
-                    filter = new TargetFilter(),
-                };
-                newArr[newCount - 1] = blank;
-                working.conditions = newArr;
+                Array.Resize(ref working.conditions, working.conditions.Length + 1);
+                working.conditions[^1] = updated;
                 rebuildConditions();
-
-                int addedIdx = newCount - 1;
-                ShowConditionEditorDialog(blank, updated =>
-                {
-                    if (working.conditions != null && addedIdx < working.conditions.Length)
-                    {
-                        working.conditions[addedIdx] = updated;
-                    }
-                    rebuildConditions();
-                });
             });
             addCondButton.text = "＋ 条件を追加";
             addCondButton.tooltip = "モードを切り替える条件を追加します。複数あるときは、すべて満たす必要があります。";
@@ -1001,6 +938,67 @@ namespace Game.Runtime
             section.Add(label);
 
             return section;
+        }
+
+        private Button BuildAddConditionButton(int threshold, Action<AICondition> onConfirm)
+            => new(() => ShowConditionEditorDialog(new AICondition
+            {
+                conditionType = AIConditionType.HpRatio,
+                compareOp = CompareOp.LessEqual,
+                operandA = threshold,
+            }, onConfirm));
+
+        private static AITargetSelect NearestEnemy() => new()
+        {
+            sortKey = TargetSortKey.Distance,
+            filter = new TargetFilter { belong = CharacterBelong.Enemy },
+        };
+
+        private static AIRule AlwaysTarget(int index) => new()
+        {
+            conditions = Array.Empty<AICondition>(), actionIndex = index, probability = 100,
+        };
+
+        private static bool RequiresTarget(AIMode mode)
+        {
+            bool NeedsEnemy(int index)
+            {
+                if ((uint)index >= mode.actions.Length) { return false; }
+                ActionSlot slot = mode.actions[index];
+                return slot.execType switch
+                {
+                    ActionExecType.Attack or ActionExecType.Cast => true,
+                    ActionExecType.Instant => (InstantAction)slot.paramId is InstantAction.ShootExplosive or InstantAction.PullLever,
+                    ActionExecType.Sustained => (SustainedAction)slot.paramId is SustainedAction.MoveToTarget
+                        or SustainedAction.Retreat or SustainedAction.Flee,
+                    _ => false,
+                };
+            }
+            return NeedsEnemy(mode.EffectiveDefaultActionIndex) || Array.Exists(mode.actionRules, rule => NeedsEnemy(rule.actionIndex));
+        }
+
+        private static bool SameModeSettings(AIMode original, AIMode edited)
+        {
+            static bool SameRules(AIRule[] left, AIRule[] right)
+            {
+                left ??= Array.Empty<AIRule>();
+                if (left.Length != right.Length) { return false; }
+                for (int i = 0; i < left.Length; i++)
+                {
+                    if (left[i].actionIndex != right[i].actionIndex || left[i].probability != right[i].probability
+                        || !(left[i].conditions ?? Array.Empty<AICondition>()).SequenceEqual(right[i].conditions ?? Array.Empty<AICondition>()))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            return original.modeName == edited.modeName && original.judgeInterval.Equals(edited.judgeInterval)
+                && original.defaultActionIndex == edited.defaultActionIndex
+                && (original.actions ?? Array.Empty<ActionSlot>()).SequenceEqual(edited.actions)
+                && (original.targetSelects ?? Array.Empty<AITargetSelect>()).SequenceEqual(edited.targetSelects)
+                && SameRules(original.actionRules, edited.actionRules) && SameRules(original.targetRules, edited.targetRules);
         }
 
         private static AIMode CloneMode(AIMode source)

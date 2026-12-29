@@ -557,7 +557,6 @@ namespace Game.Runtime
             RefreshTabVisibility();
             RefreshTacticList();
             RefreshEditor();
-            RefreshShortcutDropdowns();
         }
 
         private void RefreshDirtyIndicator()
@@ -698,6 +697,7 @@ namespace Game.Runtime
 
         private void RefreshEditor()
         {
+            RefreshShortcutDropdowns();
             CompanionAIConfig buffer = _logic.EditingBuffer;
             bool preset = !string.IsNullOrEmpty(_logic.EditingConfigId);
             _saveButton.text = preset ? "プリセットを保存" : "保存して反映";
@@ -830,14 +830,16 @@ namespace Game.Runtime
         // Event Handlers
         // =========================================================================
 
-        private void OnBackClicked()
+        private void OnBackClicked() => ConfirmDiscardIfNeeded(() =>
         {
-            if (_logic.IsDirty)
-            {
-                ShowUnsavedDiscardDialog(() => CloseScreen());
-                return;
-            }
+            _logic.ClearDirty();
             CloseScreen();
+        });
+
+        private void ConfirmDiscardIfNeeded(Action proceed)
+        {
+            if (_logic.IsDirty) { ShowUnsavedDiscardDialog(proceed); }
+            else { proceed(); }
         }
 
         private void CloseScreen()
@@ -862,7 +864,9 @@ namespace Game.Runtime
             ShowPresetActionDialog(configId);
         }
 
-        private void OnAddPresetClicked()
+        private void OnAddPresetClicked() => ConfirmDiscardIfNeeded(CreatePreset);
+
+        private void CreatePreset()
         {
             CompanionAIConfig empty = new CompanionAIConfig
             {
@@ -951,28 +955,8 @@ namespace Game.Runtime
                     modeId = "",
                     actions = new ActionSlot[] { CompanionAISettingsLogic.CreateDefaultIdleSlot() },
                     actionRules = new AIRule[0],
-                    targetSelects = new AITargetSelect[]
-                    {
-                        new AITargetSelect
-                        {
-                            sortKey = TargetSortKey.Distance,
-                            isDescending = false,
-                            filter = new TargetFilter
-                            {
-                                belong = CharacterBelong.Enemy,
-                                includeSelf = false,
-                            },
-                        },
-                    },
-                    targetRules = new AIRule[]
-                    {
-                        new AIRule
-                        {
-                            conditions = new AICondition[0],
-                            actionIndex = 0,
-                            probability = 100,
-                        },
-                    },
+                    targetSelects = new[] { NearestEnemy() },
+                    targetRules = new[] { AlwaysTarget(0) },
                     defaultActionIndex = 0,
                     judgeInterval = new Vector2(k_DefaultJudgeIntervalMin, k_DefaultJudgeIntervalMax),
                 };
@@ -1141,30 +1125,16 @@ namespace Game.Runtime
             VisualElement dialog = BuildModalDialog(preset.Value.configName ?? "プリセット", "このプリセットに対する操作を選択してください。");
 
             VisualElement buttons = BuildButtonRow();
-            buttons.Add(BuildDialogButton("現在の戦術に適用", "primary-button", () =>
+            buttons.Add(BuildDialogButton("現在の戦術に適用", "primary-button", () => ConfirmDiscardIfNeeded(() =>
             {
                 if (!CanApplyCurrentTactic()) { return; }
-                // 現在の戦術にこのプリセットの内容をコピー
                 if (_logic.SwitchEditingTarget(configId, force: true) != CompanionAISettingsLogic.SwitchResult.Succeeded) { return; }
                 _logic.ApplyBufferToCurrentTactic();
                 ApplyCompanionTactic();
                 RefreshAll();
                 ShowToast($"「{preset.Value.configName}」を現在の戦術に適用しました");
-            }));
-            buttons.Add(BuildDialogButton("編集する", "secondary-button", () =>
-            {
-                if (_logic.IsDirty)
-                {
-                    ShowUnsavedDiscardDialog(() =>
-                    {
-                        _logic.SwitchEditingTarget(configId, force: true);
-                        RefreshAll();
-                    });
-                    return;
-                }
-                _logic.SwitchEditingTarget(configId, force: true);
-                RefreshAll();
-            }));
+            })));
+            buttons.Add(BuildDialogButton("編集する", "secondary-button", () => EditTactic(configId)));
             buttons.Add(BuildDialogButton("複製", "secondary-button", () =>
             {
                 string newId = _logic.DuplicatePreset(configId);
@@ -1197,26 +1167,19 @@ namespace Game.Runtime
             ShowDialog(dialog);
         }
 
+        private void EditTactic(string configId) => ConfirmDiscardIfNeeded(() =>
+        {
+            _logic.SwitchEditingTarget(configId, force: true);
+            RefreshAll();
+        });
+
         // --- Dialog 2: 現在の戦術アクション ---
         private void ShowCurrentTacticActionDialog()
         {
             VisualElement dialog = BuildModalDialog("現在の戦術", "現在の戦術に対する操作を選択してください。");
             VisualElement buttons = BuildButtonRow();
 
-            buttons.Add(BuildDialogButton("編集する", "primary-button", () =>
-            {
-                if (_logic.IsDirty)
-                {
-                    ShowUnsavedDiscardDialog(() =>
-                    {
-                        _logic.SwitchEditingTarget(null, force: true);
-                        RefreshAll();
-                    });
-                    return;
-                }
-                _logic.SwitchEditingTarget(null, force: true);
-                RefreshAll();
-            }));
+            buttons.Add(BuildDialogButton("編集する", "primary-button", () => EditTactic(null)));
             buttons.Add(BuildDialogButton("プリセットとして保存", "secondary-button", () =>
             {
                 ShowNamingDialog(
@@ -1225,7 +1188,7 @@ namespace Game.Runtime
                     defaultValue: "新規プリセット",
                     onConfirm: name =>
                     {
-                        string id = _logic.SaveBufferAsNewPreset(name);
+                        string id = _logic.SaveCurrentTacticAsPreset(name);
                         if (id == null)
                         {
                             ShowInfoDialog("戦術プリセットが上限（20個）に達しています。");
@@ -1276,9 +1239,23 @@ namespace Game.Runtime
             }));
             buttons.Add(BuildDialogButton("このスロットから削除", "secondary-button", () =>
             {
-                _logic.RemoveModeFromBuffer(slotIndex);
-                RefreshEditor();
-                RefreshDirtyIndicator();
+                void RemoveMode()
+                {
+                    _logic.RemoveModeFromBuffer(slotIndex);
+                    RefreshEditor();
+                    RefreshDirtyIndicator();
+                }
+
+                var affected = new List<string>();
+                foreach (ModeTransitionRule rule in _logic.EditingBuffer.modeTransitionRules)
+                {
+                    if (rule.sourceModeIndex == slotIndex || rule.targetModeIndex == slotIndex)
+                    {
+                        affected.Add(FormatTransitionRuleSummary(rule, modes));
+                    }
+                }
+                if (affected.Count == 0) { RemoveMode(); }
+                else { ShowDeleteConfirmDialog(ModeTitle(mode, slotIndex), RemoveMode, affected); }
             }));
             buttons.Add(BuildDialogButton("モードプリセットとして保存", "secondary-button", () =>
             {
@@ -1326,11 +1303,7 @@ namespace Game.Runtime
                 "現在の編集内容を破棄しますか？");
             VisualElement buttons = BuildButtonRow();
 
-            buttons.Add(BuildDialogButton("破棄する", "danger-button", () =>
-            {
-                _logic.ClearDirty();
-                onDiscard?.Invoke();
-            }));
+            buttons.Add(BuildDialogButton("破棄する", "danger-button", onDiscard));
             Button cancel = BuildDialogButton("キャンセル", "primary-button", null);
             buttons.Add(cancel);
 
@@ -1342,11 +1315,23 @@ namespace Game.Runtime
         }
 
         // --- Dialog 6: 削除確認 ---
-        private void ShowDeleteConfirmDialog(string itemName, Action onDelete)
+        private void ShowDeleteConfirmDialog(string itemName, Action onDelete, List<string> transitions = null)
         {
             VisualElement dialog = BuildModalDialog(
                 $"「{itemName}」を削除しますか？",
-                "この操作は取り消せません。");
+                transitions == null ? "この操作は取り消せません。" : "次の自動切り替えも削除します。残す場合はキャンセルし、先に切り替え先や切り替え前のモードを変更してください。");
+            if (transitions != null)
+            {
+                var list = new ScrollView(ScrollViewMode.Vertical);
+                list.AddToClassList("modal-dialog__reference-list");
+                foreach (string transition in transitions)
+                {
+                    var row = new Label(transition);
+                    row.AddToClassList("modal-dialog__body");
+                    list.Add(row);
+                }
+                dialog.Add(list);
+            }
             VisualElement buttons = BuildButtonRow();
 
             buttons.Add(BuildDialogButton("削除", "danger-button", onDelete));

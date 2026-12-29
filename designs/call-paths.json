@@ -8391,6 +8391,72 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "preserve-sister-tactic-edits-and-mode-references",
+      "title": "戦術卓の下書き、条件の確定、モードの参照先と標的設定を守る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.ConfirmDiscardIfNeeded / ShowCurrentTacticActionDialog / ShowModeSlotActionDialog",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.ShowModeDetailDialog / ShowModeTransitionDialog / ShowUnifiedActionRuleEditorDialog",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs",
+          "symbol": "CompanionAISettingsLogic.RemoveModeFromBuffer / SaveCurrentTacticAsPreset / ReplaceActionRuleSlot",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.RefreshShortcutDropdowns / SaveTactic",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs",
+          "symbol": "RuleModeDecider.Configure / TryPropose",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryResolveExplorationMode / TryActivateTacticShortcut",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.GetActorScanRequirements",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CompanionAISettings_LogicTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs"
+      ],
+      "notes": "#528 #534 #535 #537 #538 #554 #556 戦術の編集と使用中の戦術からの複製を分ける。モード削除後の自動遷移と割当番号、無変更保存後の会話出撃、標的選定と東橋での射撃を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs": "61a66bc40d9b19fa027357a314387e83b397dba4774c7dc27ae5bcdd65efe363",
+        "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs": "970771c1d88a49c43e43c305915b7119bc222964015fd2b65866e185f81b3a3f",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "905090bf5f8758fe5b600e4b018cccc46efad91200776c3fc6bbabd9c714ac69",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "8da5409c27976d8b30845c7310aa04aa8dc13b84e49452048cfffa6a92b070a0",
+        "Assets/Tests/EditMode/CompanionAISettings_LogicTests.cs": "40b497b7247c227d70f526df441e352b8dd25f9342ae9bd391f689e9dbaaaa43",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "6000f76ef1ae20166194af1d0b9ba96797f5c067c9f965c2e04a309c0dea3f23",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "584b291fe5165befe359389dd0f1e37d105f77f5d45d6b23e7e778b7bc0c0cc7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "9b6186b9e8083c07d175f513208f35054ec829c1485e9325ca5e63aadfca77b5"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "use-streamed-expedition-area-for-interaction-and-encounters",
       "title": "加算ロードした区画のNPC・依頼目標・遭遇を同じ遠征の騎士へ接続する",
       "implementation_status": "implemented",
