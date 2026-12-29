@@ -260,12 +260,13 @@ namespace Game.Tests.PlayMode
         }
 
         private static readonly string[] s_ShotCases =
-            { "alive", "dead", "delayed", "reused", "outsider", "reload", "slot", "reflected", "reflected-slot" };
+            { "alive", "dead", "delayed", "reused", "outsider", "reload", "slot", "reflected", "reflected-slot", "burst-dead", "burst-slot" };
 
         private static readonly string[] s_PoisonCases =
         {
             "ordinary", "alive", "dead", "dead-after-hit", "outsider", "reused", "reused-after-hit",
             "slot", "slot-after-hit", "reload", "reload-after-hit", "reflected", "reflected-slot",
+            "burst-dead", "burst-slot",
         };
 
         [UnityTest]
@@ -279,8 +280,9 @@ namespace Game.Tests.PlayMode
         private IEnumerator CheckShot(string scenario, bool poison)
         {
             bool reflected = scenario.StartsWith("reflected", StringComparison.Ordinal);
+            bool burst = scenario.StartsWith("burst-", StringComparison.Ordinal);
             bool afterHit = scenario.EndsWith("-after-hit", StringComparison.Ordinal);
-            string change = scenario.Replace("-after-hit", "").Replace("reflected-", "");
+            string change = scenario.Replace("-after-hit", "").Replace("reflected-", "").Replace("burst-", "");
             var knight = CreateCharacter("Knight", new Vector3(0f, .04f, -1f), CharacterFeature.Player);
             var growth = knight.gameObject.AddComponent<PlayerProgression3D>();
             SetSerializedField(growth, "summonDeployment", _deployment);
@@ -306,6 +308,12 @@ namespace Game.Tests.PlayMode
                 ]
             }", reward);
             enemy.gameObject.SetActive(true);
+            if (burst)
+            {
+                var obstacle = CreateCharacter("Direct hit", enemy.transform.position - Vector3.forward * 1.1f,
+                    CharacterFeature.Minion, CharacterBelong.Enemy);
+                obstacle.gameObject.SetActive(true);
+            }
             var shots = NewObject("Projectiles", Vector3.zero).AddComponent<ProjectileManager3D>();
             ((IGameSubManager)shots).Initialize(GameManager.Data, GameManager.Events);
             yield return null;
@@ -329,7 +337,7 @@ namespace Game.Tests.PlayMode
             {
                 magicType = MagicType.Attack,
                 bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f,
-                    moveStartDelay = scenario == "delayed" ? .04f : 0f },
+                    explodeRadius = burst ? 2f : 0f, moveStartDelay = scenario == "delayed" ? .04f : 0f },
             };
             var effect = new StatusEffectInfo
             {
