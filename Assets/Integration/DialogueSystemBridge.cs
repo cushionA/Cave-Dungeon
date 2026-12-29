@@ -71,12 +71,12 @@ namespace Game.Runtime
         {
             // この野営地のコントローラーが Awake で生成した2個だけを、その寿命に結び付ける。
             // 別オブジェクトの DialogueManager や、コピーなしで使う共有アセットは所有しない。
-            var local = GetComponent<DialogueSystemController>();
+            DialogueSystemController local = GetComponent<DialogueSystemController>();
             if (local == null || local.dontDestroyOnLoad || local.databaseManager == null) { return; }
             bool cloned = local.instantiateDatabase
                 || local.warmUpConversationController != DialogueSystemController.WarmUpMode.Off;
-            var initial = cloned ? local.databaseManager.defaultDatabase : null;
-            var master = local.databaseManager.masterDatabase;
+            DialogueDatabase initial = cloned ? local.databaseManager.defaultDatabase : null;
+            DialogueDatabase master = local.databaseManager.masterDatabase;
             local.destroyCancellationToken.Register(() =>
             {
                 if (master != null) { Destroy(master); }

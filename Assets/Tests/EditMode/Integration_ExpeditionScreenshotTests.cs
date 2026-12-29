@@ -22,9 +22,9 @@ namespace Game.Tests.EditMode
         public void Screenshot_Readback_CopiesOnlyRgbInPixelOrder()
         {
             int count = SaveDataStore.k_ScreenshotWidth * SaveDataStore.k_ScreenshotHeight;
-            using var input = new NativeArray<byte>(count * 4, Allocator.Temp);
-            var source = input;
-            var expected = new byte[count * 3];
+            using NativeArray<byte> input = new NativeArray<byte>(count * 4, Allocator.Temp);
+            NativeArray<byte> source = input;
+            byte[] expected = new byte[count * 3];
             for (int i = 0; i < count; i++)
             {
                 source[4 * i] = expected[3 * i] = (byte)(i % 251);

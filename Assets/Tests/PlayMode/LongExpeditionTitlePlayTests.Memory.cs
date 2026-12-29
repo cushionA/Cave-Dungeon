@@ -89,8 +89,8 @@ namespace Game.Tests.PlayMode
                     Assert.IsFalse(SceneManager.GetSceneByPath(k_FirstReach).isLoaded);
                     Assert.IsFalse(GameManager.LevelStreaming.GetComponent<AddressableInitializer>().TryGetStageMaterial("reach-01", out _));
                     samples.Append(report, pass);
-                    var currentIds = DialogueIds(camp);
-                    var databases = Resources.FindObjectsOfTypeAll<ScriptableObject>()
+                    (EntityId initial, EntityId master) currentIds = DialogueIds(camp);
+                    EntityId[] databases = Resources.FindObjectsOfTypeAll<ScriptableObject>()
                         .Where(db => db.GetType().Name == "DialogueDatabase").Select(db => db.GetEntityId()).ToArray();
                     int visors = Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name == "Knight visor");
                     bool oldInitial = databases.Contains(previous.initial);
@@ -121,11 +121,11 @@ namespace Game.Tests.PlayMode
         // テストアセンブリから直接参照できない Dialogue System の実行時コピーだけを識別する。
         private static (EntityId initial, EntityId master) DialogueIds(Scene camp)
         {
-            var controller = camp.GetRootGameObjects().Single(root => root.name == "Dialogue Manager")
+            MonoBehaviour controller = camp.GetRootGameObjects().Single(root => root.name == "Dialogue Manager")
                 .GetComponents<MonoBehaviour>().Single(c => c.GetType().Name == "DialogueSystemController");
-            var type = controller.GetType();
-            var initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
-            var master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
+            Type type = controller.GetType();
+            ScriptableObject initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
+            ScriptableObject master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
             Assert.IsTrue(initial != null && master != null && initial != master);
             Assert.IsFalse(UnityEditor.EditorUtility.IsPersistent(initial));
             Assert.IsFalse(UnityEditor.EditorUtility.IsPersistent(master));

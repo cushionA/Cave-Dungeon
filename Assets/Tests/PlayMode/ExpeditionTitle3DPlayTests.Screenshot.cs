@@ -17,11 +17,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator Title_Screenshot_AsyncReadback_CopiesTheColorsWithoutAnRgbaArray()
         {
             if (!SystemInfo.supportsAsyncGPUReadback) { Assert.Ignore("非同期読み出し対応デバイスで確認します。"); }
-            var texture = new Texture2D(SaveDataStore.k_ScreenshotWidth, SaveDataStore.k_ScreenshotHeight,
+            Texture2D texture = new Texture2D(SaveDataStore.k_ScreenshotWidth, SaveDataStore.k_ScreenshotHeight,
                 TextureFormat.RGBA32, false, true);
             try
             {
-                var source = new Color32[texture.width * texture.height];
+                Color32[] source = new Color32[texture.width * texture.height];
                 for (int i = 0; i < source.Length; i++)
                 {
                     source[i] = new Color32((byte)(i % texture.width), (byte)(i / texture.width), 189, 231);
@@ -35,7 +35,7 @@ namespace Game.Tests.PlayMode
                 {
                     if (!request.hasError)
                     {
-                        var rgba = request.GetData<byte>();
+                        Unity.Collections.NativeArray<byte> rgba = request.GetData<byte>();
                         long before = System.GC.GetAllocatedBytesForCurrentThread();
                         pixels = ExpeditionScreenshot3D.ToRgb(rgba);
                         allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;

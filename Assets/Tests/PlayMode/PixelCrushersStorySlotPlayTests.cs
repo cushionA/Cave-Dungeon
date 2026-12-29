@@ -55,11 +55,11 @@ namespace Game.Tests.PlayMode
             type.GetField("instantiateDatabase").SetValue(controller, clone);
             FieldInfo warmUp = type.GetField("warmUpConversationController");
             warmUp.SetValue(controller, Enum.Parse(warmUp.FieldType, "Off"));
-            var bridge = (Behaviour)_story.AddComponent(FindType("Game.Runtime.DialogueSystemBridge"));
+            Behaviour bridge = (Behaviour)_story.AddComponent(FindType("Game.Runtime.DialogueSystemBridge"));
             _story.SetActive(true);
             yield return null;
-            var initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
-            var master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
+            ScriptableObject initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
+            ScriptableObject master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
             Assert.AreEqual(clone, initial != _dialogueDatabase);
             bridge.enabled = false;
             yield return null;
