@@ -279,6 +279,32 @@ namespace Game.Tests.PlayMode
         public IEnumerator BuybackFocus_InsufficientFundsAndListingRefreshKeepTheSameOffer()
             => CheckSecondBuyback(fullBag: false);
 
+        [UnityTest]
+        public IEnumerator BuybackFocus_AnotherIdenticalSaleAtCapacityMovesTheSelectionWithItsOffer()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            int quantity = ShopBuyback.k_Capacity + 1;
+            Assert.AreEqual(quantity, GameManager.Inventory.Add(4101, ItemCategory.Consumable, quantity, 99));
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            Assert.IsTrue(merchant.TryInteract(knight));
+            VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            yield return null;
+            for (int i = 0; i < ShopBuyback.k_Capacity; i++) { Submit(shop, "shop-sell-0"); }
+            shop.Q<Button>("shop-buyback-1").Focus();
+            yield return null;
+            Assert.AreSame(shop.Q<Button>("shop-buyback-1"), shop.focusController.focusedElement);
+
+            Submit(shop, "shop-sell-0");
+            yield return null;
+            Assert.AreEqual(0, GameManager.Inventory.GetConsumableCount(4101));
+            Assert.AreSame(shop.Q<Button>("shop-buyback-2"), shop.focusController.focusedElement,
+                "同じ値で売った品が先頭に入り、最古の品が消えても選んだ出品を追う");
+            Submit(shop, "shop-close");
+        }
+
         private IEnumerator CheckSecondBuyback(bool fullBag)
         {
             yield return LoadMock(makeActive: true);
