@@ -199,6 +199,29 @@ class PlayerBuildTests(unittest.TestCase):
                         patch.object(subprocess, "run", side_effect=check):
                     build_player.build(args)
 
+    def test_cli_only_long_expedition_selects_the_long_title_with_the_shared_bootstrap(self):
+        bootstrap = "Assets/Scenes/ExpeditionBootstrap.unity"
+        (self.project / bootstrap).write_text("scene")
+        for preset in ("long-expedition", "expedition", "enabled"):
+            with self.subTest(preset=preset):
+                command = ["build_player.py", "--target", "StandaloneLinux64", "--mode", "mock",
+                           "--scenes", preset, "--output", str(self.tmp / "Test.x86_64")]
+                requests = []
+
+                def check(command, **options):
+                    scenes = [] if preset == "enabled" else [bootstrap]
+                    if command[0] == "bash":
+                        self.assertEqual(command[4::2], scenes)
+                        return
+                    request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
+                    self.assertEqual(request["scenes"], scenes)
+                    requests.append(request["longExpedition"])
+
+                with patch.object(build_player, "ROOT", self.project), patch("sys.argv", command), \
+                        patch.object(subprocess, "run", side_effect=check):
+                    build_player.main()
+                self.assertEqual(requests, [preset == "long-expedition"])
+
     def test_actual_exclusion_list_contains_only_known_sample_audio(self):
         demos = build_player.DEMO_LIST.read_text().splitlines()
         self.assertEqual(21, len(set(demos)))

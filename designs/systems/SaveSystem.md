@@ -35,7 +35,7 @@ Section: 1 — MVP
 
 ### タイトルに表示する3枠
 
-起動シーン `ExpeditionBootstrap` と遠征の敗北画面は、本編タイトル `ExpeditionTitle` を開く。本編のステージができるまでは、新規開始と再開の行き先は遠征モックで、保存先のフォルダもモックと共有する。本編のステージを追加したら、タイトルの新規開始シーンと再開可能なシーン、各ステージの保存地点とオートセーブ対象を設定する。[本編タイトル](../../Assets/Scenes/ExpeditionTitle.unity)
+通常遠征では起動シーン `ExpeditionBootstrap` と遠征の敗北画面から本編タイトル `ExpeditionTitle` を開く。本編のステージができるまでは、新規開始と再開の行き先は遠征モックで、保存先のフォルダもモックと共有する。本編のステージを追加したら、タイトルの新規開始シーンと再開可能なシーン、各ステージの保存地点とオートセーブ対象を設定する。[本編タイトル](../../Assets/Scenes/ExpeditionTitle.unity)
 
 タイトルは先に設定ボタンを表示し、最大3枠のファイル検証をワーカーに渡す。新しい遠征セーブは周回番号・保存日時・行き先を同じJSONの先頭に記録する。一覧では固定長バッファで本文との整合性を確かめ、所持品や物語のオブジェクトを生成せずに各枠を表示する。要約のない旧形式や外部編集で要約と本文が食い違うファイルは、従来の検証で内容を調べる。同じタイトルで再表示するときは、内容が同じファイルの判定を再利用する。[スロット一覧](../../Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs) 要約の指紋はファイル内容の変化を検出するために使う。選択した枠は本文から復元して検証する。
 
@@ -189,6 +189,8 @@ public class SaveDataStore
 ```
 
 ### 暁鐘遠征の到着記録
+
+[ビルドコマンド](../../tools/build_player.py) で `--scenes long-expedition` を選ぶと、Player のコンパイル時にだけ `CAVE_LONG_EXPEDITION` を追加する。[起動シーン](../../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) は Addressables から `LongExpeditionTitle` を開く。`--scenes expedition` と既定の起動シーンは従来どおり `ExpeditionTitle` を開き、`ExpeditionMock3D` に保存する。
 
 [長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、区画のロード完了通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。踏破フラグ `long-expedition.complete` が立ったときも保存する。レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
 

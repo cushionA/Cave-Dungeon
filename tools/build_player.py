@@ -93,7 +93,7 @@ def stage_project(root, stage, demos):
 
 
 def build(args):
-    explicit = args.scene or (EXPEDITION if args.scenes == "expedition" else [])
+    explicit = args.scene or (EXPEDITION if args.scenes in ("expedition", "long-expedition") else [])
     for scene in explicit:
         if not scene.startswith("Assets/") or ".." in Path(scene).parts or not scene.endswith(".unity") or not (ROOT / scene).is_file():
             raise ValueError(f"Expected a project-relative Unity scene: {scene}")
@@ -124,6 +124,7 @@ def build(args):
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
+            "longExpedition": args.scenes == "long-expedition",
             "forbidden": excluded, "report": str(report) if report else "",
         }), encoding="utf-8")
         command = ["unity", "build", str(stage), "--target", args.target,
@@ -138,7 +139,7 @@ def main():
     parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
     parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--scenes", choices=["enabled", "expedition"], default="enabled")
+    group.add_argument("--scenes", choices=["enabled", "expedition", "long-expedition"], default="enabled")
     group.add_argument("--scene", action="append", help="repeat for each scene in build order")
     try:
         build(parser.parse_args())

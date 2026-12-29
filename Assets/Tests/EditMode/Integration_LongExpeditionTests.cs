@@ -17,6 +17,21 @@ namespace Game.Tests.EditMode
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
 
+        [TestCase(ExpeditionSceneLoading.TitlePath, "Assets/Scenes/ExpeditionMock3DScene.unity", "ExpeditionMock3D")]
+        [TestCase(ExpeditionSceneLoading.LongTitlePath, k_Hub, "LongExpedition3D")]
+        public void LongExpedition_TitlePresets_OpenTheirOwnWorldAndSaveFolder(string title, string world, string folder)
+        {
+            Assert.IsTrue(ExpeditionSceneLoading.IsCatalogScene(title));
+            Scene scene = EditorSceneManager.OpenPreviewScene(title);
+            try
+            {
+                using SerializedObject settings = new SerializedObject(All<ExpeditionTitle3D>(scene).Single());
+                Assert.AreEqual(world, settings.FindProperty("newGameScenePath").stringValue);
+                Assert.AreEqual(folder, settings.FindProperty("saveFolder").stringValue);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         [Test]
         public void LongExpedition_HubOwnsEveryReach_AndUsesIsolatedSave()
         {
