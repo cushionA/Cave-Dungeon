@@ -35,7 +35,8 @@ namespace Game.Core
             public bool IsCurrent(SaveManager saves, SaveDataStore store) => _saves != null && _saves == saves
                 && _store == store && !_saves.IsApplyingLoad && _saves.ActiveSlotIndex == _slot
                 && _saves.LoadRevision == _loadRevision && _saves.ActiveSlotRevision == _selectionRevision
-                && _saves.GetSlotRevision(_slot) == _slotRevision && _store.GetSlotRevision(_slot) == _diskRevision;
+                && _saves.GetSlotRevision(_slot) == _slotRevision && _store.GetSlotRevision(_slot) == _diskRevision
+                && _saves.CanWriteCheckpoint(_slot);
 
             public bool TryWrite(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit)
             {
@@ -158,6 +159,7 @@ namespace Game.Core
         {
             int slot = saves.ActiveSlotIndex;
             ulong revision = saves.LoadRevision;
+            if (!saves.CanWriteCheckpoint(slot)) { return false; }
             SaveSlotData candidate;
             using CurrencyManager.Checkpoint funds = new();
             try { candidate = saves.CaptureSlot(slot, funds: funds); }
@@ -191,8 +193,10 @@ namespace Game.Core
             int slot = saves.ActiveSlotIndex;
             ulong revision = saves.LoadRevision;
             SaveSlotData saved = store.ReadFromDisk(slot);
-            return IsCurrent(saves, slot, revision)
-                && TryRestoreSlot(saves, slot, saved, scenePath, savePointId, out restored, placeKnight);
+            if (!IsCurrent(saves, slot, revision)) { return false; }
+            if (TryRestoreSlot(saves, slot, saved, scenePath, savePointId, out restored, placeKnight)) { return true; }
+            if (!saves.HasSaveData(slot) && store.HasSlotFiles(slot)) { saves.ProtectUnrestoredSlot(slot, store); }
+            return false;
         }
 
         internal static bool TryRestoreSlot(SaveManager saves, int slot, SaveSlotData saved, string scenePath, string savePointId,
