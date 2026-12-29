@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Game.Core;
 using NUnit.Framework;
 
@@ -131,6 +132,83 @@ namespace Game.Tests.EditMode
             Assert.That(summary.Status, Is.EqualTo(ExpeditionSlotStatus.Ready));
             Assert.That(summary.SavePointId, Is.EqualTo(fault == "stale" || fault == "headless" ? "bridge" : "camp"));
             Assert.That(summary.Screenshot, Is.Null);
+        }
+
+        private ExpeditionCheckpoint.AutosaveTicket Ticket() => new(_world.Saves, _store);
+
+        [Test]
+        public void Screenshot_LateReadback_PreservesAcceptedStateAndOwnImage()
+        {
+            var image = new TaskCompletionSource<byte[]>();
+            _world.Flags.SetGlobalFlag("arrival", true);
+            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals, null, image.Task);
+            Assert.IsFalse(pending.Poll());
+            Assert.IsFalse(File.Exists(_file));
+            _world.Flags.SetGlobalFlag("later", true);
+            var queued = Ticket();
+            image.SetResult(Pixels(17));
+            pending.Finish();
+            Assert.IsTrue(pending.Succeeded);
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(17)));
+            using var restored = new GameManagerCore();
+            Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(restored.Saves, _store, k_World, "arrival", out _));
+            Assert.IsTrue(restored.Flags.GetGlobalFlag("arrival"));
+            Assert.IsFalse(restored.Flags.GetGlobalFlag("later"));
+
+            var next = queued.After(pending).Begin(k_World, "bell", _vitals, null, Pixels(21));
+            next.Finish();
+            Assert.IsTrue(next.Succeeded);
+            Assert.AreEqual("bell", List().SavePointId);
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(21)));
+        }
+
+        [TestCase("abandon")]
+        [TestCase("manual")]
+        [TestCase("selection")]
+        public void Screenshot_StaleReadback_NeverReplacesTheAcceptedImage(string reason)
+        {
+            Save("camp", Pixels(4));
+            var image = new TaskCompletionSource<byte[]>();
+            var pending = Ticket().BeginWithPreview(k_World, "old", _vitals, null, image.Task);
+            Assert.IsFalse(pending.Poll());
+            if (reason == "abandon") { pending.Abandon(); }
+            if (reason == "manual") { Save("manual", Pixels(8)); }
+            if (reason == "selection")
+            {
+                _world.Saves.SetActiveSlot(1);
+                _world.Saves.SetActiveSlot(0);
+            }
+            image.SetResult(Pixels(12));
+            pending.Finish();
+            Assert.IsFalse(pending.Succeeded);
+            Assert.IsFalse(pending.WriteFailed);
+            Assert.AreEqual(reason == "manual" ? "manual" : "camp", List().SavePointId);
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(reason == "manual" ? (byte)8 : (byte)4)));
+        }
+
+        [TestCase("flush")]
+        [TestCase("failed")]
+        [TestCase("timeout")]
+        [TestCase("cancelled")]
+        public void Screenshot_UnavailableReadback_KeepsTheSaveWithoutWaitingForGraphics(string reason)
+        {
+            Save("camp", Pixels(1));
+            var image = new TaskCompletionSource<byte[]>();
+            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals, null, image.Task);
+            Assert.IsFalse(pending.Poll());
+            if (reason == "failed") { image.SetException(new InvalidOperationException("readback")); }
+            if (reason == "cancelled") { image.SetCanceled(); }
+            if (reason == "timeout")
+            {
+                for (int i = 0; i < 120 && !pending.HasStartedWriting; i++) { pending.Poll(); }
+                Assert.IsTrue(pending.HasStartedWriting);
+            }
+            pending.Finish();
+            Assert.IsTrue(pending.Succeeded);
+            image.TrySetResult(Pixels(8));
+            Assert.IsTrue(pending.Poll());
+            Assert.AreEqual("arrival", List().SavePointId);
+            Assert.IsNull(List().Screenshot);
         }
 
         [Test]
