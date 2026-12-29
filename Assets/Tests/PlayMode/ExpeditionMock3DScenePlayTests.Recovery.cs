@@ -367,7 +367,7 @@ namespace Game.Tests.PlayMode
 
             Button Focused()
             {
-                var button = shop.focusController.focusedElement as Button;
+                Button button = shop.focusController.focusedElement as Button;
                 Assert.IsNotNull(button, "買い戻し後も決定先を失わない");
                 return button;
             }

@@ -466,11 +466,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point").TrySaveCurrentSlot());
             GameManager.Currency.Add(67);
             Assert.AreEqual(67, GameManager.Currency.Balance);
-            var knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
-            var merchant = Find<NpcInteraction3D>(world, "[PLACEHOLDER] Expedition mock merchant");
+            CharacterActor3D knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
+            NpcInteraction3D merchant = Find<NpcInteraction3D>(world, "[PLACEHOLDER] Expedition mock merchant");
             ExpeditionSavePoint3D.PlaceKnight(knight, merchant.transform.position + new Vector3(0f, .05f, -.65f), Quaternion.identity);
             Assert.IsTrue(merchant.TryInteract(knight));
-            var shop = Find<UIDocument>(world, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            VisualElement shop = Find<UIDocument>(world, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
             ConfigPanelTestInput.Submit(shop.Q<Button>("shop-sell-0"));
             Assert.AreEqual(68, GameManager.Currency.Balance);
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(4101));
