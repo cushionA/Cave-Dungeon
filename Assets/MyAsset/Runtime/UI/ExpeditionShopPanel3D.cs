@@ -373,7 +373,7 @@ namespace Game.Runtime
         private void ScheduleListingRefresh() => _listingRefreshPending = true;
 
         private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
-            => listing.CanPurchase(_flags, LevelStreamingController.GetFlagMapId(_shop.gameObject.scene));
+            => listing.CanPurchase(_flags, _shop.gameObject.scene);
 
         private int RemainingStock(in ExpeditionShopCatalog3D.Listing listing)
             => GameManager.ShopStock.Remaining(_shop.GetStockKey(listing), listing.StockLimit);
