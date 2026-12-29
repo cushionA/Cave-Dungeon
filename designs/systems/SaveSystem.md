@@ -183,6 +183,8 @@ public class SaveDataStore
 
 区画が未ロードなら先に加算ロードし、同じ遠征の区画であることと着地点の床・空きを確認してから、登録世代を保った同じ騎士を配置する。中止した場合はその転移のためにロードした区画を解放する。通常の移動がその区画を要求した場合は、そのまま通常の遷移に利用する。移動した時点の持ち物と能力値を引き継ぐ。[3Dファストトラベル](../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)
 
+[区画管理](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) が次周の通知元を作り直すときは、古い購読と到着待ちを解除し、新しい区画への要求から受け付ける。区画名は要求時と到着時に同じ完全パスへ解決し、短い名前と完全パスで同じ区画が二重に保存されるのを防ぐ。到着までに騎士の登録、選択中の枠、読み込み世代のいずれかが変わっていれば、訪問も保存も取り消す。[次周の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs)
+
 先読みした区画への転移が成立し、その区画が活動中のマップになった時点で、通常移動と同じ到達通知を一度送る。オートセーブ対象の区画なら、現在の資源で保存する。先読み中や中断時には通知しない。ロード済みで到達通知を送った区画に戻る場合は、ロード完了通知を再送しない。[区画の到達通知](../../Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs)・[オートセーブ](../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs)
 
 ```
@@ -194,7 +196,11 @@ public class SaveDataStore
 
 ### 暁鐘遠征の到着記録
 
-[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、区画のロード完了通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。踏破フラグ `long-expedition.complete` が立ったときも保存する。レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。踏破フラグ `long-expedition.complete` が偽から真に変わったときも保存する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
+
+踏破記録をディスクに書き込めなかった場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。空き容量を確保した後で再保存できる。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
+
+レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
 
 [再開試験](../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs) の復元先は野営地。転移で訪問済みの入口へ戻れる。`unloadDepartureOnTravel` が有効な場合、転移成功後に出発地点の加算区画を解放する。通常の遠征モックの設定は変更しない。
 
