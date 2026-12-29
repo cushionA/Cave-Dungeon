@@ -101,8 +101,9 @@ namespace Game.Runtime
 
             _minimapWorld = new VisualElement { name = "minimap-world", pickingMode = PickingMode.Ignore };
             _minimapWorld.style.position = Position.Absolute;
-            _minimapWorld.style.left = 0f;
-            _minimapWorld.style.top = 0f;
+            // 絶対配置の原点は枠線の内側。投影と騎士マークを同じフレーム中央に合わせる。
+            _minimapWorld.style.left = -k_MinimapBorder;
+            _minimapWorld.style.top = -k_MinimapBorder;
             _minimapWorld.style.width = _world.width * k_MinimapScale;
             _minimapWorld.style.height = _world.height * k_MinimapScale;
             _minimap.Add(_minimapWorld);
@@ -110,8 +111,8 @@ namespace Game.Runtime
             _minimapSister = CreateMark("minimap-sister", k_SisterMarkSize, s_SisterFill, true);
 
             _minimapKnight = CreateMark("minimap-knight", k_KnightMarkSize, s_KnightFill, true);
-            _minimapKnight.style.left = k_MinimapSize * 0.5f;
-            _minimapKnight.style.top = k_MinimapSize * 0.5f;
+            _minimapKnight.style.left = k_MinimapSize * 0.5f - k_MinimapBorder;
+            _minimapKnight.style.top = k_MinimapSize * 0.5f - k_MinimapBorder;
             // 向きを示す小さな突起。印ごと回すと、騎士の向いている方角を指す。
             VisualElement heading = new VisualElement { name = "minimap-knight-heading", pickingMode = PickingMode.Ignore };
             heading.style.position = Position.Absolute;

@@ -23630,7 +23630,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "e7c8ba853e272536feb46200f58d3bf7a68e27ab7d8b2831f2e600d2dcd21c8b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "5ad65a0fdbeefea8be90abf2ada87c5e6f2ad776e66b33bc99f6516bfe9d3acb",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "166aaabb10e543536b0c15249ecc04e5688221f162486bb81773b90405dd0c3f"
