@@ -155,12 +155,22 @@ namespace Game.Runtime
             _stageOrigin = stageAssets.Length > 0 ? GameManager.Instance.OriginScene : default;
             _waitingForStageOrigin = false;
             IndexBuildScenes();
-            _orchestrator = new LevelStreamingOrchestrator(
-                persistentSceneName, events, OnLoadSceneRequested, GetSceneKey, CanStartAreaLoad, TryBeginAreaUnload);
+            SetOrchestrator(new LevelStreamingOrchestrator(
+                persistentSceneName, events, OnLoadSceneRequested, GetSceneKey, CanStartAreaLoad, TryBeginAreaUnload));
 
             BindFlagsToActiveArea();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             SceneManager.sceneUnloaded += HandleExternalUnload;
+        }
+
+        // 次周の永続シーンが有効になった後に、区画の通知元が入れ替わる。
+        internal event Action<LevelStreamingOrchestrator> OrchestratorChanged;
+
+        private void SetOrchestrator(LevelStreamingOrchestrator orchestrator)
+        {
+            if (_orchestrator == orchestrator) { return; }
+            _orchestrator = orchestrator;
+            OrchestratorChanged?.Invoke(orchestrator);
         }
 
         private void IndexBuildScenes()
@@ -212,6 +222,7 @@ namespace Game.Runtime
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
             RetireExpeditionLoads();
             ReleasePendingStageUnload();
+            SetOrchestrator(null);
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
         }
@@ -543,7 +554,7 @@ namespace Game.Runtime
         /// <summary>テスト専用: 外部から Orchestrator を注入する（PlayMode 不要にする）。</summary>
         public void InjectOrchestratorForTest(LevelStreamingOrchestrator orchestrator)
         {
-            _orchestrator = orchestrator;
+            SetOrchestrator(orchestrator);
         }
 
         /// <summary>テスト専用: HandleLoadComplete を直接呼び出し、失敗シミュレーションを実行する。</summary>
@@ -570,11 +581,11 @@ namespace Game.Runtime
             System.Action<string> loadCallback, System.Action<string> unloadCallback)
         {
 
-            _orchestrator = new LevelStreamingOrchestrator(
+            SetOrchestrator(new LevelStreamingOrchestrator(
                 persistentSceneName,
                 GameManager.Events,
                 loadCallback,
-                unloadCallback);
+                unloadCallback));
             BindFlagsToActiveArea();
         }
 #endif

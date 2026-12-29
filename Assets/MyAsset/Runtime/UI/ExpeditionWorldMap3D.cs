@@ -107,7 +107,8 @@ namespace Game.Runtime
 
         private void TrackKnightLocation()
         {
-            if (_streaming == null || knight == null || knight.Motor == null || GameManager.Flags == null) { return; }
+            if (_streaming == null || knight == null || !knight.isActiveAndEnabled
+                || knight.Motor == null || GameManager.Flags == null) { return; }
             Collider surface = knight.Motor.Ground.Surface;
             if (surface == null) { return; }
             Vector3 position = knight.Motor.FeetPosition;

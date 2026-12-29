@@ -38,6 +38,9 @@ namespace Game.Core
         private string _previousActiveScene;
         private string _unloadingScene;
 
+        /// <summary>先読みを含む新しい区画ロードを受理したとき、最初の要求名で一度だけ通知する。</summary>
+        public event Action<string> OnAreaLoadQueued;
+
         /// <summary>
         /// ロードした区画が初めて活動中のマップになったときに呼ばれる。引数は区画のシーンキー。
         /// 先読みだけでは通知せず、通常移動または転移で到着が成立したときに通知する。
@@ -141,6 +144,7 @@ namespace Game.Core
 
             _namesByKey[_sceneKey(sceneName)] = sceneName;
             _pendingLoads.Add(sceneName);
+            OnAreaLoadQueued?.Invoke(sceneName);
             return true;
         }
 

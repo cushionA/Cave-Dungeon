@@ -147,6 +147,7 @@ namespace Game.Editor
             ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>(scene);
             Set(deployment, "encounters.Array.size", 0);
             Set(deployment, "regroupDistance", 36f);
+            Set(Find<CompanionController3D>(scene), "obstructionLayers", LayerMask.GetMask("Default", "Ground"));
             RemoveMissingReferences(deployment, "deploymentPoints");
             RemoveMissingReferences(Find<PlayerCharacterInput3D>(scene), "interactionTargets");
 

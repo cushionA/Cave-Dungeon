@@ -145,6 +145,85 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(100, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
         }
 
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_SlotRoundTripRequiresANewLoadoutPanel()
+        {
+            AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            ExpeditionLoadoutPanel3D panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+            SaveManager saves = GameManager.Saves;
+            int slot = saves.ActiveSlotIndex;
+            ulong selection = saves.ActiveSlotRevision;
+            panel.Open();
+            Assert.AreEqual(4201, loadout.CurrentWeaponId);
+            saves.SetActiveSlot((slot + 1) % SaveManager.k_MaxSlots);
+            saves.SetActiveSlot(slot);
+            Assert.AreEqual(selection + 2, saves.ActiveSlotRevision);
+            Submit(root, "loadout-weapon-4202");
+            Assert.AreEqual(4201, loadout.CurrentWeaponId);
+            yield return null;
+            Assert.IsNull(root.Q("loadout-close"));
+            Assert.AreEqual("Player", knight.GetComponent<PlayerInput>().currentActionMap.name);
+            panel.Open();
+            saves.SetActiveSlot(slot);
+            Assert.AreEqual(selection + 2, saves.ActiveSlotRevision);
+            Submit(root, "loadout-weapon-4202");
+            Assert.AreEqual(4202, loadout.CurrentWeaponId);
+            panel.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator CheckpointRecovery_SlotRoundTripRejectsStaleShopAndMapOperations()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            input.actions.FindAction("Player/Map", true).Enable();
+            yield return null;
+            VisualElement root = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+            yield return PressMapKey(keyboard, Key.M);
+            yield return WaitForMapLayout(root);
+            int pins = GameManager.MapPins.Count;
+            SwitchAndReturn();
+            SubmitChart(root.Q("map-chart"));
+            Assert.AreEqual(pins, GameManager.MapPins.Count);
+            yield return null;
+            Assert.IsNull(root.Q("expedition-map"));
+            Assert.AreEqual("Player", input.currentActionMap.name);
+
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            InventoryManager bag = GameManager.Inventory;
+            Assert.AreEqual(1, bag.Add(4101, ItemCategory.Consumable, 1, 10));
+            int count = bag.GetConsumableCount(4101);
+            int balance = GameManager.Currency.Balance;
+            Assert.IsTrue(merchant.TryInteract(knight));
+            VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
+            SwitchAndReturn();
+            Submit(shop, "shop-sell-0");
+            Assert.AreEqual(count, bag.GetConsumableCount(4101));
+            Assert.AreEqual(balance, GameManager.Currency.Balance);
+            yield return null;
+            Assert.IsNull(shop.Q("expedition-shop"));
+
+            static void SwitchAndReturn()
+            {
+                SaveManager saves = GameManager.Saves;
+                int slot = saves.ActiveSlotIndex;
+                saves.SetActiveSlot((slot + 1) % SaveManager.k_MaxSlots);
+                saves.SetActiveSlot(slot);
+            }
+        }
+
         private static readonly bool[] s_ReturnToSlot = { false, true };
 
         [UnityTest]

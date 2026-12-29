@@ -25,7 +25,7 @@ Section: 1 — MVP
 
 `DamageReceiver` と純 `HitResolver` でも捕捉済み条件を再確認し、対象外ならHP・アーマー・SP・状態異常・反動・通知を変更しない。直接 `ReceiveDamage` へ渡す旧packetは、明示条件があれば発生元を解決して同じルールを適用し、解決できなければ拒否する。捕捉も明示条件もない旧packetは発生元なしダメージとの互換経路として維持する。通常の近接・弾経路は必ず捕捉済み条件を使う。
 
-遠征の剣・触媒剣の弱、強、固有技、ガード攻撃、コアによる差し替えと派生、試作盾の打撃の計12技は、対象の `Enemy` と遮蔽の `Default | Ground` を別に指定する。東橋の敵の近接も `Ground` を遮蔽に含む。遠征の壁を挟む場合は近接のダメージ、アーマー削り、状態付与、起爆、命中通知を発生させない。[遮蔽と起爆物のテスト](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)・[実際の遠征の壁でのテスト](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs)
+遠征の剣・触媒剣の弱、強、固有技、ガード攻撃、コアによる差し替えと派生、試作盾の打撃の計12技は、対象の `Enemy` と遮蔽の `Default | Ground` を別に指定する。東橋の敵の近接と、シスターが使う共通の剣技（`PLACEHOLDER_KnightSword3D`）も `Ground` を遮蔽に含む。この剣技は騎士・シスターのプレハブと戦闘試験シーンでも同じ設定を使う。遠征の壁を挟む場合は近接のダメージ、アーマー削り、状態付与、起爆、命中通知を発生させない。[遮蔽と起爆物のテスト](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)・[実際の遠征の壁でのテスト](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs)
 
 同じ固定更新で複数の近接攻撃が有効になるとき、[行動実行処理](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs)は先に全員の防御・無敵時間を進め、開始時に割り当てた行動IDの昇順に命中を判定する。先の一撃で怯み、ガード崩れ、気絶、死亡を受けて中断した行動は命中しない。スーパーアーマーで中断を防げた場合は相打ちになる。自然終了時の自動派生も同じ順で予約する。[別の部屋のガード解除順を入れ替える試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeOrder.cs)
 
