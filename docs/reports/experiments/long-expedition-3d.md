@@ -89,6 +89,39 @@ UNITY_TEST_FILTER='LongExpedition' bash scripts/run-unity-tests.sh PlayMode
 
 [往復試験](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)は実際の区画を 01 → 24 → 01 の順に計47回読み込み、前の区画と床材の解放、フラグ保持、野営地帰還時のキャラクター登録数を検査する。全域の切り替えには読み込み要求を直接使う。歩行による確認は野営地と第1区画、第1区画と第2区画の境界で行う。素材差し替え後は Addressables の Analyze にある Check Duplicate Bundle Dependencies と Build Layout で、各区画に含まれる共通プレハブや素材の重複を確認する。同じ往復で Unity Profiler のメインスレッドとメモリ使用量を比較できる。Editor での機能検査だけでは、ビルドした Player のフレーム時間や常駐メモリの上限は分からない。
 
+### 野営地の再訪時に残るメモリを測る（任意）
+
+[常駐メモリの計測](../../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.Memory.cs)は、操作ごとに一時保存先を作り、タイトルで空き枠から開始する。通常の全件回帰では実行しない。リポジトリのルートから次のように実行する。
+
+```bash
+# 4ケースを一括で試す。各回10秒静止して次の10秒を測る
+CAVE_MEMORY_SECONDS=10 UNITY_TEST_FILTER=CampMemory_ bash scripts/run-unity-tests.sh PlayMode
+
+# 操作ごとに別の Editor プロセスで起動し、静止後30〜60秒を比較する
+for action in Idle Revisit Retry WorldMap; do
+  CAVE_MEMORY_SECONDS=30 UNITY_TEST_FILTER="CampMemory_${action}_" bash scripts/run-unity-tests.sh PlayMode || break
+done
+```
+
+`CAVE_MEMORY_SECONDS` は1〜30の整数で、静止時間と計測時間の両方に適用する。試走で短縮した値は同じ秒数の結果同士で比較する。一括実行では、前のケースで Editor が予約したメモリが次の基準に残りうる。操作ごとの差を調べるときは個別起動を使う。
+
+| フィルター | 基準を取った後に4回繰り返す操作 |
+|---|---|
+| `CampMemory_Idle_` | 野営地で待つ。時間経過と計測自体による変動を見る |
+| `CampMemory_Revisit_` | 第1区画を読み込み、自動保存後に転移地点へ騎士を置き、野営地へ転移して区画を解放する |
+| `CampMemory_Retry_` | 同じ区画の隊長に倒され、敗北画面で再挑戦し、新しい野営地へ戻る |
+| `CampMemory_WorldMap_` | 野営地で M を押し、第24区画まで地図が描画されたら Esc で閉じる |
+
+各回とも野営地の再開地点にそろえ、装備、画面サイズ、カメラの画角と向き・位置、区画シーンと床材の解放を検査する。強制 GC や未使用アセットの一括解放は行わない。実行ごとの `editor.log` で `[CampMemory]` を探す。各ケースで `pass=0` が操作前の基準、1〜4 が反復後。メモリは静止後の31点の中央値（MiB）、件数は各計測終了時の値。
+
+- `rssMiB` は Editor プロセスの常駐量、`deltaMiB` は同じケースの前回との差。Linux は `/proc/self/statm` の常駐ページ数から求める。
+- `allocatedMiB` と `reservedMiB` は Unity 内部アロケーターの使用量と予約量、`monoUsedMiB` と `monoHeapMiB` は管理ヒープの使用量と予約量、`driverMiB` はグラフィックスドライバーの推定確保量。集計範囲が異なるので足し引きして RSS の内訳を推定しない。
+- `scenes`、`actors`、`bundles` は読込済みシーン、登録キャラクター、読込済み AssetBundle の件数。`stageHandles` は現在の区画管理側が持つシーンハンドル数。`cachedOps` と `cachedRefs` は Addressables の ResourceManager のキャッシュにある操作数とその参照数合計。キャッシュ外の参照は含まない。
+
+比較時はコミット、OS、Unity 版、描画デバイス、解像度、Addressables の Play Mode Script、秒数、一括・個別の別と全行を残す。初回だけ増えるか、2〜4回でも待機時を超えて増え続けるかを記す。参照数が増え続ける場合は同じ操作の前後で Memory Profiler のスナップショットを比較し、残るオブジェクトの参照元をたどる。参照数が安定しても RSS が増える場合は、Unity の予約量・管理ヒープ・ドライバーの推移と OS のメモリマップを照合する。
+
+この計測の対象は Editor と第1区画。Asset Database を使う場合は実際のバンドルが読み込まれない。共通バンドル化の影響と GPU 環境については同じ版の Player をビルドし、同じ静止時間で各操作と24区画の通し往復を別途計測する。
+
 ## 検証記録
 
 Codex Cloud の Linux、Unity 6000.7.0f1、`/workspace/Cave-Dungeon`。開始時の `origin/main` は `981189830de429e924c8d5473a6037c40fcc6f10`。この版に今回の作業差分を適用して実行した。
