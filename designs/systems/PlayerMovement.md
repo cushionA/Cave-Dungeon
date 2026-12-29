@@ -3,17 +3,35 @@
 [3Dの入力](InputSystem.md)を固定更新で受け取り、地上の移動、回避、助走とジャンプを処理する。
 接地は足元を支える面の法線で判定する。空中で壁に触れても再跳躍できず、後退とジャンプを同時に入力しても床の衝突を解除しない。
 
-## 3Dのキャラクターコントローラー
+## 遠征の移動と回避
 
-`CharacterMotor3DTestScene` は3Dの移動と接地を試すシーン。WASD・左スティックでカメラ基準のXZ方向へ移動し、Space・パッドのA／×ボタンでジャンプする。坂から橋へ上がり、橋の下も通れる。[3D試作シーン](../../Assets/Scenes/CharacterMotor3DTestScene.unity)
+通常遠征と暁鐘遠征の初期設定では、WASD／左スティックでカメラを基準に移動する。[入力設定](../../Assets/InputSystem_Actions.inputactions) の `Player` マップを使う。
 
-`PlayerCharacterInput3D` は既存の `Player/Move` と `Player/Jump` を固定更新でモーターへ渡す。`CharacterMotor3D` はUnityの `CharacterController` で移動し、ワールド座標の足元・速度・向きと、実際に接地したコライダー・接触点・法線を公開する。
+| 操作 | キーボード | ゲームパッド |
+| --- | --- | --- |
+| 移動方向へ回避 | 移動中に Space を短押し | 移動中に下ボタン（A／×）を短押し |
+| 騎士の向きを保って後退 | 移動入力なしで Space を短押し | 移動入力なしで下ボタンを短押し |
+| 疾走 | 移動しながら Space を長押し | 移動しながら下ボタンを長押し |
+| 小ジャンプ | 疾走中に C | 疾走中に L3（左スティック押し込み） |
 
-登録済みプレイヤーの通常ジャンプは `CharacterInfo.jumpHeight` と3Dモーターの重力で踏切速度を決める。着地前の入力保存時間は `jumpBufferTime`、歩いて足場を離れた直後の踏切猶予は `coyoteTime` が指定する。いずれも0で対応する猶予を無効化できる。共通行動実行器が押下を受理すると `jumpStaminaCost` を一度だけ消費し、着地で行動を終了する。開始通知中に中断された場合も、受理済みの押下は消費される。空中やスタミナ不足で拒否した押下は入力保存時間内だけ再試行し、個体や入力マップの切替で破棄する。未登録のモーター試作と遭遇リンクの軌道は、引き続き既存のモーター設定を使う。
-
-接地中は Shift／パッドの左スティック押し込みを短く押して離すと回避する。移動入力があればカメラ基準の入力方向へ、入力がなければ騎士の正面へ進む。スタミナ消費・無敵時間・速度は共通の回避行動を使い、壁や地面との接触は3Dモーターが処理する。[3D回避入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs) [3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
+接地中に疾走ボタンを短く押して離すと、離した時点の移動入力で回避か後退かを決める。スタミナ消費・無敵時間・速度は共通の回避行動を使い、壁や地面との接触は3Dモーターが処理する。[3D回避入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs) [3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
 同じボタンを0.25秒以上押して地上を移動すると疾走する。遅延・加速を含むモーターの速度に `MoveParams.sprintSpeedMultiplier` を掛け、毎固定更新に `sprintStaminaPerSecond` の時間分を消費する。未設定なら倍率1.6、毎秒10。壁で進めなくても地上で移動入力が続けば消費する。移動入力なし、ガード、移動不能、回避、踏み込み、空中では消費せず、スタミナが尽きたらボタンを押し直す。入力の所有者・マップ切替をまたいで長押しも短押しも持ち越さない。[共通の消費計算](../../Assets/MyAsset/Core/Movement/GroundMovementLogic.cs)
+
+## 助走とジャンプの受付
+
+[入力処理](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs) は、疾走を続けて地上で実際に走った後の押下を次の固定更新に渡す。押下時と固定更新時の両方で、[助走判定](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs) は接地と直前の走行速度を要求する。[モーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs) 自体には足場を離れた直後の踏切猶予 `coyoteTime` があるが、遠征の通常入力では接地が先に必要になる。
+
+| 押した時の状態 | 結果と再入力 | PlayMode の確認箇所 |
+| --- | --- | --- |
+| 助走が始まる前 | 地上で疾走してから押し直す | [PlayerDodgeInput3DPlayTests](../../Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs) の `SprintJump_RequiresARunningStepAndPreservesForwardSpeedWithoutAirDrain` |
+| 足場を歩いて離れた直後 | 空中では踏み切れない。着地して再び助走してから押す | [PlayerJumpInput3DPlayTests](../../Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs) の `Jump_AfterWalkingOffLedgeCannotTakeOff` |
+| 落下中 | 着地しても自動で跳ばない。助走してから押し直す | 同クラスの `Jump_PressedWhileFallingDoesNotReplayAtLanding` |
+| スタミナ不足 | 回復しても自動で跳ばない。必要量を満たし、助走中に押し直す | 同クラスの `GroundJump_WithReplenishedExactCostUsesAuthoredHeightAndSpendsOnce` |
+
+現行の入力処理は `jumpBufferTime` を参照しない。拒否された押下は着地や回復まで保存しない。登録済みプレイヤーは `CharacterInfo.jumpHeight` と重力から踏切速度を決める。受理時に `jumpStaminaCost` を一度だけ消費し、着地で行動を終了する。開始通知中に中断されても同じ押下は再利用しない。
+
+[3D試作シーン](../../Assets/Scenes/CharacterMotor3DTestScene.unity) は坂・橋とその下を使って移動と接地を調べる。シーンの `PlayerInput` も同じ入力設定を参照する。試験で未登録のモーターを直接動かすときの踏切や遭遇リンクの軌道は、遠征でのボタン操作とは別にモーターの設定を使う。
 
 地上で走った直後、進行方向へ跳ぶと助走の速度を引き継ぐ。方向転換すると前方成分に応じて加速が弱まり、静止か反転で消える。跳躍の高さと消費は通常ジャンプと同じで、踏切時に消費するスタミナはジャンプの分だけ。遭遇リンクの速度は個別の設定を使う。[助走と空中の挙動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs)・[鉱山の外周で通常と助走を試す](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs)
 
