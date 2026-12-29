@@ -2,7 +2,6 @@ namespace Game.Core
 {
     public class CoopCooldownTracker
     {
-        private float _cooldownDuration;
         private float _cooldownEndTime;
         private bool _hasCooldown;
 
@@ -42,7 +41,6 @@ namespace Game.Core
                 result.success = true;
                 result.isFree = true;
                 result.mpConsumed = 0;
-                _cooldownDuration = cooldownDuration;
                 _cooldownEndTime = currentTime + cooldownDuration;
                 _hasCooldown = true;
             }
