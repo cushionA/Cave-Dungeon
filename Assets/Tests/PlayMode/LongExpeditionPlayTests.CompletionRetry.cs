@@ -19,6 +19,53 @@ namespace Game.Tests.PlayMode
             .GetComponent<UIDocument>().rootVisualElement;
 
         [UnityTest]
+        public IEnumerator VictoryRetry_FourthReach_RetriesWithoutUnlockingCycle() => CheckVictoryRetry(4);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_FinalReach_RetriesWithoutUnlockingCycle() => CheckVictoryRetry(24);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_BellSavedBeforeRetry_ClearsWarning() => CheckVictoryRetry(24, ring: true);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_SlotRoundTrip_CancelsRetry() => CheckVictoryRetry(4, cancel: true);
+
+        private IEnumerator CheckVictoryRetry(int reach, bool ring = false, bool cancel = false)
+        {
+            yield return LoadReach(reach);
+            yield return ArrivalSave.WaitForPendingSave();
+            SaveDataStore store = CompletionPoint.Store;
+            store.AutosavePreparedForTest = () =>
+            {
+                store.AutosavePreparedForTest = null;
+                throw new IOException("撃破の保存失敗");
+            };
+            LogAssert.Expect(LogType.Error, "[ExpeditionCheckpoint] オートセーブに失敗しました (slot=0): 撃破の保存失敗");
+            GameManager.Flags.SetLocalFlag(Reach(reach), k_FinalBoss, true);
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            Label status = CyclePanel.Q<Label>("next-cycle-status");
+            Assert.That(status.text, Does.Contain("未保存").And.Contain("自動"));
+            Assert.IsFalse(ArrivalSave.CanRetryCompletion);
+            Assert.IsFalse(ReadArrivalFlags().GetLocalFlag(Reach(reach), k_FinalBoss));
+            if (ring) { GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true); }
+            if (cancel)
+            {
+                GameManager.Saves.SetActiveSlot(1);
+                GameManager.Saves.SetActiveSlot(0);
+            }
+            yield return new WaitUntil(() => !status.text.Contains("未保存"), System.TimeSpan.FromSeconds(8),
+                () => Assert.Fail("撃破記録の未保存表示が消えませんでした。"));
+            yield return ArrivalSave.WaitForPendingSave();
+            AssertNoRetry();
+            FlagManager flags = ReadArrivalFlags();
+            Assert.AreEqual(!cancel, flags.GetLocalFlag(Reach(reach), k_FinalBoss));
+            Assert.AreEqual(ring, flags.GetGlobalFlag(k_CompletionFlag));
+            Assert.AreEqual(ring, GameManager.NextPlaythrough.CanBeginNext);
+            Assert.IsFalse(store.HasSlotFile(1));
+        }
+
+        [UnityTest]
         public IEnumerator CompletionRetry_WriteFailsOnce_RetriesAndRestoresTheCompletedSlot()
         {
             int slot = GameManager.Saves.ActiveSlotIndex;
