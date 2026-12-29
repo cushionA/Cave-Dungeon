@@ -1556,6 +1556,42 @@
     }
   },
   {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "invalidate-loadout-after-expedition-slot-change",
+      "title": "別スロットを経由した後の装備操作を拒否する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Open",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.CanEdit / Change",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Close",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
+      ],
+      "notes": "#564。別のスロットを経由した装備画面では武器を変更しない。新しく開いた画面では同じスロットの再選択後にも武器を変更できる。"
+    }
+  },
+  {
     "feature": "MagicSystem_CastingFlow",
     "path": {
       "key": "cast-to-runtime-gap",
@@ -12083,6 +12119,53 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "reject-next-playthrough-after-defeat-or-slot-change",
+      "title": "敗北またはスロット切替で次周の確認を無効にする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Open",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnCharacterDeathResolvedEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.HandleDeath / Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Confirm / SaveContext.IsCurrent / CanStartCycle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs"
+      ],
+      "notes": "#527・#564。次周開始は生存中かつ同じ枠の同じ選択世代でのみ許可する。未保存の売却後に敗北した場合は選択を破棄し、再挑戦で所持品を戻して所持金を一度だけ控除する。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "restart-expedition-with-reacquirable-progression-keys",
       "title": "次周回で進行鍵だけを再取得できるよう保存する",
       "implementation_status": "implemented",
@@ -17618,6 +17701,48 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "2703b942c2f5b919f227d15a0ca829935c8795dffc4261de5a57158ff2a9eedf",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "4243aefd419aa966910e0fd749b6dbe265dcf8f517d4d269377c56eba3d9851b"
       }
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "choose-a-slot-after-unreadable-expedition-retry",
+      "title": "敗北後に保存内容が読めない場合も再試行とスロット選択を受け付ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionRetry.cs",
+          "symbol": "ExpeditionRetry.TryPrepare",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.IsCurrentDefeat / TryEnterRetryTitle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.ShowSlotListing",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "#526。敗北時に本体だけが破損した場合と両世代が破損した場合に保存内容を維持して別の枠を再開できること、元の本文が再び読めたときは再挑戦できることを試験する。"
     }
   },
   {

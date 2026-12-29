@@ -82,6 +82,7 @@ namespace Game.Runtime
         private SaveManager _saves;
         private int _slot;
         private ulong _loadRevision;
+        private ulong _slotRevision;
         private ActorRef _owner;
         private VisualElement _root;
         private VisualElement _overlay;
@@ -151,6 +152,7 @@ namespace Game.Runtime
             if (_saves == null) { return; }
             _slot = _saves.ActiveSlotIndex;
             _loadRevision = _saves.LoadRevision;
+            _slotRevision = _saves.ActiveSlotRevision;
             _owner = _knight.Actor;
             _experienceChanges = GameManager.Events.OnExpGained.Subscribe(change =>
             {
@@ -203,7 +205,7 @@ namespace Game.Runtime
         private bool CanEdit() => IsAvailable() && ReferenceEquals(_document.rootVisualElement, _root)
             && ReferenceEquals(_input.currentActionMap, _menuMap) && _owner == _knight.Actor
             && _saves != null && ReferenceEquals(_saves, GameManager.Saves) && _slot == _saves.ActiveSlotIndex
-            && _loadRevision == _saves.LoadRevision;
+            && _loadRevision == _saves.LoadRevision && _slotRevision == _saves.ActiveSlotRevision;
 
         private void UpdateShortcut()
         {
