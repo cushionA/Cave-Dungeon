@@ -26171,5 +26171,85 @@
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "3af3209da29e7142b9f98479238ecb492ee1a50a3fcaa133fd79679ca93c5ba2"
       }
     }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "time-long-expedition-area-entry",
+      "title": "暁鐘遠征の区画読込と初回描画、到着時の保存を指定時だけ計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.EnableEntryTiming",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.OnLoadSceneRequested",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.AdvanceStagePreparation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs",
+          "symbol": "ExpeditionEntryTiming.OnSceneLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.HandleLoadComplete",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs",
+          "symbol": "ExpeditionEntryTiming.MarkCamera",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.BeginPending",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.BeginAutosave",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs",
+          "symbol": "ExpeditionScreenshot3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CompleteActive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs",
+          "symbol": "ExpeditionEntryTiming.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
+      ],
+      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn で GameCode と Game.Tests.PlayMode をコンパイル。初回入場・解放後の再入場で有効化と6フレーム、保存完了を照合するテストを追加。停止の原因と改善量は Player の比較計測が必要。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs": "9e3190aa9dac794fb8192bd8cbd9d667d15be5492996f08ffcf235477b722991",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "c84dc638b9dd280d0c971c1c0fc59103448910b8542eb2754d5b06b0535c2f91",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "9c330e3c0b9e398237401a5804a43d2397b374c6cea8a1a5615e47c70ad67bd2",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "ec1b9373d48207c3dbcc52894dbb3029b15bff53865858f7a401fb8acda15bfd",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "e514516c425a3204c1a9ba4d1fd3e8417b4577f801fcb17c96899ea0ba44085e",
+        "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "15a44d6f33994dbf68f69f5e2f8515abe966a8fd94e52fb93b711ae337dde919",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "e200410e195e2cfce7edb9ddfc788ddec77ffbeddc714ff3e6b62d20828d93a9"
+      }
+    }
   }
 ]

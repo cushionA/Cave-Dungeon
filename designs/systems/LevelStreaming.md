@@ -103,3 +103,19 @@ public class SceneRegistry : ScriptableObject
 野営地の出撃地点は2か所で、元の訓練場や遭遇への登録を行わない。暁鐘遠征ではシスターと通常編成の召喚個体が騎士から36 mを超えて離れたとき、または足場を失って騎士の足元より3 mを超えて落下したときに合流する。騎士の接地を待ち、[連携ワープの着地判定](../../Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs)で周囲の床、壁と他の個体との重なりを確認し、空きがなければ次の固定更新で再試行する。ほかのシーンでは `regroupDistance` の初期値0で補正を無効にしている。
 
 [経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第24区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
+
+### 暁鐘遠征の入場時間を調べる（#518）
+
+Standalone では起動時に環境変数 `CAVE_ENTRY_TIMING=1` を指定すると、[計測用コンポーネント](../../Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs)が区画の読み込みごとに記録する。通常起動ではコンポーネントを追加せず、カメラの購読もフレームごとの計測も行わない。計測中は時刻を配列に記録し、開通したフレームと続く5フレームの `LateUpdate`、および到着の自動保存を観測してから `[EntryTiming]` のログをまとめて出力する。
+
+| 記録 | 読み方 |
+|---|---|
+| `request` → `material-ready` | 待機列から実際のロードを始めてから床材を取得するまで |
+| `scene-loaded` → `floor-ready` → `notify` | 加算シーンの有効化通知、床材適用、飛翔体の準備後に開通通知を始める時刻 |
+| `active` / `preloaded` | 通知が戻った時点で区画が利用可能か、先読みのみか。到着の保存予約は通知中に行う |
+| `camera-begin` → `camera-end` | 加算シーンの有効化後に画面に描画するメインカメラの URP コールバック間隔。GPU 完了や個々の床の可視性を測る値ではない |
+| `save-queued` → `save-begin` → `save-writing` → `save-ok` / `save-failed` | 到着の保存予約、次フレームでの取得開始、ワーカーへの引き渡し、メインスレッドでの確定結果。ワーカーの待ち時間はフレーム停止時間と区別する |
+| `preview-begin` → `preview-submitted`、`readback-begin` → `readback-end` | [保存用カメラの再描画と読み戻し](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。描画しないテスト実行では出ない |
+| `late` | フレーム番号、要求からの経過ミリ秒、前回の LateUpdate からの実時間 `dt`。初回描画で待った時間は次の `dt` に現れ得る |
+
+同じ非 Development の Player を同一解像度で起動し、新規スロットで野営地から北へ歩く。区画を解放するまで野営地へ戻り、同じ経路で再入場する。初回と再入場について、実 GPU とソフトウェア描画でそれぞれ環境変数を設定した場合と外した場合を比較する。両方で外部からフレーム提示間隔を記録し、描画デバイス、キャッシュの状態、最長フレーム、境界での移動継続、保存した枠からの再開を照合する。`superseded`（次の要求で打切り）、`sample-limit`（記録上限）、`save-timeout`（300フレーム以内に確定を観測できず）は完走に数えない。

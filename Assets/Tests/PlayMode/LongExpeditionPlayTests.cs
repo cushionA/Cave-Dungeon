@@ -163,6 +163,24 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EntryTiming_FirstReachAndReentry_ReportActivationFramesAndSuccessfulAutosaves()
+        {
+            _streaming.EnableEntryTiming();
+            for (int visit = 0; visit < 2; visit++)
+            {
+                LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex(
+                    @"(?s)\[EntryTiming\].*Reach01.*request.*material-ready.*scene-loaded.*floor-ready.*active"
+                    + @".*save-begin.*save-writing.*save-ok.*frames=6"));
+                yield return LoadReach(1);
+                yield return All<ExpeditionAutosave3D>(_entrance).Single().WaitForPendingSave();
+                for (int i = 0; i < 7; i++) { yield return null; }
+                Assert.IsNotNull(new SaveDataStore(_saveDirectory).ReadFromDisk(GameManager.Saves.ActiveSlotIndex));
+                Assert.IsTrue(_streaming.RequestAreaLoad(_streaming.Orchestrator.PersistentScene));
+                yield return UnloadReach(1);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Entrance_WalkingAcrossDelayedLoadAndReturning_KeepsKnightOnTheFloor()
         {
             // 帰り道でシスターが騎士の進路に立たないようにする。

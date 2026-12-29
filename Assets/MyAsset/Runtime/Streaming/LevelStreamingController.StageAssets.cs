@@ -68,6 +68,7 @@ namespace Game.Runtime
                 HandleLoadFailure(sceneName, error.Message);
                 return;
             }
+            EntryTrace?.Mark("material-ready");
             StartSceneLoad(sceneName);
         }
 
