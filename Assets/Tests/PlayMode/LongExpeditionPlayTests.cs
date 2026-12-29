@@ -435,6 +435,14 @@ namespace Game.Tests.PlayMode
             ((ISaveable)saved).Deserialize(slot.entries[saved.SaveId]);
             Assert.IsTrue(saved.GetGlobalFlag("long-expedition.complete"));
             Assert.IsTrue(saved.GetLocalFlag(Reach(k_Count), flag));
+            Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
+            SaveManager saves = GameManager.Saves;
+            Assert.IsTrue(GameManager.NextPlaythrough.TryBeginNextPlaythrough(saves.ActiveSlotIndex,
+                saves.LoadRevision, 1, k_Entrance, CompletionPoint.Store));
+            Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            Assert.IsFalse(GameManager.NextPlaythrough.CanBeginNext);
+            Assert.IsFalse(GameManager.Flags.GetGlobalFlag(k_CompletionFlag));
+            Assert.IsFalse(GameManager.Flags.GetLocalFlag(Reach(k_Count), flag));
         }
 
         private void PlaceAt(float z, float x = 0f)

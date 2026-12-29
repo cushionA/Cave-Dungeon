@@ -96,6 +96,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(saves.Load(0));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             Assert.IsTrue(GameManager.Flags.GetGlobalFlag(flag));
+            Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext, "旧版で鐘を鳴らしたセーブでも次周が選べる");
             GameManager.Flags.SetGlobalFlag("arrival.unrelated", true);
             yield return ArrivalSave.WaitForPendingSave();
             Assert.IsFalse(new SaveDataStore(_saveDirectory).HasSlotFile(0));
@@ -103,6 +104,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(saves.Load(1));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             Assert.IsFalse(GameManager.Flags.GetGlobalFlag(flag));
+            Assert.IsFalse(GameManager.NextPlaythrough.CanBeginNext);
             ulong revision = saves.ActiveSlotContentRevision;
             GameManager.Flags.SetGlobalFlag(flag, true);
             yield return ArrivalSave.WaitForPendingSave();
