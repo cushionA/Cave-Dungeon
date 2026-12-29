@@ -124,6 +124,33 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves, _store, k_Scene, k_Point, out _));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DirectRestore_UnreadableSlotRejectsAllWrites_UntilDeleted(bool backupOnly)
+        {
+            using GameManagerCore world = new();
+            SaveManager saves = world.Saves;
+            Assert.IsTrue(_store.TryWriteToDisk(new SaveSlotData(0)));
+            string path = Path.Combine(_directory, "saves", "slot_0.json");
+            if (backupOnly) { File.Move(path, path + SaveDataStore.k_BackupExtension); }
+            Assert.IsFalse(ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, _store, k_Scene, k_Point, out _));
+            Assert.IsFalse(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
+            Assert.IsFalse(ExpeditionCheckpoint.TryAutosaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight()));
+            ExpeditionCheckpoint.AutosaveTicket ticket = new(saves, _store);
+            Assert.IsNull(ticket.Begin(k_Scene, k_Point, InjuredKnight()));
+            Assert.IsFalse(saves.HasSaveData(0));
+
+            world.NextPlaythrough.MarkCleared();
+            Assert.IsFalse(world.NextPlaythrough.TryBeginNextPlaythrough(0, saves.LoadRevision, 1, k_Scene, _store));
+            saves.SetActiveSlot(1);
+            Assert.IsFalse(ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, _store, k_Scene, k_Point, out _));
+            Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
+            saves.SetActiveSlot(0);
+            Assert.IsFalse(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
+            _store.DeleteSlot(0);
+            Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
+        }
+
         private static CharacterVitals InjuredKnight() => new CharacterVitals
         {
             currentHp = 35, maxHp = 100,

@@ -13887,6 +13887,44 @@
   {
     "feature": "ExpeditionCheckpoint_SaveAndResume",
     "path": {
+      "key": "protect-unrestored-expedition-slot",
+      "title": "復元できなかった遠征スロットへの手動保存と自動保存を止める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.TryRestoreCurrentSlot",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TryRestoreCurrentSlot / TryWriteCheckpoint / AutosaveTicket.IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ProtectUnrestoredSlot / CanWriteCheckpoint",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs"
+      ],
+      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_SaveAndResume",
+    "path": {
       "key": "save-native-3d-expedition-at-checkpoint",
       "title": "遠征の保存地点を操作して現スロットに書き込み休息する",
       "implementation_status": "implemented",

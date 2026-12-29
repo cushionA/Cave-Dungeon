@@ -49,6 +49,7 @@ namespace Game.Core
         }
 
         private readonly SaveSlotData[] _slots;
+        private readonly SaveDataStore[] _unrestoredStores = new SaveDataStore[k_MaxSlots];
         private readonly ulong[] _slotRevisions = new ulong[k_MaxSlots];
         private readonly List<ISaveable> _saveables;
         private readonly HashSet<string> _registeredIds;
@@ -237,6 +238,7 @@ namespace Game.Core
 
                 ReplaceSlot(slotIndex, slotData);
                 SelectSlot(slotIndex);
+                _unrestoredStores[slotIndex] = null;
                 LastLoadedSlot = slotData;
                 _awaitingStory = !_registeredIds.Contains(k_StorySaveId) && slotData.entries.ContainsKey(k_StorySaveId);
                 LoadRevision++;
@@ -423,6 +425,22 @@ namespace Game.Core
             OnSlotChanged(slotIndex);
         }
 
+        internal void ProtectUnrestoredSlot(int slotIndex, SaveDataStore store)
+        {
+            _unrestoredStores[slotIndex] = store;
+            OnSlotChanged(slotIndex);
+        }
+
+        // 読み込めなかった本体やバックアップを、空き枠の初回保存で置き換えない。
+        internal bool CanWriteCheckpoint(int slotIndex)
+        {
+            SaveDataStore store = _unrestoredStores[slotIndex];
+            if (store == null) { return true; }
+            if (store.HasSlotFiles(slotIndex)) { return false; }
+            _unrestoredStores[slotIndex] = null;
+            return true;
+        }
+
         private void OnSlotChanged(int slotIndex)
         {
             if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
@@ -459,6 +477,7 @@ namespace Game.Core
             ActiveSlotRevision++;
             for (int i = 0; i < _slots.Length; i++)
             {
+                _unrestoredStores[i] = null;
                 ReplaceSlot(i, null);
             }
         }
