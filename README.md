@@ -171,9 +171,11 @@ Unity 6000.7.0f1 で検証した Dialogue System（同梱 README とストア表
 
 Codex Cloud では認証と最新 main の確認後、作業開始時に `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。テストと Player ビルドの前にも自動実行する。`--check` は読み取り専用。既に一致していれば取得も書き込みもしない。置換対象は旧環境の既知の2状態と未導入の作業ツリーだけ。未知の変更がある場合や対象の Editor が開いている場合は差し替えを中止する。
 
-1. クラウドの非公開領域 `/workspace/.cave-dungeon/private-assets/pixel-2026-12-29/` に検証済みの `private-assets.tar.gz` または取得済みの `packages/` があれば使う。環境側で照合する旧アーカイブは保持する。
+1. クラウドの非公開領域 `/workspace/.cave-dungeon/private-assets/pixel-2026-12-29/` に検証済みの `private-assets.tar.gz` または取得済みの `packages/` があれば使う。環境側で照合する旧アーカイブは保持する。別の非公開領域を使う場合は `CAVE_PRIVATE_ASSETS_DIR` で `pixel-2026-12-29` の親ディレクトリを指定できる。
 2. 次に Unity のローカルキャッシュを照合する。使用できる原本がなく `--download` が指定された場合、認証済みの専用一時プロジェクトで Package Manager の My Assets から購入済みの3製品を取得する。購入・インポートは行わない。
 3. 配布版や内容が変われば適用を止める。再配布が終了した場合は上記の非公開領域に検証済みアーカイブを配置して再実行する。版を変更するときは Unity の動作検証後に照合値を更新する。アセットや認証情報は Git に入れない。
+
+クラウドでの通常セットアップでも Pixel Crushers の配置は固定版の処理に任せる。旧アーカイブを再投入しても他製品だけを展開し、既存の Pixel Crushers に重ねない。
 
 #### 初回導入の準備
 

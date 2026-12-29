@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ import pixel_packages as pixel
 
 
 CLOUD = Path("/workspace/.cave-dungeon")
-PRIVATE = CLOUD / "private-assets/pixel-2026-12-29"
+PRIVATE = Path(os.getenv("CAVE_PRIVATE_ASSETS_DIR", CLOUD / "private-assets")) / "pixel-2026-12-29"
 EDITOR = "6000.7.0f1"
 
 
@@ -56,6 +57,10 @@ def prepare(project, archive, cache, dest, download):
     if archive.exists():
         pixel.stage_archive(archive, dest)
         return
+    injected = Path(os.getenv("UNITY_PRIVATE_ASSETS_ARCHIVE", ""))
+    if injected.is_file() and hashlib.sha256(injected.read_bytes()).hexdigest() == pixel.ARCHIVE_SHA256:
+        pixel.stage_archive(injected, dest)
+        return
     saved = archive.parent / "packages"
     if saved.exists():
         pixel.stage_packages(saved, dest)
@@ -90,7 +95,7 @@ def editable(project):
             raise ValueError(f"Git の除外設定を確認してください。{name}")
 
 
-def install(project, staged, backup):
+def install(project, staged, backup, original):
     moved = []
     try:
         for name in pixel.ROOTS:
@@ -103,6 +108,8 @@ def install(project, staged, backup):
                 moved.append((old, target))
             (staged / name).rename(target)
             moved.append((target, staged / name))
+        if pixel.tree_hash(backup) != original:
+            raise ValueError("差し替え中の変更を検出したため、変更を戻しました。")
         if pixel.tree_hash(project) not in pixel.CURRENT:
             raise ValueError("配置後の照合に失敗しました。")
     except BaseException:
@@ -132,7 +139,7 @@ def ensure(project, archive, cache, *, check=False, download=False):
             editable(project)
             if pixel.tree_hash(project) != original or pixel.tree_hash(staged) not in pixel.CURRENT:
                 raise ValueError("準備中の変更を検出したため、差し替えを中止しました。")
-            install(project, staged, Path(tmp) / "backup")
+            install(project, staged, Path(tmp) / "backup", original)
 
 
 @contextmanager

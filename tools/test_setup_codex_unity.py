@@ -128,6 +128,34 @@ echo '{"success":true,"data":{"active":true,"items":[{"version":"6000.7.0f1","st
         for path in excluded:
             self.assertEqual((self.project / path).read_text(), "local changes")
 
+    def test_cloud_restore_delegates_pixel_assets_even_with_an_old_archive(self):
+        self.env["CAVE_PRIVATE_ASSETS_DIR"] = str(self.folder)
+        self.write("tools/ensure_pixel_crushers.py", """import sys
+from pathlib import Path
+root = Path(sys.argv[sys.argv.index('--project')+1])
+assert '--download' in sys.argv or '--check' in sys.argv
+assert not (root / 'Assets/Editor Default Resources/Quest Machine/legacy.png').exists()
+for name in %r:
+    target = root / name
+    if target.exists():
+        assert target.read_text() == 'pinned'
+    else:
+        assert '--download' in sys.argv
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('pinned')
+""" % (REQUIRED[4:],))
+        archive = self.asset_archive(QUEST + "/legacy.png", EDITOR + ".meta",
+                                     "Assets/Plugins/Pixel Crushers.meta")
+        self.write("Assets/Plugins/Pixel Crushers.meta", "tracked")
+        for args in ((), (), ("--check",)):
+            result = self.setup(*args, archive=archive)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((self.project / REQUIRED[4]).read_text(), "pinned")
+            self.assertEqual((self.project / REQUIRED[0]).read_text(), "x")
+            self.assertEqual((self.project / "Assets/Plugins/Pixel Crushers.meta").read_text(), "tracked")
+            self.assertFalse((self.project / (EDITOR + ".meta")).exists())
+        self.assertFalse((self.folder / "editor-runs").exists())
+
     def test_setup_restores_editor_resources_and_their_metadata(self):
         folders = (EDITOR, DIALOGUE, QUEST)
         resources = (DIALOGUE + "/theme.uss", DIALOGUE + "/button.png", QUEST + "/icon.png")

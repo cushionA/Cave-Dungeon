@@ -25,7 +25,7 @@ cli_home="${UNITY_CLI_HOME:-$HOME/.unity}"
 export PATH="$cli_home/bin:$HOME/.local/bin:$HOME/.dotnet/tools:$PATH"
 export UNITY_NO_CRASH_REPORT=1 UNITY_NO_CLI_INVOKED_TELEMETRY=1 DO_NOT_TRACK=1
 
-if [[ -d /workspace/.cave-dungeon/private-assets && -f "$project_root/tools/ensure_pixel_crushers.py" ]]; then
+if [[ -d "${CAVE_PRIVATE_ASSETS_DIR:-/workspace/.cave-dungeon/private-assets}" && -f "$project_root/tools/ensure_pixel_crushers.py" ]]; then
     python3 -B "$project_root/tools/ensure_pixel_crushers.py" --download --project "$project_root"
 fi
 bash "$script_dir/setup-codex-unity.sh" --check "$project_root"

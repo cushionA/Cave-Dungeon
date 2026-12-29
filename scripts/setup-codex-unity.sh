@@ -61,7 +61,11 @@ scratch="$(mktemp -d "${TMPDIR:-/tmp}/sistergame-unity-setup.XXXXXXXX")"
 trap 'rm -rf -- "$scratch"' EXIT
 dialogue_canvas='Assets/Plugins/Pixel Crushers/Dialogue System/Prefabs/Art/Animation/Canvas Group Animator'
 if "$check_only"; then assets_archive=''; fi
-python3 - "$project_root" "$assets_archive" "$dialogue_canvas" "$scratch" <<'PY'
+pixel_pin="$project_root/tools/ensure_pixel_crushers.py"
+if [[ ! -d "${CAVE_PRIVATE_ASSETS_DIR:-/workspace/.cave-dungeon/private-assets}" || ! -f "$pixel_pin" ]]; then
+    pixel_pin=''
+fi
+python3 - "$project_root" "$assets_archive" "$dialogue_canvas" "$scratch" "$pixel_pin" <<'PY'
 import pathlib, shutil, sys, tarfile
 root = pathlib.Path(sys.argv[1]).resolve()
 retired = tuple(pathlib.PurePosixPath('Assets') / name for name in (
@@ -117,6 +121,11 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
         # Older archives can still include these packages.
         if path in retired_meta or any(path == base or base in path.parents for base in retired):
             continue
+        # 旧版を重ねると新旧の差分が残るため、クラウドでは固定版の処理だけが配置する。
+        if sys.argv[5] and any(path == base or base in path.parents or path == base.with_suffix('.meta')
+                               for base in (pathlib.PurePosixPath("Assets/Plugins/Pixel Crushers"),
+                                            pathlib.PurePosixPath("Assets/Editor Default Resources"))):
+            continue
         destination = root.joinpath(*path.parts)
         current = root
         for part in path.parts:
@@ -140,6 +149,12 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
         (pathlib.Path(sys.argv[4]) / 'restored-dialogue-clips').touch()
 print('[unity-setup] Restored the injected local asset archive.')
 PY
+
+if [[ -n "$pixel_pin" ]]; then
+    pixel_mode=--download
+    if "$check_only"; then pixel_mode=--check; fi
+    UNITY_PRIVATE_ASSETS_ARCHIVE="$assets_archive" python3 -B "$pixel_pin" "$pixel_mode" --project "$project_root"
+fi
 
 python3 - "$project_root" <<'PY'
 import json, pathlib, re, sys
@@ -172,10 +187,6 @@ missing = [name for name, present in required.items() if not present]
 if missing:
     raise SystemExit('Missing private assets: ' + ', '.join(missing) + '. Inject an authorized local tar archive with UNITY_PRIVATE_ASSETS_ARCHIVE and run setup.')
 PY
-
-if "$check_only" && [[ -d /workspace/.cave-dungeon/private-assets && -f "$project_root/tools/ensure_pixel_crushers.py" ]]; then
-    python3 -B "$project_root/tools/ensure_pixel_crushers.py" --check --project "$project_root"
-fi
 
 unity_json() {
     unity "$@" --non-interactive --format json >"$scratch/cli.json" 2>"$scratch/cli.stderr" || return $?

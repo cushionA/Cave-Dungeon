@@ -102,6 +102,15 @@ class EnsurePixelTests(unittest.TestCase):
             self.ensure()
         self.assertEqual((self.project / pin.pixel.ROOTS[0] / "data").read_text(), "edit")
 
+    def test_edit_immediately_before_swap_is_rolled_back(self):
+        install = pin.install
+        def late_edit(*args):
+            self.populate(self.project, "last edit")
+            install(*args)
+        with patch.object(pin, "install", late_edit), self.assertRaises(ValueError):
+            self.ensure()
+        self.assertEqual((self.project / pin.pixel.ROOTS[0] / "data").read_text(), "last edit")
+
     def test_swap_failure_restores_previous_files(self):
         rename = Path.rename
         def fail_second(source, dest):
