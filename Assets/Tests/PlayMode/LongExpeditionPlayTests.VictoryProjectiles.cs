@@ -92,7 +92,7 @@ namespace Game.Tests.PlayMode
                     $"lost={hit.hpLost} kill={hit.isKill} flag={GameManager.Flags.GetLocalFlag(path, flag)}");
             });
             // 別の敵の弾と味方の弾を同時に残しても、番人の攻撃だけで警告時間が決まる。
-            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion);
+            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion);
             CharacterActor3D other = TestSceneHelper.CreateActor3D(info, _knight.transform.position + Vector3.right * 15f);
             try
             {
