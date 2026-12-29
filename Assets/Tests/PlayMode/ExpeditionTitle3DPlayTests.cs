@@ -453,6 +453,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_MerchantDraughtSaleRestoresThreeAndExcludesOneCoinFromRetryAndDisk()
+        {
+            WriteCheckpoint(1, k_Point);
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "通常遠征を開始する");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Scene world = SceneManager.GetActiveScene();
+            Assert.AreEqual(3, GameManager.Inventory.Add(4101, ItemCategory.Consumable, 3, 99));
+            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(4101));
+            Assert.IsTrue(Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point").TrySaveCurrentSlot());
+            GameManager.Currency.Add(67);
+            Assert.AreEqual(67, GameManager.Currency.Balance);
+            var knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
+            var merchant = Find<NpcInteraction3D>(world, "[PLACEHOLDER] Expedition mock merchant");
+            ExpeditionSavePoint3D.PlaceKnight(knight, merchant.transform.position + new Vector3(0f, .05f, -.65f), Quaternion.identity);
+            Assert.IsTrue(merchant.TryInteract(knight));
+            var shop = Find<UIDocument>(world, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            ConfigPanelTestInput.Submit(shop.Q<Button>("shop-sell-0"));
+            Assert.AreEqual(68, GameManager.Currency.Balance);
+            Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(4101));
+            ConfigPanelTestInput.Submit(shop.Q<Button>("shop-close"));
+
+            DefeatKnight(world);
+            yield return new WaitForFixedUpdate();
+            Button retry = Find<UIDocument>(world, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.IsTrue(retry.enabledInHierarchy);
+            ConfigPanelTestInput.Submit(retry);
+            yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != world, "同じ枠の野営地に戻る");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.AreEqual(1, GameManager.Saves.ActiveSlotIndex);
+            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(4101));
+            Assert.AreEqual(54, GameManager.Currency.Balance, "売却前の67円から敗北分13円だけを引く");
+            Assert.AreEqual(54, _store.ReadFromDisk(1).entries[GameManager.Currency.SaveId]);
+        }
+
+        [UnityTest]
         public IEnumerator Defeat_ExplicitRetryReopensTheSameSlotWithANewKnightAndOneCurrencyPenalty()
         {
             WriteCheckpoint(0, k_Point);

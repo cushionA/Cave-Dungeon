@@ -9,20 +9,23 @@ namespace Game.Tests.EditMode
     public class MapPinsTests
     {
         [Test]
-        public void MapPins_KeepsAtMostTenAndFindsTheNearestWithinTheRadius()
+        public void MapPins_KeepsTenInPlacementOrderAndReusesRemovedSpace()
         {
             MapPins pins = new MapPins();
             for (int i = 0; i < MapPins.k_Capacity; i++) { Assert.IsTrue(pins.TryAdd(new Vector2(i * 4f, 0f))); }
 
+            Assert.AreEqual(10, pins.Count);
             Assert.IsFalse(pins.TryAdd(new Vector2(100f, 0f)), "上限を超えて置けない");
             Assert.IsFalse(new MapPins().TryAdd(new Vector2(float.NaN, 0f)));
             Assert.AreEqual(MapPins.k_Capacity, pins.Count);
-            Assert.AreEqual(2, pins.FindNearest(new Vector2(8.5f, 1f), 1.5f));
-            Assert.AreEqual(-1, pins.FindNearest(new Vector2(10f, 0f), 1.5f), "どのピンからも離れていれば見つからない");
+            Assert.AreEqual(new Vector2(8f, 0f), pins.Get(2));
 
             pins.RemoveAt(2);
             Assert.AreEqual(MapPins.k_Capacity - 1, pins.Count);
             Assert.AreEqual(new Vector2(12f, 0f), pins.Get(2), "後ろのピンが詰まる");
+            Assert.IsTrue(pins.TryAdd(new Vector2(100f, 0f)));
+            Assert.AreEqual(new Vector2(100f, 0f), pins.Get(9));
+            Assert.IsFalse(pins.TryAdd(Vector2.zero));
         }
 
         [Test]
