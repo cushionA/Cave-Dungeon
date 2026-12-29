@@ -10,6 +10,11 @@ namespace Game.Core
         public readonly partial struct AutosaveTicket
         {
             public PendingWrite Begin(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit = null, byte[] screenshot = null)
+                => BeginWithPreview(scenePath, savePointId, vitals, canCommit, screenshot == null ? null : Task.FromResult(screenshot));
+
+            /// <summary>保存内容はこの呼び出しで固定する。画像だけを後のフレームで受け取れる。</summary>
+            public PendingWrite BeginWithPreview(string scenePath, string savePointId, in CharacterVitals vitals,
+                Func<bool> canCommit, Task<byte[]> preview)
             {
                 if (!IsCurrent(_saves, _store) || canCommit?.Invoke() == false
                     || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
@@ -28,11 +33,7 @@ namespace Game.Core
                         scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
                         mp = vitals.currentMp, stamina = vitals.currentStamina, armor = vitals.currentArmor,
                     };
-                    if (screenshot?.Length == SaveDataStore.k_ScreenshotBytes)
-                    {
-                        candidate.pendingScreenshot = (byte[])screenshot.Clone();
-                    }
-                    PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds);
+                    PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds, preview);
                     funds = null;
                     return pending;
                 }
@@ -67,7 +68,11 @@ namespace Game.Core
             private readonly SaveSlotData _candidate;
             private readonly CurrencyManager.Checkpoint _funds;
             private readonly Func<bool> _canCommit;
-            private readonly Task<SaveDataStore.StagedAutosave> _prepared;
+            // 描画が進まなくても後続の保存と再挑戦を待たせ続けない。
+            private const int k_MaxPreviewPolls = 30;
+            private int _previewPolls;
+            private Task<byte[]> _preview;
+            private Task<SaveDataStore.StagedAutosave> _prepared;
             private Task<bool> _completion;
             private bool _finished;
             private volatile bool _abandoned;
@@ -78,6 +83,7 @@ namespace Game.Core
             internal readonly SaveDataStore Store;
             internal readonly ulong DiskRevision;
             internal int Slot => _candidate.slotIndex;
+            public bool HasStartedWriting => _prepared != null;
             public bool Succeeded { get; private set; }
             /// <summary>保存先の変更や予約の取り消しではなく、保存データの取得または書き込みで例外が発生した。</summary>
             public bool WriteFailed { get; private set; }
@@ -92,7 +98,7 @@ namespace Game.Core
             internal static PendingWrite CaptureFailure() => new PendingWrite();
 
             internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
-                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds)
+                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds, Task<byte[]> preview)
             {
                 _ticket = ticket;
                 _generation = saves.AutosaveGeneration;
@@ -103,8 +109,24 @@ namespace Game.Core
                 _funds = funds;
                 DiskRevision = diskRevision;
                 _canCommit = canCommit;
-                SaveDataStore.CheckpointSource source = funds.Source;
-                _prepared = Task.Run(() => store.PrepareAutosave(candidate, source));
+                _preview = preview;
+                if (preview == null || preview.IsCompleted) { StartWriting(); }
+            }
+
+            private void StartWriting()
+            {
+                if (_preview?.Status == TaskStatus.RanToCompletion)
+                {
+                    byte[] pixels = _preview.Result;
+                    if (pixels?.Length == SaveDataStore.k_ScreenshotBytes)
+                    {
+                        _candidate.pendingScreenshot = (byte[])pixels.Clone();
+                    }
+                }
+                else if (_preview?.IsFaulted == true) { _ = _preview.Exception; }
+                _preview = null;
+                SaveDataStore.CheckpointSource source = _funds.Source;
+                _prepared = Task.Run(() => Store.PrepareAutosave(_candidate, source));
             }
 
             /// <summary>ゲームループから呼ぶ。通常のフレームはワーカーを待たない。</summary>
@@ -121,6 +143,8 @@ namespace Game.Core
                 {
                     _finished = true;
                     _funds.Dispose();
+                    _preview = null;
+                    if (_prepared == null) { return; }
                     _prepared.ContinueWith(task =>
                     {
                         if (task.Status == TaskStatus.RanToCompletion)
@@ -148,6 +172,17 @@ namespace Game.Core
                 {
                     if (_completion == null)
                     {
+                        if (_prepared == null)
+                        {
+                            if (!_ticket.IsCurrent(Saves, Store))
+                            {
+                                Abandon();
+                                return true;
+                            }
+                            // 終了時にメインスレッドを待つ GPU コールバックと相互待ちにしない。
+                            if (!wait && !_preview.IsCompleted && ++_previewPolls < k_MaxPreviewPolls) { return false; }
+                            StartWriting();
+                        }
                         if (!wait && !_prepared.IsCompleted) { return false; }
                         var stage = _prepared.GetAwaiter().GetResult();
                         Func<bool> commit = null;

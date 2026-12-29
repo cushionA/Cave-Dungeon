@@ -53,7 +53,11 @@ Section: 1 — MVP
 
 旧2D試作の `5dc9fc85` には `SaveManager` の3枠、`ISaveable`、`SaveDataStore` の JSON と1世代のバックアップがある。ゲームコードに画像と枠を結ぶ経路は確認できなかった。3D遠征ではこれらの保存単位を維持し、保存日時や最終位置に加えて、どの場所で進めていたかを見分けられるようにした。
 
-[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) の手動保存とオートセーブでは、同じシーンの有効な MainCamera だけを [URP で 160 × 90 に描画する](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。撮影は保存を要求するときのメインスレッド上で行う。非同期の書き込みにはそのときの画素のコピーを渡す。オートセーブの予約が失効したら画像も確定しない。
+[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) の手動保存とオートセーブでは、同じシーンの有効な MainCamera だけを [URP で 160 × 90 に描画する](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。手動保存と、GPU からの非同期読み出しに対応しない環境では、その場で画素を読み取る。
+
+対応環境のオートセーブでは、[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) が同じフレームでカメラの描画と [AsyncGPUReadback.Request](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/rendering/asyncgpureadback/request) を要求し、[保存候補](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs) に取得時点の進行状況と騎士の資源を固定する。画像を待つ間の操作は今回の保存に含めない。読み出し完了時に画素を RGB に変換し、一時テクスチャを解放する。次の保存要求へ画像を渡すことはない。
+
+[保存処理](../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs) は各フレームで読み出しの完了を調べる。失敗時と 30 回目の確認でも未完了の場合は、画像なしで本文を書き込む。終了時は GPU の応答を待たず、未処理の予約に対する撮影も省略する。枠の選択・ロード・保存先の変更で失効した予約や破棄した予約では、後から画像が届いても保存しない。後続の要求は先行する保存が完了してから処理する。
 
 [画像ファイル](../../Assets/MyAsset/Core/Save/SaveDataStore.Screenshot.cs) は `slot_N.json.preview` と `slot_N.json.bak.preview`。RGB 各 8 ビットの 43,200 バイトと、保存内容と画素の取り違えを検出する 8 バイトの指紋を記録する。JSON の版と登録済みの保存項目は変えない。本体の書き込み成功後、同じスロットの書き込みロック内で画像の世代を進める。ファイル単位での置換なので中断時に画像が欠けることはある。画像の破損・欠落、旧版の保存、描画できない環境でも、本体の復元可否と文字の表示を維持する。撮影を伴わない周回開始などの書き込みには前の場面の画像を流用しない。スロット削除時には画像も両世代から取り除く。
 

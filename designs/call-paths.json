@@ -26411,6 +26411,71 @@
     }
   },
   {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
+      "key": "async-expedition-autosave-preview",
+      "title": "区画到着時の保存用画像を非同期で読み取り、同じ保存候補に渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.SaveOnNextFrame / BeginPending",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.BeginAutosave",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs",
+          "symbol": "ExpeditionScreenshot3D.CaptureForAutosave / Capture / Readback",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs",
+          "symbol": "ExpeditionScreenshot3D.ToRgb",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Poll / Advance / StartWriting",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CompleteActive / FlushAccepted / AbandonRunner",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Finish / Abandon",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs"
+      ],
+      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。EditMode は遅延中の保存内容と後続の画像、予約失効、終了・読み出し失敗時の画像なし保存を確認する。描画付き PlayMode では画像と復元される進行状況を照合する。性能は Player の区画入場計測で確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "a22b5b2768d202f171656d7da09c5fa3dfdf44e17abddcdd759e5b95c0c7fa71",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "b75d9d21339c0acf5c29802afa199a8aef507ca9345056780635d7a41d39bf0b",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "bdfce01aad2a5a75885bd76ac8c38b42f334a076d7b141c004d43578a9f2c5a0",
+        "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "5e47f52cc29ce973a10870bb9a1a0754375706e7091d61642d997ce60f98c9e8",
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "85678ae16b289eb8f716396cfeacd821a0d72cd5966573fa0d5475fcb6ae3356",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs": "219be9f465c5a7b36c1386a436db92700919911fe73620f881189cb409d30863"
+      }
+    }
+  },
+  {
     "feature": "ChallengeMode_ExpeditionTimeAttack",
     "path": {
       "key": "expedition-drill-time-attack",

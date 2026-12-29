@@ -50,7 +50,8 @@ namespace Game.Runtime
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
 
-            public ExpeditionCheckpoint.PendingWrite Begin() => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing) : null;
+            public ExpeditionCheckpoint.PendingWrite Begin(bool capturePreview)
+                => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null;
 
             public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed) => _ticket = _ticket.After(completed);
 
@@ -228,8 +229,12 @@ namespace Game.Runtime
                 yield return null;
                 if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
                 BeginPending();
-                while (_active != null && !_active.Poll())
+                while (_active != null)
                 {
+                    bool writing = _active.HasStartedWriting;
+                    bool done = _active.Poll();
+                    if (!writing && _active.HasStartedWriting) { _activeTiming?.Mark("save-writing"); }
+                    if (done) { break; }
                     yield return null;
                     if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
                 }
@@ -238,15 +243,15 @@ namespace Game.Runtime
             if (ReferenceEquals(_runnerWorld, world)) { StopRunner(); }
         }
 
-        private void BeginPending()
+        private void BeginPending(bool capturePreview = true)
         {
             PendingSave request = _pending;
             _activeCompletion = request?.RecordsCompletion == true ? request : null;
             _pending = null;
             _activeTiming = request?.Timing;
             _activeTiming?.Mark("save-begin");
-            _active = request?.Begin();
-            if (_active?.WriteFailed == false) { _activeTiming?.Mark("save-writing"); }
+            _active = request?.Begin(capturePreview);
+            if (_active?.HasStartedWriting == true) { _activeTiming?.Mark("save-writing"); }
         }
 
         private void CompleteActive()
@@ -271,7 +276,7 @@ namespace Game.Runtime
         {
             do
             {
-                if (_active == null) { BeginPending(); }
+                if (_active == null) { BeginPending(capturePreview: false); }
                 _active?.Finish();
                 CompleteActive();
             } while (_pending != null);
