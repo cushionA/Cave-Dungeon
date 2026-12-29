@@ -259,6 +259,102 @@ namespace Game.Tests.PlayMode
             Assert.That(WorldItemPickup3D.TryFindInteraction(knight, ref distance, out _), Is.False);
         }
 
+        private static readonly string[] s_ShotCases = { "alive", "dead", "reused", "outsider", "reload", "reflected" };
+
+        [UnityTest]
+        public IEnumerator SpellAllegiance_SummonProjectile_AwardsOnlyTheFiringPartyOnce(
+            [ValueSource(nameof(s_ShotCases))] string scenario)
+        {
+            bool reflected = scenario == "reflected";
+            var knight = CreateCharacter("Knight", new Vector3(0f, .04f, -1f), CharacterFeature.Player);
+            var growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            SetSerializedField(growth, "summonDeployment", _deployment);
+            knight.gameObject.SetActive(true);
+            Configure(leader: knight);
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            Assert.That(_summons, Has.Count.EqualTo(1));
+            var shooter = GetUnit(_summons[0].Actor);
+            if (scenario == "outsider")
+            {
+                shooter = CreateCharacter("Unaffiliated summon", new Vector3(2.5f, .04f, 1f), CharacterFeature.Summon);
+                shooter.gameObject.SetActive(true);
+            }
+            var enemy = CreateCharacter("Item carrier", (reflected ? knight : shooter).transform.position + Vector3.forward * 4f,
+                CharacterFeature.Minion, CharacterBelong.Enemy);
+            var reward = enemy.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            enemy.gameObject.SetActive(true);
+            var shots = NewObject("Projectiles", Vector3.zero).AddComponent<ProjectileManager3D>();
+            ((IGameSubManager)shots).Initialize(GameManager.Data, GameManager.Events);
+            yield return null;
+            Physics.SyncTransforms();
+            GameManager.Instance.SimulationTick(Time.fixedDeltaTime, Time.fixedTime);
+            ActorRef source = shooter.Actor;
+            ActorRef victim = enemy.Actor;
+            var deaths = new List<ActorRef>();
+            using IDisposable subscription = GameManager.Events.OnCharacterDeathResolved.Subscribe(death =>
+            {
+                if (death.Dead == victim) { deaths.Add(death.Killer); }
+            });
+            if (scenario == "reload") { Assert.IsNotNull(GameManager.Saves.Save(0)); }
+            if (reflected) { Assert.IsTrue(ProjectileReflectionShield3D.TryActivate(shooter, knight, 2f, .75f)); }
+
+            var origin = reflected ? enemy : shooter;
+            var target = reflected ? knight : enemy;
+            var shape = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = .08f,
+                targetLayers = Physics.DefaultRaycastLayers };
+            var magic = new MagicDefinition { magicType = MagicType.Attack,
+                bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f } };
+            var attack = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
+            var context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
+                GameManager.Data.GetFlags(origin.Actor.Hash).Belong, null);
+            Vector3 direction = reflected ? Vector3.back : Vector3.forward;
+            Assert.IsTrue(shots.Spawn(_room, origin.Body.bounds.center + direction * .5f, direction,
+                shape, magic, attack, context, target.Actor));
+            shots.SimulationTick(.02f);
+            Assert.AreEqual(1, shots.ActiveCount);
+            if (scenario == "dead")
+            {
+                Assert.IsTrue(PlayerProgression3DPlayTests.Strike(enemy, shooter).isKill);
+                Assert.IsTrue(GameManager.Actors.IsCurrent(source));
+                Assert.IsFalse(shooter.IsAlive);
+            }
+            else if (scenario == "reused")
+            {
+                shooter.gameObject.SetActive(false);
+                shooter.gameObject.SetActive(true);
+                Assert.AreEqual(source.Hash, shooter.Actor.Hash);
+                Assert.AreNotEqual(source, shooter.Actor);
+            }
+            else if (scenario == "reload")
+            {
+                Assert.IsTrue(GameManager.Saves.Load(0));
+                Assert.AreEqual(source, shooter.Actor);
+            }
+            for (int i = 0; i < 60 && shots.ActiveCount > 0; i++) { shots.SimulationTick(.02f); }
+            Assert.IsFalse(enemy.IsAlive);
+            CollectionAssert.AreEqual(new[] { source }, deaths);
+            bool eligible = scenario == "alive" || scenario == "dead" || reflected;
+            CheckRewards();
+            GameManager.Events.FireCharacterDeath(victim, knight.Actor);
+            CheckRewards();
+
+            void CheckRewards()
+            {
+                Assert.AreEqual(eligible ? 25 : 0, growth.CurrentExp);
+                Assert.AreEqual(eligible ? 15 : 0, GameManager.Currency.Balance);
+                Assert.AreEqual(eligible ? 1 : 0, Array.FindAll(_room.GetRootGameObjects(),
+                    root => root.TryGetComponent(out WorldItemPickup3D _)).Length);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Deployment_WhenAnyPrefabOrNativeSlotIsUnavailable_DoesNotPartiallyRegister()
         {
