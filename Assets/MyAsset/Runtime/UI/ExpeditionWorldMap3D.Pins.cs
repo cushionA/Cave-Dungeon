@@ -99,9 +99,9 @@ namespace Game.Runtime
         {
             if (evt.button != 0 || _cursor == null) { return; }
             VisualElement chart = (VisualElement)evt.currentTarget;
-            Rect area = chart.contentRect;
+            Rect area = _pinLayer.contentRect;
             if (area.width <= 0f || area.height <= 0f) { return; }
-            Vector2 fraction = new Vector2(evt.localPosition.x / area.width, evt.localPosition.y / area.height);
+            Vector2 fraction = Rect.PointToNormalized(area, _pinLayer.WorldToLocal(evt.position));
             _cursorPoint = MapProjection.Clamp(_world, MapProjection.FromFraction(_world, fraction));
             chart.Focus();
             evt.StopPropagation();
@@ -124,7 +124,7 @@ namespace Game.Runtime
         private int FindVisiblePin(MapPins pins)
         {
             Vector2 fraction = MapProjection.ToFraction(_world, _cursorPoint);
-            Vector2 point = _pinLayer.LocalToWorld(Vector2.Scale(fraction, _pinLayer.contentRect.size));
+            Vector2 point = _pinLayer.LocalToWorld(Rect.NormalizedToPoint(_pinLayer.contentRect, fraction));
             int nearest = -1;
             float best = float.PositiveInfinity;
             for (int i = 0; i < pins.Count; i++)

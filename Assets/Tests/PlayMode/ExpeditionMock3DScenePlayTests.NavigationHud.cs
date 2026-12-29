@@ -433,10 +433,17 @@ namespace Game.Tests.PlayMode
                     yield return null;
                     yield return null;
                     Assert.AreEqual(count, GameManager.MapPins.Count);
-                    Assert.AreEqual(count > 0, root.Q("map-pin-0") != null);
-                    Assert.IsTrue(scroll.contentViewport.worldBound.Contains(root.Q("map-cursor").worldBound.center));
+                    VisualElement mark = root.Q("map-pin-0");
+                    Assert.AreEqual(count > 0, mark != null);
+                    Vector2 cursor = root.Q("map-cursor").worldBound.center;
+                    Assert.IsTrue(scroll.contentViewport.worldBound.Contains(cursor));
                     Assert.IsTrue(scroll.contentViewport.worldBound.Contains(point), "ピンの編集後に現在地へ戻らないこと");
-                    if (count > 0) { Assert.Less(Vector2.Distance(root.Q("map-pin-0").worldBound.center, point), 2f); }
+                    if (count > 0)
+                    {
+                        Vector2 center = mark.worldBound.center;
+                        Assert.Less(Vector2.Distance(center, cursor), 2f, $"ピンの中心 {center} とカーソルの中心 {cursor}");
+                        Assert.Less(Vector2.Distance(center, point), 2f, $"ピンの中心 {center} と指定した位置 {point}");
+                    }
                 }
 
                 IEnumerator Click(Vector2 center)

@@ -23615,6 +23615,11 @@
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
           "symbol": "ExpeditionWorldMap3D.RefreshPins / ScrollToCursor",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionWorldMap.uss",
+          "symbol": ".map-knight / .map-pin / .map-cursor",
+          "kind": "output"
         }
       ],
       "tests": [
