@@ -310,7 +310,7 @@ namespace Game.Tests.PlayMode
             enemy.gameObject.SetActive(true);
             if (burst)
             {
-                var obstacle = CreateCharacter("Direct hit", enemy.transform.position - Vector3.forward * 1.1f,
+                CharacterActor3D obstacle = CreateCharacter("Direct hit", enemy.transform.position - Vector3.forward * 1.1f,
                     CharacterFeature.Minion, CharacterBelong.Enemy);
                 obstacle.gameObject.SetActive(true);
             }
@@ -339,7 +339,7 @@ namespace Game.Tests.PlayMode
                 bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f,
                     explodeRadius = burst ? 2f : 0f, moveStartDelay = scenario == "delayed" ? .04f : 0f },
             };
-            var effect = new StatusEffectInfo
+            StatusEffectInfo effect = new StatusEffectInfo
             {
                 effect = StatusEffectId.Poison, duration = .5f, tickInterval = .125f, tickDamage = 4000f,
             };
@@ -349,12 +349,12 @@ namespace Game.Tests.PlayMode
             }
             else
             {
-                var applications = poison ? new[]
+                StatusEffectApplicationData[] applications = poison ? new[]
                 {
                     new StatusEffectApplicationData { mode = StatusEffectApplicationMode.Immediate, info = effect },
                 } : null;
-                var attack = new AttackMotionData { attackElement = Element.Slash, motionValue = poison ? 1f : 100f };
-                var context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
+                AttackMotionData attack = new AttackMotionData { attackElement = Element.Slash, motionValue = poison ? 1f : 100f };
+                AttackContext context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
                     GameManager.Data.GetFlags(origin.Actor.Hash).Belong, null, applications);
                 Vector3 direction = reflected ? Vector3.back : Vector3.forward;
                 Assert.IsTrue(shots.Spawn(_room, origin.Body.bounds.center + direction * .5f, direction,

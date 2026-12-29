@@ -892,17 +892,17 @@ namespace Game.Tests.PlayMode
         {
             bool expires = scenario.EndsWith("expire");
             bool keep = scenario.EndsWith("keep");
-            var knight = Actor("Knight", Vector3.left * 3f, CharacterBelong.Ally, CharacterFeature.Player);
-            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
-            var enemy = Actor("Enemy", Vector3.forward * 1.35f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 3f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 1.35f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D controller = sister.gameObject.AddComponent<CompanionController3D>();
             controller.ConfigureForTest(knight);
             AttackInfo sword = MakeAttack();
             typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(controller, new[] { sword });
             yield return new WaitForFixedUpdate();
 
-            var config = FocusTactic(expires ? 1.5f : .6f);
+            CompanionAIConfig config = FocusTactic(expires ? 1.5f : .6f);
             AIMode mode = config.modes[0];
             mode.judgeInterval = new Vector2(scenario.StartsWith("fast") ? .02f : .2f, .04f);
             mode.targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } };

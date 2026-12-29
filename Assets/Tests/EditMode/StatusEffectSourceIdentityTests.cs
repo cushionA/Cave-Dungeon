@@ -32,26 +32,26 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusEffect_AccumulatedPoison_KeepsRewardThroughRowMovesUntilReapplied()
         {
-            var actors = new ActorRegistry();
+            ActorRegistry actors = new ActorRegistry();
             ActorRef player = actors.Register(1);
             ActorRef shooter = actors.Register(2);
             ActorRef victim = actors.Register(3);
-            var saves = new SaveManager();
-            var effects = new StatusEffectStore(1);
-            var poison = new StatusEffectInfo
+            SaveManager saves = new SaveManager();
+            StatusEffectStore effects = new StatusEffectStore(1);
+            StatusEffectInfo poison = new StatusEffectInfo
             {
                 effect = StatusEffectId.Poison, duration = 5f, tickInterval = 1f, tickDamage = 3f, accumulateValue = 50f,
             };
-            var stun = new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 2f };
+            StatusEffectInfo stun = new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 2f };
             ResolvedStatusEffectDefense defense = new StatusEffectDefense { threshold = 100f };
-            var reward = new ProjectileReward(saves, player);
+            ProjectileReward reward = new ProjectileReward(saves, player);
             Assert.IsTrue(effects.Apply(victim, stun, shooter));
             Assert.IsFalse(effects.Accumulate(victim, poison, defense, shooter));
             Assert.IsTrue(effects.Accumulate(victim, poison, defense, shooter, reward));
             Assert.IsTrue(effects.Apply(player, stun, shooter));
             Assert.IsTrue(effects.Remove(player.Hash, StatusEffectId.Stun));
             Assert.IsTrue(effects.Remove(victim.Hash, StatusEffectId.Stun));
-            var ticks = new List<StatusEffectTick>();
+            List<StatusEffectTick> ticks = new List<StatusEffectTick>();
             effects.TickAll(1f, ticks);
             Assert.That(ticks, Has.Count.EqualTo(1));
             Assert.AreEqual(player, ticks[0].projectileReward?.RecipientFor(saves));

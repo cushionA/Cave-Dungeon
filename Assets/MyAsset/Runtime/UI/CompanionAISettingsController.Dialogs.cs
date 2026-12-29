@@ -66,7 +66,7 @@ namespace Game.Runtime
             {
                 static float Seconds(float value) => float.IsFinite(value) ? Mathf.Max(0f, value) : 0f;
                 working.judgeInterval[axis] = Seconds(working.judgeInterval[axis]);
-                var field = new FloatField(label) { value = working.judgeInterval[axis], tooltip = tooltip };
+                FloatField field = new FloatField(label) { value = working.judgeInterval[axis], tooltip = tooltip };
                 field.RegisterValueChangedCallback(evt =>
                 {
                     float value = Seconds(evt.newValue);
