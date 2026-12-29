@@ -6343,6 +6343,49 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "track-observed-companion-damage-scores",
+      "title": "シスターの被弾履歴を観測した攻撃者の条件と選定に渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.RecordIncomingHit / Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
+          "symbol": "DamageScoreTracker.AddDamage / GetScore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetDamageScoresAvailable / RecordDamageScore",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TrySortValue / TryConditionValue",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3206b8685a51ee19cf560d50fe87d679c49ca53103d4714bf2d81d8129c6342e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
+        "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs": "047d6ae3c7f896c2f277f1e5a5d23d44386a26402d2b9612d9ddcf2f78f3f83e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5d4f28cbbcb844370993c887f4579f616d31f980f23109ccafa4a0509b2647ca",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "b5612068e2decd3f7f33a40e174eddeab451c0b31c135e4281db699cfafb1e09"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "select-observed-last-attacker-for-companion-tactics-3d",
       "title": "3Dでシスターに成立した命中を最終攻撃者の選択へ渡す",
       "implementation_status": "implemented",
@@ -26137,6 +26180,45 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Confusion.cs": "78aa767d3c96f0a94f173a90539242964a2b6a1d31a0cab885d53d9a860b09ee",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Confusion.cs": "4297a9486549554f5f84939d5a7278bcc73f929fbfa0b62e07ae60f65c1e04a7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "59ecf7b628942653f71ad542389f283dcbea97110285e0187dc61ef02843f73e"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "verify-opening-rally-with-controlled-clock",
+      "title": "集合判断と時間切れを別々の条件で検証する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.SetCommandClockForTest / LastCommandInput / CommandDecisionTimedOut",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionBudget.cs",
+          "symbol": "DecisionBudget.Begin / Expired",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs",
+          "symbol": "DecisionTableCommandDecider.Decide / CommandDecisionInput.TryReplay",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DecisionTableTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "#552 旧世代の報告を退け、指定した前衛の報告で集合する。最初の有効な提案が期限切れなら発令しない。過去の全件実行での欠落原因は当時の記録不足のため未確定。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/DecisionBudget.cs": "026d50c0af527fbc223933734829c2c8faf3d2f0f26c6b9772105f964fbd896d",
+        "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs": "916c6956ecee520b74ff2811548f589f5bae4bfa27a942d79ccff870f3103fff",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs": "ad31584b28e0cd0d4a7889cf2f2a9836f338b8c2964bea7033b1a75d60c5eeb3",
+        "Assets/Tests/EditMode/DecisionTableTests.cs": "ca73a63fce78b99ca595710b007ae85bbab149c8255b4577201edc3022d19b36",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6519d31e5e9bef015ae861abb180cb10e5af3611fb17df8480b8c65a98afe264"
       }
     }
   },
