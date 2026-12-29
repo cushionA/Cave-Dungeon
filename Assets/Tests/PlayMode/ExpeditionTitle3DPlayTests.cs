@@ -986,9 +986,9 @@ namespace Game.Tests.PlayMode
                 $"Submitting {button.name} should reach the title's launch callback.");
         }
 
-        private IEnumerator WaitFor(Func<bool> condition, string message)
+        private IEnumerator WaitFor(Func<bool> condition, string message, float timeoutSeconds = 8f)
         {
-            float timeout = Time.realtimeSinceStartup + 8f;
+            float timeout = Time.realtimeSinceStartup + timeoutSeconds;
             while (!condition() && Time.realtimeSinceStartup < timeout) { yield return null; }
             if (condition()) { yield break; }
             string titleStatus = _title.isLoaded ? TitleRoot()?.Q<Label>("expedition-title-status")?.text : "unloaded";
