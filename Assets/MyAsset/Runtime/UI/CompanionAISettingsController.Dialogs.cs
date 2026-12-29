@@ -230,10 +230,16 @@ namespace Game.Runtime
             buttons.Add(BuildDialogButton("保存", "primary-button", () =>
             {
                 // 未変更なら出撃時の号令やプリセットの参照先を保ち、編集済みにしない。
-                if (!SameModeSettings(modes[slotIndex], working))
+                bool changed = !SameModeSettings(modes[slotIndex], working);
+                if (changed)
+                {
+                    // 追加後に削除した行動は、未参照の技枠だけが残る。
+                    working = CompanionAISettingsLogic.GcOrphanActionSlots(working);
+                    changed = !SameModeSettings(modes[slotIndex], working);
+                }
+                if (changed)
                 {
                     working.modeId = "";
-                    working = CompanionAISettingsLogic.GcOrphanActionSlots(working);
                     _logic.UpdateModeInBuffer(slotIndex, working);
                     RefreshEditor();
                     RefreshDirtyIndicator();

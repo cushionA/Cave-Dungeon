@@ -1032,12 +1032,25 @@ namespace Game.Tests.PlayMode
             const string id = "deployment.guard";
             CompanionAIConfig tactic = NewTactic("護衛");
             tactic.modes[0].modeId = id;
+            tactic.modes[0].actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard },
+            };
             sister.ConfirmAIConfig(tactic);
             panel.OpenFor(sister);
             yield return null;
             Submit(Root.Q<Button>("mode-edit-0"));
             Choose("保存");
             Assert.IsFalse(panel.Logic.IsDirty);
+            Submit(Root.Q<Button>("mode-edit-0"));
+            Choose("＋ 行動を追加");
+            Choose("即時行動");
+            Choose("回避");
+            Choose("保存");
+            Submit(Root.Q<Button>(className: "unified-action-row"));
+            Choose("削除");
+            Choose("保存");
+            Assert.IsFalse(panel.Logic.IsDirty, "追加後に削除した技の未使用枠は、護衛モードの変更に数えない");
             Submit(Root.Q<Button>("save-button"));
             Assert.IsTrue(sister.TryResolveExplorationMode(id, out int index));
             Assert.AreEqual(0, index);
