@@ -20245,6 +20245,57 @@
     }
   },
   {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "navigate-the-sisters-responses-in-camp",
+      "title": "野営地のシスターとの会話で回答を方向キーと決定で選び、探索に戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition/Sister",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationStarted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.SuspendGameplayForMenu",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationResponseMenu",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.FocusFirstResponse",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.EndConversation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseMenuInput",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
+      ],
+      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。"
+    }
+  },
+  {
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
       "key": "notify-full-inventory-at-authored-expedition-consumable-supplies",

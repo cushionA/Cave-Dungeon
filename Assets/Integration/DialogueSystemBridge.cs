@@ -1,6 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Scripting;
+using UnityEngine.UIElements;
 using Game.Core;
 using PixelCrushers.DialogueSystem;
 
@@ -19,6 +22,9 @@ namespace Game.Runtime
         private DialogueSystemController _controller;
         private IsDialogueEntryValidDelegate _previousEntryCheck;
         private System.IDisposable _conversationInput;
+        private VisualElement _responseMenu;
+        private Button _highlightedResponse;
+        private Coroutine _pendingResponseFocus;
         private bool _inConversation;
         private Scene _conversationRoom;
         private GameEvents _conversationEvents;
@@ -128,6 +134,73 @@ namespace Game.Runtime
 #endif
         }
 
+        // Dialogue System は回答を並べて親パネルを表示する直前にこのメッセージを送る。
+        [Preserve]
+        private void OnConversationResponseMenu(Response[] responses)
+        {
+            if (!_inConversation || _controller == null) { return; }
+            ReleaseResponseMenu();
+            Component ui = _controller.dialogueUI as Component;
+            if (ui == null) { return; }
+            foreach (UIDocument document in ui.GetComponentsInChildren<UIDocument>())
+            {
+                _responseMenu = document.rootVisualElement?.Q("ResponseMenuPanel");
+                if (_responseMenu != null) { break; }
+            }
+            if (_responseMenu == null) { return; }
+            _responseMenu.RegisterCallback<NavigationSubmitEvent>(BlockOpeningSubmit, TrickleDown.TrickleDown);
+            _responseMenu.RegisterCallback<FocusInEvent>(OnResponseFocused);
+            _responseMenu.RegisterCallback<FocusOutEvent>(OnResponseBlurred);
+            _pendingResponseFocus = StartCoroutine(FocusFirstResponse());
+        }
+
+        private IEnumerator FocusFirstResponse()
+        {
+            yield return null;
+            _pendingResponseFocus = null;
+            if (_responseMenu.panel == null || _responseMenu.style.display == DisplayStyle.None) { yield break; }
+            Button first = _responseMenu.Query<Button>().Where(button => button.enabledInHierarchy && button.canGrabFocus
+                && button.visible && button.resolvedStyle.display != DisplayStyle.None && !string.IsNullOrEmpty(button.text)).First();
+            first?.Focus();
+        }
+
+        private void BlockOpeningSubmit(NavigationSubmitEvent evt)
+        {
+            // 台詞を送った決定が同じフレームの回答にも届かないようにする。
+            if (_pendingResponseFocus != null) { evt.StopPropagation(); }
+        }
+
+        private void OnResponseFocused(FocusInEvent evt) => HighlightResponse(evt.target as Button);
+        private void OnResponseBlurred(FocusOutEvent evt) => HighlightResponse(null);
+
+        private void HighlightResponse(Button response)
+        {
+            if (_highlightedResponse != null)
+            {
+                _highlightedResponse.style.backgroundColor = StyleKeyword.Null;
+                _highlightedResponse.style.color = StyleKeyword.Null;
+            }
+            _highlightedResponse = response;
+            if (response == null) { return; }
+            response.style.backgroundColor = new Color(.49f, .89f, 1f);
+            response.style.color = new Color(.03f, .06f, .09f);
+        }
+
+        private void ReleaseResponseMenu()
+        {
+            if (_responseMenu == null) { return; }
+            if (_pendingResponseFocus != null)
+            {
+                StopCoroutine(_pendingResponseFocus);
+                _pendingResponseFocus = null;
+            }
+            _responseMenu.UnregisterCallback<NavigationSubmitEvent>(BlockOpeningSubmit, TrickleDown.TrickleDown);
+            _responseMenu.UnregisterCallback<FocusInEvent>(OnResponseFocused);
+            _responseMenu.UnregisterCallback<FocusOutEvent>(OnResponseBlurred);
+            HighlightResponse(null);
+            _responseMenu = null;
+        }
+
         private void OnConversationEnded(Transform actor)
         {
             if (player3D != null && actor != player3D.transform) { return; }
@@ -173,6 +246,7 @@ namespace Game.Runtime
         {
             if (!_inConversation) { return; }
             _inConversation = false;
+            ReleaseResponseMenu();
             if (_conversationEvents != null)
             {
                 _conversationEvents.OnCharacterDeathResolvedEvent -= OnDeath;
