@@ -539,6 +539,77 @@
   {
     "feature": "ExpeditionRewards_EnemyDrops3D",
     "path": {
+      "key": "credit-projectile-defeat-to-party-at-launch",
+      "title": "飛翔体の発射・反射時の所属と登録世代から撃破の報酬を決める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ActivateShot / BeginFlight / Reflect",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.ProjectileCredit / IsPartyKiller",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.CopyActiveSummons",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveProjectileDamage3D / ResolveDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.ResolveDefeat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
+          "symbol": "ActorDeathEvent.ProjectilePartyOwner",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved / Award",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / RollCurrency / SpawnItemDrops",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
+      ],
+      "notes": "#560。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_SummonProjectile_ は射手の生死、遅延発射、個体番号再利用、部隊外、再読込、保存枠の往復、反射で経験値・通貨・拾得品と二重付与の防止を検査する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "4db6c3c4766b65c673a846e1a257175f2c017dc0004b3f8f7f558515569ab649",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "910280d5c5d2fde4157908bbae5f42a88029aa9a52a8aa33808af66d04eeabb0",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "63ac9951b2e6b64855e5f545060c838b74806e1f3fe9fc194421b36d48a3db5a",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "8653b0dc2c2f384f1149bc7034ffbe933acd0c7a3d6b23ff02746516c2fc0d4c",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "805524530c3f8dc9a7c6322dc91af7716606ad6664a1c762ebfc1fed8e1cd65f",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "3c0ecb0d8be6d1df3b10d17a9d63b3786f7ca1fd76aadbc1c6d2264ac88de901"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionRewards_EnemyDrops3D",
+    "path": {
       "key": "grant-currency-on-native-3d-enemy-defeat",
       "title": "3Dの敵撃破で通貨を抽選し遠征の共有残高に記録する",
       "implementation_status": "implemented",
@@ -26424,6 +26495,54 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Confusion.cs": "78aa767d3c96f0a94f173a90539242964a2b6a1d31a0cab885d53d9a860b09ee",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Confusion.cs": "4297a9486549554f5f84939d5a7278bcc73f929fbfa0b62e07ae60f65c1e04a7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "59ecf7b628942653f71ad542389f283dcbea97110285e0187dc61ef02843f73e"
+      }
+    }
+  },
+  {
+    "feature": "DamageSystem_StatusEffects",
+    "path": {
+      "key": "select-hostile-for-confused-stationary-caster",
+      "title": "混乱した固定術者が現在の敵までの距離で詠唱を始め、その敵を主標的にする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Spawn",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs",
+          "symbol": "ProximityAttack3D.BindOrdinaryEnemyTarget / FixedUpdate / FindCastingTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D / HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs",
+          "symbol": "MultiLockTargeting3D.SelectForAI",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs"
+      ],
+      "notes": "#542。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_StationaryCaster_ は3 mと10 mで騎士と元の味方の位置を入れ替え、混乱前・混乱中・解除後の詠唱開始と弾のロックを検査する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4ccb657a47058f82f31c145907b490d3b9b1ce1ff144e169ebf2023b737cf681",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "0bbe6f944e131f50b9842978e172e20887485ca4b64f6bc9e755df976bdc9cea",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "28c00c81386b72c7d122c85af705ea33f0ea3f46e65671d172fc664c57b256f8",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "be13c0140773f7a49c41cf22b1c3fb3bca1d76e0fdd44578328168b5e176bc3c"
       }
     }
   },

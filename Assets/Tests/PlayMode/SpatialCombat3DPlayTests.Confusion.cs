@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -9,6 +11,56 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
+        private static readonly bool[] s_KnightInCastingRange = { true, false };
+
+        [UnityTest]
+        public IEnumerator SpellAllegiance_StationaryCaster_UsesTheCurrentHostileForRangeAndLock(
+            [ValueSource(nameof(s_KnightInCastingRange))] bool knightNear)
+        {
+            CreateSurface("Floor", new Vector3(0f, -.25f, 0f), new Vector3(8f, .5f, 26f));
+            var caster = CreateActor(_room, "Stationary caster", Vector3.up * .04f);
+            var knight = CreateActor(_room, "Knight", new Vector3(0f, .04f, knightNear ? 3f : 10f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            var partner = CreateActor(_room, "Former ally", new Vector3(0f, .04f, knightNear ? -10f : -3f));
+            yield return null;
+            Settle(caster, knight, partner);
+            Step(k_PhysicsStep);
+
+            var trigger = caster.gameObject.AddComponent<ProximityAttack3D>();
+            trigger.enabled = false;
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            AttackInfo bolt = CreateProjectile(BulletMoveType.Homing);
+            bolt.multiLockRange = 12f;
+            typeof(ProximityAttack3D).GetField("attack", flags).SetValue(trigger, bolt);
+            typeof(ProximityAttack3D).GetField("activationDistance", flags).SetValue(trigger, 7.5f);
+            var execution = GameManager.Actions.Execution;
+            var warnings = new List<ProjectileLockWarning>();
+
+            CheckCast(knightNear ? knight : null);
+            ApplyMovementStatus(caster, StatusEffectId.Confusion);
+            CheckCast(knightNear ? null : partner);
+            Assert.IsTrue(GameManager.StatusEffects.Remove(caster.Actor.Hash, StatusEffectId.Confusion));
+            CheckCast(knightNear ? knight : null);
+
+            void CheckCast(CharacterActor3D expected)
+            {
+                trigger.BindOrdinaryEnemyTarget(knight);
+                typeof(ProximityAttack3D).GetMethod("FixedUpdate", flags).Invoke(trigger, null);
+                bool started = execution.GetPrimary(caster.Actor.Hash, out ActionExecution current);
+                Assert.AreEqual(expected != null, started);
+                if (!started) { return; }
+                Assert.AreEqual(expected.Actor, current.targetRef);
+                Step(.19f);
+                Step(k_PhysicsStep);
+                Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+                warnings.Clear();
+                GameManager.Projectiles3D.CollectLockWarnings(expected.Actor, warnings);
+                Assert.That(warnings, Has.Count.EqualTo(1));
+                GameManager.Projectiles3D.ClearAll();
+                Assert.IsTrue(execution.Cancel(current.instanceId, force: true));
+            }
+        }
+
         [UnityTest]
         public IEnumerator Confusion3D_DelayedVolleyKeepsTheSideCapturedBeforeItsOwnerChanged()
         {

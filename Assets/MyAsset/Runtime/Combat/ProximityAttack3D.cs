@@ -1,5 +1,6 @@
 using Game.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -38,20 +39,55 @@ namespace Game.Runtime
 
             _motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
             GameActionRuntime actions = GameManager.Actions;
-            if (actions == null || attack == null || target == null || !target.IsAlive
+            if (actions == null || attack == null
                 || !_motor.IsGrounded || Time.fixedTime < _nextAttackTime)
             {
                 return;
             }
 
-            // 橋下から近づいた場合も詠唱を始め、どの床に当たるかは攻撃側が判定する。
-            Vector3 offset = target.transform.position - transform.position;
-            offset.y = 0f;
-            if (offset.sqrMagnitude <= activationDistance * activationDistance
-                && actions.Execute3D(_actor, attack, attack.attack3D.shape == AttackShape3D.Projectile ? target.Actor : default, out _))
+            ActorRef primary = FindCastingTarget();
+            if (primary.IsValid
+                && actions.Execute3D(_actor, attack, attack.attack3D.shape == AttackShape3D.Projectile ? primary : default, out _))
             {
                 _nextAttackTime = Time.fixedTime + cooldown;
             }
+        }
+
+        private ActorRef FindCastingTarget()
+        {
+            // 橋の上下でも詠唱を始める。実際のロック範囲と命中する床は攻撃側が判定する。
+            Vector3 origin = transform.position;
+            float nearest = activationDistance * activationDistance;
+            ActorRef owner = _actor.Actor;
+            CharacterFlags flags = GameManager.Data.GetFlags(owner.Hash);
+            if (!flags.IsConfusedEnemy)
+            {
+                if (target == null || !target.IsAlive) { return default; }
+                Vector3 offset = target.transform.position - origin;
+                offset.y = 0f;
+                return offset.sqrMagnitude <= nearest ? target.Actor : default;
+            }
+
+            PhysicsScene world = gameObject.scene.GetPhysicsScene();
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            var actors = spatial.Actors;
+            ActorRef selected = default;
+            for (int i = 0; i < spatial.Count; i++)
+            {
+                ActorRef candidate = actors[i];
+                if (candidate == owner || !GameManager.TryGetTargetSpatial(candidate, out ActorPose3D pose,
+                        out ActorMotion3D motion, out _)
+                    || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene other) || other != world
+                    || !AttackTargetRules.CanAffect(owner, flags.Belong, candidate,
+                        GameManager.Data.GetFlags(candidate.Hash).Belong, AttackTargetRelation.Hostile)) { continue; }
+                Vector3 offset = pose.feet - origin;
+                offset.y = 0f;
+                float distance = offset.sqrMagnitude;
+                if (!(distance <= nearest) || (distance == nearest && selected.IsValid && candidate.Hash > selected.Hash)) { continue; }
+                nearest = distance;
+                selected = candidate;
+            }
+            return selected;
         }
     }
 }

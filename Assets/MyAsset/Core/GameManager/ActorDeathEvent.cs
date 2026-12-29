@@ -5,6 +5,13 @@ namespace Game.Core
     {
         public ActorRef Dead { get; }
         public ActorRef Killer { get; }
-        public ActorDeathEvent(ActorRef dead, ActorRef killer) { Dead = dead; Killer = killer; }
+        // 飛翔体以外なら null。飛翔体の帰属がない、または失効した場合は無効な ActorRef。
+        public ActorRef? ProjectilePartyOwner { get; }
+        public ActorDeathEvent(ActorRef dead, ActorRef killer, ActorRef? projectilePartyOwner = null)
+        {
+            Dead = dead;
+            Killer = killer;
+            ProjectilePartyOwner = projectilePartyOwner;
+        }
     }
 }
