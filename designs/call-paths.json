@@ -88,6 +88,16 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.BeginAutosave",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview / PendingWrite.Advance",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
           "symbol": "ExpeditionNextPlaythrough.MarkCleared / CanBeginNext",
           "kind": "output"
@@ -98,7 +108,7 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
       ],
-      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。",
+      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。 先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。",
       "verification_hashes": {}
     }
   },

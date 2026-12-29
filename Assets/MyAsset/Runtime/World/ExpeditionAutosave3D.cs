@@ -35,7 +35,8 @@ namespace Game.Runtime
             public ExpeditionEntryTiming.Trace Timing;
 
             public bool RecordsCompletion;
-            public bool RecordsVictory;
+            public bool IsCaptured => _captured != null;
+            private ExpeditionCheckpoint.PendingWrite _captured;
             private readonly int _cycle;
             private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
@@ -52,10 +53,18 @@ namespace Game.Runtime
                 && _cycle == GameManager.Playthrough.CycleNumber
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && ((Point.TryGetKnight(out ActorRef actor) && actor == Actor)
-                    || (RecordsVictory && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
+                    || (_captured != null && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
+
+            public void Capture(ExpeditionCheckpoint.PendingWrite predecessor)
+            {
+                _captured?.Abandon();
+                _captured = Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, predecessor: predecessor);
+            }
+
+            public void Abandon() => _captured?.Abandon();
 
             public ExpeditionCheckpoint.PendingWrite Begin(bool capturePreview)
-                => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null;
+                => _captured ?? (IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null);
 
             public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed) => _ticket = _ticket.After(completed);
 
@@ -233,21 +242,14 @@ namespace Game.Runtime
                 || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
 
             if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
-            if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent())
+            if (_pending == null || _pending.Point != savePoint || _pending.Actor != actor || !_pending.IsCurrent())
             {
-                _pending.RecordsCompletion |= completion;
-                _pending.RecordsVictory |= victory;
+                _pending?.Abandon();
+                _pending = new PendingSave(world, saves, savePoint, actor);
             }
-            else
-            {
-                _pending = new PendingSave(world, saves, savePoint, actor)
-                {
-                    RecordsCompletion = completion,
-                    RecordsVictory = victory,
-                };
-            }
+            _pending.RecordsCompletion |= completion;
             // 撃破報酬は死亡通知前に反映済み。残弾が騎士に当たる前に保存内容を確定する。
-            if (victory && _active == null) { BeginPending(); }
+            if (victory || completion || _pending.IsCaptured) { _pending.Capture(_active); }
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
@@ -257,11 +259,11 @@ namespace Game.Runtime
 
         private IEnumerator SaveOnNextFrame(GameManager world)
         {
-            while ((_pending != null || _active != null) && ReferenceEquals(_runnerWorld, world))
+            while (_pending != null && ReferenceEquals(_runnerWorld, world))
             {
                 yield return null;
                 if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
-                if (_active == null) { BeginPending(); }
+                BeginPending();
                 while (_active != null)
                 {
                     bool writing = _active.HasStartedWriting;
@@ -321,6 +323,7 @@ namespace Game.Runtime
         private void AbandonRunner()
         {
             _activeCompletion = _failedCompletion = null;
+            _pending?.Abandon();
             _pending = null;
             _active?.Abandon();
             _activeTiming = null;

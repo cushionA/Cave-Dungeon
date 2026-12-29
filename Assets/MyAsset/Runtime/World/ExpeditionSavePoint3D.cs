@@ -144,12 +144,13 @@ namespace Game.Runtime
         }
 
         internal ExpeditionCheckpoint.PendingWrite BeginAutosave(ActorRef expectedActor,
-            ExpeditionCheckpoint.AutosaveTicket ticket, System.Func<bool> canCommit, ExpeditionEntryTiming.Trace timing = null, bool capturePreview = true)
+            ExpeditionCheckpoint.AutosaveTicket ticket, System.Func<bool> canCommit, ExpeditionEntryTiming.Trace timing = null, bool capturePreview = true,
+            ExpeditionCheckpoint.PendingWrite predecessor = null)
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return null; }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
             return ticket.BeginWithPreview(ScenePath, savePointId, vitals, canCommit,
-                capturePreview ? ExpeditionScreenshot3D.CaptureForAutosave(gameObject.scene, timing) : null);
+                capturePreview ? ExpeditionScreenshot3D.CaptureForAutosave(gameObject.scene, timing) : null, predecessor);
         }
 
         public bool TryRestoreCurrentSlot()
