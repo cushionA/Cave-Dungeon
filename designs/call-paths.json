@@ -369,7 +369,7 @@
       "title": "復元時に数量0の行を保持し、通常枠の上限内で再利用する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -396,7 +396,13 @@
         "Assets/Tests/EditMode/InventorySystemTests.cs",
         "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
       ],
-      "notes": "#561。通常枠には数量が正の鍵以外の品を数える。所持中のスタックを先に埋め、空き行と新規行で同じ空き枠を使う。98枠と99枠で部分取得、再復元、一覧の個数を確認する。"
+      "notes": "#561。通常枠には数量が正の鍵以外の品を数える。所持中のスタックを先に埋め、空き行と新規行で同じ空き枠を使う。98枠と99枠で部分取得、再復元、一覧の個数を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、空き行の再利用、枠上限と一覧への反映を確認する試験（EditMode 5件、PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "2b1c96536bd89678adac8bd0d3497e4c5149bcec0fc5a0e3ef66eebf807e5f54",
+        "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs": "071874ee944bd90c5d293e8ec84b02ecbc8df2b8b4a73f8231a0d1d9267e9da6",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "789476bf0847342c2d52818bbb82bf92e2fdd22848ad25cd5a5d65e8e51596f0",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs": "ee92faaa976b24e0a75098e23c8d1adbda034f6e943b97938f3b09b6bbf4c80b"
+      }
     }
   },
   {
@@ -1599,7 +1605,7 @@
       "title": "別スロットを経由した後の装備操作を拒否する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
@@ -1625,7 +1631,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#564。別のスロットを経由した装備画面では武器を変更しない。新しく開いた画面では同じスロットの再選択後にも武器を変更できる。"
+      "notes": "#564。別のスロットを経由した装備画面では武器を変更しない。新しく開いた画面では同じスロットの再選択後にも武器を変更できる。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、枠を往復した後の旧装備画面と開き直した画面を確認する試験（PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "cdfa7de9d79975739db402b79483b2c8d17d77338bf57e0972d6d66de15a3b88",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "74f9c2d61bce85384cdfdfeefe5036fb5dbb3dd0026d7a6d55b304c2cd8bf66e"
+      }
     }
   },
   {
@@ -6347,7 +6358,7 @@
       "title": "シスターの被弾履歴を観測した攻撃者の条件と選定に渡す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
@@ -6373,13 +6384,13 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。",
+      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、被弾履歴による反撃、個体交代と読込時の履歴破棄を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3206b8685a51ee19cf560d50fe87d679c49ca53103d4714bf2d81d8129c6342e",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "f3e00bdfa72c9f193864d1f17d8a5e1655de61adad5cca4a08d53e7abf2f468a",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs": "047d6ae3c7f896c2f277f1e5a5d23d44386a26402d2b9612d9ddcf2f78f3f83e",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5d4f28cbbcb844370993c887f4579f616d31f980f23109ccafa4a0509b2647ca",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "b5612068e2decd3f7f33a40e174eddeab451c0b31c135e4281db699cfafb1e09"
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f485cd64c9df47fc2faad7056a8fde65d6d26c19e20499eb7a4c482a6500431b",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "9cb11a5c93345ea59466e98ced8c8406e44dc079ea3c2e677c7f2caeee8656bc"
       }
     }
   },
@@ -6390,7 +6401,7 @@
       "title": "シスターが主標的、狙われ数、スタンの残り秒数を同じ観測から判断する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
@@ -6436,7 +6447,7 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。 TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies は、最初の標的選択後も再評価で GC 割り当てがないことを検査する。",
+      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。 TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies は、最初の標的選択後も再評価で GC 割り当てがないことを検査する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、主標的、狙われ数、護衛対象、スタン残り時間と再評価時の GC 割り当てを確認する試験（PlayMode 7件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "f3e00bdfa72c9f193864d1f17d8a5e1655de61adad5cca4a08d53e7abf2f468a",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
@@ -8577,7 +8588,7 @@
       "title": "戦術卓の下書き、条件の確定、モードの参照先と標的設定を守る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
@@ -8621,14 +8632,14 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs"
       ],
-      "notes": "#528 #534 #535 #537 #538 #554 #556 戦術の編集と使用中の戦術からの複製を分ける。モード削除後の自動遷移と割当番号、無変更保存後の会話出撃、標的選定と東橋での射撃を確認する。",
+      "notes": "#528 #534 #535 #537 #538 #554 #556 戦術の編集と使用中の戦術からの複製を分ける。モード削除後の自動遷移と割当番号、無変更保存後の会話出撃、標的選定と東橋での射撃を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、戦術の下書き、モードの参照と標的設定を確認する試験（EditMode 1件、PlayMode 12件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs": "61a66bc40d9b19fa027357a314387e83b397dba4774c7dc27ae5bcdd65efe363",
         "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs": "970771c1d88a49c43e43c305915b7119bc222964015fd2b65866e185f81b3a3f",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b81fe82b660cc5fe2e2c2807c6297742ba72545d81b2743dc2632fe898beca77",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f485cd64c9df47fc2faad7056a8fde65d6d26c19e20499eb7a4c482a6500431b",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "c51484967533ace59d16f849d21770f83b9122f90b14b6d77e5f93113efed23a",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "8da5409c27976d8b30845c7310aa04aa8dc13b84e49452048cfffa6a92b070a0",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "34d74597abee0f757100a0aef9478a95a1a1cb499fc1c2584b0596d718bf6e3f",
         "Assets/Tests/EditMode/CompanionAISettings_LogicTests.cs": "40b497b7247c227d70f526df441e352b8dd25f9342ae9bd391f689e9dbaaaa43",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "d9f88bb9925e2138d3ba64b305c4c89c0a21de6b4244ed827d53644580fe2a50",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "700a28a69909bdc976d140c49530879665e82e29c26e3058aa9ab764c0512ce4",
@@ -9744,7 +9755,7 @@
       "title": "攻撃の命中値を一度だけ登録し、追加弾ごとの飛行設定で発射する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
@@ -9789,7 +9800,7 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs"
       ],
-      "notes": "#562。登録時の命中値と装備元は AttackMotionData と Entry が保持する。単発、追加弾、反射、追加弾の状態付与と一度だけの MP 消費を試験する。Roslyn で GameCode と EditMode・PlayMode の両テストをコンパイルし、追加弾ごとの MagicDefinition 全体のコピーが中間言語から消えたことを確認。",
+      "notes": "#562。登録時の命中値と装備元は AttackMotionData と Entry が保持する。単発、追加弾、反射、追加弾の状態付与と一度だけの MP 消費を試験する。Roslyn で GameCode と EditMode・PlayMode の両テストをコンパイルし、追加弾ごとの MagicDefinition 全体のコピーが中間言語から消えたことを確認。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、弾の設定の登録、発射、接触と反射を確認する試験（EditMode 8件、PlayMode 24件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "88ab7c162421f693910c9f93f773a19e2403efc737c227266e319b5e512236b8",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "1651605d175ba8a6c813b7a8e56ef625e571063dca21d21f7eced7b921469689",
@@ -12303,7 +12314,7 @@
       "title": "次周の保存確定後は旧シーンから鍵と探索記録を持ち込ませない",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
@@ -12334,12 +12345,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs"
       ],
-      "notes": "#553。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CycleIsolation_ で旧闘技場の探索、真鍮の鍵の長押し入力、保存失敗時の続行、保存後の読み込み再試行と復元を検証する。",
+      "notes": "#553。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CycleIsolation_ で旧闘技場の探索、真鍮の鍵の長押し入力、保存失敗時の続行、保存後の読み込み再試行と復元を検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、周回をまたぐ鍵と探索記録の分離、保存・読込の失敗時の挙動を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "541e713e63383620a8e518b459d29c65124d7a64e8ff0572cf1eda1404063bb5",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "0cbf190b87707bea808da3587e70f44ffdfa804af9002e22cdd2e1f2af7891a3",
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "c72c5f1db06786c4cebfa8ced55dc00dfdd76967b862df68e1db7042bdd8edfb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "64dd08cf6b7060e5c121d77d1a0a10bc1ffe75c549656676b8342c02d575152d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs": "3d7ceb305ed5b3c24fa1c149f70655a15e761dda445835398401ecabb7918457"
       }
     }
@@ -12449,7 +12460,7 @@
       "title": "敗北またはスロット切替で次周の確認を無効にする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
@@ -12486,7 +12497,15 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs"
       ],
-      "notes": "#527・#564。次周開始は生存中かつ同じ枠の同じ選択世代でのみ許可する。未保存の売却後に敗北した場合は選択を破棄し、再挑戦で所持品を戻して所持金を一度だけ控除する。"
+      "notes": "#527・#564。次周開始は生存中かつ同じ枠の同じ選択世代でのみ許可する。未保存の売却後に敗北した場合は選択を破棄し、再挑戦で所持品を戻して所持金を一度だけ控除する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、敗北後の再挑戦と枠の再選択による次周確認の取り消しを確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f493b4fabdcb6750b282c0881b1f4f5ec423bf035b30db53ebb08f78e98f9dc",
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "c72c5f1db06786c4cebfa8ced55dc00dfdd76967b862df68e1db7042bdd8edfb",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "64dd08cf6b7060e5c121d77d1a0a10bc1ffe75c549656676b8342c02d575152d",
+        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "4cd36ee85a14fe97d846904e96715e3098aed31bc746c95cd15c500599da183e",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "b217a6ae0623888d4ddc1423269e4e813f05d0831659c75df335107964600593"
+      }
     }
   },
   {
@@ -14300,7 +14319,7 @@
       "title": "復元できなかった遠征スロットへの手動保存と自動保存を止める",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
@@ -14327,8 +14346,15 @@
         "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs"
       ],
-      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。#591 野営地の有効化待ちと騎士の準備待ちの両方で起動枠を保護し、準備後に復元を再試行する。枠の再選択または周回変更で再試行を取り消し、手動保存と連続する区画到着から本体とバックアップを守る。",
-      "verification_hashes": {}
+      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。#591 野営地の有効化待ちと騎士の準備待ちの両方で起動枠を保護し、準備後に復元を再試行する。枠の再選択または周回変更で再試行を取り消し、手動保存と連続する区画到着から本体とバックアップを守る。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、未復元の枠の保護、野営地の遅延復元と枠・周回変更時の中止を確認する試験（EditMode 2件、PlayMode 8件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "33925483c2197a0c42723bf56363318f0d3fd4bd5e5a8d99b84e1c873903eac4",
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "c72c5f1db06786c4cebfa8ced55dc00dfdd76967b862df68e1db7042bdd8edfb",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "03a82d9276bd728fa3939763f8d9d28cabc5d598671541de3c3647d0626cd16e",
+        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs": "a5340f2cf20da1cd2c1009231eb142efebe0f0b3c49ee6f06c8967260d9c9124",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs": "a5fd65d4cb3493bae750e3a95bcac4f4d7feb1a19418fd276698c712085a3e99"
+      }
     }
   },
   {
@@ -14935,7 +14961,7 @@
       "title": "利用できる区画に入った騎士だけが一度だけ調査報酬を受け取る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs",
@@ -14956,10 +14982,10 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs"
       ],
-      "notes": "#546。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。SurveyReward_ で管理外・先読み・解放中の接触と、有効化後に同じ調査地点を二度訪れた場合を検証する。",
+      "notes": "#546。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。SurveyReward_ で管理外・先読み・解放中の接触と、有効化後に同じ調査地点を二度訪れた場合を検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、未管理・先読み中・解放中の区画での調査報酬の抑止を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "51677b53ee938f9572d149a2a823a0be703f859482004d8a278ffa58dbb5992b",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
         "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "e234420b35f161b7d39544621bd8b7cec04b64cf9930414bc38008cb2d139157",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs": "be7c56d52c21af24eda9f6a68ef39cb97eee6441fa0b61cf2a67d5180d1a46a7"
       }
@@ -14972,7 +14998,7 @@
       "title": "周回後も同じ騎士と枠への到着を記録し、新たな踏破時に保存する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
@@ -15024,11 +15050,11 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
       ],
-      "notes": "#525、#529、#530、#545。Unity 6000.7.0f1 同梱の Roslyn で Game.Core、GameCode、Game.Tests.PlayMode をコンパイル。到着時の訪問記録、入力停止、枠変更、短名の別名解決、復元後の踏破判定を ArrivalAutosave_ で確認する。",
+      "notes": "#525、#529、#530、#545。Unity 6000.7.0f1 同梱の Roslyn で Game.Core、GameCode、Game.Tests.PlayMode をコンパイル。到着時の訪問記録、入力停止、枠変更、短名の別名解決、復元後の踏破判定を ArrivalAutosave_ で確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、到着と踏破の保存、周回・枠の切替と復元を確認する試験（PlayMode 6件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d699544aac4a543b2faee6214ffa7af6eadd64262e2275a7494eddfffda41212",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "f2ffd568b7aca3c4f3d4bc2333dc6f5eaaf2ee69bbbdbb4d6a499791458e1c04",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "0dd694d0439e425aa6c4d39e1bb5ff5a34ff613ab0f5d18651423d869064ee6d",
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs": "ecc0db19930504c088197c3759382c0f5c5b67fde04c0b34596e789cefb80152",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "959580aef19bd1450fd6d6a4a93b415ceae6012b6b1b7baad5082d5905a52ff0"
@@ -15042,7 +15068,7 @@
       "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
@@ -15078,7 +15104,13 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
       ],
-      "notes": "#544、#592。CompletionRetry_ で取得時の例外・書き込み失敗とパネル再有効化時の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。"
+      "notes": "#544、#592。CompletionRetry_ で取得時の例外・書き込み失敗とパネル再有効化時の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、踏破時の保存失敗、再表示、再試行と取り消しを確認する試験（PlayMode 6件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "202eabcdfc686949ae203044977ad955d05147000821fcb92aaeec2ea2af3a3d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "64dd08cf6b7060e5c121d77d1a0a10bc1ffe75c549656676b8342c02d575152d",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "0dd694d0439e425aa6c4d39e1bb5ff5a34ff613ab0f5d18651423d869064ee6d",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "3eaaa3909c9d81181d9117900738ebc55f799f89a10319d8443ceca31e8be000"
+      }
     }
   },
   {
@@ -15482,7 +15514,7 @@
       "title": "現在の騎士の入力と装備を参照し、部品の交換前に押した連携を取り消す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -15514,7 +15546,16 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "同じ騎士の再登録、別の騎士への交代、装備部品の差し替え、装備を持たない場合の防御支援を対象とする。"
+      "notes": "同じ騎士の再登録、別の騎士への交代、装備部品の差し替え、装備を持たない場合の防御支援を対象とする。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、騎士と装備の交換時の連携入力と防御支援を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b81fe82b660cc5fe2e2c2807c6297742ba72545d81b2743dc2632fe898beca77",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "5c4f6629a491fe681505b8d1dc6288e94e1364eeea58a772895fdd15e13308da",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "b45c58b79e6c40fbd78aefa0738299a00783aef1a71645995224d3f35d53a1dc",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "da72ca25835a46e7ec81c40e5556b324503135cf06c4d15e9f0c89961faa92f3",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "9cb11a5c93345ea59466e98ced8c8406e44dc079ea3c2e677c7f2caeee8656bc",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "f0f26dba1b1cf735c88aeab7b0798ad37cdc85c0ee51cfb0509732d3956106f5"
+      }
     }
   },
   {
@@ -17498,7 +17539,7 @@
       "title": "増援編成のクリックでベルトを切り替えたり消費したりしない",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs",
@@ -17524,7 +17565,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "#533。既定の攻撃とベルトの前・次・使用を左クリックに割り当てた各場合について、増援追加が編成だけに反映され、ボタン外のクリックでは通常操作ができることを試験する。"
+      "notes": "#533。既定の攻撃とベルトの前・次・使用を左クリックに割り当てた各場合について、増援追加が編成だけに反映され、ボタン外のクリックでは通常操作ができることを試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、増援ボタンのクリックと攻撃・ベルト操作の分離を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs": "616c0821375cdacbe87d45e55498fcced1ad18dec57ce5dc41161d253ebd66bc",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionPointerInput.cs": "366d44163d98e10cdeffca606f5d935eb635b67fe93e9901a19797a03d66f67d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "0a2a614990305010e62f867597c8791689cb39078e31efb97a156566bdc59dc8",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "3c7681039784f4ea4828375a03b409540a3b59af31d18b01857408c4b231b588"
+      }
     }
   },
   {
@@ -18305,7 +18353,7 @@
       "title": "敗北後に保存内容が読めない場合も再試行とスロット選択を受け付ける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
@@ -18337,7 +18385,14 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "#526。敗北時に本体だけが破損した場合と両世代が破損した場合に保存内容を維持して別の枠を再開できること、元の本文が再び読めたときは再挑戦できることを試験する。"
+      "notes": "#526。敗北時に本体だけが破損した場合と両世代が破損した場合に保存内容を維持して別の枠を再開できること、元の本文が再び読めたときは再挑戦できることを試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、敗北後の保存破損・差し替え時の枠選択と再試行を確認する試験（PlayMode 5件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "5e77b18d60091cc893c8d655f1dde7744013c4917ab575e36f5795355298301e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "f90e9ab91ff344d88fcb6619cbae2fd48174db54f5f08b765455c992378ab600",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "ec9427e8eb266de8b4ad81f02183c56f877d16fb4ef2dd334c8e2f75d1864d80",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs": "043dfc037be35fdc99e9786c6f19bdddcc07b36d8dc0557b1aa69c815290aabb",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "b217a6ae0623888d4ddc1423269e4e813f05d0831659c75df335107964600593"
+      }
     }
   },
   {
@@ -18347,7 +18402,7 @@
       "title": "敗北後にタイトルと遠征の UI 入力を重複させず再挑戦する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/Scenes/LongExpedition3D.unity",
@@ -18389,7 +18444,15 @@
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。"
+      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、再挑戦時のタイトルと遠征の入力引き継ぎを確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "f90e9ab91ff344d88fcb6619cbae2fd48174db54f5f08b765455c992378ab600",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "ec9427e8eb266de8b4ad81f02183c56f877d16fb4ef2dd334c8e2f75d1864d80",
+        "Assets/Scenes/LongExpedition3D.unity": "e2ef9b5afec61281f3552c13f1209de0637ec18d5a8c1f43faa691ff5378074f",
+        "Assets/Scenes/LongExpeditionTitle.unity": "7a82ae194055b6662c7b8824629316b285b6a82439dfe8fc010f44958ef45fe8",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "b217a6ae0623888d4ddc1423269e4e813f05d0831659c75df335107964600593",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "3e1d404ac251f31ceebee0370d30d0f92002defde847486d9d85c5174593c90d"
+      }
     }
   },
   {
@@ -22133,7 +22196,7 @@
       "title": "キーコンフィグの操作説明を読み、割り当てを変更・初期化して騎士の操作に反映する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
@@ -22193,7 +22256,21 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。"
+      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、操作設定の変更・復元、機器リセット時の取り消しと修飾キーの反映を確認する試験（EditMode 16件、PlayMode 21件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
+        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "294cf20f498f2eff0e836e5eb00a85f5a30d71fec953bc43d3e7a8fe3a58331c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "331ea15c588023f55f8a8d66e7dc39665d8b5703116b6f3b67a98185357e4c77",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "cdfa7de9d79975739db402b79483b2c8d17d77338bf57e0972d6d66de15a3b88",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf",
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "aaba317a360a1990b98e548f5646dfc69ed974429c46f1c064b3a57200f7f48e",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c588fdd0db0be0b55ece1f823689ea4c6123078babaa33ee3a14e5e1d2053e44"
+      }
     }
   },
   {
@@ -23166,7 +23243,7 @@
       "title": "敵の弱点と攻撃属性を実際に使う欄で指定する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "logic_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
@@ -23207,7 +23284,16 @@
       "tests": [
         "Assets/Tests/EditMode/AIObservationContextTests.cs"
       ],
-      "notes": "#549。CharacterInfo の旧2欄を非表示のまま保持する。防御力0以下の属性を AI が弱点として扱い、技の攻撃属性には正の基礎値か全属性0の技の手動指定を使う。"
+      "notes": "#549。CharacterInfo の旧2欄を非表示のまま保持する。防御力0以下の属性を AI が弱点として扱い、技の攻撃属性には正の基礎値か全属性0の技の手動指定を使う。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、旧設定欄の保持、弱点と技の攻撃属性の算出を確認する試験（EditMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "f3e00bdfa72c9f193864d1f17d8a5e1655de61adad5cca4a08d53e7abf2f468a",
+        "Assets/MyAsset/Core/AI/Core/TargetFilter.cs": "d7ac8239b174eeaf6c1d7e1e1289fa5a687585093c05941f69f20026257fa83e",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "88ab7c162421f693910c9f93f773a19e2403efc737c227266e319b5e512236b8",
+        "Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs": "1906fbe22ab4d6d8b95e835c9cecfce9bae674a3714d2f378a9b078832dea020",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "400d08899db75a1adfe67932a1d400b8262998492a346a3f2f0ae3441ce27a87",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "4a62a0e4cb3703c23eebccc3851fefdfd10838a5d12be51be22e35aa08b5f46c",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "1b5b684055b3edbb69082bcc688bb2957aef4f3ba09f815c48ab6caa24640b77"
+      }
     }
   },
   {
@@ -24456,7 +24542,7 @@
       "title": "地図で遠方のピンを選び操作位置を表示し続ける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
@@ -24493,7 +24579,15 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "#536。通常遠征と暁鐘遠征で北側までカーソルを動かし、決定とクリックでピンを追加・削除する。中心と縁を選んだときの個数、編集後のスクロール位置を試験する。"
+      "notes": "#536。通常遠征と暁鐘遠征で北側までカーソルを動かし、決定とクリックでピンを追加・削除する。中心と縁を選んだときの個数、編集後のスクロール位置を試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、通常・暁鐘遠征での遠方のピンの選択と移動後の表示位置を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Map/MapPins.cs": "0fb689ce9c22f9226bc82c5ae26e2f961ab6f5b80d4f56c85f1eb275acfac043",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "c3f72e6d311b31aba8d65ca48a17b077e5183cf577b663ee16783fba2638337b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
+        "Assets/MyAsset/UI/ExpeditionWorldMap.uss": "f1727e9f3f3343668bf66d40ddd822cc3ea08d903e539f4676c6fdb20ab3a3ac",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "7a18db6768dbba2f8a695afb450534d32ae88d96feab8ac800b3fab086a8a1f3",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
+      }
     }
   },
   {
@@ -24823,11 +24917,11 @@
       "tests": [
         "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 Linux PlayMode（PlayMode.HFnZudrg）で変更前の GoblinReputationPlayTests 5件成功。攻撃と噂、混乱の独立性は登録した3D雑兵の所属を見て確認する試験に更新。変更後は再実行待ち。Editor の試行専用。遠征スロットには未登録。",
+      "notes": "Unity 6000.7.0f1 Linux PlayMode（PlayMode.HFnZudrg）で変更前の GoblinReputationPlayTests 5件成功。攻撃と噂、混乱の独立性は登録した3D雑兵の所属を見て確認する試験に更新。Editor の試行専用。遠征スロットには未登録。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、試行用の部屋での救助と攻撃、目撃と噂の区別、記憶の失効と評判の復元を確認する試験（PlayMode 5件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/Integration/GoblinReputationTrial.cs": "e739eb50b75a8c33437cb6e3dba85ae867187fbbec5fd87155b6f41eafa0b70a",
         "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
-        "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs": "fe6a9357b9acd015dce309893b26cd23f59d1bceab6d4134b183fed6e4d61ccd"
+        "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs": "879d9bed975185b58276a8ea36e9f2c65e473b0f8f00ac73c63af0aedc1e6fe3"
       }
     }
   },
@@ -24838,7 +24932,7 @@
       "title": "坑道の壁や閉じた門がシスターの支援と剣を遮る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
@@ -24864,12 +24958,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "地形の裏にいる騎士に防御支援は届かない。闘技場の壁を挟んだ相手には剣が当たらない。",
+      "notes": "地形の裏にいる騎士に防御支援は届かない。闘技場の壁を挟んだ相手には剣が当たらない。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、闘技場の壁と坑道の壁・門による近接攻撃と防御支援の遮断を確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "83a7c1f691b2db386bcf3f88315725a65e6e17d431ab86b0f3abf5b1b36d30bc",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "5e664d6f77b96e394c78c75220eabd8a2f41106c903043c2eddf8f00f0c8725c",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b81fe82b660cc5fe2e2c2807c6297742ba72545d81b2743dc2632fe898beca77",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f485cd64c9df47fc2faad7056a8fde65d6d26c19e20499eb7a4c482a6500431b",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4ccb657a47058f82f31c145907b490d3b9b1ce1ff144e169ebf2023b737cf681",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "deccbb0b92c5ff6c0c6b20b830f7b3cd2e042949cb0d9b32f1ca7742372544aa"
       }
     }
@@ -25413,7 +25507,7 @@
       "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
@@ -25440,12 +25534,12 @@
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
       ],
-      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
+      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、区画の経路と第一区画のミニマップでの分岐・壁の表示を確認する試験（EditMode 1件、PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
@@ -26236,7 +26330,7 @@
       "title": "集合判断と時間切れを別々の条件で検証する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
@@ -26258,7 +26352,7 @@
         "Assets/Tests/EditMode/DecisionTableTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "#552 旧世代の報告を退け、指定した前衛の報告で集合する。最初の有効な提案が期限切れなら発令しない。過去の全件実行での欠落原因は当時の記録不足のため未確定。",
+      "notes": "#552 旧世代の報告を退け、指定した前衛の報告で集合する。最初の有効な提案が期限切れなら発令しない。過去の全件実行での欠落原因は当時の記録不足のため未確定。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、固定した時計での集合判断と期限切れを確認する試験（EditMode 9件、PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/DecisionBudget.cs": "026d50c0af527fbc223933734829c2c8faf3d2f0f26c6b9772105f964fbd896d",
         "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs": "916c6956ecee520b74ff2811548f589f5bae4bfa27a942d79ccff870f3103fff",
@@ -26483,7 +26577,7 @@
       "title": "区画到着時の保存用画像を非同期で読み取り、同じ保存候補に渡す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
@@ -26530,11 +26624,11 @@
         "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs"
       ],
-      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。EditMode は遅延中の保存内容と後続の画像、予約失効、終了・読み出し失敗時の画像なし保存を確認する。描画付き PlayMode では画像と復元される進行状況を照合する。性能は Player の区画入場計測で確認する。",
+      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。EditMode は遅延中の保存内容と後続の画像、予約失効、終了・読み出し失敗時の画像なし保存を確認する。描画付き PlayMode では画像と復元される進行状況を照合する。性能は Player の区画入場計測で確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、画像の読出し遅延・失効・失敗時の保存と描画後の復元を確認する試験（EditMode 8件、PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。 この確認は Editor での動作が対象。別版の Linux Player での計測結果と実 GPU での未確認事項は #518 に記録。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "a22b5b2768d202f171656d7da09c5fa3dfdf44e17abddcdd759e5b95c0c7fa71",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "b75d9d21339c0acf5c29802afa199a8aef507ca9345056780635d7a41d39bf0b",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "bdfce01aad2a5a75885bd76ac8c38b42f334a076d7b141c004d43578a9f2c5a0",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "202eabcdfc686949ae203044977ad955d05147000821fcb92aaeec2ea2af3a3d",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "0dd694d0439e425aa6c4d39e1bb5ff5a34ff613ab0f5d18651423d869064ee6d",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "03a82d9276bd728fa3939763f8d9d28cabc5d598671541de3c3647d0626cd16e",
         "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "5e47f52cc29ce973a10870bb9a1a0754375706e7091d61642d997ce60f98c9e8",
         "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "85678ae16b289eb8f716396cfeacd821a0d72cd5966573fa0d5475fcb6ae3356",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs": "219be9f465c5a7b36c1386a436db92700919911fe73620f881189cb409d30863"
@@ -26637,7 +26731,7 @@
       "title": "訓練の決定入力を攻撃・回避から除外する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/DrillChallengeView.cs",
@@ -26673,7 +26767,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "#555。訓練の開始、退出、結果を Enter とパッドで決定し、攻撃と回避を入れ替えても余計な行動・スタミナ消費がないこと、閉じた後の新たな操作が有効なことを試験する。"
+      "notes": "#555。訓練の開始、退出、結果を Enter とパッドで決定し、攻撃と回避を入れ替えても余計な行動・スタミナ消費がないこと、閉じた後の新たな操作が有効なことを試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、訓練での決定入力と解放後の通常操作を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "3e987965d19433093cfa2fdf8dd43d6f38c62422a93015319d2639d2efa53c3f",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/MyAsset/Runtime/UI/DrillChallengeView.cs": "27b491296b335d8a8acfc670658839542d12c01a23d93bc634bae79eca52d6c0",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "3c7681039784f4ea4828375a03b409540a3b59af31d18b01857408c4b231b588"
+      }
     }
   },
   {
@@ -26757,7 +26858,7 @@
       "title": "野営地のシスターとの会話で回答を方向キーと決定で選び、探索に戻る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/Scenes/LongExpedition3D.unity",
@@ -26798,11 +26899,11 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
       ],
-      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。",
+      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、野営地の会話の選択と終了後の操作復帰を確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "17806f287f7f639bf13cd1797a17dc2bdae739f09da3481a447f720f3ff51138",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/Scenes/LongExpedition3D.unity": "d43cbee7db6ddc2cc366ca3e69564685c47489d9e37d9f438138f7fa3a123a7f",
+        "Assets/Scenes/LongExpedition3D.unity": "e2ef9b5afec61281f3552c13f1209de0637ec18d5a8c1f43faa691ff5378074f",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs": "cca99ccd430259487f72d53d41e6ff144645ad66a83d1212960cfd49372b9e53"
       }
     }
@@ -27204,7 +27305,7 @@
       "title": "暁鐘の番人が地面攻撃の届く床まで接近する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
@@ -27240,13 +27341,13 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs"
       ],
-      "notes": "#531・#593。第4・12・20区画で命中半径の外側・境界・内側と、広間から坑道に戻った騎士・広間にとどまった騎士への接近と命中を確認する。",
+      "notes": "#531・#593。第4・12・20区画で命中半径の外側・境界・内側と、広間から坑道に戻った騎士・広間にとどまった騎士への接近と命中を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、第4・12・20区画の番人の攻撃半径と床の継ぎ目での接近・命中を確認する試験（PlayMode 9件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "ada3d9cbd51b766a5667fc13729790066005787b47328200033c2eede0db173e",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "91ced444192a4866219d31b2548b3d594f6d1098ea672baf3c9e6ab2fe0b9bd7",
         "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a"
       }
     }
   },
@@ -27470,7 +27571,7 @@
       "title": "仕掛けと会話を併記し、番人の状態と転移先を読み分けられるようにする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
@@ -27496,7 +27597,7 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
       ],
-      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
+      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、進行案内と会話の併記、番人の表示位置と転移先の強調を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
@@ -27513,7 +27614,7 @@
       "title": "暁鐘遠征の敵モデルをまとめ、区画と床材は個別に読み込む",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
@@ -27550,15 +27651,15 @@
         "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "#513。Unity 6000.7.0f1 の Roslyn で Editor と両テストをコンパイル。共有素材5件と区画・床材48件が各1グループだけに登録されていることを GUID で照合。バンドル内の実際の重複数と配布サイズは Player ビルドで確認する。",
+      "notes": "#513。Unity 6000.7.0f1 の Roslyn で Editor と両テストをコンパイル。共有素材5件と区画・床材48件が各1グループだけに登録されていることを GUID で照合。バンドル内の実際の重複数と配布サイズは Player ビルドで確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、敵モデルの共有設定と通常区画・番人区画の解放後のモデル保持を確認する試験（EditMode 1件、PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。 Linux Player（a66dd792）の配布物では敵モデル5種が各1件で、24区画にわたる頂点・索引データの重複は0バイト。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AssetGroups/Schemas/Shared_Expedition_BundledAssetGroupSchema.asset": "0f25fc70e559a392b952498c8edc5de3510a72fec9897b5c12d4c27dfee91105",
         "Assets/AddressableAssetsData/AssetGroups/Schemas/Stage_LongExpedition_BundledAssetGroupSchema.asset": "8794ac86da7eba0224e9fc73605f9d9e40b6603d6a7e52b3cfd01a7c3ca10932",
         "Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset": "ea5f95f5e50e95bc4788218f2934e6c54d309b59ac0d52ea19dc4fe3bde4f730",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "fd55f7b19cf6f635cd0597c7e811809273b8ec393f3191c86904244e542745a8",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "d0ea77bb55783caf186626fe2d29572ceac635667e3986609fbb3277e3edd244",
-        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "cf687baeb5263a3cd584d2bfaca82619345ad1087dbb6e8b643d55a2892df68e",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "795b529d557a1f5d464c7f205bb045a0cac72dd062069454d4a849a7b705b135"
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "ada3d9cbd51b766a5667fc13729790066005787b47328200033c2eede0db173e",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "5e664d6f77b96e394c78c75220eabd8a2f41106c903043c2eddf8f00f0c8725c",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "7b80cda5e79cdb724723ff93e9ca6bdc0dd98fdce412c7d48d299eb9e35f7ee5",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
       }
     }
   },
@@ -27569,7 +27670,7 @@
       "title": "暁鐘遠征の区画読込と初回描画、到着時の保存を指定時だけ計測する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
@@ -27630,15 +27731,15 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn で GameCode と Game.Tests.PlayMode をコンパイル。初回入場・解放後の再入場で有効化と6フレーム、保存完了を照合するテストを追加。停止の原因と改善量は Player の比較計測が必要。",
+      "notes": "#518。Unity 6000.7.0f1 同梱 Roslyn で GameCode と Game.Tests.PlayMode をコンパイル。初回入場・解放後の再入場で有効化と6フレーム、保存完了を照合するテストを追加。停止の原因と改善量は Player の比較計測が必要。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、初回入場と再入場の有効化・6フレームの記録と自動保存の成功を確認する試験（PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。 この確認は Editor での動作が対象。別版の Linux Player での計測結果と実 GPU での未確認事項は #518 に記録。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Streaming/ExpeditionEntryTiming.cs": "9e3190aa9dac794fb8192bd8cbd9d667d15be5492996f08ffcf235477b722991",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "c84dc638b9dd280d0c971c1c0fc59103448910b8542eb2754d5b06b0535c2f91",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "9c330e3c0b9e398237401a5804a43d2397b374c6cea8a1a5615e47c70ad67bd2",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "ec1b9373d48207c3dbcc52894dbb3029b15bff53865858f7a401fb8acda15bfd",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "e514516c425a3204c1a9ba4d1fd3e8417b4577f801fcb17c96899ea0ba44085e",
-        "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "15a44d6f33994dbf68f69f5e2f8515abe966a8fd94e52fb93b711ae337dde919",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "e200410e195e2cfce7edb9ddfc788ddec77ffbeddc714ff3e6b62d20828d93a9"
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "0dd694d0439e425aa6c4d39e1bb5ff5a34ff613ab0f5d18651423d869064ee6d",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "03a82d9276bd728fa3939763f8d9d28cabc5d598671541de3c3647d0626cd16e",
+        "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "5e47f52cc29ce973a10870bb9a1a0754375706e7091d61642d997ce60f98c9e8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
       }
     }
   }
