@@ -23884,6 +23884,49 @@
   {
     "feature": "Companion3D_EncounterTactics",
     "path": {
+      "key": "sister-ward-and-sword-respect-ground",
+      "title": "坑道の壁や閉じた門がシスターの支援と剣を遮る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.CanSupport",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.CanSee",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.ConfigureCampParty",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "obstructionLayers",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
+      ],
+      "notes": "地形の裏にいる騎士に防御支援は届かない。闘技場の壁を挟んだ相手には剣が当たらない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "83a7c1f691b2db386bcf3f88315725a65e6e17d431ab86b0f3abf5b1b36d30bc",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "deccbb0b92c5ff6c0c6b20b830f7b3cd2e042949cb0d9b32f1ca7742372544aa"
+      }
+    }
+  },
+  {
+    "feature": "Companion3D_EncounterTactics",
+    "path": {
       "key": "sister-confirmed-tactics-in-encounter",
       "title": "集団戦の号令とシスターの確定戦術を切り替え、共通の回避を使う",
       "implementation_status": "implemented",
@@ -25949,6 +25992,43 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "40f081225d0b6134cbd7061e6e5d6598faec3917c45aa9de490d009f5e7cedbe",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "b0b0f3e7e0e118bc0ab85cc788d7541a57c8b8ab06396e3828777eef9fdc491a",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "sentinel-burst-approach-radius",
+      "title": "暁鐘の番人が地面攻撃の届く距離まで接近する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
+          "symbol": "LongExpeditionBuilder.AddSentinel",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "member.AttackRange",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
+          "symbol": "GroundAttack3D.ContainsPoint",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs"
+      ],
+      "notes": "第4・12・20区画で命中半径の外側・境界・内側に静止した騎士を攻撃する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "099cf6f159f89769be3497d162ab7cb33151539e20fb7dd116e44c8944839739",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "db492adcfcb427ec90a283186978cb84f9ab42913c2a57ac3e32a16f4ce46b62"
       }
     }
   },

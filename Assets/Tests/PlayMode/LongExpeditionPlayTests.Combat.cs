@@ -14,6 +14,44 @@ namespace Game.Tests.PlayMode
     public sealed partial class LongExpeditionPlayTests
     {
         [UnityTest]
+        public IEnumerator SentinelBurst_ApproachesStationaryKnightOutsideRadius() => VerifyBurst(4, 1.25f);
+
+        [UnityTest]
+        public IEnumerator SentinelBurst_HitsStationaryKnightAtRadius() => VerifyBurst(12, 1.15f);
+
+        [UnityTest]
+        public IEnumerator SentinelBurst_HitsStationaryKnightInsideRadius() => VerifyBurst(20, 1.05f);
+
+        private IEnumerator VerifyBurst(int reach, float distance)
+        {
+            All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
+            yield return LoadReach(reach);
+            BossEncounter3D encounter = All<BossEncounter3D>(SceneManager.GetSceneByPath(Reach(reach))).Single();
+            PlaceAt((reach - 1) * k_Length + 410.5f);
+            for (int step = 0; step < 60 && !encounter.IsRunning; step++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(encounter.IsRunning);
+            CharacterActor3D boss = encounter.ActiveBoss;
+            EncounterCombatant3D leader = boss.GetComponent<EncounterCombatant3D>();
+            float radius = leader.Attack.attack3D.radius;
+            Assert.AreEqual(1.15f, radius);
+            Vector3 start = boss.Motor.FeetPosition;
+            PlaceAt(start.z - distance, start.x);
+            int hp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp;
+            for (int step = 0; step < 200 && GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp == hp; step++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Less(GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp, hp);
+            if (distance > radius) { Assert.Less(boss.Motor.FeetPosition.z, start.z); }
+            Assert.AreEqual(radius, leader.AttackRange);
+        }
+
+        [UnityTest]
         public IEnumerator FourthReach_KnightSwordHitsStreamedBoss_SecondPhaseCallsOneGuard()
         {
             All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
