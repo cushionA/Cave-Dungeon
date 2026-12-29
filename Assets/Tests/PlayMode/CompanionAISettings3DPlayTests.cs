@@ -227,7 +227,8 @@ namespace Game.Tests.PlayMode
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
             CompanionAISettingsController panel = CreatePanel();
             yield return null;
-            sister.SetAIConfig(NewTactic("Support"));
+            var original = NewTactic("Support");
+            sister.SetAIConfig(original);
             panel.OpenFor(sister);
             yield return null;
 
@@ -240,7 +241,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(focus.enabledInHierarchy);
             Assert.That(focus.tooltip, Does.Contain("予備MP"));
             Submit(focus);
-            Root.Q("dialog-layer").Q<FloatField>().value = 2.5f;
+            // 親のモード編集にも判定間隔の数値欄が残っているため、専念の継続時間を指定する。
+            Root.Q("dialog-layer").Query<FloatField>().ToList()
+                .Single(field => field.label == "最大継続時間(秒)").value = 2.5f;
             Submit(DialogButton("決定"));
             VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
             Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
@@ -251,6 +254,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(ActionExecType.Sustained, action.execType);
             Assert.AreEqual((int)SustainedAction.MpRecover, action.paramId);
             Assert.AreEqual(2.5f, action.paramValue);
+            Assert.AreEqual(original.modes[0].judgeInterval, saved.judgeInterval);
         }
 
         [UnityTest]

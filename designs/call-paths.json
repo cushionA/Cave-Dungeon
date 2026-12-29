@@ -27806,7 +27806,7 @@
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5b1efd05ca77b96524e8dbcd2251292b362752d9ad463bf80ebb7f7f7d10ee09",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "c83b60a1df027a3a8c840d78ff49e9c9c4b0d88bcbc3bbd72ab4b33cb6595865",
         "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "3983a815dfedefd464d512e5a7f66952d7f3af3814ca217af4ffac1996eb2115",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "4ecc9b97a6a0a5121b5cb71e6f0f1d379428abe9bea2866abb8958479e4bcb3c",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "4fd69764a6ab0759d19e4104e7b1125d5e01893abdd13c15268c7a76d4267e2c",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "11b5db6822b33be5376de7c622f9487d9c1f852dd8eb489fe05c98b77c7bf960"
       }
     }
