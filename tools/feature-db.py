@@ -10,7 +10,7 @@ Usage:
   python feature-db.py set-call-path <name> --file <JSON> # Register or replace an ordered call path
   python feature-db.py import-call-paths --file designs/call-paths.json [--create-missing-features]
   python feature-db.py check-call-path-references  # Check Git-tracked files and C# identifier references in connected steps
-  python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
+  python feature-db.py call-paths [name] [--changed-only]  # List paths or review source and test changes
   python feature-db.py list [--status <status>] [--section <id>]  # List features
   python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--placeholder PATH]
                        [--target OBJECT COMPONENT PROPERTY] [--target-file PATH]
@@ -348,20 +348,30 @@ def _read_call_paths(conn, name=None):
     for row in conn.execute(query, params):
         hashes = json.loads(row['source_hashes_json'])
         changed = [file for file, fingerprint in hashes.items() if _call_path_hash(file) != fingerprint]
+        steps = json.loads(row['steps_json'])
+        tests = json.loads(row['tests_json'])
+        implementation = {step['file'] for step in steps}
         result.append({
             'feature': row['feature_name'], 'key': row['path_key'], 'title': row['title'],
             'implementation_status': row['implementation_status'], 'connection_status': row['connection_status'],
             'verification': row['verification'], 'verification_current': not changed and row['verification'] != 'unverified',
             'verification_hashes': hashes,
-            'steps': json.loads(row['steps_json']), 'tests': json.loads(row['tests_json']),
+            'steps': steps, 'tests': tests,
+            'changed_implementation': [file for file in changed if file in implementation],
+            'changed_tests': [file for file in changed if file in tests],
+            'changed_related': [file for file in changed if file not in implementation and file not in tests],
             'notes': row['notes'], 'updated_at': row['updated_at'], 'stale': bool(changed), 'changed_files': changed,
         })
     return result
 
-def list_call_paths(name=None):
+def list_call_paths(name=None, *, changed_only=False):
     conn = get_connection()
     try:
         result = _read_call_paths(conn, name)
+        if changed_only:
+            fields = ('feature', 'key', 'title', 'verification', 'verification_current',
+                      'changed_implementation', 'changed_tests', 'changed_related', 'changed_files')
+            result = [{key: path[key] for key in fields} for path in result if path['stale']]
     finally:
         conn.close()
     print(json.dumps(result, indent=2, ensure_ascii=False))
@@ -1056,9 +1066,13 @@ def main():
         with open(sys.argv[4], encoding='utf-8-sig') as payload_file:
             set_call_path(sys.argv[2], json.load(payload_file))
     elif cmd == 'call-paths':
-        if len(sys.argv) > 3:
-            raise ValueError('Usage: feature-db.py call-paths [feature]')
-        list_call_paths(sys.argv[2] if len(sys.argv) == 3 else None)
+        args = sys.argv[2:]
+        changed_only = '--changed-only' in args
+        if changed_only:
+            args.remove('--changed-only')
+        if len(args) > 1 or (args and args[0].startswith('--')):
+            raise ValueError('Usage: feature-db.py call-paths [feature] [--changed-only]')
+        list_call_paths(args[0] if args else None, changed_only=changed_only)
     elif cmd == 'import-call-paths':
         options = sys.argv[4:]
         if len(sys.argv) < 4 or sys.argv[2] != '--file' or options not in ([], ['--create-missing-features']):
