@@ -254,14 +254,21 @@ namespace Game.Core
                 ExecuteSelectedAction(fallback);
             }
         }
+
+        /// <summary>行動の選択を保留している間も判定までの時間を進め、期限の消化は次の Tick に任せる。</summary>
+        public void ElapseIntervals(float deltaTime)
+        {
+            _targetJudgeTimer -= deltaTime;
+            _actionJudgeTimer -= deltaTime;
+        }
+
         private bool AdvanceTimers(float deltaTime, out bool targetDue, out bool actionDue)
         {
             targetDue = actionDue = false;
             if (_disposed || _targets != null && !_targets.IsCurrent(_owner)) { _executor.CancelCurrent(); return false; }
             if (_targets == null && _currentTargetHash != 0 && (!_data.TryGetValue(_currentTargetHash, out _)
                 || _data.GetResources(_currentTargetHash).currentHp <= 0)) { _currentTargetHash = 0; }
-            _targetJudgeTimer -= deltaTime;
-            _actionJudgeTimer -= deltaTime;
+            ElapseIntervals(deltaTime);
             _executor.Tick(deltaTime);
             if (_disposed || _targets != null && !_targets.IsCurrent(_owner)) { return false; }
             targetDue = _targetJudgeTimer <= 0f;
