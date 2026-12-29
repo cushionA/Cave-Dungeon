@@ -13,6 +13,9 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/setup-codex-unity.sh"
 DEMO = "Assets/Plugins/Pixel Crushers/Quest Machine/Demo"
 PREFAB = "Assets/Plugins/Pixel Crushers/Quest Machine/Prefabs/UI/Quest HUD.prefab"
 CANVAS = "Assets/Plugins/Pixel Crushers/Dialogue System/Prefabs/Art/Animation/Canvas Group Animator"
+EDITOR = "Assets/Editor Default Resources"
+DIALOGUE = EDITOR + "/Dialogue System"
+QUEST = EDITOR + "/Quest Machine"
 REQUIRED = (
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Attributes.dll",
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Editor.dll",
@@ -96,16 +99,27 @@ echo '{"success":true,"data":{"active":true,"items":[{"version":"6000.7.0f1","st
         self.write("Assets/AnyPortrait.meta")
         self.assert_blocked(self.setup("--check"), "Assets/AnyPortrait.meta")
 
-    def test_setup_filters_old_archive_but_never_removes_existing_user_files(self):
+    def asset_archive(self, *files, folders=()):
         archive = self.folder / "dummy.tar"
-        excluded = (DEMO + "/Legacy.cs", DEMO + ".meta", PREFAB, PREFAB + ".meta")
         with tarfile.open(archive, "w") as output:
-            for path in (*REQUIRED, *excluded):
+            for path in folders:
+                member = tarfile.TarInfo(path)
+                member.type = tarfile.DIRTYPE
+                output.addfile(member)
+            for path in (*REQUIRED, *files):
                 member = tarfile.TarInfo(path)
                 member.size = 1
                 output.addfile(member, io.BytesIO(b"x"))
+        return archive
+
+    def test_setup_filters_old_archive_but_never_removes_existing_user_files(self):
+        excluded = (DEMO + "/Legacy.cs", DEMO + ".meta", PREFAB, PREFAB + ".meta")
+        logo = QUEST + "/questMachineLogo.png"
+        archive = self.asset_archive(*excluded, logo, logo + ".meta")
         result = self.setup(archive=archive)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.project / logo).read_bytes(), b"x")
+        self.assertEqual((self.project / (logo + ".meta")).read_bytes(), b"x")
         self.assertFalse((self.project / DEMO).exists())
         for path in excluded:
             self.assertFalse((self.project / path).exists(), path)
@@ -113,6 +127,26 @@ echo '{"success":true,"data":{"active":true,"items":[{"version":"6000.7.0f1","st
         self.assert_blocked(self.setup(archive=archive), DEMO, DEMO + ".meta", PREFAB, PREFAB + ".meta")
         for path in excluded:
             self.assertEqual((self.project / path).read_text(), "local changes")
+
+    def test_setup_restores_editor_resources_and_their_metadata(self):
+        folders = (EDITOR, DIALOGUE, QUEST)
+        resources = (DIALOGUE + "/theme.uss", DIALOGUE + "/button.png", QUEST + "/icon.png")
+        files = (*resources, *(path + ".meta" for path in (*folders, *resources)))
+        result = self.setup(archive=self.asset_archive(*files, folders=folders))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for path in files:
+            self.assertEqual((self.project / path).read_bytes(), b"x", path)
+
+    def test_setup_rejects_unrelated_editor_files_before_extraction(self):
+        for path in (EDITOR + "/other.png", EDITOR + "/Other.meta", DIALOGUE + "/plugin.cs",
+                     DIALOGUE + "/plugin.cs.meta", DIALOGUE + "/nested/icon.png",
+                     QUEST + "/theme.uss", QUEST + "/theme.uss.meta", QUEST + "/icon.png.meta.meta",
+                     QUEST + "/questMachineLogo.png/other.cs"):
+            with self.subTest(path=path):
+                result = self.setup(archive=self.asset_archive(path))
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("outside the permitted asset folders", result.stderr)
+                self.assertFalse((self.project / "Assets").exists())
 
     def test_2d_plugin_defines_require_physics2d(self):
         for path in REQUIRED:
