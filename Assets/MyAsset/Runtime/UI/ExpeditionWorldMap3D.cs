@@ -268,12 +268,6 @@ namespace Game.Runtime
                 label.AddToClassList("map-area-label--" + state);
                 label.style.top = PercentFromNorth(bounds.center.y);
                 labels.Add(label);
-                if (current && areas.Length > 10)
-                {
-                    // 全区画のレイアウトが確定した後に、開いた時点の現在地を表示する。
-                    label.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
-                        label.schedule.Execute(() => label.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(label)));
-                }
             }
             RenderPins(chart);
             _marker = new VisualElement { name = "map-knight", pickingMode = PickingMode.Ignore };
@@ -313,6 +307,7 @@ namespace Game.Runtime
             _overlay = null;
             _marker = null;
             _cursor = null;
+            _pinLayer = null;
             _pinStatus = null;
             Action closedToPause = _closedToPause;
             _closedToPause = null;

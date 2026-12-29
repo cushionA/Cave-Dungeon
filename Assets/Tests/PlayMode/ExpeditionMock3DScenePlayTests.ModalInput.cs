@@ -42,6 +42,15 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicks()
+            => CheckSquadClick("Attack");
+
+        private static readonly string[] s_MouseBeltActions = { "Next", "Previous", "ItemUse" };
+
+        [UnityTest]
+        public IEnumerator AuthoredSquadButtons_ReboundClickChangesOnlyTheDraft(
+            [ValueSource(nameof(s_MouseBeltActions))] string action) => CheckSquadClick(action);
+
+        private IEnumerator CheckSquadClick(string action)
         {
             using var routing = new ModalTestInput();
             var mouse = AddDeviceBeforeLoad<Mouse>();
@@ -68,20 +77,122 @@ namespace Game.Tests.PlayMode
             {
                 if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == knight.Actor) { attacks++; }
             });
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+            InputActionAsset actions = input.actions;
+            string before = actions.SaveBindingOverridesAsJson();
             try
             {
-                knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+                if (action != "Attack")
+                {
+                    string original = action switch { "Next" => "<Keyboard>/2", "Previous" => "<Keyboard>/1", _ => "<Keyboard>/r" };
+                    SwapPlayerButtons(actions, "Attack", "<Mouse>/leftButton", action, original);
+                }
+                Assert.AreEqual(1, GameManager.Inventory.Add(4101, ItemCategory.Consumable, 1, 10));
+                int count = GameManager.Inventory.GetConsumableCount(4101);
+                Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, 4101));
+                Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+                GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 40;
                 Button add = root.Q<Button>("expedition-increase");
                 yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse, ExpeditionEvent3DScenePlayTests.ButtonPosition(add));
+                if (action == "ItemUse") { yield return new WaitForSeconds(.4f); }
                 Assert.That(root.Q<Label>("expedition-count").text, Is.EqualTo("体数 1 / 1"));
                 Assert.That(attacks, Is.Zero);
+                Assert.AreEqual(0, GameManager.ConsumableBelt.ActiveIndex);
+                Assert.AreEqual(count, GameManager.Inventory.GetConsumableCount(4101));
                 yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse, new Vector2(Screen.width * .85f, Screen.height * .5f));
-                Assert.That(attacks, Is.EqualTo(1));
+                if (action == "ItemUse")
+                {
+                    yield return new WaitUntil(() => GameManager.Inventory.GetConsumableCount(4101) == count - 1,
+                        TimeSpan.FromSeconds(3), () => Assert.Fail("ボタン外のクリックで回復薬を使えません。"));
+                }
+                else if (action == "Attack") { Assert.That(attacks, Is.EqualTo(1)); }
+                else { Assert.AreEqual(action == "Next" ? 1 : GameManager.ConsumableBelt.SlotCount - 1, GameManager.ConsumableBelt.ActiveIndex); }
             }
             finally
             {
-                InputSystem.RemoveDevice(mouse);
-                InputSystem.RemoveDevice(keys);
+                if (action != "Attack") { actions.LoadBindingOverridesFromJson(before); }
+            }
+        }
+
+        private static void SwapPlayerButtons(InputActionAsset actions, string from, string first, string to, string second)
+        {
+            InputAction left = actions["Player/" + from];
+            InputAction right = actions["Player/" + to];
+            int a = left.GetBindingIndex(new InputBinding { path = first });
+            int b = right.GetBindingIndex(new InputBinding { path = second });
+            Assert.That(a, Is.GreaterThanOrEqualTo(0), first);
+            Assert.That(b, Is.GreaterThanOrEqualTo(0), second);
+            left.ApplyBindingOverride(a, second);
+            right.ApplyBindingOverride(b, first);
+        }
+
+        private static readonly string[] s_DrillSubmit = { "Enter", "South", "EnterToSprint", "SouthToAttack" };
+
+        [UnityTest]
+        public IEnumerator DrillChallenge_SubmitIsConsumedUntilReleaseAndNewPressWorksInTheField(
+            [ValueSource(nameof(s_DrillSubmit))] string binding)
+        {
+            using ModalTestInput routing = new();
+            bool gamepad = binding.StartsWith("South", StringComparison.Ordinal);
+            Gamepad pad = gamepad ? AddDeviceBeforeLoad<Gamepad>() : null;
+            Keyboard keys = gamepad ? null : AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = gamepad ? null : AddDeviceBeforeLoad<Mouse>();
+            yield return OpenTrainingPost();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = true;
+            input.neverAutoSwitchControlSchemes = true;
+            if (gamepad) { input.SwitchCurrentControlScheme("Gamepad", pad); }
+            else { input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse); }
+            InputActionAsset actions = input.actions;
+            string before = actions.SaveBindingOverridesAsJson();
+            try
+            {
+                if (binding == "EnterToSprint") { SwapPlayerButtons(actions, "Attack", "<Keyboard>/enter", "Sprint", "<Keyboard>/space"); }
+                if (binding == "SouthToAttack") { SwapPlayerButtons(actions, "Attack", "<Gamepad>/rightShoulder", "Sprint", "<Gamepad>/buttonSouth"); }
+                yield return null;
+                int started = 0;
+                using IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
+                {
+                    if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == knight.Actor) { started++; }
+                });
+                float stamina = GameManager.Data.GetResources(knight.Actor.Hash).currentStamina;
+                VisualElement root = TrainingDocument();
+                foreach (string name in new[] { "drill-time-attack", "drill-exit", "drill-dismiss" })
+                {
+                    Button button = root.Q<Button>(name);
+                    button.Focus();
+                    yield return null;
+                    Assert.AreSame(button, button.focusController.focusedElement, name);
+                    yield return TapSubmit();
+                    string section = name switch { "drill-time-attack" => "drill-selection", "drill-exit" => "drill-clock", _ => "drill-result" };
+                    Assert.AreEqual(DisplayStyle.None, root.Q(section).style.display.value, name);
+                    Assert.AreEqual(0, started, name);
+                    Assert.AreEqual(stamina, GameManager.Data.GetResources(knight.Actor.Hash).currentStamina, name);
+                    Assert.AreEqual("Player", input.currentActionMap.name);
+                }
+                Assert.AreEqual(DisplayStyle.None, root.Q("drill-result").style.display.value);
+                yield return TapSubmit();
+                if (binding is "South" or "EnterToSprint")
+                {
+                    Assert.Less(GameManager.Data.GetResources(knight.Actor.Hash).currentStamina, stamina);
+                }
+                else { Assert.AreEqual(1, started); }
+            }
+            finally { actions.LoadBindingOverridesFromJson(before); }
+
+            IEnumerator TapSubmit()
+            {
+                double press = InputState.currentTime;
+                if (gamepad) { InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South), press); }
+                else { InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Enter), press); }
+                yield return null;
+                if (gamepad) { InputSystem.QueueStateEvent(pad, new GamepadState(), press + .01); }
+                else { InputSystem.QueueStateEvent(keys, new KeyboardState(), press + .01); }
+                yield return null;
+                yield return new WaitForFixedUpdate();
+                yield return null;
             }
         }
 
