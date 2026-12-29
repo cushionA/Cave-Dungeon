@@ -23,7 +23,8 @@ namespace Game.Runtime
         {
             if (!isActiveAndEnabled || other is not CharacterController
                 || other.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
-                || !other.TryGetComponent(out PlayerProgression3D player)) { return; }
+                || !other.TryGetComponent(out PlayerProgression3D player)
+                || !LevelStreamingController.CanUseExpeditionScene(player.gameObject.scene, gameObject.scene)) { return; }
             player.TryAwardExploration(rewardId, experience);
         }
     }

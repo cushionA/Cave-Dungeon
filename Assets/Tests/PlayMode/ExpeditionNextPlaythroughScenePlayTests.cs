@@ -88,8 +88,23 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(store.HasSlotFile(slot));
             Assert.IsTrue(_sourceScene.isLoaded);
 
+            Submit(open);
+            GameManager.Saves.SetActiveSlot(0);
+            GameManager.Saves.SetActiveSlot(slot);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, confirm.style.display.value, "枠を往復したら確認を破棄する");
+
             SceneManager.sceneLoaded += RecordRestart;
             Submit(open);
+            GameManager.Saves.SetActiveSlot(0);
+            GameManager.Saves.SetActiveSlot(slot);
+            Submit(confirm);
+            Assert.AreEqual(1, GameManager.Playthrough.CycleNumber);
+            Assert.IsFalse(store.HasSlotFile(slot));
+            Assert.IsFalse(store.HasSlotFile(0));
+            Assert.AreEqual(DisplayStyle.None, confirm.style.display.value);
+            Submit(open);
+            GameManager.Saves.SetActiveSlot(slot);
             Submit(confirm);
             SendSubmit(confirm);
 

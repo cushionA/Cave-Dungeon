@@ -1,0 +1,110 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class LongExpeditionPlayTests
+    {
+        private const string k_CompletionFlag = "long-expedition.complete";
+        private ExpeditionSavePoint3D CompletionPoint => All<ExpeditionSavePoint3D>(_entrance).Single();
+        private VisualElement CyclePanel => All<ExpeditionNextPlaythroughPanel>(_entrance).Single()
+            .GetComponent<UIDocument>().rootVisualElement;
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_WriteFailsOnce_RetriesAndRestoresTheCompletedSlot()
+        {
+            int slot = GameManager.Saves.ActiveSlotIndex;
+            yield return FailCompletionOnce();
+            SubmitRetry();
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            AssertNoRetry();
+            using var resumed = new GameManagerCore();
+            resumed.Saves.SetActiveSlot(slot);
+            Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves,
+                new SaveDataStore(_saveDirectory), k_Entrance, CompletionPoint.SavePointId, out _));
+            Assert.IsTrue(resumed.Flags.GetGlobalFlag(k_CompletionFlag));
+        }
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_AfterSlotChange_RejectsThePreviousButton()
+        {
+            yield return FailCompletionOnce();
+            GameManager.Saves.SetActiveSlot(1);
+            SubmitRetry();
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            AssertNoRetry();
+            Assert.IsFalse(CompletionPoint.Store.HasSlotFile(0));
+            Assert.IsFalse(CompletionPoint.Store.HasSlotFile(1));
+        }
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_AfterCycleChange_RejectsThePreviousButton()
+        {
+            yield return FailCompletionOnce();
+            Assert.IsTrue(GameManager.Playthrough.TryBeginNextPlaythrough(1));
+            SubmitRetry();
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            AssertNoRetry();
+            Assert.IsFalse(CompletionPoint.Store.HasSlotFile(0));
+        }
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_CancelledRequest_DoesNotReportAWriteFailure()
+        {
+            GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true);
+            GameManager.Saves.SetActiveSlot(1);
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            AssertNoRetry();
+            Assert.IsFalse(CompletionPoint.Store.HasSlotFile(0));
+            Assert.IsFalse(CompletionPoint.Store.HasSlotFile(1));
+        }
+
+        private IEnumerator FailCompletionOnce()
+        {
+            SaveDataStore store = CompletionPoint.Store;
+            store.AutosavePreparedForTest = () =>
+            {
+                store.AutosavePreparedForTest = null;
+                throw new IOException("空き容量が不足しています。");
+            };
+            LogAssert.Expect(LogType.Error, "[ExpeditionCheckpoint] オートセーブに失敗しました (slot=0): 空き容量が不足しています。");
+            GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true);
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            Assert.IsFalse(store.HasSlotFile(0));
+            Assert.That(CyclePanel.Q<Label>("next-cycle-status").text, Does.Contain("未保存"));
+            Button retry = CyclePanel.Q<Button>("completion-save-retry");
+            Assert.IsNotNull(retry);
+            Assert.AreEqual(DisplayStyle.Flex, retry.style.display.value);
+            Assert.IsTrue(retry.enabledInHierarchy);
+        }
+
+        private void SubmitRetry()
+        {
+            Button retry = CyclePanel.Q<Button>("completion-save-retry");
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = retry;
+            retry.SendEvent(submit);
+        }
+
+        private void AssertNoRetry()
+        {
+            Assert.That(CyclePanel.Q<Label>("next-cycle-status").text, Does.Not.Contain("未保存"));
+            Button retry = CyclePanel.Q<Button>("completion-save-retry");
+            Assert.IsTrue(retry == null || retry.style.display.value == DisplayStyle.None);
+        }
+    }
+}
+#endif

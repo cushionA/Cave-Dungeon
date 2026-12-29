@@ -79,6 +79,8 @@ namespace Game.Core
             internal readonly ulong DiskRevision;
             internal int Slot => _candidate.slotIndex;
             public bool Succeeded { get; private set; }
+            /// <summary>保存先の変更や予約の取り消しではなく、保存処理で例外が発生した。</summary>
+            public bool WriteFailed { get; private set; }
 
             internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
                 SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds)
@@ -163,6 +165,7 @@ namespace Game.Core
                 }
                 catch (Exception ex)
                 {
+                    WriteFailed = true;
                     Debug.LogError($"[ExpeditionCheckpoint] オートセーブに失敗しました (slot={Slot}): {ex.Message}");
                 }
                 _funds.Dispose();

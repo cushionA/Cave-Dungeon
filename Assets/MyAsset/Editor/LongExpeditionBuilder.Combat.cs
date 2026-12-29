@@ -62,7 +62,7 @@ namespace Game.Editor
                 s_Bolt = CreateEnemyVariant(preview, "Bolt", casterInfo, bolt, "Seer", 7.5f, 4.5f, 5);
                 s_Burst = CreateEnemyVariant(preview, "Burst", casterInfo, burst, "Invoker", 1.4f, 2.5f, 5);
                 s_Captain = CreateEnemyVariant(preview, "Captain", casterInfo, captainBolt, "Captain", 9f, 2.8f, 35);
-                s_Sentinel = CreateEnemyVariant(preview, "Sentinel", sentinelInfo, burst, "Colossus", 1.3f, 0f, 150);
+                s_Sentinel = CreateEnemyVariant(preview, "Sentinel", sentinelInfo, burst, "Colossus", burst.attack3D.radius, 0f, 150);
             }
             finally { EditorSceneManager.ClosePreviewScene(preview); }
         }

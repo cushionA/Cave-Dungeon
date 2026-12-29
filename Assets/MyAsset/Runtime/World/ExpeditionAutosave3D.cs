@@ -21,6 +21,9 @@ namespace Game.Runtime
         [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
         private string completionFlag;
 
+        internal static event Action<ExpeditionAutosave3D> CompletionSaveFailed;
+
+        private SaveManager _saves;
         private FlagManager _flags;
         private bool _completed;
 
@@ -30,6 +33,8 @@ namespace Game.Runtime
             public readonly ExpeditionSavePoint3D Point;
             public readonly ActorRef Actor;
 
+            public bool RecordsCompletion;
+            private readonly int _cycle;
             private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
             public PendingSave(GameManager world, SaveManager saves, ExpeditionSavePoint3D point, ActorRef actor)
@@ -37,10 +42,12 @@ namespace Game.Runtime
                 World = world;
                 Point = point;
                 Actor = actor;
+                _cycle = GameManager.Playthrough.CycleNumber;
                 _ticket = new ExpeditionCheckpoint.AutosaveTicket(saves, point.Store);
             }
 
             public bool IsCurrent() => World != null && World == GameManager.Instance && Point != null
+                && _cycle == GameManager.Playthrough.CycleNumber
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
 
@@ -51,7 +58,11 @@ namespace Game.Runtime
         }
 
         private readonly HashSet<EncounterSession3D> _subscribedEncounters = new HashSet<EncounterSession3D>();
+        private readonly Dictionary<string, (SaveManager Saves, ulong Slot, ulong Load, ActorRef Actor)> _arrivals = new();
+        private LevelStreamingController _controller;
         private LevelStreamingOrchestrator _streaming;
+        private PendingSave _activeCompletion;
+        private PendingSave _failedCompletion;
         private PendingSave _pending;
         private ExpeditionCheckpoint.PendingWrite _active;
         private GameManager _runnerWorld;
@@ -73,10 +84,13 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            if (_streaming != null) { _streaming.OnAreaLoadCompleted -= OnAreaLoaded; }
-            _streaming = null;
+            if (_controller != null) { _controller.OrchestratorChanged -= BindAreaEvents; }
+            _controller = null;
+            BindAreaEvents(null);
             if (_flags != null) { _flags.Changed -= CheckCompletion; }
+            if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             _flags = null;
+            _saves = null;
             foreach (EncounterSession3D encounter in _subscribedEncounters)
             {
                 if (encounter != null) { encounter.Ended -= OnEncounterEnded; }
@@ -95,32 +109,78 @@ namespace Game.Runtime
 
         private void BindStreaming()
         {
-            LevelStreamingOrchestrator streaming = areaPaths?.Length > 0 ? GameManager.LevelStreaming?.Orchestrator : null;
-            if (_flags == null && !string.IsNullOrEmpty(completionFlag) && GameManager.Flags != null)
+            if (_flags == null && !string.IsNullOrEmpty(completionFlag) && GameManager.Flags != null && GameManager.Saves != null)
             {
                 _flags = GameManager.Flags;
+                _saves = GameManager.Saves;
                 _completed = _flags.GetGlobalFlag(completionFlag);
                 _flags.Changed += CheckCompletion;
+                _saves.Loaded += OnSaveLoaded;
             }
-            if (_streaming == streaming) { return; }
-            if (_streaming != null) { _streaming.OnAreaLoadCompleted -= OnAreaLoaded; }
-            _streaming = streaming;
-            if (_streaming != null) { _streaming.OnAreaLoadCompleted += OnAreaLoaded; }
+            if (_controller != null || areaPaths == null || areaPaths.Length == 0 || GameManager.LevelStreaming == null) { return; }
+            _controller = GameManager.LevelStreaming;
+            _controller.OrchestratorChanged += BindAreaEvents;
+            BindAreaEvents(_controller.Orchestrator);
         }
 
-        private void OnAreaLoaded(string path)
+        private void BindAreaEvents(LevelStreamingOrchestrator streaming)
         {
-            if (areaPaths == null || Array.IndexOf(areaPaths, path) < 0) { return; }
-            if (arrivalTravel != null) { arrivalTravel.DiscoverArrival(path); }
+            if (_streaming == streaming) { return; }
+            if (_streaming != null)
+            {
+                _streaming.OnAreaLoadQueued -= OnAreaQueued;
+                _streaming.OnAreaLoadCompleted -= OnAreaLoaded;
+            }
+            _arrivals.Clear();
+            _streaming = streaming;
+            if (_streaming != null)
+            {
+                _streaming.OnAreaLoadQueued += OnAreaQueued;
+                _streaming.OnAreaLoadCompleted += OnAreaLoaded;
+            }
+        }
+
+        private void OnAreaQueued(string sceneName)
+        {
+            string path = _controller.GetSceneKey(sceneName);
+            if (string.IsNullOrEmpty(path) || Array.IndexOf(areaPaths, path) < 0) { return; }
+            // 先読みの破棄や失敗後の再要求では、前回の情報を引き継がない。
+            _arrivals.Remove(path);
+            SaveManager saves = GameManager.Saves;
+            if (saves == null || saves.IsApplyingLoad || savePoint == null || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
+            _arrivals[path] = (saves, saves.ActiveSlotRevision, saves.LoadRevision, actor);
+        }
+
+        private void OnAreaLoaded(string sceneName)
+        {
+            string path = _controller.GetSceneKey(sceneName);
+            if (string.IsNullOrEmpty(path) || !_arrivals.Remove(path, out var request)
+                || request.Saves != GameManager.Saves || request.Saves.IsApplyingLoad
+                || request.Saves.ActiveSlotRevision != request.Slot || request.Saves.LoadRevision != request.Load
+                || savePoint == null || !savePoint.TryGetKnight(out ActorRef actor) || actor != request.Actor) { return; }
+            if (arrivalTravel != null && !arrivalTravel.DiscoverArrival(path, actor)) { return; }
             QueueSave();
         }
 
+        private void OnSaveLoaded(int _) => _completed = _flags.GetGlobalFlag(completionFlag);
+
         private void CheckCompletion()
         {
+            if (_saves.IsApplyingLoad) { return; }
             bool completed = _flags.GetGlobalFlag(completionFlag);
             bool justCompleted = completed && !_completed;
             _completed = completed;
-            if (justCompleted) { QueueSave(); }
+            if (justCompleted) { QueueSave(completion: true); }
+        }
+
+        internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && _completed
+            && _failedCompletion.Point == savePoint && _failedCompletion.IsCurrent();
+
+        internal void RetryCompletion()
+        {
+            if (!CanRetryCompletion) { return; }
+            _failedCompletion = null;
+            QueueSave(completion: true);
         }
 
         private void OnEncounterEnded(ChallengeState state)
@@ -128,7 +188,7 @@ namespace Game.Runtime
             if (state == ChallengeState.Completed) { QueueSave(); }
         }
 
-        private void QueueSave()
+        private void QueueSave(bool completion = false)
         {
             GameManager world = GameManager.Instance;
             SaveManager saves = GameManager.Saves;
@@ -136,9 +196,13 @@ namespace Game.Runtime
                 || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
 
             if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
-            if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent()) { return; }
+            if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent())
+            {
+                _pending.RecordsCompletion |= completion;
+                return;
+            }
             // 撃破・到達の同じフレームの通知を処理し終えるまで待つ。装置の無効化だけでは予約を取り消さない。
-            _pending = new PendingSave(world, saves, savePoint, actor);
+            _pending = new PendingSave(world, saves, savePoint, actor) { RecordsCompletion = completion };
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
@@ -166,6 +230,7 @@ namespace Game.Runtime
         private void BeginPending()
         {
             PendingSave request = _pending;
+            _activeCompletion = request?.RecordsCompletion == true ? request : null;
             _pending = null;
             _active = request?.Begin();
         }
@@ -173,6 +238,12 @@ namespace Game.Runtime
         private void CompleteActive()
         {
             if (_active != null) { _pending?.AdvanceAfter(_active); }
+            if (_active?.WriteFailed == true && _activeCompletion != null && _activeCompletion.IsCurrent())
+            {
+                _failedCompletion = _activeCompletion;
+                CompletionSaveFailed?.Invoke(this);
+            }
+            _activeCompletion = null;
             _active = null;
         }
 
@@ -191,6 +262,7 @@ namespace Game.Runtime
 
         private void AbandonRunner()
         {
+            _activeCompletion = _failedCompletion = null;
             _pending = null;
             _active?.Abandon();
             _active = null;

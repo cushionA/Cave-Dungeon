@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
     - target: {fileID: 4449160651446523813, guid: 692df4936860e839b8693e0fecf8de55, type: 3}
       propertyPath: attackRange
-      value: 1.3
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 4611170313401278327, guid: 692df4936860e839b8693e0fecf8de55, type: 3}
       propertyPath: m_LocalScale.x
