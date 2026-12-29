@@ -8,7 +8,7 @@ import sys
 
 GUID = re.compile(rb"(?m)^guid:\s*([0-9a-fA-F]{32})\b")
 REFERENCE = re.compile(rb"\b(?:guid|m_AssetGUID):[ \t]*([0-9a-fA-F]{32})\b")
-ADDRESSABLE_ENTRY = re.compile(rb"(?m)^  - m_GUID: ([0-9a-fA-F]{32})\s*$")
+ADDRESSABLE_ENTRY = re.compile(rb"(?m)^  - m_GUID:(.*)$")
 ADDRESSABLE_ADDRESS = re.compile(r"(?m)^    m_Address:[ \t]*(.+)$")
 EXPEDITION_BOOTSTRAP = Path("Assets/Scenes/ExpeditionBootstrap.unity")
 EXPEDITION_SCENE_LOADING = Path("Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs")
@@ -32,7 +32,7 @@ def enabled_scenes():
     return [Path(value.strip().strip("\"'")) for enabled, value in entries if enabled == "1"]
 
 
-def included_catalog_entries(assets_by_guid):
+def included_catalog_entries(assets_by_guid, *, scenes_only=False):
     settings = Path("Assets/AddressableAssetsData/AddressableAssetSettings.asset")
     if not settings.is_file():
         raise ValueError("The expedition bootstrap requires an Addressables catalog.")
@@ -55,41 +55,47 @@ def included_catalog_entries(assets_by_guid):
         has_addresses = any(not re.search(rb"(?m)^  m_IncludeAddressInCatalog: 0\s*$", schema) for schema in included)
         entries = list(ADDRESSABLE_ENTRY.finditer(group_data))
         for i, entry in enumerate(entries):
-            guid = entry[1].lower()
+            guid = entry[1].strip().lower()
             asset = assets_by_guid.get(guid)
-            if asset is None or not asset.exists():
-                raise ValueError(f"Missing Addressable asset {guid.decode()} from {group}.")
             end = entries[i + 1].start() if i + 1 < len(entries) else len(group_data)
             field = ADDRESSABLE_ADDRESS.search(group_data[entry.end():end].decode("utf-8"))
             address = field[1].strip().strip("\"'") if field else None
+            if scenes_only and not ((address or "").endswith(".unity") or (asset and asset.suffix == ".unity")):
+                continue
+            if asset is None or not asset.exists():
+                raise ValueError(f"Missing Addressable asset {address or asset or '(unnamed)'} "
+                                 f"(GUID {guid.decode()}) from {group}.")
             yield group, address, asset, has_addresses
 
 
 def expedition_scene_paths():
     source = EXPEDITION_SCENE_LOADING.read_text(encoding="utf-8-sig")
-    source = re.sub(r"(?m)//.*$", "", source)
+    source = re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.DOTALL)
     catalog = re.search(r"\bs_CatalogPaths\s*=\s*\{([^}]*)\}\s*;", source)
     if catalog is None:
         raise ValueError(f"Could not find s_CatalogPaths in {EXPEDITION_SCENE_LOADING}.")
     constants = dict(re.findall(r'\bconst\s+string\s+(\w+)\s*=\s*"([^"\n]+)"\s*;', source))
-    paths = set()
+    paths = {}
     for token in catalog[1].rstrip().rstrip(",").split(","):
         value = token.strip()
         literal = re.fullmatch(r'"([^"\n]+)"', value)
         path = literal[1] if literal else constants.get(value)
         if not path or not path.endswith(".unity") or not path.startswith("Assets/"):
             raise ValueError(f"Invalid expedition scene path in s_CatalogPaths: {value}.")
-        if path in paths:
-            raise ValueError(f"Duplicate path in s_CatalogPaths: {path}.")
-        paths.add(path)
-    return paths
+        # ExpeditionSceneLoading compares these keys with OrdinalIgnoreCase.
+        key = path.casefold()
+        if key in paths:
+            raise ValueError(f"Duplicate path in s_CatalogPaths: {paths[key]} and {path}.")
+        paths[key] = path
+    return set(paths.values())
 
 
 def validate_expedition_catalog(entries):
     paths = expedition_scene_paths()
     catalog = {}
     for group, address, asset, has_addresses in entries:
-        if asset.suffix == ".unity" and group.stem in EXPEDITION_SCENE_GROUPS and address not in paths:
+        if (asset.suffix == ".unity" and address not in paths
+                and (group.stem in EXPEDITION_SCENE_GROUPS or asset.as_posix() in paths)):
             raise ValueError(f"Expedition catalog scene {asset} ({address}) is missing from s_CatalogPaths.")
         if has_addresses and address in paths:
             catalog.setdefault(address, []).append(asset)
@@ -101,6 +107,7 @@ def validate_expedition_catalog(entries):
         asset = matches[0]
         if asset.as_posix() != path or not asset.is_file():
             raise ValueError(f"Expedition catalog address {path} resolves to {asset}, not the matching scene GUID.")
+    return paths
 
 
 def addressable_catalog_entries(assets_by_guid):

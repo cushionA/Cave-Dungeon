@@ -102,6 +102,8 @@ public class SceneRegistry : ScriptableObject
 
 野営地の出撃地点は2か所で、元の訓練場や遭遇への登録を行わない。暁鐘遠征ではシスターと通常編成の召喚個体が騎士から36 mを超えて離れたとき、または足場を失って騎士の足元より3 mを超えて落下したときに合流する。騎士の接地を待ち、[連携ワープの着地判定](../../Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs)で周囲の床、壁と他の個体との重なりを確認し、空きがなければ次の固定更新で再試行する。ほかのシーンでは `regroupDistance` の初期値0で補正を無効にしている。
 
+遠征のシーン一覧の各パスには、ビルド対象の Addressables に同名のアドレスが1件あり、対応するシーンの `.meta` と GUID が一致する。暁鐘の区画 `ReachNN.unity` は、野営地の自動保存対象に1件だけ登録し、地図の区画 ID、転移先と現地の地点 ID、ステージ ID を `reach-NN` に揃える。PR の [登録検査](../../tools/check_expedition_scenes.py) でこれらの対応を確認する。
+
 [経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第24区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
 
 ### 暁鐘遠征の入場時間を調べる（#518）

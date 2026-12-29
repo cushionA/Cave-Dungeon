@@ -39,6 +39,10 @@
 - 敵は `PLACEHOLDER_LongBolt`、`LongBurst`、`LongCaptain`、`LongSentinel` の4種（いずれも `PLACEHOLDER_` 付き）。ルートの戦闘設定、当たり判定、参照先を保ち、`Visual/Body` の表示を差し替える。仕掛けと宝箱は `LongExpeditionRelay` と `LongExpeditionCache`、転移地点は `Waystone`。GUID を保つため .meta を維持する。
 - 区画ごとの微調整は [Reach01〜24](../../../Assets/Scenes/LongExpedition/) を直接編集する。まとめて作り直す場合は [経路](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・野営地・全24区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
 
+## 区画の登録を確認する
+
+区画を追加・変更したら、リポジトリのルートで `python3 -B tools/check_expedition_scenes.py` を実行する。[登録検査](../../../tools/check_expedition_scenes.py)は Unity を起動せずに実行できる。シーンの再生成や配置の上書きは行わない。エラーに表示されたパスをもとに、[遠征のシーン一覧](../../../Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs)、Addressables のアドレスと `.unity.meta` の GUID、野営地の地図・転移先・自動保存・ステージ登録、各区画の転移地点を確認する。
+
 ## ストリーミングを試す
 
 [Addressables の専用グループ](../../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) はシーン26件と床材24件を個別にパックする。野営地と騎士を常駐させ、区画間では境界の18 m 手前から次の区画を加算読み込みする。床の準備中は進路を止め、越えて約18.5 m で後ろの区画を解放する。野営地との境界はこれより短い。転移は移動先の足場を確認してから出発区画を解放する。
