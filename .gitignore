@@ -119,9 +119,11 @@ Packages/com.singularitygroup.hotreload/
 # NuGet packages (restored from packages.config)
 Assets/Packages/
 
-# 有料アセットが生成するEditor/Gizmos/Resources
+# Pixel Crushers の Dialogue System・Quest Machine の画像、スタイル、各 .meta も非公開
 Assets/Editor Default Resources/
 Assets/Editor Default Resources.meta
+
+# 有料アセットが生成するGizmos/Resources
 Assets/Gizmos/
 Assets/Gizmos.meta
 Assets/UI Toolkit/

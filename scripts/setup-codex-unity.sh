@@ -93,10 +93,13 @@ if not pathlib.Path(sys.argv[2]).is_file():
 allowed = tuple(pathlib.PurePosixPath(value) for value in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix',
     'Assets/Plugins/DarkTonic', 'Assets/Plugins/Pixel Crushers',
-    'Assets/Editor Default Resources/Quest Machine/questMachineLogo.png',
     'Assets/Packages', 'Assets/DTT')) + retired
-allowed_meta = {pathlib.PurePosixPath(str(directory) + '.meta')
-                for base in allowed for directory in (base, *base.parents) if directory.parts}
+editor_formats = {
+    pathlib.PurePosixPath('Assets/Editor Default Resources/Dialogue System'): ('.uss', '.png'),
+    pathlib.PurePosixPath('Assets/Editor Default Resources/Quest Machine'): ('.png',),
+}
+folders = {directory for base in (*allowed, *editor_formats) for directory in (base, *base.parents)}
+allowed_meta = {pathlib.PurePosixPath(str(folder) + '.meta') for folder in folders if folder.parts}
 with tarfile.open(sys.argv[2], 'r:*') as archive:
     entries = []
     for member in archive.getmembers():
@@ -104,9 +107,12 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
         if path.is_absolute() or '..' in path.parts or '\\' in member.name:
             raise SystemExit('Unsafe path in private asset archive.')
         inside = any(path == base or base in path.parents for base in allowed)
-        parent = member.isdir() and any(path in base.parents for base in allowed)
-        metadata = member.isfile() and path in allowed_meta
-        if not (inside or parent or metadata) or not (member.isdir() or member.isfile()):
+        # Editor Default Resources は各製品の直下にある画像・スタイルとその .meta だけを復元する。
+        asset = path.with_suffix('') if path.suffix == '.meta' else path
+        editor_file = asset.suffix in editor_formats.get(asset.parent, ())
+        permitted = ((member.isdir() and (inside or path in folders))
+                     or (member.isfile() and (inside or path in allowed_meta or editor_file)))
+        if not permitted:
             raise SystemExit('Archive contains a link, special file, or a path outside the permitted asset folders.')
         # Older archives can still include these packages.
         if path in retired_meta or any(path == base or base in path.parents for base in retired):
