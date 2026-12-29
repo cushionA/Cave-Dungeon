@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.Rendering;
+using Unity.Profiling;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -29,16 +30,28 @@ namespace Game.Tests.PlayMode
                 texture.SetPixels32(source);
                 texture.Apply(false, true);
                 bool done = false;
-                long allocated = 0;
+                using ProfilerRecorder allocations = new ProfilerRecorder(ProfilerCategory.Memory, "GC.Alloc", 1,
+                    ProfilerRecorderOptions.WrapAroundWhenCapacityReached | ProfilerRecorderOptions.SumAllSamplesInFrame
+                    | ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+                // 既知の配列を1個作り、この実行環境で計測できるかを確かめる。
+                if (allocations.Valid) { allocations.Start(); }
+                byte[] known = new byte[SaveDataStore.k_ScreenshotBytes];
+                if (allocations.Valid) { allocations.Stop(); }
+                System.GC.KeepAlive(known);
+                yield return null;
+                bool canMeasure = allocations.Valid && allocations.Count > 0 && allocations.GetSample(0).Count == 1;
+                long heapDelta = 0;
                 byte[] pixels = null;
                 AsyncGPUReadback.Request(texture, 0, request =>
                 {
                     if (!request.hasError)
                     {
                         Unity.Collections.NativeArray<byte> rgba = request.GetData<byte>();
-                        long before = System.GC.GetAllocatedBytesForCurrentThread();
+                        long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+                        if (canMeasure) { allocations.Reset(); allocations.Start(); }
                         pixels = ExpeditionScreenshot3D.ToRgb(rgba);
-                        allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+                        if (canMeasure) { allocations.Stop(); }
+                        heapDelta = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before;
                     }
                     done = true;
                 });
@@ -51,8 +64,11 @@ namespace Game.Tests.PlayMode
                         Assert.Fail($"画素 {i} の RGB が一致しません。");
                     }
                 }
-                Debug.Log($"[Screenshot] {SystemInfo.graphicsDeviceName}, RGB managed bytes={allocated}");
-                Assert.That(allocated, Is.LessThan(pixels.Length + 1024L));
+                yield return null;
+                long count = canMeasure && allocations.Count > 0 ? allocations.GetSample(0).Count : -1;
+                Debug.Log($"[Screenshot] {SystemInfo.graphicsDeviceName}, RGB bytes={pixels.Length}, "
+                    + $"GC.Alloc events={count}, managed heap delta={heapDelta}");
+                if (canMeasure) { Assert.AreEqual(1L, count, "保存用 RGB 以外の配列を作らない。"); }
             }
             finally { Object.Destroy(texture); }
         }

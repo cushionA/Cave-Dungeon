@@ -34,11 +34,15 @@ namespace Game.Tests.EditMode
             }
             Assert.IsNull(ExpeditionScreenshot3D.ToRgb(source.GetSubArray(0, source.Length - 1)));
             Assert.That(ExpeditionScreenshot3D.ToRgb(source), Is.EqualTo(expected));
+            // Mono ではスレッドごとの確保量が常に 0 の場合がある。実際の確保回数は PlayMode でも測る。
             long before = GC.GetAllocatedBytesForCurrentThread();
+            byte[] known = new byte[expected.Length];
+            bool canMeasure = GC.GetAllocatedBytesForCurrentThread() - before >= expected.Length;
+            GC.KeepAlive(known);
+            before = GC.GetAllocatedBytesForCurrentThread();
             byte[] rgb = ExpeditionScreenshot3D.ToRgb(source);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            TestContext.WriteLine($"RGB conversion: {bytes} bytes");
-            Assert.That(bytes, Is.InRange((long)expected.Length, expected.Length + 1024L));
+            if (canMeasure) { Assert.That(bytes, Is.InRange((long)expected.Length, expected.Length + 1024L)); }
             source[0] = 255;
             Assert.That(rgb, Is.EqualTo(expected));
         }
