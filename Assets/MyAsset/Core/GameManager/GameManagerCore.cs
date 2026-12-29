@@ -49,6 +49,7 @@ namespace Game.Core
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
         public ExpeditionCompanionAISettings CompanionAISettings { get; }
+        public ExpeditionCompanionReserve CompanionReserve { get; } = new();
         public WorldItemCollection WorldItems { get; }
         public SaveManager Saves { get; }
         private readonly PermanentPlayerAbilities _permanentAbilities;
@@ -93,6 +94,7 @@ namespace Game.Core
             Saves.RegisterDetached(PlayerLevel);
             Saves.RegisterDetached(CombatLoadout);
             Saves.RegisterDetached(CompanionAISettings);
+            Saves.RegisterDetached(CompanionReserve);
             Saves.RegisterDetached(WorldItems);
             _permanentAbilities = new PermanentPlayerAbilities(Saves);
             Saves.RegisterDetached(_permanentAbilities);

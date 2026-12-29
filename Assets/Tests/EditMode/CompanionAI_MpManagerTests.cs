@@ -35,6 +35,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void MpManager_ReserveFollowsSlotThroughFullEmptyAndLegacyLoads()
+        {
+            using var core = new GameManagerCore();
+            using var mp = new CompanionMpManager(_world, k_Owner, 100, DefaultSettings(), core.CompanionReserve);
+            Assert.IsNotNull(core.Saves.Save(0));
+            mp.ConsumeMp(100f);
+            mp.Tick(30f);
+            Assert.Zero(mp.ReserveMp);
+            Assert.IsNotNull(core.Saves.Save(1));
+            Assert.IsTrue(core.Saves.Load(0));
+            Assert.AreEqual(100f, mp.ReserveMp);
+            Assert.IsTrue(core.Saves.Load(1));
+            Assert.Zero(mp.ReserveMp);
+
+            SaveSlotData legacy = core.Saves.Save(2);
+            Assert.IsTrue(legacy.entries.Remove(core.CompanionReserve.SaveId));
+            Assert.IsTrue(core.Saves.Load(2));
+            Assert.AreEqual(100f, mp.ReserveMp);
+            Assert.IsTrue(core.Saves.Load(1));
+            Assert.Zero(mp.ReserveMp);
+        }
+
+        [Test]
         public void MpManager_Initialize_FullMp()
         {
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 50, DefaultSettings());

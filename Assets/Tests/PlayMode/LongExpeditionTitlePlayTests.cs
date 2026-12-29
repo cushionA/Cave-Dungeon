@@ -84,6 +84,7 @@ namespace Game.Tests.PlayMode
                 yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
 
                 Scene resumed = SceneManager.GetActiveScene();
+                yield return new WaitForFixedUpdate();
                 AssertSisterStock(160f, 2);
                 Assert.AreEqual(resumed, EventSystem.current.gameObject.scene);
                 yield return Tap(GamepadButton.Start);
@@ -320,7 +321,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_FirstReach));
             yield return WaitFor(() => streaming.IsAvailableArea(k_FirstReach), "再開後の第一区画");
             AssertSisterStock(160f, 2);
-            Assert.IsTrue(streaming.TryActivateLoadedArea(streaming.PersistentScene));
+            Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_Journey));
+            Assert.AreEqual(k_Journey, GameManager.Flags.CurrentMapId);
             AssertSisterStock(175f, 2);
         }
 
