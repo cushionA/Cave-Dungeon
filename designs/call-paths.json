@@ -24107,7 +24107,7 @@
       "tests": [
         "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 Linux PlayMode（PlayMode.HFnZudrg）で GoblinReputationPlayTests 5件成功。Editor の試行専用。遠征スロットには未登録。",
+      "notes": "Unity 6000.7.0f1 Linux PlayMode（PlayMode.HFnZudrg）で変更前の GoblinReputationPlayTests 5件成功。攻撃と噂、混乱の独立性は登録した3D雑兵の所属を見て確認する試験に更新。変更後は再実行待ち。Editor の試行専用。遠征スロットには未登録。",
       "verification_hashes": {
         "Assets/Integration/GoblinReputationTrial.cs": "e739eb50b75a8c33437cb6e3dba85ae867187fbbec5fd87155b6f41eafa0b70a",
         "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
