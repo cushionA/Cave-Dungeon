@@ -29,15 +29,15 @@ namespace Game.Tests.PlayMode
             const string defeated = "expedition.mock.sentinel.defeated";
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            var sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
-            var encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
-            var gate = Find<BoxCollider>("Sentinel arena north wall");
-            var arena = Find<Collider>("Sentinel arena floor");
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            BoxCollider gate = Find<BoxCollider>("Sentinel arena north wall");
+            Collider arena = Find<Collider>("Sentinel arena floor");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
             // シスターの攻撃を混ぜず、配置済みの弩だけで撃破する。
             Find<CompanionController3D>("[PLACEHOLDER] Expedition sister").enabled = false;
-            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
             Assert.IsTrue(loadout.TryEquipWeapon(4202));
             AttackInfo crossbow = loadout.ResolveWeaponAttack();
             Assert.AreEqual(AttackShape3D.Projectile, crossbow.attack3D.shape);
@@ -60,11 +60,11 @@ namespace Game.Tests.PlayMode
             if (lethalFirstShot) { GameManager.Data.GetResources(sentinel.Actor.Hash).currentHp = 1; }
 
             int starts = 0;
-            var endings = new List<ChallengeState>();
-            var rewards = new List<int>();
+            List<ChallengeState> endings = new();
+            List<int> rewards = new();
             encounter.Started += () => starts++;
             encounter.Ended += endings.Add;
-            using var rewardListener = GameManager.Events.OnExpGained.Subscribe(reward =>
+            using System.IDisposable rewardListener = GameManager.Events.OnExpGained.Subscribe(reward =>
             {
                 if (reward.characterHash == knight.Actor.Hash) { rewards.Add(reward.amount); }
             });
@@ -105,7 +105,7 @@ namespace Game.Tests.PlayMode
             yield return WalkNear(knight, sentinel.Motor.FeetPosition + Vector3.back);
             int potions = GameManager.Inventory.GetConsumableCount(4101);
             // Find はシーンに同名のオブジェクトが複数あっても失敗する。
-            var loot = Find<NpcInteraction3D>("[PLACEHOLDER] Dropped item");
+            NpcInteraction3D loot = Find<NpcInteraction3D>("[PLACEHOLDER] Dropped item");
             Assert.IsTrue(loot.TryInteract(knight));
             Assert.IsFalse(loot.TryInteract(knight));
             Assert.AreEqual(potions + 1, GameManager.Inventory.GetConsumableCount(4101));

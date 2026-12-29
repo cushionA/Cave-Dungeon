@@ -30,7 +30,7 @@ namespace Game.Tests.PlayMode
             BossEncounter3D encounter = All<BossEncounter3D>(SceneManager.GetSceneByPath(path)).Single();
             ActorRef knight = _knight.Actor;
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
-            var starts = new Dictionary<long, ActorRef>();
+            Dictionary<long, ActorRef> starts = new();
             using (GameManager.Events.OnActionExecution.Subscribe(change =>
             {
                 if (change.kind == ActionSignalKind.Started)
@@ -58,14 +58,14 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, projectiles.CountNearbyHostileProjectiles(_knight, 8f), "発射待ちを除いた飛翔中の弾");
             long shot = starts.Single(action => action.Value == shooter && projectiles.HasShotForAction(action.Key)).Key;
             Assert.AreNotEqual(0L, shot);
-            var rewards = new List<int>();
-            using var rewardListener = GameManager.Events.OnExpGained.Subscribe(reward =>
+            List<int> rewards = new();
+            using System.IDisposable rewardListener = GameManager.Events.OnExpGained.Subscribe(reward =>
             {
                 if (reward.characterHash == knight.Hash) { rewards.Add(reward.amount); }
             });
-            var endings = new List<ChallengeState>();
+            List<ChallengeState> endings = new();
             encounter.Ended += endings.Add;
-            var guards = encounter.GetComponentsInChildren<CharacterActor3D>(true)
+            ActorRef[] guards = encounter.GetComponentsInChildren<CharacterActor3D>(true)
                 .Where(actor => actor != boss && actor.isActiveAndEnabled).Select(actor => actor.Actor).ToArray();
             Assert.IsFalse(GameManager.Flags.GetLocalFlag(path, flag));
             GameManager.Data.GetResources(knight.Hash).currentHp = hp;
@@ -75,7 +75,7 @@ namespace Game.Tests.PlayMode
             // 撃破で射手が登録解除されても、命中通知には発射時の世代と行動IDが残る。
             int lost = 0;
             string last = "none";
-            using var damage = GameManager.Events.OnDamageDealt.Subscribe(change =>
+            using System.IDisposable damage = GameManager.Events.OnDamageDealt.Subscribe(change =>
             {
                 DamageResult hit = change.result;
                 if (hit.defenderRef != knight || hit.hpLost <= 0) { return; }
