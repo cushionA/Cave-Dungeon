@@ -16,6 +16,10 @@ namespace Game.Runtime
         private DecisionTableCommandDecider _commandTable;
         public CommandDecisionInput? LastCommandInput => _commandTable?.LastInput;
         public bool CommandDecisionTimedOut => _commandTable?.TimedOut == true;
+#if UNITY_INCLUDE_TESTS
+        internal void SetCommandClockForTest(System.Func<long> clock)
+            => _commandTable = DecisionTableCommandDecider.WithClockForTest(clock);
+#endif
 
         private readonly EncounterCommandSummary3D _commandSummary = new();
         private readonly List<CommandProposal> _commandProposals = new(1);
