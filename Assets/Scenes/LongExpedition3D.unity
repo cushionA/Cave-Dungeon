@@ -4305,7 +4305,7 @@ MonoBehaviour:
   sightRange: 15
   obstructionLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 65
   cooperationRange: 6
   cooperationDuration: 0.35
   cooperationMpCost: 12

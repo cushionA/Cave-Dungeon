@@ -54,6 +54,8 @@ namespace Game.Runtime
         private Button _open;
         private Button _confirm;
         private Button _cancel;
+        private Button _retrySave;
+        private ExpeditionAutosave3D _failedSave;
         private SaveDataStore _store;
         private SaveContext _confirmation;
         private SaveContext _resumeContext;
@@ -61,6 +63,9 @@ namespace Game.Runtime
         private string _loadingScenePath;
         private AsyncOperation _sceneLoad;
         private AsyncOperationHandle<SceneInstance> _catalogLoad;
+#if UNITY_INCLUDE_TESTS
+        internal Func<string, AsyncOperationHandle<SceneInstance>> LoadCatalogForTest { private get; set; }
+#endif
         private string _statusText = string.Empty;
         private int _shownCycle;
         private bool _confirming;
@@ -88,6 +93,7 @@ namespace Game.Runtime
             if (_events != null) { _events.OnCharacterDeathResolvedEvent += HandleDeath; }
             if (playerInput != null) { playerInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended += HandleEncounterEnded; }
+            ExpeditionAutosave3D.CompletionSaveFailed += OnCompletionSaveFailed;
             Refresh();
         }
 
@@ -115,6 +121,7 @@ namespace Game.Runtime
             _events = null;
             if (playerInput != null) { playerInput.UnregisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended -= HandleEncounterEnded; }
+            ExpeditionAutosave3D.CompletionSaveFailed -= OnCompletionSaveFailed;
             if (_confirming) { _statusText = string.Empty; }
             _confirming = false;
             UnbindDocument();
@@ -123,7 +130,20 @@ namespace Game.Runtime
         private bool BlocksGameplayClick(Vector2 position)
             => ExpeditionPointerInput.BlocksGameplayClick(position, _open)
                 || ExpeditionPointerInput.BlocksGameplayClick(position, _confirm)
-                || ExpeditionPointerInput.BlocksGameplayClick(position, _cancel);
+                || ExpeditionPointerInput.BlocksGameplayClick(position, _cancel)
+                || ExpeditionPointerInput.BlocksGameplayClick(position, _retrySave);
+
+        private void OnCompletionSaveFailed(ExpeditionAutosave3D source)
+        {
+            if (source.gameObject.scene == gameObject.scene) { _failedSave = source; }
+        }
+
+        private void RetrySave()
+        {
+            if (_busy || _confirming || _failedSave == null) { return; }
+            _failedSave.RetryCompletion();
+            Refresh();
+        }
 
         private void LateUpdate()
         {
@@ -218,6 +238,11 @@ namespace Game.Runtime
                 return;
             }
 
+            // 保存失敗時は元の騎士で続行する。確定後は再読込の待機中も旧シーンで操作・接触させない。
+            if (playerInput != null && playerInput.gameObject.scene == gameObject.scene)
+            {
+                playerInput.gameObject.SetActive(false);
+            }
             _resumeContext = next;
             _resumePending = true;
             if (committed) { LoadStartScene(destination); }
@@ -235,7 +260,11 @@ namespace Game.Runtime
                 {
                     if (ExpeditionSceneLoading.IsCatalogScene(path))
                     {
-                        _catalogLoad = Addressables.LoadSceneAsync(_loadingScenePath, LoadSceneMode.Single);
+#if UNITY_INCLUDE_TESTS
+                        if (LoadCatalogForTest != null) { _catalogLoad = LoadCatalogForTest(_loadingScenePath); }
+                        else
+#endif
+                        { _catalogLoad = Addressables.LoadSceneAsync(_loadingScenePath, LoadSceneMode.Single); }
                         _catalogLoad.Completed += CompleteCatalogLoad;
                     }
                     else
@@ -312,8 +341,11 @@ namespace Game.Runtime
             _cancel.style.display = _confirming ? DisplayStyle.Flex : DisplayStyle.None;
             _confirm.SetEnabled(_confirming && !_busy);
             _cancel.SetEnabled(_confirming && !_busy);
-            _status.text = _statusText;
-            _status.style.display = string.IsNullOrEmpty(_statusText) ? DisplayStyle.None : DisplayStyle.Flex;
+            bool retry = !_busy && !_confirming && _failedSave != null && _failedSave.CanRetryCompletion;
+            _retrySave.style.display = retry ? DisplayStyle.Flex : DisplayStyle.None;
+            _retrySave.SetEnabled(retry);
+            _status.text = retry ? "踏破記録が未保存です。空き容量を確認し、再保存してください。" : _statusText;
+            _status.style.display = string.IsNullOrEmpty(_status.text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private bool BindDocument()
@@ -342,8 +374,10 @@ namespace Game.Runtime
             _open = new Button(Open) { name = "next-cycle-open" };
             _confirm = new Button(Confirm) { name = "next-cycle-confirm", text = "開始" };
             _cancel = new Button(Cancel) { name = "next-cycle-cancel", text = "戻る" };
+            _retrySave = new Button(RetrySave) { name = "completion-save-retry", text = "踏破記録を再保存" };
             _panel.Add(_number);
             _panel.Add(_status);
+            _panel.Add(_retrySave);
             _panel.Add(_open);
             _panel.Add(_confirm);
             _panel.Add(_cancel);
@@ -356,10 +390,11 @@ namespace Game.Runtime
             if (_open != null) { _open.clicked -= Open; }
             if (_confirm != null) { _confirm.clicked -= Confirm; }
             if (_cancel != null) { _cancel.clicked -= Cancel; }
+            if (_retrySave != null) { _retrySave.clicked -= RetrySave; }
             _panel?.RemoveFromHierarchy();
             _root = _panel = null;
             _number = _status = null;
-            _open = _confirm = _cancel = null;
+            _open = _confirm = _cancel = _retrySave = null;
             _shownCycle = 0;
         }
     }

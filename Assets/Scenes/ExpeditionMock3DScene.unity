@@ -3316,7 +3316,7 @@ MonoBehaviour:
   sightRange: 15
   obstructionLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 65
   cooperationRange: 6
   cooperationDuration: 0.35
   cooperationCastPose: {fileID: 7400000, guid: 28cad1148dac5db59e21ab642d749180, type: 2}
