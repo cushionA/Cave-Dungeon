@@ -16,7 +16,7 @@ namespace Game.Core
             public PendingWrite BeginWithPreview(string scenePath, string savePointId, in CharacterVitals vitals,
                 Func<bool> canCommit, Task<byte[]> preview, PendingWrite predecessor = null)
             {
-                if (!IsCurrent(_saves, _store) || canCommit?.Invoke() == false
+                if (!CanCapture(predecessor) || canCommit?.Invoke() == false
                     || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
                     || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
                 {
@@ -27,7 +27,7 @@ namespace Game.Core
                 try
                 {
                     SaveSlotData candidate = _saves.CaptureSlot(_slot, forWorker: true, funds: funds);
-                    if (candidate == null || !IsCurrent(_saves, _store) || canCommit?.Invoke() == false) { return null; }
+                    if (candidate == null || !CanCapture(predecessor) || canCommit?.Invoke() == false) { return null; }
                     candidate.entries[k_SaveId] = new Snapshot
                     {
                         scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
@@ -43,6 +43,16 @@ namespace Game.Core
                     return PendingWrite.CaptureFailure();
                 }
                 finally { funds?.Dispose(); }
+            }
+
+            private bool CanCapture(PendingWrite predecessor)
+            {
+                if (!MatchesSelection(_saves, _store)) { return false; }
+                ulong disk = _store.GetSlotRevision(_slot);
+                // 先行分がファイル置換済みで、反映待ちの間も内容を取得する。書き込み前に After で成功を照合する。
+                return disk == _diskRevision || (predecessor != null && predecessor.Saves == _saves
+                    && predecessor.Store == _store && predecessor.Slot == _slot
+                    && predecessor.DiskRevision == _diskRevision && disk == _diskRevision + 1);
             }
 
             internal bool PublishCommittedSlot(SaveSlotData candidate)

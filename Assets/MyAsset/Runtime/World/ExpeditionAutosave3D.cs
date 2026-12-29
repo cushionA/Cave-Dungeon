@@ -49,16 +49,17 @@ namespace Game.Runtime
                 _ticket = new ExpeditionCheckpoint.AutosaveTicket(saves, point.Store);
             }
 
-            public bool IsCurrent() => World != null && World == GameManager.Instance && Point != null
+            public bool IsCurrent() => IsOwnerCurrent() && _ticket.IsCurrent(GameManager.Saves, Point.Store);
+
+            private bool IsOwnerCurrent() => World != null && World == GameManager.Instance && Point != null
                 && _cycle == GameManager.Playthrough.CycleNumber
-                && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && ((Point.TryGetKnight(out ActorRef actor) && actor == Actor)
                     || (_captured != null && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
 
             public void Capture(ExpeditionCheckpoint.PendingWrite predecessor)
             {
                 _captured?.Abandon();
-                _captured = Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, predecessor: predecessor);
+                _captured = Point.BeginAutosave(Actor, _ticket, IsOwnerCurrent, Timing, predecessor: predecessor);
             }
 
             public void Abandon() => _captured?.Abandon();
