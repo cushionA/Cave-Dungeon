@@ -10,6 +10,7 @@ namespace Game.Core
         private readonly GameEvents _events;
         private readonly ActorRegistry _actors;
         private readonly ActionExecutionSystem _actions;
+        private readonly SaveManager _saves;
         private readonly HashSet<int> _pendingFactionChanges = new();
         private bool _isTicking;
         private readonly List<StatusEffectTick> _ticks = new List<StatusEffectTick>();
@@ -20,12 +21,13 @@ namespace Game.Core
         public StatusEffectStore Store { get; } = new StatusEffectStore();
 
         public StatusEffectSystem(SoACharaDataDic data, GameEvents events, ActorRegistry actors = null,
-            ActionExecutionSystem actions = null)
+            ActionExecutionSystem actions = null, SaveManager saves = null)
         {
             _data = data;
             _events = events;
             _actors = actors;
             _actions = actions;
+            _saves = saves;
             if (_actors != null) { Store.CurrentTarget = CurrentTarget; }
             Store.PrepareExpiry += PrepareExpiry;
             Store.Changed += PublishChange;
@@ -70,18 +72,20 @@ namespace Game.Core
             return Store.Accumulate(hash, info, defense, sourceHash);
         }
 
-        private bool Apply(ActorRef target, in StatusEffectInfo info, ActorRef source)
+        private bool Apply(ActorRef target, in StatusEffectInfo info, ActorRef source,
+            in ProjectileReward? reward = null)
         {
             if (!_actors.IsCurrent(target) || !CanApply(target.Hash, info)) { return false; }
             ResolvedStatusEffectDefense defense = GetDefense(target.Hash, info.effect);
-            return Store.Apply(target, info, defense, source);
+            return Store.Apply(target, info, defense, source, reward);
         }
 
-        private bool Accumulate(ActorRef target, in StatusEffectInfo info, float statusCut, ActorRef source)
+        private bool Accumulate(ActorRef target, in StatusEffectInfo info, float statusCut, ActorRef source,
+            in ProjectileReward? reward = null)
         {
             if (!_actors.IsCurrent(target) || !CanApply(target.Hash, info)) { return false; }
             ResolvedStatusEffectDefense defense = GetDefense(target.Hash, info.effect, statusCut);
-            return Store.Accumulate(target, info, defense, source);
+            return Store.Accumulate(target, info, defense, source, reward);
         }
 
         private ResolvedStatusEffectDefense GetDefense(int targetHash, StatusEffectId effect, float statusCut = 0f)
@@ -94,18 +98,20 @@ namespace Game.Core
             private readonly StatusEffectSystem _system;
             private readonly ActorRef _source;
             private readonly ActorRef _target;
-            public CapturedSourceWriter(StatusEffectSystem system, ActorRef source, ActorRef target)
-            { _system = system; _source = source; _target = target; }
+            private readonly ProjectileReward? _reward;
+            public CapturedSourceWriter(StatusEffectSystem system, ActorRef source, ActorRef target,
+                in ProjectileReward? reward = null)
+            { _system = system; _source = source; _target = target; _reward = reward; }
             private ActorRef Resolve(int hash) => hash == _target.Hash ? _target : hash == _source.Hash ? _source : default;
             public bool Apply(int hash, StatusEffectInfo info, int sourceHash = 0)
             {
                 ActorRef target = Resolve(hash);
-                return _system.Apply(target, info, _source);
+                return _system.Apply(target, info, _source, _reward);
             }
             public bool Accumulate(int hash, StatusEffectInfo info, float cut, int sourceHash = 0)
             {
                 ActorRef target = Resolve(hash);
-                return _system.Accumulate(target, info, cut, _source);
+                return _system.Accumulate(target, info, cut, _source, _reward);
             }
         }
 
@@ -121,12 +127,12 @@ namespace Game.Core
         }
 
         public StatusEffectId ApplyApplications(in AttackContext context, int hitTargetHash,
-            GuardResult guardResult, float statusCut)
+            GuardResult guardResult, float statusCut, in ProjectileReward? reward = null)
         {
             if (_actors == null) { throw new InvalidOperationException("Captured sources require an actor registry."); }
             if (!_actors.TryGet(hitTargetHash, out ActorRef target)) { return StatusEffectId.None; }
             return context.ApplyStatusEffects(context.GetLiveSourceHash(_actors), hitTargetHash,
-                guardResult, statusCut, new CapturedSourceWriter(this, context.Owner, target));
+                guardResult, statusCut, new CapturedSourceWriter(this, context.Owner, target, reward));
         }
 
         public StatusEffectId ApplyApplications(IReadOnlyList<StatusEffectApplicationData> applications,
@@ -218,7 +224,10 @@ namespace Game.Core
                 if (isKill)
                 {
                     _data.GetFlags(tick.targetHash).ActState = ActState.Dead;
-                    if (tick.targetRef.IsValid) { death = _events.ResolveDefeat(tick.targetRef, tick.sourceRef); }
+                    if (tick.targetRef.IsValid)
+                    {
+                        death = _events.ResolveDefeat(tick.targetRef, tick.sourceRef, tick.projectileReward?.RecipientFor(_saves));
+                    }
                     if (!tick.targetRef.IsValid || _actors.IsCurrent(tick.targetRef)) { ClearAll(tick.targetHash); }
                 }
                 _events.FireDamageDealt(new DamageResult

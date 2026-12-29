@@ -30,6 +30,42 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void StatusEffect_AccumulatedPoison_KeepsRewardThroughRowMovesUntilReapplied()
+        {
+            var actors = new ActorRegistry();
+            ActorRef player = actors.Register(1);
+            ActorRef shooter = actors.Register(2);
+            ActorRef victim = actors.Register(3);
+            var saves = new SaveManager();
+            var effects = new StatusEffectStore(1);
+            var poison = new StatusEffectInfo
+            {
+                effect = StatusEffectId.Poison, duration = 5f, tickInterval = 1f, tickDamage = 3f, accumulateValue = 50f,
+            };
+            var stun = new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 2f };
+            ResolvedStatusEffectDefense defense = new StatusEffectDefense { threshold = 100f };
+            var reward = new ProjectileReward(saves, player);
+            Assert.IsTrue(effects.Apply(victim, stun, shooter));
+            Assert.IsFalse(effects.Accumulate(victim, poison, defense, shooter));
+            Assert.IsTrue(effects.Accumulate(victim, poison, defense, shooter, reward));
+            Assert.IsTrue(effects.Apply(player, stun, shooter));
+            Assert.IsTrue(effects.Remove(player.Hash, StatusEffectId.Stun));
+            Assert.IsTrue(effects.Remove(victim.Hash, StatusEffectId.Stun));
+            var ticks = new List<StatusEffectTick>();
+            effects.TickAll(1f, ticks);
+            Assert.That(ticks, Has.Count.EqualTo(1));
+            Assert.AreEqual(player, ticks[0].projectileReward?.RecipientFor(saves));
+            saves.SetActiveSlot(1);
+            saves.SetActiveSlot(0);
+            Assert.AreEqual(default(ActorRef), ticks[0].projectileReward?.RecipientFor(saves));
+
+            Assert.IsTrue(effects.Apply(victim, poison, shooter));
+            effects.TickAll(1f, ticks);
+            Assert.That(ticks, Has.Count.EqualTo(1));
+            Assert.IsNull(ticks[0].projectileReward, "通常の攻撃で再発症すると前の弾の帰属は残らない");
+        }
+
+        [Test]
         public void GameEvents_StaleCapturedSource_PublishesHistoricalIdentityAndNoLegacyKillerAlias()
         {
             ActorRegistry actors = new ActorRegistry();

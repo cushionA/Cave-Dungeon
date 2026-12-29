@@ -113,7 +113,7 @@ namespace Game.Core
             _data = new SoACharaDataDic(containerCapacity);
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
-            _statusEffects = new StatusEffectSystem(_data, _events, _actors, _actions);
+            _statusEffects = new StatusEffectSystem(_data, _events, _actors, _actions, Saves);
             _spatial = new CharacterSpatialTable(containerCapacity);
             _data.Spatial = _spatial;
 
