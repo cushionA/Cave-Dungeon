@@ -19,6 +19,7 @@ public static class CavePlayerBuilder
         public string[] scenes = Array.Empty<string>();
         public string output = "";
         public bool development = false;
+        public bool longExpedition = false;
         public string[] forbidden = Array.Empty<string>();
         public string report = "";
     }
@@ -29,6 +30,7 @@ public static class CavePlayerBuilder
         public string target;
         public string[] scenes;
         public bool development;
+        public bool longExpedition;
         public ulong bytes;
         public string[] audioClips;
         public string[] resources;
@@ -74,6 +76,7 @@ public static class CavePlayerBuilder
         BuildReport build = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             target = target, scenes = scenes, locationPathName = request.output,
+            extraScriptingDefines = request.longExpedition ? new[] { "CAVE_LONG_EXPEDITION" } : Array.Empty<string>(),
             options = BuildOptions.DetailedBuildReport | (request.development ? BuildOptions.Development : BuildOptions.None)
         });
         if (build.summary.result != BuildResult.Succeeded)
@@ -88,6 +91,7 @@ public static class CavePlayerBuilder
             var summary = new Summary
             {
                 target = target.ToString(), scenes = scenes, development = request.development, bytes = build.summary.totalSize,
+                longExpedition = request.longExpedition,
                 audioClips = packed.Where(asset => asset.type == typeof(AudioClip)).Select(asset => asset.sourceAssetPath)
                     .Distinct().OrderBy(asset => asset, StringComparer.Ordinal).ToArray(),
                 resources = packed.Select(asset => asset.sourceAssetPath).Where(asset => asset != null && asset.Contains("/Resources/"))

@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -12,9 +13,50 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO_LIST = ROOT / "config" / "player-demo-audio.txt"
 EXPEDITION = ["Assets/Scenes/ExpeditionBootstrap.unity"]
 TARGETS = ["StandaloneWindows64", "StandaloneLinux64", "WebGL", "Android", "iOS"]
+RIDER = "com.unity.ide.rider"
+
+
+def resolved_rider(root):
+    # UPM can try to download Rider again in a fresh project despite PackageCache.
+    # Only promote the registry package Unity actually resolved for this project.
+    packages = root / "Packages"
+    manifest = json.loads((packages / "manifest.json").read_text(encoding="utf-8-sig"))
+    version = manifest["dependencies"].get(RIDER)
+    if (packages / RIDER / "package.json").is_file() or not re.match(r"^\d+\.", version or ""):
+        return None
+
+    try:
+        lock = json.loads((packages / "packages-lock.json").read_text(encoding="utf-8-sig"))["dependencies"][RIDER]
+        if lock["source"] != "registry" or lock["url"] != "https://packages.unity.com" or lock["version"] != version:
+            raise ValueError("packages-lock.json")
+        resolution = root / "Library/PackageManager/projectResolution.json"
+        resolved = json.loads(resolution.read_text(encoding="utf-8-sig"))["outputs"][f"{RIDER}@{version}"]
+        fingerprint = resolved["fingerprint"]
+        if (resolved["name"] != RIDER or resolved["version"] != version or resolved["source"] != "registry"
+                or not re.fullmatch(r"[0-9a-f]{40}", fingerprint)):
+            raise ValueError("projectResolution.json")
+        cache = root / "Library/PackageCache" / f"{RIDER}@{fingerprint[:12]}"
+        if cache.is_symlink() or Path(resolved["resolvedPath"]) != cache:
+            raise ValueError("PackageCache")
+        package = json.loads((cache / "package.json").read_text(encoding="utf-8-sig"))
+        if package["name"] != RIDER or package["version"] != version:
+            raise ValueError("package.json")
+        # Unity 6.7 moved _fingerprint from package.json to the project's install.db.
+        install = resolution.with_name("install.db")
+        installed = (json.loads(install.read_text(encoding="utf-8-sig"))["packages"][RIDER]["fingerprint"]
+                     if install.exists() else package["_fingerprint"])
+        if installed != fingerprint:
+            raise ValueError("PackageCache fingerprint")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(
+            f"Cannot reuse {RIDER}@{version}. Open the source project in Unity, resolve packages "
+            f"in Package Manager and retry the build. ({error})"
+        ) from error
+    return cache
 
 
 def stage_project(root, stage, demos):
+    rider = resolved_rider(root)
     for name in ("Assets", "Packages", "ProjectSettings"):
         shutil.copytree(root / name, stage / name)
 
@@ -24,6 +66,9 @@ def stage_project(root, stage, demos):
         source_cache = root / "Library" / cache
         if source_cache.is_dir():
             shutil.copytree(source_cache, stage / "Library" / cache)
+
+    if rider:
+        (stage / rider.relative_to(root)).rename(stage / "Packages" / RIDER)
 
     excluded = []
     for path in demos:
@@ -48,7 +93,7 @@ def stage_project(root, stage, demos):
 
 
 def build(args):
-    explicit = args.scene or (EXPEDITION if args.scenes == "expedition" else [])
+    explicit = args.scene or (EXPEDITION if args.scenes in ("expedition", "long-expedition") else [])
     for scene in explicit:
         if not scene.startswith("Assets/") or ".." in Path(scene).parts or not scene.endswith(".unity") or not (ROOT / scene).is_file():
             raise ValueError(f"Expected a project-relative Unity scene: {scene}")
@@ -79,6 +124,7 @@ def build(args):
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
+            "longExpedition": args.scenes == "long-expedition",
             "forbidden": excluded, "report": str(report) if report else "",
         }), encoding="utf-8")
         command = ["unity", "build", str(stage), "--target", args.target,
@@ -93,7 +139,7 @@ def main():
     parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
     parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--scenes", choices=["enabled", "expedition"], default="enabled")
+    group.add_argument("--scenes", choices=["enabled", "expedition", "long-expedition"], default="enabled")
     group.add_argument("--scene", action="append", help="repeat for each scene in build order")
     try:
         build(parser.parse_args())
