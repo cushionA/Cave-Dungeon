@@ -68,7 +68,8 @@ namespace Game.Runtime
         public static string DescribeConsumable(ConsumableDefinition item)
         {
             if (item == null) { return string.Empty; }
-            string effect = item.UseAction is AttackInfo ? "攻撃威力" : item.UseAction != null ? "HP回復" : "基礎値";
+            string effect = item.RestoreCompanionReserve ? "シスターの予備MP回復"
+                : item.UseAction is AttackInfo ? "攻撃威力" : item.UseAction != null ? "HP回復" : "基礎値";
             string power = $"{effect} {item.BasePower}";
             if (item.StatScale > 0f) { power += $" ＋ {StatName(item.ScalingStat)} × {item.StatScale:0.##}"; }
             string cost = item.ConsumeOnUse ? "消費 1個" : "繰り返し使用可";

@@ -23,6 +23,11 @@ MonoBehaviour:
     displayName: "火炎瓶"
     flavorText: "口に短い導火布を巻いた瓶。使い手の指には、栓を抜いたあともしばらく煤が残る。"
     icon: {fileID: 21300002, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 3
+    itemId: 4103
+    displayName: "シスターのMP薬"
+    flavorText: "騎士が栓を抜くと、青い霧がシスターのもとへ流れる。予備MPを25補う。"
+    icon: {fileID: 21300000, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4201
     displayName: "騎士の剣"

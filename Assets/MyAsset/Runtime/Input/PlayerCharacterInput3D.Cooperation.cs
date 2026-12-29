@@ -8,6 +8,7 @@ namespace Game.Runtime
     {
         [SerializeField] private CompanionController3D companion;
 
+        internal CompanionController3D Companion => companion;
         private InputAction _cooperationAction;
         private CooperationPress _pendingCooperation;
         private InputAction _cooperationNext;

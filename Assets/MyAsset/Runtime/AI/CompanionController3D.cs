@@ -47,7 +47,7 @@ namespace Game.Runtime
         [SerializeField, Min(0)] private int initialReserveMp = 175;
         [SerializeField] private CompanionMpSettings mpSettings = new CompanionMpSettings
         {
-            baseRecoveryRate = 2f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 175,
+            baseRecoveryRate = 2f, mpRecoverActionRate = 4f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 175,
             exhaustedReturnRatio = 0.1f,
         };
         [SerializeField] private GameObject presentation;
@@ -115,6 +115,7 @@ namespace Game.Runtime
         private void OnDisable()
         {
             UnbindAISettingsSave();
+            InterruptFocus();
             if (gameObject.activeInHierarchy && _owner.IsValid && _actor != null && _actor.Actor == _owner
                 && ReferenceEquals(_actions, GameManager.Actions))
             {
@@ -131,6 +132,17 @@ namespace Game.Runtime
             _actor != null && _actor.Actor == target && BindActor() ? _mp : null;
 
         internal CharacterActor3D Knight => knight;
+
+        internal CompanionMpManager GetRestorableReserve(CharacterActor3D player)
+        {
+            if (!isActiveAndEnabled || player != knight || player.gameObject.scene != gameObject.scene
+                || _actor == null || !_actor.IsAlive || !_actor.Body.enabled || _owner != _actor.Actor
+                || _mp == null || _mp.IsVanished || _mp.ReserveMp >= _mp.MaxReserveMp) { return null; }
+            CharacterFlags flags = GameManager.Data.GetFlags(_owner.Hash);
+            return (flags.Feature & CharacterFeature.Companion) != 0
+                && (flags.Belong & GameManager.Data.GetFlags(player.Actor.Hash).Belong & CharacterBelong.Ally) != 0 ? _mp : null;
+        }
+
         internal float FollowDistance => followDistance;
 
         public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
@@ -365,6 +377,7 @@ namespace Game.Runtime
                 actions.Execution.Cancel(cast, force: true);
                 return false;
             }
+            InterruptFocus();
             CoopCooldownTracker.ActivationResult payment = stepIndex == 0
                 ? cooldown.TryActivate(now, cooperationMpCost, availableMp, cooperationCooldown) : default;
             if (count > 0)
@@ -433,12 +446,18 @@ namespace Game.Runtime
                 && CompanionTactics3D.CanSee(_actor, requester, cooperationRange, obstructionLayers);
         }
 
+        internal void InterruptFocus() => _tactics?.InterruptFocus();
+
         private void FixedUpdate()
         {
             if (!BindActor()) { return; }
             float delta = Time.fixedDeltaTime;
-            _mp.Tick(delta);
             bool groupDriving = groupCombat != null && groupCombat.Drives(_actor);
+            if (_mp.IsRecovering && (groupDriving != _groupWasDriving || IsCooperating
+                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions || _actions.IsMovementBlocked(_owner.Hash)
+                || _actions.Execution.GetPrimary(_owner.Hash, out _))) { InterruptFocus(); }
+            _mp.Tick(delta);
+            if (!_mp.IsRecovering) { InterruptFocus(); }
             if (groupDriving && !_groupWasDriving)
             {
                 HandOffLeverJump(groupCombat);
@@ -463,7 +482,7 @@ namespace Game.Runtime
             bool movementBlocked = !canChangeMode || _actions.IsMovementBlocked(_owner.Hash);
             float rallyDistance = 0f;
             bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
-            if (rally) { StopLever(); }
+            if (rally) { InterruptFocus(); StopLever(); }
             if (TryContinueLeverJump(movementBlocked, delta))
             {
                 _tactics.AdvanceModeClock();
@@ -536,7 +555,7 @@ namespace Game.Runtime
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
             _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
-                followDistance, explosiveShot, explosiveProps, levers);
+                followDistance, explosiveShot, explosiveProps, levers, _mp);
             _tactics.SetDecisionTable(useDecisionTable);
             _tactics.SetConfig(tactics);
             _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
@@ -561,6 +580,7 @@ namespace Game.Runtime
 
         private void OnVanish()
         {
+            InterruptFocus();
             if (_vanishPresentation) { return; }
             ActorRef owner = _owner;
             GameActionRuntime actions = _actions;

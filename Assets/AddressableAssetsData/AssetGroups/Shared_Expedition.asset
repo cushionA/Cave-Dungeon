@@ -370,6 +370,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ea7701b79524470e9dccbb8552bf0ed8
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_SisterMpDraught3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 67417345898ce6041875f4a96c297740
     m_Address: Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset
     m_ReadOnly: 0

@@ -25,10 +25,6 @@ namespace Game.Runtime
         [Tooltip("仲間が使える AttackInfo の一覧。Attack/Cast の行動ピッカーで参照される。")]
         [SerializeField] private AttackInfo[] _attackCatalog;
 
-        [Header("Item Catalog (アイテム使用 タブの候補元)")]
-        [Tooltip("仲間が使えるアイテムの一覧（UI用プレースホルダー）。将来 ItemInfo テーブルに差し替え。")]
-        [SerializeField] private CompanionItemEntry[] _itemCatalog;
-
         [Header("Action Type Registry (任意注入)")]
         [Tooltip("解放済みアクションを参照するレジストリ。null の場合はデフォルト（全 Instant/Sustained を許可）で動作")]
         [SerializeField] private bool _useActionTypeRegistry = false;

@@ -100,7 +100,8 @@ namespace Game.Core
                     case ActionExecType.Cast: return backend.Supports(ActionCommandKind.Cast);
                     case ActionExecType.Instant: return backend.Supports(ActionCommandKind.Dodge);
                     case ActionExecType.Sustained: return backend.Supports(ActionCommandKind.Guard)
-                        || backend.Supports(ActionCommandKind.MoveToTarget) || backend.Supports(ActionCommandKind.Idle);
+                        || backend.Supports(ActionCommandKind.MoveToTarget) || backend.Supports(ActionCommandKind.Idle)
+                        || backend.Supports(ActionCommandKind.MpRecover);
                     default: return false;
                 }
             }

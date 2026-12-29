@@ -47,7 +47,7 @@ namespace Game.Core
                 case SustainedAction.Orbit:
                     return "周回移動（タイムアウトまで継続、ハンドラ未実装）";
                 case SustainedAction.MpRecover:
-                    return "MP回復専念（タイムアウトまで継続、ハンドラ未実装）";
+                    return "その場に留まり、予備MPから速く回復します。MP満タン、予備切れ、被弾、連携で終了します。";
                 case SustainedAction.Idle:
                     return "何もせず待機（タイムアウトまたはモード切替で終了）";
                 default:

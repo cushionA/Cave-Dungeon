@@ -876,6 +876,11 @@ namespace Game.Runtime
 
         private string ResolveActionSlotLabel(ActionSlot slot)
         {
+            if (slot.execType == ActionExecType.Instant && slot.paramId == (int)InstantAction.UseItem)
+            {
+                return "旧アイテム使用（無効・騎士のベルトで使用）";
+            }
+
             // displayName 優先
             if (!string.IsNullOrEmpty(slot.displayName))
             {
@@ -886,29 +891,6 @@ namespace Game.Runtime
             {
                 AttackInfo info = ResolveAttackSlot(slot);
                 if (info != null) { return string.IsNullOrEmpty(info.attackName) ? info.name : info.attackName; }
-            }
-
-            // UseItem は _itemCatalog から paramValue (itemId) で解決
-            if (slot.execType == ActionExecType.Instant
-                && slot.paramId == (int)InstantAction.UseItem
-                && _itemCatalog != null)
-            {
-                int itemId = Mathf.RoundToInt(slot.paramValue);
-                for (int i = 0; i < _itemCatalog.Length; i++)
-                {
-                    CompanionItemEntry entry = _itemCatalog[i];
-                    if (entry == null)
-                    {
-                        continue;
-                    }
-                    if (entry.itemId == itemId)
-                    {
-                        return string.IsNullOrEmpty(entry.itemName)
-                            ? ("アイテム使用: #" + itemId)
-                            : ("アイテム使用: " + entry.itemName);
-                    }
-                }
-                return "アイテム使用: #" + itemId;
             }
 
             // fallback

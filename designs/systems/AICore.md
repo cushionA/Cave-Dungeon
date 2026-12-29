@@ -50,8 +50,8 @@ public struct ActionSlot
     /// 実行パターン固有の参照ID。
     /// - Attack: AttackMotionDataのインデックス（弱/強/スキル/コンボ段をこれで区別）
     /// - Cast: MagicDefinition ID（攻撃魔法も回復もバフもチャージ攻撃も飛翔体スキルも全て同じ）
-    /// - Instant: InstantAction enum値（Dodge, WarpToTarget, WarpBehind, UseItem, ShootExplosive, PullLever等）
-    /// - Sustained: SustainedAction enum値（MoveToTarget, Follow, Retreat, Guard, Patrol等）
+    /// - Instant: InstantAction enum値（Dodge, WarpToTarget, WarpBehind, ShootExplosive, PullLever等）
+    /// - Sustained: SustainedAction enum値（MoveToTarget, Follow, Retreat, Guard, Patrol, MpRecover等）
     /// - Broadcast: BroadcastAction enum値（DesignateTarget, Rally, Scatter等）
     /// </summary>
     public int paramId;
@@ -97,7 +97,7 @@ public enum ActionExecType : byte
     Cast,
 
     /// <summary>
-    /// アニメ1回再生して完了。ワープ、回避、アイテム使用、環境物利用等。
+    /// アニメ1回再生して完了。ワープ、回避、環境物利用等。
     /// paramIdでInstantAction enum値を引く。
     /// </summary>
     Instant,
@@ -130,7 +130,7 @@ public enum InstantAction : byte
     Dodge,              // 回避
     WarpToTarget,       // ターゲット位置にワープ
     WarpBehind,         // ターゲット背後にワープ
-    UseItem,            // アイテム使用
+    UseItem = 3,        // 旧戦術の読込専用。判定では飛ばす
     BodySlam = 5,       // ノックバック体当たり
     ShootExplosive,     // 爆発物を撃つ
     PullLever,          // レバーを引く
@@ -151,6 +151,8 @@ public enum SustainedAction : byte
     Cover,              // かばう（味方の前に立つ）
     Stealth,            // 隠密
     Orbit,              // ターゲット周辺を周回
+    MpRecover,          // シスターがその場でMP回復に専念
+    Idle,               // 待機
 }
 
 /// <summary>Broadcast行動の種別。paramIdにキャストして使用。</summary>
@@ -386,7 +388,7 @@ paramIdでInstantAction enum値を引く。
 | Dodge | 回避 |
 | WarpToTarget | ターゲット位置にワープ |
 | WarpBehind | ターゲット背後にワープ |
-| UseItem | アイテム使用 |
+| UseItem | 旧データの読込専用。シスターの行動候補に出さず、実行しない |
 | ShootExplosive | 爆発物を撃つ |
 | PullLever | レバーを引く |
 | BodySlam | ノックバック体当たり |
@@ -408,6 +410,8 @@ paramIdでSustainedAction enum値を引く。
 | Cover | かばう（味方の前に立つ） |
 | Stealth | 隠密 |
 | Orbit | ターゲット周辺を周回 |
+| MpRecover | [MP回復専念](CompanionAI_Basic.md#mp回復行動)。予備から現在MPへ移す速度を上げる |
+| Idle | 待機 |
 
 **Sustainedのオプション: reactionTrigger**
 AICondition[] + ActionSlot でカウンター系を実現。Sustained行動中に条件が成立したら反応行動を差し込む。
@@ -660,7 +664,7 @@ Hard:   2フレーム + 0-2ランダム → 0.03-0.13秒
 | AICore_ActionExecutor | Dictionary\<ActionExecType, ActionBase\>によるswitch文排除のディスパッチ | EditMode | High |
 | AICore_AttackExecution | Attack実行パターン（AttackMotionData参照、ヒットボックス、コンボ管理） | EditMode | High |
 | AICore_CastExecution | Cast実行パターン（詠唱→発動→ProjectileSystem、Interrupt対応） | EditMode | High |
-| AICore_InstantExecution | Instant実行パターン（ワープ、回避、アイテム使用、環境物利用） | EditMode | High |
+| AICore_InstantExecution | Instant実行パターン（ワープ、回避、環境物利用） | EditMode | High |
 | AICore_SustainedExecution | Sustained実行パターン（開始→Tick→終了条件、reactionTrigger評価） | EditMode | High |
 | AICore_BroadcastExecution | Broadcast実行パターン（他キャラAI状態操作） | EditMode | Medium |
 | AICore_ConditionEvaluator | AICondition配列のAND評価、CompareOp全演算子 | EditMode | High |

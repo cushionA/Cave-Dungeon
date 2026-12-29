@@ -262,6 +262,23 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void SisterRecovery_OnlyAcceleratesBeforeTimeoutAndUntilHit()
+        {
+            using var mp = new CompanionMpManager(_world, k_Owner, 50, DefaultSettings());
+            mp.ConsumeMp(40f);
+            mp.StartMpRecovery(.25f);
+            mp.Tick(1f);
+            Assert.IsFalse(mp.IsRecovering);
+            Assert.AreEqual(67.5f, mp.CurrentMp, .001f);
+            Assert.AreEqual(42.5f, mp.ReserveMp, .001f);
+            mp.StartMpRecovery();
+            mp.ApplyBarrierDamage(2f);
+            Assert.IsFalse(mp.IsRecovering);
+            mp.Tick(1f);
+            Assert.AreEqual(70.5f, mp.CurrentMp, .001f);
+        }
+
+        [Test]
         public void MpManager_StopMpRecovery_StopsAcceleration()
         {
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 100, DefaultSettings());
@@ -348,6 +365,7 @@ namespace Game.Tests.EditMode
         public void MpManager_VanishState_StopsMpRecoveryAction()
         {
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 50, DefaultSettings());
+            mgr.ConsumeMp(1f);
             mgr.StartMpRecovery();
             Assert.IsTrue(mgr.IsRecovering);
 

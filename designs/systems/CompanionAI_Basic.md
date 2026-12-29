@@ -56,7 +56,7 @@ MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った
 public struct CompanionMpSettings
 {
     public float baseRecoveryRate;        // MP自然回復速度（/秒）
-    public float mpRecoverActionRate;     // MP回復行動時の回復速度（/秒）
+    public float mpRecoverActionRate;     // MP回復専念中に加える速度（/秒）
     public float vanishRecoveryMultiplier; // 消滅中の回復倍率（シスターは1.2）
     public int maxReserveMp;              // reserveMP最大値
     public float exhaustedReturnRatio;    // 総MP枯渇時の最低復帰MP比率（0以下は0.1）
@@ -89,7 +89,7 @@ public class CompanionMpManager
     public void Tick(float deltaTime);
 
     // MP回復行動の開始/中断
-    public void StartMpRecovery();
+    public void StartMpRecovery(float timeout = 0f);
     public void StopMpRecovery();
 
     // 消滅→復帰判定（Tick内で自動チェック）
@@ -178,21 +178,13 @@ supportHpThreshold = 0.5f  // プレイヤーHP50%以下で回復優先
 
 ## MP回復行動
 
-SustainedAction.MpRecover として実装。
+戦術の「継続行動」から「MP回復専念」を選ぶ。例えば「自分のMP比率が30%未満」を開始条件にできる。設定しなければ通常回復だけが働く。満タン、予備切れ、消滅中、追加速度が0のときはこの候補を飛ばす。
 
-```
-条件: MP比率が閾値以下（AIルールで設定可能）
-開始: 仲間が停止し、MP加速回復を開始
-中断: 怯み（被ダメージ）で中断 → 通常回復に戻る
-再開: 再びAIルールでMP回復条件を満たせば再開
-終了: MP比率が上限に達したら自動終了
-```
+遠征モックと暁鐘の遠征では、通常は毎秒2、専念中は毎秒4を加えた計6を予備MPから現在MPへ移す。専念中はその場に留まり、別の自律行動を始めない。MPが満タンになるか、予備が尽きるか、指定した時間が過ぎると終了する。継続時間を0にすると時間制限を設けない。
 
-AIルール例:
-```
-conditions: [SelfMpRatio < 30, Count(敵InRange3) == 0]
-→ actions = ActionSlot(Sustained, paramId=MpRecover)
-```
+被弾、行動不能、連携、集合、戦術の変更、消滅で専念を中断する。消滅中は通常速度の1.2倍で復帰を待つ。復帰時に専念の残り時間は引き継がず、次の戦術判定で条件がそろえば新たに開始する。[戦術の実行](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[MPの管理](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs)・[中断と復帰の試験](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
+
+消耗品は騎士が[ベルトから使う](InventorySystem.md#消耗品使用)。旧戦術の「アイテム使用」は行動番号と品目を残して無効と表示し、判定では飛ばして次の候補を調べる。シスターが所持品を消費することはない。[戦術編集の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
 
 ## 仲間AIの3層判定例（MPシステム統合版）
 ```
