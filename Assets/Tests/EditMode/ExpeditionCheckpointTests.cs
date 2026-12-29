@@ -132,7 +132,11 @@ namespace Game.Tests.EditMode
             SaveManager saves = world.Saves;
             Assert.IsTrue(_store.TryWriteToDisk(new SaveSlotData(0)));
             string path = Path.Combine(_directory, "saves", "slot_0.json");
-            if (backupOnly) { File.Move(path, path + SaveDataStore.k_BackupExtension); }
+            if (backupOnly)
+            {
+                File.Move(path, path + SaveDataStore.k_BackupExtension);
+                LogAssert.Expect(LogType.Error, new Regex(@"\.bak からフォールバック復元しました"));
+            }
             Assert.IsFalse(ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, _store, k_Scene, k_Point, out _));
             Assert.IsFalse(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
             Assert.IsFalse(ExpeditionCheckpoint.TryAutosaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight()));
