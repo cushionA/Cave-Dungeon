@@ -46,3 +46,9 @@ argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
 ビルダーは一時プロジェクトへAssets、Packages、ProjectSettingsをコピーする。リリースとモックでは、`config/player-demo-audio.txt` の21音源だけを、そのコピーでResourcesの外へ移す。`.meta` と音源は一緒に移動するため、元の参照GUIDで依存を検査できる。選択シーンがそれらの音源を参照する場合、またはBuildReportに対象音源が含まれた場合、コマンドはエラーを返す。配布時はこの入口を使う。Unityの通常のBuildボタンは編集中プロジェクトのResourcesを使用する。
 
 作業中のプラグインと私有アセットは元の場所に残る。出力先の親ディレクトリに一時コピーを作り、そのディスクでアセットをインポートする。元プロジェクトのパッケージとシェーダーのキャッシュがあれば、ビルドコピーへ引き継ぐ。終了時に一時プロジェクトを片づける。
+
+## Rider のパッケージ解決
+
+`com.unity.ide.rider` を Unity 公式レジストリから使う場合は、先に元のプロジェクトを指定の Unity で開き、Package Manager で依存関係の解決を完了させる。ビルダーは manifest・ロックファイル・解決記録とキャッシュの版、取得元、fingerprint を照合し、一時コピー内でだけ Rider を `Packages/com.unity.ide.rider` に移す。これにより隔離ビルドでの Rider の再取得を防ぐ。他の依存関係は通常の Unity の解決手順に従う。
+
+`Cannot reuse com.unity.ide.rider` と表示された場合は、元のプロジェクトで Package Manager が `Packages/manifest.json` の指定版を解決できているか確認してからビルドを再実行する。ビルド用のサインイン情報の追加やグローバル設定の変更は不要。

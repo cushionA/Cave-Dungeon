@@ -19757,6 +19757,41 @@
   {
     "feature": "AssetManagement_ProductionPipeline",
     "path": {
+      "key": "embed-resolved-rider-in-player-build-copy",
+      "title": "隔離ビルドの一時コピーで解決済みの Rider を再利用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/build_player.py",
+          "symbol": "def stage_project(root, stage, demos)",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/build_player.py",
+          "symbol": "def resolved_rider(root)",
+          "kind": "read"
+        },
+        {
+          "file": "tools/build_player.py",
+          "symbol": "rename(stage / \"Packages\" / RIDER)",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "tools/test_build_player.py"
+      ],
+      "notes": "#512。公式レジストリの指定と解決済みの版、出所、キャッシュの場所、fingerprint を照合する。Python で版違い・出所違い・不足時のエラーと復旧案内、既存の埋め込みの保持を検証した。Linux の Unity 6000.7.0f1 で解決したキャッシュを使い、隔離コピー内の Rider 3.1.0 の115ファイルが元と一致し、元プロジェクトとコピーの manifest・ロックファイルが同一であることを確認した。",
+      "verification_hashes": {
+        "tools/build_player.py": "af85125ff4c37ae4eb470d282d50b3ea2a6044a806f9ae47a57fbf516079ed24",
+        "tools/test_build_player.py": "3df3c0384e49577f01f323b5c60dd4ccd913a62548dd12b21cde2dfb39d2ae72"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
       "key": "connect-documented-player-build-entry-to-available-builder",
       "title": "配布コマンドから対象プラットフォーム・シーン順・出力先を指定してPlayerをビルドする",
       "implementation_status": "implemented",
