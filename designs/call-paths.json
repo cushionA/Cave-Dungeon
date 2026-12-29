@@ -23486,6 +23486,49 @@
   {
     "feature": "UISystem_HUD",
     "path": {
+      "key": "project-long-expedition-roads-on-minimap",
+      "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.BuildReach",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
+          "symbol": "LongExpeditionRoute.ForEachRoad",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
+          "symbol": "ExpeditionWorldMap3D.RenderMinimap / DrawReach",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs"
+      ],
+      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "e7c8ba853e272536feb46200f58d3bf7a68e27ab7d8b2831f2e600d2dcd21c8b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
       "key": "place-map-pins-and-follow-them-on-the-expedition-minimap",
       "title": "全体マップでピンを置き、ミニマップで騎士・シスター・ピンを追う",
       "implementation_status": "implemented",

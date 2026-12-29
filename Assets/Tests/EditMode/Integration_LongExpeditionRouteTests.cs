@@ -74,6 +74,29 @@ namespace Game.Tests.EditMode
                 return !walls.Any(path.Intersects);
             }
 
+            // ミニマップと生成済みシーンで、各交差点から進める方向が一致する。
+            HashSet<(Vector2Int from, Vector2Int to)> roads = new();
+            LongExpeditionRoute.ForEachRoad(index, (x, row, endX, endRow, _) =>
+            {
+                Vector2Int end = new Vector2Int(endX, endRow);
+                Vector2Int step = new Vector2Int(System.Math.Sign(endX - x), System.Math.Sign(endRow - row));
+                for (Vector2Int p = new Vector2Int(x, row); p != end; p += step)
+                {
+                    roads.Add((p, p + step));
+                    roads.Add((p + step, p));
+                }
+            });
+            foreach (Vector2Int from in roads.Select(edge => edge.from).Distinct())
+            {
+                foreach (Vector2Int delta in s_Directions)
+                {
+                    Vector2Int to = from + delta;
+                    if (to.y < 1 || to.y > 18) { continue; }
+                    Assert.AreEqual(Clear(from * k_Step, to * k_Step), roads.Contains((from, to)),
+                        $"{scene.name} {from} → {to}");
+                }
+            }
+
             Vector2Int gate = Cell(boxes.Single(box => box.name == "Relay gate"));
             Lever3D[] levers = roots.SelectMany(root => root.GetComponentsInChildren<Lever3D>(true))
                 .OrderBy(item => item.transform.position.z).ToArray();

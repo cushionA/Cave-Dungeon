@@ -21,12 +21,12 @@ namespace Game.Editor
         private const string k_Title = "Assets/Scenes/LongExpeditionTitle.unity";
         private const string k_Kit = "Assets/MyAsset/Data/LongExpedition/";
         private const string k_Maps = "Assets/Scenes/LongExpedition/";
-        private const int k_Length = 448;
+        private const int k_Length = LongExpeditionRoute.Length;
         private static Material Gold, Teal, Stone, Red, s_Slate, s_Brass;
         private static AddressableAssetGroup s_Group;
         private static string PathOf(int i) => $"{k_Maps}Reach{i:00}.unity";
-        private static string Id(int i) => $"reach-{i:00}";
-        private static string Label(int i) => $"{i:00}　{s_Routes[i - 1].Title}";
+        private static string Id(int i) => LongExpeditionRoute.AreaId(i);
+        private static string Label(int i) => $"{i:00}　{LongExpeditionRoute.Get(i).Title}";
 
         [MenuItem("Tools/Long Expedition/Rebuild test scenes…")]
         private static void ConfirmRebuild()
@@ -75,10 +75,10 @@ namespace Game.Editor
             PrepareArchitecture();
             MakeCamp(mock);
             Save(mock, k_Hub);
-            for (int i = 1; i <= s_Routes.Length; i++)
+            for (int i = 1; i <= LongExpeditionRoute.Count; i++)
             {
                 Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                BuildReach(i, s_Routes[i - 1]);
+                BuildReach(i, LongExpeditionRoute.Get(i));
                 Save(scene, PathOf(i));
             }
             AssetDatabase.SaveAssets();
@@ -166,7 +166,7 @@ namespace Game.Editor
             Set(Find<ExpeditionDefeat3D>(scene), "titleScenePath", k_Title);
             Set(save, "saveFolder", "LongExpedition3D");
             Set(controller, "persistentSceneName", "LongExpedition3D");
-            int count = s_Routes.Length;
+            int count = LongExpeditionRoute.Count;
             Set(controller, "stageAssets.Array.size", count);
             Set(autosave, "areaPaths.Array.size", count);
             Set(autosave, "encounters.Array.size", 0);

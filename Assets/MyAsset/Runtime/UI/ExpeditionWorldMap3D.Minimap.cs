@@ -139,6 +139,8 @@ namespace Game.Runtime
             {
                 bool current = i == _currentArea;
                 if (!current && !flags.GetLocalFlag(areas[i].scenePath, _visitKeys[i])) { continue; }
+                bool isReach = LongExpeditionRoute.TryGetIndex(areas[i].shape.areaId, out int reach);
+                if (isReach && (_currentArea < 0 || Mathf.Abs(i - _currentArea) > 1)) { continue; }
                 Rect bounds = areas[i].shape.bounds;
                 VisualElement floor = new VisualElement { name = $"minimap-floor-{i}", pickingMode = PickingMode.Ignore };
                 IStyle style = floor.style;
@@ -148,8 +150,14 @@ namespace Game.Runtime
                 style.top = corner.y;
                 style.width = bounds.width * k_MinimapScale;
                 style.height = bounds.height * k_MinimapScale;
-                style.backgroundColor = current ? s_CurrentFloor : s_VisitedFloor;
-                SetBorder(style, k_MinimapBorder, current ? s_CurrentEdge : s_VisitedEdge);
+                Color fill = current ? s_CurrentFloor : s_VisitedFloor;
+                Color edge = current ? s_CurrentEdge : s_VisitedEdge;
+                if (isReach) { DrawReach(floor, bounds, reach, i - _currentArea, fill, edge); }
+                else
+                {
+                    style.backgroundColor = fill;
+                    SetBorder(style, k_MinimapBorder, edge);
+                }
                 _minimapWorld.Add(floor);
             }
             MapPins pins = GameManager.MapPins;
@@ -165,6 +173,45 @@ namespace Game.Runtime
             }
             _minimapWorld.Add(_minimapSister);
             _minimapSisterPoint = new Vector2(float.NaN, float.NaN);
+        }
+
+        private static void DrawReach(VisualElement floor, Rect bounds, int reach, int offset, Color fill, Color edge)
+        {
+            // 壁を先にすべて描き、分岐や曲がり角で重なる縁を道で覆う。
+            DrawLayer(LongExpeditionRoute.Step / 2, edge);
+            DrawLayer(LongExpeditionRoute.Step / 2 - 1, fill);
+
+            void DrawLayer(int radius, Color color)
+            {
+                const int step = LongExpeditionRoute.Step;
+                // 隣の区画で半径15 mの窓に入るのは境界の直線部分だけ。
+                if (offset < 0) { Add(-radius, 420, radius, LongExpeditionRoute.Length); return; }
+                if (offset > 0) { Add(-radius, 0, radius, step); return; }
+                LongExpeditionRoute.ForEachRoad(reach, (x, row, endX, endRow, _) =>
+                {
+                    if (x == endX && row == endRow) { return; }
+                    Add(Mathf.Min(x, endX) * step - radius, Mathf.Min(row, endRow) * step - radius,
+                        Mathf.Max(x, endX) * step + radius, Mathf.Max(row, endRow) * step + radius);
+                });
+                // 入口、戦闘床の手前、戦闘床、次の区画への渡り廊下。
+                Add(-radius, 0, radius, step);
+                Add(-radius, 18 * step, radius, 380);
+                Add(-radius - 2, 380, radius + 2, 420);
+                Add(-radius, 420, radius, LongExpeditionRoute.Length);
+
+                void Add(int left, int south, int right, int north)
+                {
+                    VisualElement strip = new VisualElement { pickingMode = PickingMode.Ignore };
+                    IStyle style = strip.style;
+                    style.position = Position.Absolute;
+                    style.left = (left - bounds.xMin) * k_MinimapScale;
+                    style.top = (bounds.height - north) * k_MinimapScale;
+                    style.width = (right - left) * k_MinimapScale;
+                    style.height = (north - south) * k_MinimapScale;
+                    style.backgroundColor = color;
+                    floor.Add(strip);
+                }
+            }
         }
 
         private void PositionMinimapSister(CharacterSpatialTable spatial)

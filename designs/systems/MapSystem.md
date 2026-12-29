@@ -69,6 +69,10 @@ M／View（Select）短押しで北を上にした平面図を開く。鉱山、
 
 画面右上に、全体マップと同じ区画の平面図を北を上にして表示する。騎士を中心に一辺30mの範囲を一辺160pxで映し、騎士の印は向きを示す突起ごと回る。シスターとピンも同じ縮尺で表示する。未探索の区画は描かない。騎士の操作中（Player の入力）だけ表示し、全体マップ・メニュー・店・会話の間は隠す。[ミニマップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs)
 
+暁鐘遠征のミニマップは、[シーン生成](../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs) と同じ [経路データ](../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) を使う。20 m 格子の本路と枝道に外幅20 m の縁を描き、その上に幅18 m の道を重ねる。交差点を縁でふさがず、行き止まりや並行する道の間に壁を残す。入口、戦闘床、次の区画への渡り廊下も表示する。門の開閉状態は地図に含めない。
+
+現在の区画と、訪問済みの隣の区画で表示範囲に入る出入口だけを描く。移動中は地図全体を平行移動し、退出済みシーンの参照や再読み込みは不要。経路を差し替える際は [24区画の経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) でシーン上の壁と各曲がり角の通行可否を照合する。
+
 ## ポーズ画面からの全体マップ
 
 時間を止めるのはポーズ画面だけで、M/Select で開く全体マップの間は時間が流れる（#337 で決定）。ポーズ画面の「全体マップ」からは、時間を止めたまま全体マップを開く。入力は UI の操作表のままで、閉じると騎士の操作には戻らずポーズ画面に戻り、「全体マップ」にフォーカスを戻す。ピンもこの画面で置ける。ポーズが別の理由で終わるときは、先に全体マップを閉じる。M/Select の全体マップはポーズ中には開かない。[入口](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)・[ポーズ画面](../../Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs)
