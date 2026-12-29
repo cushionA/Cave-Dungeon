@@ -37,6 +37,7 @@ namespace Game.Runtime
         private readonly HashSet<string> _reportedAmbiguousNames = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Scene, string> _streamedScenes = new Dictionary<Scene, string>();
         private SaveManager _saves;
+        private ExpeditionEntryTiming _entryTiming;
         private readonly List<int> _expeditionActorHashes = new List<int>();
 
         // テスト時は、取得したシーンのロード完了判定を差し替えられる。
@@ -50,6 +51,12 @@ namespace Game.Runtime
         private Action<string> _fallbackLoader;
 
         public LevelStreamingOrchestrator Orchestrator => _orchestrator;
+        internal ExpeditionEntryTiming.Trace EntryTrace => _entryTiming != null ? _entryTiming.Current : null;
+
+        internal void EnableEntryTiming()
+        {
+            if (_entryTiming == null) { _entryTiming = gameObject.AddComponent<ExpeditionEntryTiming>(); }
+        }
 
         /// <summary>騎士の所属シーンと同じか、同じ遠征で利用可能になった区画かを調べる。</summary>
         public static bool CanUseExpeditionScene(Scene knightScene, Scene targetScene)
@@ -139,6 +146,9 @@ namespace Game.Runtime
                 return;
             }
 
+#if UNITY_EDITOR || UNITY_STANDALONE
+            if (Environment.GetEnvironmentVariable("CAVE_ENTRY_TIMING") == "1") { EnableEntryTiming(); }
+#endif
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
             _addressables = GetComponent<AddressableInitializer>();
             if (_addressables != null) { _addressables.StagesRetiring += RetireStageAreas; }
@@ -293,10 +303,13 @@ namespace Game.Runtime
                         HandleLoadFailure(sceneName, "The passage floor or its Addressable material is missing.");
                         return;
                     }
+                    EntryTrace?.Mark("floor-ready");
                     _streamedScenes[scene] = sceneName;
                     GameManager.Instance?.PrewarmProjectileVisuals(scene);
                 }
+                EntryTrace?.Mark("notify");
                 _orchestrator.NotifyLoadComplete(sceneName);
+                if (_entryTiming != null) { _entryTiming.Ready(_orchestrator.IsAvailableArea(sceneName)); }
                 return;
             }
 
@@ -430,6 +443,7 @@ namespace Game.Runtime
 
         private void OnLoadSceneRequested(string sceneName)
         {
+            if (_entryTiming != null) { _entryTiming.Begin(GetSceneKey(sceneName)); }
             if (!BeginStagePreparation(sceneName)) { StartSceneLoad(sceneName); }
         }
 

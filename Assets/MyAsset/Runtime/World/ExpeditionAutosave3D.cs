@@ -32,6 +32,7 @@ namespace Game.Runtime
             public readonly GameManager World;
             public readonly ExpeditionSavePoint3D Point;
             public readonly ActorRef Actor;
+            public ExpeditionEntryTiming.Trace Timing;
 
             public bool RecordsCompletion;
             private readonly int _cycle;
@@ -51,7 +52,7 @@ namespace Game.Runtime
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
 
-            public ExpeditionCheckpoint.PendingWrite Begin() => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent) : null;
+            public ExpeditionCheckpoint.PendingWrite Begin() => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing) : null;
 
             public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed) => _ticket = _ticket.After(completed);
 
@@ -65,6 +66,7 @@ namespace Game.Runtime
         private PendingSave _failedCompletion;
         private PendingSave _pending;
         private ExpeditionCheckpoint.PendingWrite _active;
+        private ExpeditionEntryTiming.Trace _activeTiming;
         private GameManager _runnerWorld;
         private CancellationTokenRegistration _worldDestruction;
 
@@ -160,6 +162,13 @@ namespace Game.Runtime
                 || savePoint == null || !savePoint.TryGetKnight(out ActorRef actor) || actor != request.Actor) { return; }
             if (arrivalTravel != null && !arrivalTravel.DiscoverArrival(path, actor)) { return; }
             QueueSave();
+            ExpeditionEntryTiming.Trace timing = GameManager.LevelStreaming?.EntryTrace;
+            if (_pending != null && timing != null && timing.Path == path)
+            {
+                _pending.Timing = timing;
+                timing.Saving = true;
+                timing.Mark("save-queued");
+            }
         }
 
         private void OnSaveLoaded(int _) => _completed = _flags.GetGlobalFlag(completionFlag);
@@ -232,11 +241,20 @@ namespace Game.Runtime
             PendingSave request = _pending;
             _activeCompletion = request?.RecordsCompletion == true ? request : null;
             _pending = null;
+            _activeTiming = request?.Timing;
+            _activeTiming?.Mark("save-begin");
             _active = request?.Begin();
+            if (_active != null) { _activeTiming?.Mark("save-writing"); }
         }
 
         private void CompleteActive()
         {
+            if (_activeTiming != null)
+            {
+                _activeTiming.Mark(_active?.Succeeded == true ? "save-ok" : "save-failed");
+                _activeTiming.Saving = false;
+                _activeTiming = null;
+            }
             if (_active != null) { _pending?.AdvanceAfter(_active); }
             if (_active?.WriteFailed == true && _activeCompletion != null && _activeCompletion.IsCurrent())
             {
@@ -265,6 +283,7 @@ namespace Game.Runtime
             _activeCompletion = _failedCompletion = null;
             _pending = null;
             _active?.Abandon();
+            _activeTiming = null;
             _active = null;
             StopRunner();
         }

@@ -47,6 +47,14 @@
 
 [Addressables の専用グループ](../../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) はシーン26件と床材24件を個別にパックする。野営地と騎士を常駐させ、区画間では境界の18 m 手前から次の区画を加算読み込みする。床の準備中は進路を止め、越えて約18.5 m で後ろの区画を解放する。野営地との境界はこれより短い。転移は移動先の足場を確認してから出発区画を解放する。
 
+### 敵モデルの共有を確認する
+
+[共通バンドル](../../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) には、[Galleries.minekit](../../../Assets/MyAsset/Data/FieldRoute/Galleries.minekit) と敵プレハブ4種を登録してある。シーンの参照 GUID を数えると Bolt と Burst は各24区画、Captain は18区画、Sentinel は6区画から参照される。増援の Warden は番人戦のシーンからメッシュを直接参照する。素材を差し替えたら、同じ設定で Player をビルドし、Build Layout で Invoker、Seer、Captain、Colossus、Warden の5メッシュが共通バンドルに各1件あり、各区画に複製されていないことを確認する。配布サイズは変更前後の同じ範囲の圧縮済みバンドルで比較する。
+
+[往復時の表示確認](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第3区画 → 第4区画 → 第3区画と進み、前の区画を解放した後に敵のメッシュとマテリアルの参照が保たれることを検査する。実際のバンドルの再読み込みは、ビルドした Player で同じ区間を往復し、Profiler で共有バンドルのロードと解放を確認する。
+
+### 区画と床材の解放を確認する
+
 短時間で往復を試すには、野営地から最初の水路へ入り、入口の菱形まで進んでから引き返す。Hierarchy で野営地と区画の増減を確認する。全域を繰り返す場合は次の試験を使う。
 
 ```bash

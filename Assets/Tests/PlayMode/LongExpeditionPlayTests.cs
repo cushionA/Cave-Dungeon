@@ -125,6 +125,62 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Streaming_LeavingOrdinaryAndBossReaches_PreservesSharedEnemyModels()
+        {
+            Dictionary<string, Mesh> models = new();
+            int previous = 0;
+            foreach (int number in new[] { 3, 4, 3 })
+            {
+                yield return LoadReach(number);
+                if (previous != 0) { yield return UnloadReach(previous); }
+                Scene scene = SceneManager.GetSceneByPath(Reach(number));
+                using SerializedObject spawner = new SerializedObject(All<OrdinaryEnemySpawner3D>(scene).Single());
+                SerializedProperty points = spawner.FindProperty("spawnPoints");
+                for (int i = 0; i < points.arraySize; i++)
+                {
+                    CharacterActor3D prefab = (CharacterActor3D)points.GetArrayElementAtIndex(i)
+                        .FindPropertyRelative("prefab").objectReferenceValue;
+                    Inspect(prefab);
+                }
+                if (number == 4)
+                {
+                    BossEncounter3D boss = All<BossEncounter3D>(scene).Single();
+                    foreach (CharacterActor3D actor in boss.GetComponentsInChildren<CharacterActor3D>(true)) { Inspect(actor); }
+                }
+                previous = number;
+            }
+            CollectionAssert.AreEquivalent(new[] { "Invoker", "Seer", "Captain", "Colossus", "Warden" }, models.Keys);
+
+            void Inspect(CharacterActor3D actor)
+            {
+                MeshFilter body = actor.GetComponentInChildren<MeshFilter>(true);
+                Assert.IsTrue(body != null && body.sharedMesh != null && body.GetComponent<Renderer>().sharedMaterial != null,
+                    actor.name);
+                Mesh mesh = body.sharedMesh;
+                if (models.TryGetValue(mesh.name, out Mesh original)) { Assert.AreSame(original, mesh, mesh.name); }
+                else { models.Add(mesh.name, mesh); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EntryTiming_FirstReachAndReentry_ReportActivationFramesAndSuccessfulAutosaves()
+        {
+            _streaming.EnableEntryTiming();
+            for (int visit = 0; visit < 2; visit++)
+            {
+                LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex(
+                    @"(?s)\[EntryTiming\].*Reach01.*request.*material-ready.*scene-loaded.*floor-ready.*active"
+                    + @".*save-begin.*save-writing.*save-ok.*frames=6"));
+                yield return LoadReach(1);
+                yield return All<ExpeditionAutosave3D>(_entrance).Single().WaitForPendingSave();
+                for (int i = 0; i < 7; i++) { yield return null; }
+                Assert.IsNotNull(new SaveDataStore(_saveDirectory).ReadFromDisk(GameManager.Saves.ActiveSlotIndex));
+                Assert.IsTrue(_streaming.RequestAreaLoad(_streaming.Orchestrator.PersistentScene));
+                yield return UnloadReach(1);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Entrance_WalkingAcrossDelayedLoadAndReturning_KeepsKnightOnTheFloor()
         {
             // 帰り道でシスターが騎士の進路に立たないようにする。

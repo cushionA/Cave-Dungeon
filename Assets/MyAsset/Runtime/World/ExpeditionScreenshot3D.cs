@@ -10,7 +10,7 @@ namespace Game.Runtime
     internal static class ExpeditionScreenshot3D
     {
         /// <summary>デスクトップや別シーンの UI を含めず、保存する遠征のカメラだけを小さく描く。</summary>
-        internal static byte[] Capture(Scene world)
+        internal static byte[] Capture(Scene world, ExpeditionEntryTiming.Trace timing = null)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
             Camera camera = Camera.main;
@@ -28,10 +28,14 @@ namespace Game.Runtime
                 if (!RenderPipeline.SupportsRenderRequest(camera, request)) return null;
                 buffer = RenderTexture.GetTemporary(k_Width, k_Height, 24, RenderTextureFormat.ARGB32);
                 request.destination = buffer;
+                timing?.Mark("preview-begin");
                 RenderPipeline.SubmitRenderRequest(camera, request);
+                timing?.Mark("preview-submitted");
                 RenderTexture.active = buffer;
                 readable = new Texture2D(k_Width, k_Height, TextureFormat.RGBA32, false);
+                timing?.Mark("readback-begin");
                 readable.ReadPixels(new Rect(0, 0, k_Width, k_Height), 0, 0, false);
+                timing?.Mark("readback-end");
                 byte[] rgba = readable.GetRawTextureData();
                 byte[] rgb = new byte[SaveDataStore.k_ScreenshotBytes];
                 for (int i = 0, j = 0; i < rgb.Length; i += 3, j += 4)

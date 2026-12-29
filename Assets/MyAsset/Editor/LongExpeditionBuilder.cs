@@ -20,6 +20,7 @@ namespace Game.Editor
         private const string k_Hub = "Assets/Scenes/LongExpedition3D.unity";
         private const string k_Title = "Assets/Scenes/LongExpeditionTitle.unity";
         private const string k_Kit = "Assets/MyAsset/Data/LongExpedition/";
+        private const string k_Galleries = "Assets/MyAsset/Data/FieldRoute/Galleries.minekit";
         private const string k_Maps = "Assets/Scenes/LongExpedition/";
         private const int k_Length = LongExpeditionRoute.Length;
         private static Material Gold, Teal, Stone, Red, s_Slate, s_Brass;
@@ -50,7 +51,7 @@ namespace Game.Editor
                 s_Group = settings.CreateGroup(group, false, false, true, settings.FindGroup("Stage_EchoGrotto").Schemas);
                 s_Group.GetSchema<BundledAssetGroupSchema>().BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;
             }
-            Material[] kit = AssetDatabase.LoadAllAssetsAtPath("Assets/MyAsset/Data/FieldRoute/Galleries.minekit").OfType<Material>().ToArray();
+            Material[] kit = AssetDatabase.LoadAllAssetsAtPath(k_Galleries).OfType<Material>().ToArray();
             Material Surface(string name) => kit.First(m => m.name == name);
             Gold = Surface("Embers");
             Teal = Surface("Aquamarine");
@@ -70,6 +71,7 @@ namespace Game.Editor
             Scene mock = EditorSceneManager.OpenScene("Assets/Scenes/ExpeditionMock3DScene.unity");
             Scene grotto = EditorSceneManager.OpenScene("Assets/Scenes/ExpeditionEchoGrotto3D.unity", OpenSceneMode.Additive);
             PrepareCombat(mock, grotto);
+            RegisterSharedEnemyAssets(settings);
             PrepareEvents(mock, grotto);
             EditorSceneManager.CloseScene(grotto, true);
             PrepareArchitecture();
@@ -90,9 +92,29 @@ namespace Game.Editor
             Register(path, path);
         }
 
-        private static AddressableAssetEntry Register(string assetPath, string address)
+        private static void RegisterSharedEnemyAssets(AddressableAssetSettings settings)
         {
-            AddressableAssetEntry entry = s_Group.Settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(assetPath), s_Group);
+            AddressableAssetGroup shared = settings.FindGroup("Shared_Expedition")
+                ?? throw new InvalidOperationException("遠征の共有グループが見つかりません。");
+            // 増援の Warden はシーンから直接参照するため、プレハブと同じバンドルにメッシュの生成元も含める。
+            Share(k_Galleries, "material/field-route/galleries", "material");
+            Share(AssetDatabase.GetAssetPath(s_Bolt), "prefab/enemy/long-bolt", "prefab");
+            Share(AssetDatabase.GetAssetPath(s_Burst), "prefab/enemy/long-burst", "prefab");
+            Share(AssetDatabase.GetAssetPath(s_Captain), "prefab/enemy/long-captain", "prefab");
+            Share(AssetDatabase.GetAssetPath(s_Sentinel), "prefab/enemy/long-sentinel", "prefab");
+
+            void Share(string path, string address, string type)
+            {
+                AddressableAssetEntry entry = Register(path, address, shared);
+                entry.SetLabel("on-demand", true, true);
+                entry.SetLabel(type, true, true);
+            }
+        }
+
+        private static AddressableAssetEntry Register(string assetPath, string address, AddressableAssetGroup group = null)
+        {
+            group ??= s_Group;
+            AddressableAssetEntry entry = group.Settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(assetPath), group);
             entry.address = address;
             return entry;
         }

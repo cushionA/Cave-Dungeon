@@ -390,6 +390,41 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e20611ed66fd4c02bb55aa07ca9fa0cc
+    m_Address: material/field-route/galleries
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - on-demand
+    - material
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3e76b8917c008f9ffb300373ef366449
+    m_Address: prefab/enemy/long-bolt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - on-demand
+    - prefab
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8a2fbee5209c0ada6b6675418ee31968
+    m_Address: prefab/enemy/long-burst
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - on-demand
+    - prefab
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e8e6fca883315cfdb80579ccf33cfe8
+    m_Address: prefab/enemy/long-captain
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - on-demand
+    - prefab
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 75b6d7b1363c4331ea7200a2d01b03f3
+    m_Address: prefab/enemy/long-sentinel
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - on-demand
+    - prefab
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:

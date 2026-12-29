@@ -5,6 +5,7 @@
         "Game.Core",
         "GameCode",
         "GameCode.Editor",
+        "Unity.Addressables.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.Burst",
