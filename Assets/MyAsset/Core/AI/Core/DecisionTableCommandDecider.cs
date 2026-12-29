@@ -46,7 +46,13 @@ namespace Game.Core
         public CommandDecisionInput LastInput { get; private set; }
         public bool TimedOut { get; private set; }
 
-        public DecisionTableCommandDecider() : this(new DecisionBudget(250)) { }
+        private const int k_BudgetMicroseconds = 250;
+
+        public DecisionTableCommandDecider() : this(new DecisionBudget(k_BudgetMicroseconds)) { }
+#if UNITY_INCLUDE_TESTS
+        public static DecisionTableCommandDecider WithClockForTest(System.Func<long> clock)
+            => new(new DecisionBudget(k_BudgetMicroseconds, clock));
+#endif
         internal DecisionTableCommandDecider(DecisionBudget budget) => _budget = budget;
 
         public void Decide(in SquadDecisionView view, List<CommandProposal> output)

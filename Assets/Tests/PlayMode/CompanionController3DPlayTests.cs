@@ -1890,13 +1890,91 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AppliedTactic_DamageScore_UsesAccumulatedDamageAndForgetsReplacedActorsAndLoads()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var first = Actor("First", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var last = Actor("Last", Vector3.right * 1.25f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            yield return new WaitForFixedUpdate();
+            int owner = sister.Actor.Hash;
+            void Hit(ActorRef source, int damage) => GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                attackerRef = source, defenderRef = sister.Actor, totalDamage = damage, hpLost = damage,
+            }, source.Hash, owner);
+            var select = new AITargetSelect
+            {
+                filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                isDescending = true,
+                sortKey = TargetSortKey.DamageScore,
+            };
+            var condition = new AICondition
+            {
+                conditionType = AIConditionType.DamageScore, compareOp = CompareOp.GreaterEqual, operandA = 25,
+            };
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            ActorRef old = first.Actor;
+            Hit(old, 15);
+            Hit(old, 15);
+            Hit(last.Actor, 20);
+            AIObservationContext snapshot = tactics.Capture();
+            Assert.IsTrue(snapshot.TryGetDamageScore(owner, old.Hash, out float score));
+            Assert.AreEqual(30f, score);
+            Assert.IsTrue(ConditionEvaluator.Evaluate(condition, owner, old.Hash, snapshot));
+            Assert.IsFalse(ConditionEvaluator.Evaluate(condition, owner, last.Actor.Hash, snapshot));
+            Assert.AreEqual(old.Hash, TargetSelector.SelectTarget(select, owner, snapshot));
+            select.sortKey = TargetSortKey.LastAttacker;
+            Assert.AreEqual(last.Actor.Hash, TargetSelector.SelectTarget(select, owner, snapshot));
+
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(tactics.Capture().TryGetDamageScore(owner, old.Hash, out float decayed));
+            Assert.That(decayed, Is.GreaterThan(0f).And.LessThan(score));
+            first.gameObject.SetActive(false);
+            first.gameObject.SetActive(true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(old.Hash, first.Actor.Hash);
+            Assert.AreNotEqual(old.Generation, first.Actor.Generation);
+            Assert.IsTrue(tactics.Capture().TryGetDamageScore(owner, old.Hash, out float reset));
+            Assert.Zero(reset);
+            Hit(first.Actor, 4);
+            Assert.IsTrue(tactics.Capture().TryGetDamageScore(owner, old.Hash, out float fresh));
+            Assert.AreEqual(4f, fresh);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsTrue(tactics.Capture().TryGetDamageScore(owner, last.Actor.Hash, out reset));
+            Assert.Zero(reset);
+            Hit(last.Actor, 2);
+            Assert.IsTrue(tactics.Capture().TryGetDamageScore(owner, last.Actor.Hash, out fresh));
+            Assert.AreEqual(2f, fresh);
+        }
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_DamageScore_CounterattacksTheEnemyThatDealtDamage()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var attacker = Actor("Attacker", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var other = Actor("Other", Vector3.right * 1.25f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            ConfigureCounterattack(knight, sister, TargetSortKey.DamageScore);
+            yield return new WaitForFixedUpdate();
+            int Hp(CharacterActor3D actor) => GameManager.Data.GetVitals(actor.Actor.Hash).currentHp;
+            int attackerHp = Hp(attacker);
+            int otherHp = Hp(other);
+            LandHitOnSister(attacker, sister);
+            for (int i = 0; i < 60 && Hp(attacker) == attackerHp; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Less(Hp(attacker), attackerHp);
+            Assert.AreEqual(otherHp, Hp(other));
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_LastAttackerTargetsOnlyTheVisibleActorThatLandedTheHit()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D attacker = Actor("Attacker", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
             CharacterActor3D bystander = Actor("Bystander", Vector3.right * 1.25f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            ConfigureLastAttackerTactic(knight, sister);
+            ConfigureCounterattack(knight, sister, TargetSortKey.LastAttacker);
             yield return new WaitForFixedUpdate();
             int attackerHp = GameManager.Data.GetVitals(attacker.Actor.Hash).currentHp;
             int bystanderHp = GameManager.Data.GetVitals(bystander.Actor.Hash).currentHp;
@@ -1925,7 +2003,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D attacker = Actor("Attacker", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            ConfigureLastAttackerTactic(knight, sister);
+            ConfigureCounterattack(knight, sister, TargetSortKey.LastAttacker);
             yield return new WaitForFixedUpdate();
 
             SaveManager saves = GameManager.Saves;
@@ -1952,7 +2030,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Data.GetVitals(source.Hash).currentHp, Is.LessThan(attackerHp));
         }
 
-        private void ConfigureLastAttackerTactic(CharacterActor3D knight, CharacterActor3D sister)
+        private void ConfigureCounterattack(CharacterActor3D knight, CharacterActor3D sister, TargetSortKey sortKey)
         {
             CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
             companion.ConfigureForTest(knight);
@@ -1966,12 +2044,20 @@ namespace Game.Tests.PlayMode
                     targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
                     targetSelects = new[] { new AITargetSelect
                     {
-                        sortKey = TargetSortKey.LastAttacker,
+                        sortKey = sortKey,
                         isDescending = true,
                         filter = new TargetFilter { belong = CharacterBelong.Enemy },
                     } },
                     actions = new[] { new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = sword.PersistentId } },
-                    actionRules = System.Array.Empty<AIRule>(),
+                    defaultActionIndex = sortKey == TargetSortKey.DamageScore ? -1 : 0,
+                    actionRules = sortKey == TargetSortKey.DamageScore ? new[] { new AIRule
+                    {
+                        actionIndex = 0, probability = 100,
+                        conditions = new[] { new AICondition
+                        {
+                            conditionType = AIConditionType.DamageScore, compareOp = CompareOp.Greater, operandA = 0,
+                        } },
+                    } } : System.Array.Empty<AIRule>(),
                 } },
             });
         }
