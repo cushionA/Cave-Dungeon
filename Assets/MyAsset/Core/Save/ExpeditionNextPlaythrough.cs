@@ -67,7 +67,7 @@ namespace Game.Core
             string startScenePath, SaveDataStore store, IReadOnlyList<string> carryGlobalFlags = null)
         {
             if (!CanBeginNext || !MatchesConfirmation(expectedSlot, expectedLoadRevision, expectedCycle)
-                || string.IsNullOrWhiteSpace(startScenePath) || store == null)
+                || string.IsNullOrWhiteSpace(startScenePath) || store == null || !_saves.CanWriteCheckpoint(expectedSlot))
             {
                 return false;
             }

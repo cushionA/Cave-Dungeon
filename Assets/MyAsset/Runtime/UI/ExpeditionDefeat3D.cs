@@ -34,6 +34,7 @@ namespace Game.Runtime
         private VisualElement _panel;
         private Label _status;
         private Button _button;
+        private Button _returnToTitle;
 
         private void OnEnable() => BindWorld();
 
@@ -93,7 +94,10 @@ namespace Game.Runtime
             _panel.style.color = Color.white;
             _status = new Label("騎士が敗北しました。保存地点がない場合はタイトルに戻ります。") { name = "expedition-defeat-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
-            _button = new Button(BeginRetry) { name = "expedition-defeat-retry", text = "再挑戦" };
+            _button = new Button(() => BeginRetry(chooseSlot: false)) { name = "expedition-defeat-retry", text = "再挑戦" };
+            _returnToTitle = new Button(() => BeginRetry(chooseSlot: true)) { name = "expedition-defeat-title", text = "タイトルで枠を選ぶ" };
+            _returnToTitle.style.display = DisplayStyle.None;
+            _returnToTitle.SetEnabled(false);
             if (_loadingTitlePath != null)
             {
                 _status.text = "読み込み中…";
@@ -101,13 +105,15 @@ namespace Game.Runtime
             }
             _panel.Add(_status);
             _panel.Add(_button);
+            _panel.Add(_returnToTitle);
             root.Add(_panel);
             _button.schedule.Execute(_button.Focus);
         }
 
-        private void BeginRetry()
+        private void BeginRetry(bool chooseSlot)
         {
-            if (!_button.enabledSelf || _loadingTitlePath != null) { return; }
+            if (!isActiveAndEnabled || !_button.enabledSelf || _loadingTitlePath != null
+                || (chooseSlot && !_returnToTitle.enabledSelf)) { return; }
             string path = ExpeditionSceneLoading.CanonicalPath(titleScenePath);
             if (!IsCurrentDefeat() || !ExpeditionSceneLoading.CanLoadScene(path)
                 || SceneManager.GetSceneByPath(path).isLoaded)
@@ -116,20 +122,25 @@ namespace Game.Runtime
                 return;
             }
 
-            if (!_defeatedBalance.TryResolve(out _))
+            if (!chooseSlot && !_defeatedBalance.TryResolve(out _))
             {
                 _button.SetEnabled(false);
                 _status.text = "保存完了を待っています。";
                 StartCoroutine(RetryAfterPendingSave(_button));
                 return;
             }
-            if (!ExpeditionRetry.TryPrepare(checkpoint.Store, _slot, _defeatedBalance,
+            _retry = null;
+            if (!chooseSlot && !ExpeditionRetry.TryPrepare(checkpoint.Store, _slot, _defeatedBalance,
                 ExpeditionSceneLoading.CanLoadScene, out _retry, out bool returnToTitle) && !returnToTitle)
             {
-                _status.text = "再開できるセーブポイントがありません。";
+                _status.text = "セーブを読み込めませんでした。再挑戦するか、別の枠を選んでください。";
+                _returnToTitle.style.display = DisplayStyle.Flex;
+                _returnToTitle.SetEnabled(true);
+                _button.Focus();
                 return;
             }
 
+            _returnToTitle.SetEnabled(false);
             _button.SetEnabled(false);
             _status.text = "読み込み中…";
             _cancelled = false;
@@ -160,7 +171,7 @@ namespace Game.Runtime
                 if (_defeatedBalance.TryResolve(out _))
                 {
                     button.SetEnabled(true);
-                    BeginRetry();
+                    BeginRetry(chooseSlot: false);
                     yield break;
                 }
                 yield return null;
@@ -260,6 +271,8 @@ namespace Game.Runtime
             if (_panel == null) { return; }
             _status.text = "再挑戦を開始できませんでした。もう一度お試しください。";
             _button.SetEnabled(true);
+            _returnToTitle.SetEnabled(_returnToTitle.style.display == DisplayStyle.Flex);
+            _button.Focus();
         }
     }
 }

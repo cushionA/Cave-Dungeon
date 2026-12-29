@@ -4,6 +4,10 @@ Section: 1 — MVP
 ## 責務
 セーブポイントでのデータ永続化、回復、ファストトラベル。ISaveableインタフェースにより各システムが独立してシリアライズ/デシリアライズする。
 
+### 野営地を直接起動したときの復元失敗
+
+起動時のスロットを復元できず、本体またはバックアップが残っている場合は、その枠への手動保存、自動保存、次周の開始を保留する。保護は別の枠を選んで戻っても残る。復元に成功した場合、または明示的な削除で両ファイルがなくなった場合に解除する。最初から両方がない枠には初回保存できる。
+
 ## 依存
 - 入力: ISaveable実装システム群、MapSystem（ファストトラベル先）
 - 出力: セーブデータファイル、回復処理、ファストトラベル実行
@@ -85,6 +89,12 @@ Section: 1 — MVP
 
 指定したクリアイベントを `ExpeditionNextPlaythroughPanel.MarkCampaignCleared` へつなぐ。遭遇を指定する場合は `Completed` でクリアを記録する。パネルで「次の周回へ」を選んで確認すると、次周回の状態を適用し、現在のスロットへディスク保存できた時点で確定してシーンを切り替える。適用または書き込みに失敗した場合は直前の周回とクリア状態に戻る。確認後にスロットやロード状態が変わった場合は、もう一度選び直す。[パネルの実装](../../Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs)
 
+騎士の敗北が確定した時点で次周の確認を閉じる。次周の選択時と決定時にも騎士の生存と死亡状態を確認し、敗北した騎士の所持品や残高を次周へ保存しない。次周の保存が確定した後に開始シーンの読み込みだけが失敗した場合は、前の騎士を操作できなくても、同じ枠と周回の「開始シーンを開く」を選べる。[再挑戦の回帰試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)
+
+次周の確認と[装備画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)は、画面を開いたときの枠番号、ロード世代、枠の選択世代を照合する。別の枠を経由して元の枠に戻ると選択世代が変わり、以前の操作は無効になる。同じ枠を選び直しただけなら、既に開いた画面で操作を続けられる。
+
+次周の保存が確定した時点で旧シーンの騎士を無効にし、操作・接触や旧地点の探索記録を止める。開始シーンを開けなかった場合も旧シーンでは探索を再開せず、周回パネルの「開始シーンを開く」で再試行する。開始シーンで新しい騎士が有効になると、操作と探索記録が再開する。[場面切り替えと再開の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs)
+
 試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
 
 「坑道の番人」の試作シーンは、撃破後に同じ部屋を次の周回の開始地点として開き直す。本編ではエンディングのクリア通知と開始シーンを指定する。[試作シーン](../../Assets/Scenes/BossArena3DTestScene.unity)
@@ -116,6 +126,8 @@ Section: 1 — MVP
 物語の保存ブリッジは登録時にシリアライザーを用意する。依頼の復元では、Quest Machine がメッセージ受信を1フレーム後、通常の依頼処理を2フレーム後に再開する。ブリッジは3フレーム後に、最新の復元を担った構成が退場していれば、その復元状態を解除する。この確認はゲームのフレーム更新で行うため、常駐の保存サービスを無効にしたまま遠征とその管理者を閉じても、次の遠征で依頼のメッセージを受け取れる。
 
 初回の未保存枠、または開始記録だけの次周で敗北した場合は、同じ操作でタイトルのスロット選択へ戻る。未保存枠は最初から、開始記録はその周回から再開する。次周を続けて開始した場合の敗北は、読み直した遠征シーンの騎士と保存地点を使う。
+
+保存ファイルがあり、本体と利用可能なバックアップのどちらからも再開できない場合は、敗北画面に「再挑戦」と「タイトルで枠を選ぶ」を表示する。再挑戦は同じ保存内容の読み取りをやり直す。枠選択へ戻るときは、保存ファイルと残高を変更せず、読み込めない枠を無効にする。[破損と一時的な読込失敗の回帰試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs)
 
 引き継ぎ前にタイトルが無効になった場合は、元の遠征を保持する。遠征を閉じ始めた後にタイトルが無効になった場合は、遠征を閉じる処理を完了し、タイトルを有効にした後の明示操作で再挑戦する。
 
@@ -181,6 +193,8 @@ public class SaveDataStore
 
 区画が未ロードなら先に加算ロードし、同じ遠征の区画であることと着地点の床・空きを確認してから、登録世代を保った同じ騎士を配置する。中止した場合はその転移のためにロードした区画を解放する。通常の移動がその区画を要求した場合は、そのまま通常の遷移に利用する。移動した時点の持ち物と能力値を引き継ぐ。[3Dファストトラベル](../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)
 
+[区画管理](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) が次周の通知元を作り直すときは、古い購読と到着待ちを解除し、新しい区画への要求から受け付ける。区画名は要求時と到着時に同じ完全パスへ解決し、短い名前と完全パスで同じ区画が二重に保存されるのを防ぐ。到着までに騎士の登録、選択中の枠、読み込み世代のいずれかが変わっていれば、訪問も保存も取り消す。[次周の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs)
+
 先読みした区画への転移が成立し、その区画が活動中のマップになった時点で、通常移動と同じ到達通知を一度送る。オートセーブ対象の区画なら、現在の資源で保存する。先読み中や中断時には通知しない。ロード済みで到達通知を送った区画に戻る場合は、ロード完了通知を再送しない。[区画の到達通知](../../Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs)・[オートセーブ](../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs)
 
 ```
@@ -192,7 +206,11 @@ public class SaveDataStore
 
 ### 暁鐘遠征の到着記録
 
-[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、区画のロード完了通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。踏破フラグ `long-expedition.complete` が立ったときも保存する。レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。踏破フラグ `long-expedition.complete` が偽から真に変わったときも保存する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
+
+踏破記録をディスクに書き込めなかった場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。空き容量を確保した後で再保存できる。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
+
+レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
 
 [再開試験](../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs) の復元先は野営地。転移で訪問済みの入口へ戻れる。`unloadDepartureOnTravel` が有効な場合、転移成功後に出発地点の加算区画を解放する。通常の遠征モックの設定は変更しない。
 

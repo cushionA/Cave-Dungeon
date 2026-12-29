@@ -477,7 +477,22 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, GameManager.Inventory, 4101, ItemCategory.Consumable, 20));
             Transform originalBody = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight").transform.Find("Knight pose");
             Quaternion standing = originalBody.localRotation;
+            ExpeditionNextPlaythroughPanel cycle = Find<ExpeditionNextPlaythroughPanel>(originalWorld, "Expedition next playthrough");
+            cycle.MarkCampaignCleared();
+            VisualElement root = cycle.GetComponent<UIDocument>().rootVisualElement;
+            Button open = root.Q<Button>("next-cycle-open");
+            Button confirm = root.Q<Button>("next-cycle-confirm");
+            ConfigPanelTestInput.Submit(open);
+            Assert.AreEqual(DisplayStyle.Flex, confirm.style.display.value);
+
             (ActorRef fallen, ActorRef previousBoss) = DefeatKnight(originalWorld);
+            Assert.AreEqual(DisplayStyle.None, confirm.style.display.value, "敗北と同時に次周の確認を閉じる");
+            ConfigPanelTestInput.Submit(confirm);
+            ConfigPanelTestInput.Submit(open);
+            Assert.AreEqual(DisplayStyle.None, open.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, confirm.style.display.value);
+            Assert.AreEqual(1, GameManager.Playthrough.CycleNumber);
+            Assert.AreEqual(original, File.ReadAllText(SlotFile(1)));
             Quaternion defeatedPose = originalBody.localRotation;
             Assert.That(Quaternion.Angle(standing, defeatedPose), Is.GreaterThan(65f));
             GameManager.Events.FireCharacterDeath(fallen, previousBoss);
