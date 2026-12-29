@@ -27,6 +27,256 @@
       "description": "遠征の宝物庫の扉を鍵で開いた"
     },
     {
+      "id": "long-expedition.01.first",
+      "scope": "global",
+      "description": "暁鐘遠征の燐光の水路・取水堰で「取水門を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.01.second",
+      "scope": "global",
+      "description": "暁鐘遠征の燐光の水路・取水堰で「舟溜まりを満たす」を実行した"
+    },
+    {
+      "id": "long-expedition.02.first",
+      "scope": "global",
+      "description": "暁鐘遠征の泥の船着場で「濁り水を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.02.second",
+      "scope": "global",
+      "description": "暁鐘遠征の泥の船着場で「沈んだ桟橋を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.03.first",
+      "scope": "global",
+      "description": "暁鐘遠征の無人の渡しで「船灯をともす」を実行した"
+    },
+    {
+      "id": "long-expedition.03.second",
+      "scope": "global",
+      "description": "暁鐘遠征の無人の渡しで「係留鎖を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.04.first",
+      "scope": "global",
+      "description": "暁鐘遠征の大水車の砦で「水車を回す」を実行した"
+    },
+    {
+      "id": "long-expedition.04.second",
+      "scope": "global",
+      "description": "暁鐘遠征の大水車の砦で「巻き上げ機をつなぐ」を実行した"
+    },
+    {
+      "id": "long-expedition.05.first",
+      "scope": "global",
+      "description": "暁鐘遠征の灰炉鉱山・風穴で「送風弁を開ける」を実行した"
+    },
+    {
+      "id": "long-expedition.05.second",
+      "scope": "global",
+      "description": "暁鐘遠征の灰炉鉱山・風穴で「焚口を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.06.first",
+      "scope": "global",
+      "description": "暁鐘遠征の鉱車の待避線で「鉱車の向きを変える」を実行した"
+    },
+    {
+      "id": "long-expedition.06.second",
+      "scope": "global",
+      "description": "暁鐘遠征の鉱車の待避線で「転轍機を固定する」を実行した"
+    },
+    {
+      "id": "long-expedition.07.first",
+      "scope": "global",
+      "description": "暁鐘遠征の鋳鐘工房で「炉床を冷やす」を実行した"
+    },
+    {
+      "id": "long-expedition.07.second",
+      "scope": "global",
+      "description": "暁鐘遠征の鋳鐘工房で「鋳型を割る」を実行した"
+    },
+    {
+      "id": "long-expedition.08.first",
+      "scope": "global",
+      "description": "暁鐘遠征の鎖吊りの炉心で「鎖を張る」を実行した"
+    },
+    {
+      "id": "long-expedition.08.second",
+      "scope": "global",
+      "description": "暁鐘遠征の鎖吊りの炉心で「吊り荷を下ろす」を実行した"
+    },
+    {
+      "id": "long-expedition.09.first",
+      "scope": "global",
+      "description": "暁鐘遠征の水晶庭園・天窓で「光を集める」を実行した"
+    },
+    {
+      "id": "long-expedition.09.second",
+      "scope": "global",
+      "description": "暁鐘遠征の水晶庭園・天窓で「天窓を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.10.first",
+      "scope": "global",
+      "description": "暁鐘遠征の塩の苗床で「枯れた苗床に水を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.10.second",
+      "scope": "global",
+      "description": "暁鐘遠征の塩の苗床で「根を覆う塩を洗う」を実行した"
+    },
+    {
+      "id": "long-expedition.11.first",
+      "scope": "global",
+      "description": "暁鐘遠征の屈折回廊で「反射鏡を傾ける」を実行した"
+    },
+    {
+      "id": "long-expedition.11.second",
+      "scope": "global",
+      "description": "暁鐘遠征の屈折回廊で「石英の幕を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.12.first",
+      "scope": "global",
+      "description": "暁鐘遠征の双音の結晶宮で「低い音叉を鳴らす」を実行した"
+    },
+    {
+      "id": "long-expedition.12.second",
+      "scope": "global",
+      "description": "暁鐘遠征の双音の結晶宮で「高い音叉を鳴らす」を実行した"
+    },
+    {
+      "id": "long-expedition.13.first",
+      "scope": "global",
+      "description": "暁鐘遠征の風葬回廊・風読み台で「北風を通す」を実行した"
+    },
+    {
+      "id": "long-expedition.13.second",
+      "scope": "global",
+      "description": "暁鐘遠征の風葬回廊・風読み台で「南風を通す」を実行した"
+    },
+    {
+      "id": "long-expedition.14.first",
+      "scope": "global",
+      "description": "暁鐘遠征の旗手の広場で「古い旗を下ろす」を実行した"
+    },
+    {
+      "id": "long-expedition.14.second",
+      "scope": "global",
+      "description": "暁鐘遠征の旗手の広場で「弔いの旗を掲げる」を実行した"
+    },
+    {
+      "id": "long-expedition.15.first",
+      "scope": "global",
+      "description": "暁鐘遠征の空棺の列柱で「棺の留め金を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.15.second",
+      "scope": "global",
+      "description": "暁鐘遠征の空棺の列柱で「石蓋を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.16.first",
+      "scope": "global",
+      "description": "暁鐘遠征の鳴動する風琴で「風琴の栓を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.16.second",
+      "scope": "global",
+      "description": "暁鐘遠征の鳴動する風琴で「風袋を膨らませる」を実行した"
+    },
+    {
+      "id": "long-expedition.17.first",
+      "scope": "global",
+      "description": "暁鐘遠征の沈黙書庫・目録室で「目録を繰る」を実行した"
+    },
+    {
+      "id": "long-expedition.17.second",
+      "scope": "global",
+      "description": "暁鐘遠征の沈黙書庫・目録室で「貸出簿を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.18.first",
+      "scope": "global",
+      "description": "暁鐘遠征の封蝋庫で「禁書棚を動かす」を実行した"
+    },
+    {
+      "id": "long-expedition.18.second",
+      "scope": "global",
+      "description": "暁鐘遠征の封蝋庫で「封蝋を溶かす」を実行した"
+    },
+    {
+      "id": "long-expedition.19.first",
+      "scope": "global",
+      "description": "暁鐘遠征の透かしの書見台で「写本を重ねる」を実行した"
+    },
+    {
+      "id": "long-expedition.19.second",
+      "scope": "global",
+      "description": "暁鐘遠征の透かしの書見台で「透かしを読む」を実行した"
+    },
+    {
+      "id": "long-expedition.20.first",
+      "scope": "global",
+      "description": "暁鐘遠征の禁書の大扉で「しおりを引く」を実行した"
+    },
+    {
+      "id": "long-expedition.20.second",
+      "scope": "global",
+      "description": "暁鐘遠征の禁書の大扉で「隠し棚を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.21.first",
+      "scope": "global",
+      "description": "暁鐘遠征の暁鐘の聖堂・夜明け前で「夜番の燭台をともす」を実行した"
+    },
+    {
+      "id": "long-expedition.21.second",
+      "scope": "global",
+      "description": "暁鐘遠征の暁鐘の聖堂・夜明け前で「朝番の燭台をともす」を実行した"
+    },
+    {
+      "id": "long-expedition.22.first",
+      "scope": "global",
+      "description": "暁鐘遠征の鐘守の宿舎で「包みの封を解く」を実行した"
+    },
+    {
+      "id": "long-expedition.22.second",
+      "scope": "global",
+      "description": "暁鐘遠征の鐘守の宿舎で「緩んだ鐘綱を張る」を実行した"
+    },
+    {
+      "id": "long-expedition.23.first",
+      "scope": "global",
+      "description": "暁鐘遠征の振り子の塔で「鐘の舌を吊るす」を実行した"
+    },
+    {
+      "id": "long-expedition.23.second",
+      "scope": "global",
+      "description": "暁鐘遠征の振り子の塔で「振り子を巻き上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.24.first",
+      "scope": "global",
+      "description": "暁鐘遠征の暁鐘の祭壇で「銀の鎖を解く」を実行した"
+    },
+    {
+      "id": "long-expedition.24.second",
+      "scope": "global",
+      "description": "暁鐘遠征の暁鐘の祭壇で「鉄の鎖を解く」を実行した"
+    },
+    {
+      "id": "long-expedition.boss.defeated",
+      "scope": "local",
+      "description": "暁鐘遠征でこの地域の封印の番人を倒した"
+    },
+    {
+      "id": "long-expedition.complete",
+      "scope": "global",
+      "description": "暁鐘遠征の祭壇で暁鐘を鳴らし、遠征を完了した"
+    },
+    {
       "id": "test.streaming.optional-chest-ready",
       "scope": "local",
       "description": "ストリーミング検証シーンの宝箱を出す条件（検証用）"

@@ -25,7 +25,23 @@ namespace Game.Runtime
             landing = default;
             if (!IsAvailable(knight) || !IsAvailable(anchor) || knight == anchor
                 || (GameManager.Data.GetFlags(knight.Actor.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
-            Scene origin = knight.gameObject.scene;
+            return TryFindLanding(knight, anchor, behind, out landing);
+        }
+
+        internal bool TryFindFollowerLanding(CharacterActor3D follower, CharacterActor3D leader, out Pose landing)
+        {
+            landing = default;
+            if (!IsAvailable(follower) || !IsAvailable(leader) || follower == leader || !leader.Motor.IsGrounded
+                || follower.gameObject.scene != leader.gameObject.scene
+                || GameManager.Data.GetFlags(follower.Actor.Hash).Belong != CharacterBelong.Ally
+                || (GameManager.Data.GetFlags(leader.Actor.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
+            return TryFindLanding(follower, leader, false, out landing);
+        }
+
+        private bool TryFindLanding(CharacterActor3D actor, CharacterActor3D anchor, bool behind, out Pose landing)
+        {
+            landing = default;
+            Scene origin = actor.gameObject.scene;
             Scene area = anchor.gameObject.scene;
             if (!LevelStreamingController.CanUseExpeditionScene(origin, area)
                 || origin.GetPhysicsScene() != area.GetPhysicsScene()) { return false; }
@@ -41,7 +57,7 @@ namespace Game.Runtime
                 if (!ground.Surface.enabled || !ground.Surface.gameObject.activeInHierarchy
                     || !LevelStreamingController.CanUseExpeditionScene(origin, area)) { return false; }
             }
-            float minimum = Radius(knight.Body) + Radius(anchor.Body) + 0.1f;
+            float minimum = Radius(actor.Body) + Radius(anchor.Body) + 0.1f;
             float distance = Mathf.Max(k_Distance, minimum);
             Vector3 feet = anchor.Motor.FeetPosition;
             Vector3 right = Vector3.Cross(Vector3.up, forward) * distance;
@@ -52,11 +68,11 @@ namespace Game.Runtime
                 forward.y = -Vector3.Dot(ground.Normal, forward) / ground.Normal.y;
                 right.y = -Vector3.Dot(ground.Normal, right) / ground.Normal.y;
             }
-            if (behind) { return TryStand(knight, area, feet, -forward, minimum, out landing); }
-            return TryStand(knight, area, feet, right, minimum, out landing)
-                || TryStand(knight, area, feet, -right, minimum, out landing)
-                || TryStand(knight, area, feet, -forward, minimum, out landing)
-                || TryStand(knight, area, feet, forward, minimum, out landing);
+            if (behind) { return TryStand(actor, area, feet, -forward, minimum, out landing); }
+            return TryStand(actor, area, feet, right, minimum, out landing)
+                || TryStand(actor, area, feet, -right, minimum, out landing)
+                || TryStand(actor, area, feet, -forward, minimum, out landing)
+                || TryStand(actor, area, feet, forward, minimum, out landing);
         }
 
         // 対象の先にある扉や壁を越えないよう、騎士の体が収まる位置まで着地点を手前に寄せる。

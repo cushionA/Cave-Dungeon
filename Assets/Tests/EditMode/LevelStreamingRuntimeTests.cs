@@ -51,6 +51,52 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Orchestrator_RetreatDuringLoad_ReleasesLateArrivalWithoutChangingMap()
+        {
+            string arrival = null;
+            _orchestrator.OnAreaLoadCompleted += area => arrival = area;
+            Assert.IsTrue(_orchestrator.RequestAreaLoad("Area_Forest"));
+            _orchestrator.ProcessQueue();
+            _orchestrator.RetreatFromPendingArea("Area_Forest", "PersistentScene");
+            _orchestrator.NotifyLoadComplete("Area_Forest");
+            Assert.IsNull(arrival);
+            Assert.AreEqual("PersistentScene", _orchestrator.ActiveScene);
+            Assert.IsFalse(_orchestrator.IsAvailableArea("Area_Forest"));
+            _orchestrator.ProcessQueue();
+            Assert.AreEqual("Area_Forest", _lastUnloadedScene);
+            _orchestrator.NotifyUnloadComplete("Area_Forest");
+            Assert.IsFalse(_orchestrator.IsLoaded("Area_Forest"));
+        }
+
+        [Test]
+        public void Orchestrator_LoadCompletesBetweenLastStayAndExit_RestoresRetainedArea()
+        {
+            Assert.IsTrue(_orchestrator.RequestAreaLoad("Area_Forest"));
+            _orchestrator.ProcessQueue();
+            Assert.IsTrue(_orchestrator.IsAreaLoadPending("Area_Forest"));
+            _orchestrator.NotifyLoadComplete("Area_Forest");
+            _orchestrator.RetreatFromPendingArea("Area_Forest", "PersistentScene");
+            Assert.AreEqual("PersistentScene", _orchestrator.ActiveScene);
+            Assert.AreEqual("Area_Forest", _lastUnloadedScene);
+            _orchestrator.NotifyUnloadComplete("Area_Forest");
+            Assert.IsFalse(_orchestrator.IsLoaded("Area_Forest"));
+        }
+
+        [Test]
+        public void Orchestrator_ReenterBeforeRetreatedLoadCompletes_ReusesTheLoad()
+        {
+            Assert.IsTrue(_orchestrator.RequestAreaLoad("Area_Forest"));
+            _orchestrator.ProcessQueue();
+            _orchestrator.RetreatFromPendingArea("Area_Forest", "PersistentScene");
+            Assert.IsTrue(_orchestrator.RequestAreaLoad("Area_Forest"));
+            _orchestrator.NotifyLoadComplete("Area_Forest");
+            _orchestrator.ProcessQueue();
+            Assert.AreEqual("Area_Forest", _orchestrator.ActiveScene);
+            Assert.AreEqual(1, _loadCallCount);
+            Assert.AreEqual(0, _unloadCallCount);
+        }
+
+        [Test]
         public void Orchestrator_RequestAreaLoad_CallsLoadCallback()
         {
             _orchestrator.RequestAreaLoad("Area_Forest");

@@ -78,6 +78,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a85b0975e60840369c71f4d577cd0881, type: 2}
   - {fileID: 11400000, guid: ab7d8c61097ec4d4da1374f9350bf599, type: 2}
   - {fileID: 11400000, guid: b84b93f1e799cef849f70c5be02d9e10, type: 2}
+  - {fileID: 11400000, guid: 8cb675c2b01d11f9eb24b737dc26c4b6, type: 2}
   - {fileID: 11400000, guid: 3622521fe166487e78c0d01c9d9dde32, type: 2}
   - {fileID: 11400000, guid: ed01aacf8e07938f794ce45f91a6afa4, type: 2}
   m_BuildSettings:
@@ -125,6 +126,30 @@ MonoBehaviour:
     - stage-passage-a
     - stage-passage-b
     - stage-echo-grotto
+    - stage-reach-01
+    - stage-reach-02
+    - stage-reach-03
+    - stage-reach-04
+    - stage-reach-05
+    - stage-reach-06
+    - stage-reach-07
+    - stage-reach-08
+    - stage-reach-09
+    - stage-reach-10
+    - stage-reach-11
+    - stage-reach-12
+    - stage-reach-13
+    - stage-reach-14
+    - stage-reach-15
+    - stage-reach-16
+    - stage-reach-17
+    - stage-reach-18
+    - stage-reach-19
+    - stage-reach-20
+    - stage-reach-21
+    - stage-reach-22
+    - stage-reach-23
+    - stage-reach-24
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: e914b2dbfe6b772cf96a332fed2a8e8a, type: 2}

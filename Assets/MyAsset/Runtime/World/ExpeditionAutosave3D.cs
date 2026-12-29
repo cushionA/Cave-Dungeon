@@ -16,6 +16,14 @@ namespace Game.Runtime
         private string[] areaPaths = Array.Empty<string>();
         [SerializeField] private EncounterSession3D[] encounters = Array.Empty<EncounterSession3D>();
 
+        [SerializeField, Tooltip("区画の到着を保存するとき、野営地と区画の転移先も開放する。")]
+        private ExpeditionFastTravel3D arrivalTravel;
+        [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
+        private string completionFlag;
+
+        private FlagManager _flags;
+        private bool _completed;
+
         private sealed class PendingSave
         {
             public readonly GameManager World;
@@ -67,6 +75,8 @@ namespace Game.Runtime
         {
             if (_streaming != null) { _streaming.OnAreaLoadCompleted -= OnAreaLoaded; }
             _streaming = null;
+            if (_flags != null) { _flags.Changed -= CheckCompletion; }
+            _flags = null;
             foreach (EncounterSession3D encounter in _subscribedEncounters)
             {
                 if (encounter != null) { encounter.Ended -= OnEncounterEnded; }
@@ -86,6 +96,12 @@ namespace Game.Runtime
         private void BindStreaming()
         {
             LevelStreamingOrchestrator streaming = areaPaths?.Length > 0 ? GameManager.LevelStreaming?.Orchestrator : null;
+            if (_flags == null && !string.IsNullOrEmpty(completionFlag) && GameManager.Flags != null)
+            {
+                _flags = GameManager.Flags;
+                _completed = _flags.GetGlobalFlag(completionFlag);
+                _flags.Changed += CheckCompletion;
+            }
             if (_streaming == streaming) { return; }
             if (_streaming != null) { _streaming.OnAreaLoadCompleted -= OnAreaLoaded; }
             _streaming = streaming;
@@ -94,7 +110,17 @@ namespace Game.Runtime
 
         private void OnAreaLoaded(string path)
         {
-            if (areaPaths != null && Array.IndexOf(areaPaths, path) >= 0) { QueueSave(); }
+            if (areaPaths == null || Array.IndexOf(areaPaths, path) < 0) { return; }
+            if (arrivalTravel != null) { arrivalTravel.DiscoverArrival(path); }
+            QueueSave();
+        }
+
+        private void CheckCompletion()
+        {
+            bool completed = _flags.GetGlobalFlag(completionFlag);
+            bool justCompleted = completed && !_completed;
+            _completed = completed;
+            if (justCompleted) { QueueSave(); }
         }
 
         private void OnEncounterEnded(ChallengeState state)

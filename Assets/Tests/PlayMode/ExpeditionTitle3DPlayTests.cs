@@ -50,6 +50,7 @@ namespace Game.Tests.PlayMode
                 SceneManager.SetActiveScene(_testScene);
                 yield return SceneManager.UnloadSceneAsync(_title);
             }
+            yield return UnloadJourney();
             yield return UnloadWorld();
             if (Directory.Exists(_folder)) { Directory.Delete(_folder, recursive: true); }
         }
@@ -824,11 +825,11 @@ namespace Game.Tests.PlayMode
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(checkpoint));
         }
 
-        private IEnumerator LoadTitle(bool waitForSlots = true)
+        private IEnumerator LoadTitle(bool waitForSlots = true, string titlePath = k_Title)
         {
             void Configure(Scene scene, LoadSceneMode _)
             {
-                if (ExpeditionSceneLoading.CanonicalPath(scene.path) != k_Title) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(scene.path) != titlePath) { return; }
                 _title = scene;
                 Find<ExpeditionTitle3D>(scene, "Expedition title").SetStoreForTest(_store);
                 Assert.That(SceneManager.SetActiveScene(scene), Is.True);
@@ -837,7 +838,7 @@ namespace Game.Tests.PlayMode
             SceneManager.sceneLoaded += Configure;
             try
             {
-                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_Title, new LoadSceneParameters(LoadSceneMode.Additive));
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(titlePath, new LoadSceneParameters(LoadSceneMode.Additive));
                 yield return null;
             }
             finally { SceneManager.sceneLoaded -= Configure; }

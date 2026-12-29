@@ -235,6 +235,12 @@ namespace Game.Runtime
         {
             VisualElement chart = _overlay.Q("map-chart");
             VisualElement labels = _overlay.Q("map-areas");
+            // 縦に連なる遠征では既存の ScrollView 内に各地名の行を確保する。
+            if (areas.Length > 10)
+            {
+                chart.style.height = labels.style.height = areas.Length * 48f;
+                labels.style.width = 300f;
+            }
             chart.Clear();
             labels.Clear();
             int visited = 0;
@@ -262,6 +268,12 @@ namespace Game.Runtime
                 label.AddToClassList("map-area-label--" + state);
                 label.style.top = PercentFromNorth(bounds.center.y);
                 labels.Add(label);
+                if (current && areas.Length > 10)
+                {
+                    // 全区画のレイアウトが確定した後に、開いた時点の現在地を表示する。
+                    label.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
+                        label.schedule.Execute(() => label.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(label)));
+                }
             }
             RenderPins(chart);
             _marker = new VisualElement { name = "map-knight", pickingMode = PickingMode.Ignore };

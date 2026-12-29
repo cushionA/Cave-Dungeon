@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Game.Tests.EditMode
+{
+    public sealed class Integration_LongExpeditionTests
+    {
+        private const string k_Hub = "Assets/Scenes/LongExpedition3D.unity";
+        private static string PathOf(int index) => $"Assets/Scenes/LongExpedition/Reach{index:00}.unity";
+
+        private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
+            scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
+
+        [Test]
+        public void LongExpedition_HubOwnsEveryReach_AndUsesIsolatedSave()
+        {
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(k_Hub), k_Hub);
+            Scene scene = EditorSceneManager.OpenPreviewScene(k_Hub);
+            try
+            {
+                SerializedObject controller = new SerializedObject(All<LevelStreamingController>(scene).Single());
+                SerializedProperty stages = controller.FindProperty("stageAssets");
+                Assert.AreEqual(24, stages.arraySize);
+                Assert.AreEqual("LongExpedition3D",
+                    new SerializedObject(All<ExpeditionSavePoint3D>(scene).Single()).FindProperty("saveFolder").stringValue);
+                for (int i = 1; i <= 24; i++)
+                {
+                    SerializedProperty stage = stages.GetArrayElementAtIndex(i - 1);
+                    Assert.AreEqual(PathOf(i), stage.FindPropertyRelative("scenePath").stringValue);
+                    Assert.AreEqual($"reach-{i:00}", stage.FindPropertyRelative("stageId").stringValue);
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void LongExpedition_CampHasValidDeploymentPointsAndNoRemovedEncounters()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene(k_Hub);
+            try
+            {
+                using var deployment = new SerializedObject(All<ExpeditionSummonDeployment3D>(scene).Single());
+                Assert.AreEqual(0, deployment.FindProperty("encounters").arraySize);
+                SerializedProperty points = deployment.FindProperty("deploymentPoints");
+                Assert.GreaterOrEqual(points.arraySize, 2);
+                for (int i = 0; i < points.arraySize; i++)
+                {
+                    Assert.IsNotNull(points.GetArrayElementAtIndex(i).objectReferenceValue, $"出撃地点 {i}");
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void LongExpedition_EachReach_HasPlayableContentAndReciprocalLinks()
+        {
+            HashSet<string> rewards = new HashSet<string>();
+            for (int i = 1; i <= 24; i++)
+            {
+                string path = PathOf(i);
+                Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path), path);
+                Scene scene = EditorSceneManager.OpenPreviewScene(path);
+                try
+                {
+                    Assert.IsTrue(scene.GetRootGameObjects().Any(root => root.GetComponent<ExpeditionStageFloor3D>() != null), path);
+                    Assert.AreEqual(i % 4 == 0 ? 1 : 0, All<BossEncounter3D>(scene).Count(), path);
+                    Assert.AreEqual(i == 24 ? 3 : 2, All<Lever3D>(scene).Count(), path);
+                    Assert.IsTrue(All<WorldItemPickup3D>(scene).Any(), path);
+                    ExplorationExperience3D discovery = All<ExplorationExperience3D>(scene).Single();
+                    Assert.IsTrue(rewards.Add(new SerializedObject(discovery).FindProperty("rewardId").stringValue), path);
+                    SerializedProperty points = new SerializedObject(All<OrdinaryEnemySpawner3D>(scene).Single()).FindProperty("spawnPoints");
+                    Assert.GreaterOrEqual(points.arraySize, 8, path);
+                    HashSet<string> ids = new HashSet<string>();
+                    for (int j = 0; j < points.arraySize; j++)
+                    {
+                        SerializedProperty point = points.GetArrayElementAtIndex(j);
+                        Assert.IsTrue(ids.Add(point.FindPropertyRelative("id").stringValue), path);
+                        Assert.IsNotNull(point.FindPropertyRelative("prefab").objectReferenceValue, path);
+                        Assert.IsNotNull(point.FindPropertyRelative("pose").objectReferenceValue, path);
+                    }
+                    HashSet<string> loads = new HashSet<string>();
+                    HashSet<string> unloads = new HashSet<string>();
+                    foreach (AreaBoundaryTrigger3D boundary in All<AreaBoundaryTrigger3D>(scene))
+                    {
+                        SerializedObject data = new SerializedObject(boundary);
+                        Assert.IsTrue(boundary.GetComponent<BoxCollider>().isTrigger, path);
+                        Assert.IsTrue(boundary.GetComponent<Rigidbody>().isKinematic, path);
+                        if (data.FindProperty("passageBarrier").objectReferenceValue != null)
+                            loads.Add(data.FindProperty("sceneToLoad").stringValue);
+                        unloads.Add(data.FindProperty("sceneToUnload").stringValue);
+                    }
+                    if (i > 1) { Assert.Contains(PathOf(i - 1), loads.ToArray(), path); Assert.IsTrue(unloads.Contains(PathOf(i - 1)), path); }
+                    if (i < 24) { Assert.Contains(PathOf(i + 1), loads.ToArray(), path); Assert.IsTrue(unloads.Contains(PathOf(i + 1)), path); }
+                }
+                finally { EditorSceneManager.ClosePreviewScene(scene); }
+            }
+        }
+    }
+}

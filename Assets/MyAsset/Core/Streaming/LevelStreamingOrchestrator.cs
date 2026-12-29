@@ -161,6 +161,24 @@ namespace Game.Core
             return null;
         }
 
+        /// <summary>往路のロード中に引き返したとき、復路の区画を維持し往路を解放する。</summary>
+        public void RetreatFromPendingArea(string incoming, string retained)
+        {
+            incoming = GetRegisteredName(incoming);
+            retained = GetRegisteredName(retained);
+            if (incoming == null || incoming == retained || !IsAvailableArea(retained)) { return; }
+            // 最後の OnTriggerStay と OnTriggerExit の間に往路のロードが完了することがある。
+            if (incoming == _logic.ActiveScene)
+            {
+                if (TryActivateLoadedArea(retained)) { RequestAreaUnload(incoming); }
+                return;
+            }
+            if (retained != _logic.ActiveScene || !_pendingLoads.Contains(incoming) || _preloads.ContainsKey(incoming)) { return; }
+            var abandoned = new AreaPreload(incoming);
+            abandoned.Discard();
+            _preloads.Add(incoming, abandoned);
+        }
+
         public bool IsAreaLoadPending(string sceneName) => _pendingLoads.Contains(GetRegisteredName(sceneName));
 
         /// <summary>常駐済みの到着先を、別区画の解放完了後に活動化できる。</summary>

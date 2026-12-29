@@ -3422,5 +3422,233 @@
       "object": "[PLACEHOLDER] Right Gold band"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-3d-warning-hud",
+    "feature": "LongExpedition3D",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-mine-foreman",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Mine foreman（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-expedition-sister",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition sister（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-knight",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-expedition-save-point",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition save point（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Expedition save point"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-expedition-mock-merchant",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition mock merchant（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Expedition mock merchant"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-expedition-weapon-pickup",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition weapon pickup（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Expedition weapon pickup"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-journey3d-expedition-supply-chest",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition supply chest（LongExpedition3D）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Expedition supply chest"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-binding",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Binding",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Binding"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-pages",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Pages",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Pages"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-gold-band",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Gold band",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Gold band"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-spine",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Spine",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Spine"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-grimoire",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の表示 Grimoire",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Grimoire"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-right-binding",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Binding",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Right Binding"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-right-pages",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Pages",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Right Pages"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "journey-ph-combat-book-right-gold-band",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "炎の魔導書の右側 Gold band",
+    "priority": "medium",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition3D.unity",
+      "object": "[PLACEHOLDER] Right Gold band"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "long-expedition-bolt",
+    "feature": "LongExpedition3D",
+    "type": "Prefab",
+    "description": "遠距離の術師。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongBolt.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "long-expedition-burst",
+    "feature": "LongExpedition3D",
+    "type": "Prefab",
+    "description": "近距離の術師。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongBurst.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "long-expedition-captain",
+    "feature": "LongExpedition3D",
+    "type": "Prefab",
+    "description": "出口の隊長。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongCaptain.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "long-expedition-sentinel",
+    "feature": "LongExpedition3D",
+    "type": "Prefab",
+    "description": "各地域の番人。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongSentinel.prefab",
+    "status": "pending"
   }
 ]
