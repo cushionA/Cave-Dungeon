@@ -767,20 +767,40 @@
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
           "symbol": "ExpeditionShopPanel3D.Trade / UpdateBalance",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.AddFromShop / CaptureDefeatBalance",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionRetry.cs",
+          "symbol": "ExpeditionRetry.TryPrepare / TryRestoreCheckpoint",
+          "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、再開後の補給、回復薬の1円での売却と20円での購入、所持金上限時の表示と買い戻しを確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、再開後の補給、回復薬の1円での売却と20円での購入、所持金上限時の表示と買い戻しを確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\n#628。店頭の再補給・1円売却・入金上限と、Defeat_MerchantDraughtSale での再挑戦を確認。薬3個を保存後、67円から1個売って68円、敗北後には3個に戻り残高と保存ファイルが54円。上限なしの取引の試験も維持。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でPlayMode 5件が成功。",
       "verification_hashes": {
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
+        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "5e77b18d60091cc893c8d655f1dde7744013c4917ab575e36f5795355298301e",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "85d1eb0df75edbb935a07603bff7abedd55c62236bd8f5a52af61f14ab0534d2",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "1357efed49ba5b6baba5e61b966c523230d2176c5107a8f9a197efd19f43f306",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "bfba6b381a58dd89486baa2b987aef3e741a76c1820b09bae89051817deae271",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7bded257e31fe9df56281e405ceb6d3b23f57e437f3173ad539e1f45e3951425"
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "cda1b44072b3b7f64fcbb6a03e84a2503f92177cf119c3a85bfd0661b0591dc5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "f90e9ab91ff344d88fcb6619cbae2fd48174db54f5f08b765455c992378ab600",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "9434bf1db34c918a31e43af9b167f4d63d3cd0e31b6a451a11ae855f756805a1",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "544abcf002e9b68565e18a28ca760296112989883019c6c0e24164cd18f5e5e0",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "807e2a763a56d1debcdece06bff3b3b0de64dd6e1f7085b400104841d1b46118",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7bded257e31fe9df56281e405ceb6d3b23f57e437f3173ad539e1f45e3951425",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "41ad1ef26277e7d4f03692249288810ea8fccd9b4f189eeac7379f0693322ced"
       }
     }
   },
@@ -1179,7 +1199,7 @@
     "feature": "ExpeditionWorld_FlagConditions3D",
     "path": {
       "key": "gate-native-3d-shop-purchases-by-story-flags",
-      "title": "店員の区画と進行フラグで商品を購入できるようにする",
+      "title": "店員の区画と進行フラグ、今周の依頼帳で購入条件を判定する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -1196,7 +1216,7 @@
         },
         {
           "file": "Assets/Integration/QuestMachineBridge.cs",
-          "symbol": "QuestMachineBridge",
+          "symbol": "QuestMachineBridge（工兵の解放）",
           "kind": "call"
         },
         {
@@ -1221,7 +1241,7 @@
         },
         {
           "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
-          "symbol": "坑道の弩 4202 / purchaseConditions",
+          "symbol": "坑道の重弩 4203 / requiredQuestId / purchaseConditions / alternateConditions",
           "kind": "read"
         },
         {
@@ -1255,6 +1275,16 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionQuestJournalSources.FindUnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "PixelCrushersSaveSlotBridge.HasCompletedQuest",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
           "symbol": "ExpeditionShopPanel3D.UpdateTotals / Trade",
           "kind": "output"
@@ -1264,27 +1294,31 @@
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs"
       ],
-      "notes": "店員のシーンと進行を記録する区画に応じて購入条件を照合する。#539 で旧版の弩の販売を終了し、通常遠征は測量報告と番人撃破、暁鐘は第4区画の番人撃破で重弩を販売する。現行試験は AuthoredMockMerchant_。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、商店の進行条件、測量の報告、通常遠征と暁鐘の遠征での重弩の解禁を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "店員のシーンと進行を記録する区画に応じて購入条件を照合する。#539 で旧版の弩の販売を終了し、通常遠征は測量報告と番人撃破、暁鐘は第4区画の番人撃破で重弩を販売する。現行試験は AuthoredMockMerchant_。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、商店の進行条件、測量の報告、通常遠征と暁鐘の遠征での重弩の解禁を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\n#618。HeavyCrossbow と AuthoredSentinel で工兵の引継ぎ、前周だけの報告と両周未報告での販売拒否、今周報告後の購入と重複購入の防止を確認。通常遠征と暁鐘の店、条件更新と依頼帳の復元も試験。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でPlayMode 8件が成功。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "01cc07903b9d227367d802d9a4a49bd7997aaf49f39a774218538166f1784632",
         "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "14aa7499b6ddf5d51c3fcafd5c0cac0287c6e6cd67d3801b955471994f155a9d",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "85d1eb0df75edbb935a07603bff7abedd55c62236bd8f5a52af61f14ab0534d2",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "cda1b44072b3b7f64fcbb6a03e84a2503f92177cf119c3a85bfd0661b0591dc5",
         "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "7565c6612b18541603fbaaea8fad4e7e4ce8a6744459953ab77e63d70f894160",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "9434bf1db34c918a31e43af9b167f4d63d3cd0e31b6a451a11ae855f756805a1",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "f96197e51fb8eaca1e339b776ee319f060697391f5b3bab08a759e0dec3d20b5",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "1357efed49ba5b6baba5e61b966c523230d2176c5107a8f9a197efd19f43f306",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "544abcf002e9b68565e18a28ca760296112989883019c6c0e24164cd18f5e5e0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "aaed5878314431e05e8f8c3e1a21aca7206ff98c19d712ac850a9bc8c8b72801",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs": "134ce07ba43d1aba0f0e098788b633447a2ead08841cd65c8d0a43b892082dd7",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7bded257e31fe9df56281e405ceb6d3b23f57e437f3173ad539e1f45e3951425",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "0bbc3e74bf30a6e6ea8577991e18521d94700cece0aaaebfca7744c4a029dd95",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "0a3d5ca1f182af31a84652697ed342c8d9e318bb6c02ec8da9ab03434f196ef0",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
       }
@@ -18460,6 +18494,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/Shop/ShopBuyback.cs",
+          "symbol": "ShopBuyback.IndexOf",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
           "symbol": "ShopLogic.BuyBack",
           "kind": "call"
@@ -18478,6 +18517,11 @@
           "file": "Assets/MyAsset/Core/Shop/ShopBuyback.cs",
           "symbol": "ShopBuyback.Synchronize（スロット・ロードの世代で空にする）",
           "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.UpdateTotals / RebuildBuyback",
+          "kind": "output"
         }
       ],
       "tests": [
@@ -18486,18 +18530,18 @@
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。\n所持金上限付近では、受け取れる額を表示し、入金額と買い戻し額を揃える。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。\n所持金上限付近では、受け取れる額を表示し、入金額と買い戻し額を揃える。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#625。BuybackFocus で空き・残高不足時の連続決定、一覧更新と成功後の決定先を確認。ShopBuyback、再挑戦、実店舗の売買と入金上限も確認。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でEditMode 12件、PlayMode 5件が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "3d2549ef91062572600df9819f088451245a75a5f07f04b6698a303453a77a48",
-        "Assets/MyAsset/Core/Shop/ShopBuyback.cs": "a5dc1e1e7b4de7bade298c3561c13d9631c63bdff19aea4892d2c51c4d7edcbe",
-        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "83496d7c307c70ac250a165b961f6d029ecc5f0a48f8d22e33e100118d2063a2",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "5a34e9d834d74199be1ce0ee987ddc6bcbff30c5d9dce76fa7e9b9761799cc77",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "2b1c96536bd89678adac8bd0d3497e4c5149bcec0fc5a0e3ef66eebf807e5f54",
+        "Assets/MyAsset/Core/Shop/ShopBuyback.cs": "6bae61d3af153a3f6ebe29cca1191500c5ae60ae10e7bd19951a0c058168635f",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "9434bf1db34c918a31e43af9b167f4d63d3cd0e31b6a451a11ae855f756805a1",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "ada92e040d504f6c164d830fe6975642b68c70ebf3e76bb88cef1195679130cb",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "cfddec28b4b58f73c13289f2da625fc9204bf0fa76f72ab7e3b5f2c154d572d5",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "5572f1ba7a0b068c2f4b450f3f3e68ace413b99cf0e4a106ba734ce50291d239"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "807e2a763a56d1debcdece06bff3b3b0de64dd6e1f7085b400104841d1b46118",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c"
       }
     }
   },
@@ -24791,8 +24835,13 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.TogglePinAtCursor / FindVisiblePin",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Map/MapPins.cs",
-          "symbol": "MapPins.TryAdd / FindNearest / RemoveAt",
+          "symbol": "MapPins.TryAdd / RemoveAt",
           "kind": "write"
         },
         {
@@ -24823,19 +24872,21 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/MapPinsTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "#337。ピンは最大10個、スロットごとに保存し、旧セーブでは空。ミニマップは北が上、騎士中心の30m四方。未探索の区画は描かず、騎士の操作中だけ表示する。シスターは実シーンの CompanionController3D を参照する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 7件成功。全体地図に置いたピンのミニマップ表示とロード後の復元を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 10件、PlayMode.T8YUI0Re 9件成功。",
+      "notes": "#337。ピンは最大10個、スロットごとに保存し、旧セーブでは空。ミニマップは北が上、騎士中心の30m四方。未探索の区画は描かず、騎士の操作中だけ表示する。シスターは実シーンの CompanionController3D を参照する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 7件成功。全体地図に置いたピンのミニマップ表示とロード後の復元を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 10件、PlayMode.T8YUI0Re 9件成功。\n#616。MapPinsTests で10個の上限、削除、再追加と復元を確認。AuthoredMap_PinPlaced でミニマップと再読込を、通常遠征の AuthoredMap_DistantPin_ と暁鐘の WorldMap_DistantPin_ で表示中の印の選択を確認。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でEditMode 10件、PlayMode 3件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
-        "Assets/MyAsset/Core/Map/MapPins.cs": "0fb689ce9c22f9226bc82c5ae26e2f961ab6f5b80d4f56c85f1eb275acfac043",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "0853c1a3caae0ed8fee299f83d217f8ae3613c2e13509364a0ee74fe090506a5",
+        "Assets/MyAsset/Core/Map/MapPins.cs": "33633898ea1fc3e77bb92fc2bd1f942e039c8d4206b42def0dc1231b53c89ec9",
         "Assets/MyAsset/Core/Map/MapProjection.cs": "54f961e6057e698df7b4a3ceefdb46b1cec5e3bf33939eb16c096b22e6b90f43",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "ccc97a084749b38e02f97c5a3bdb69c29df01cb1a3d77d1b27add969e98b7539",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "478dc554dd7ae78e381cf3f6a72bdfb4b16e46df18083e5ed5e09ac87a38204e",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
-        "Assets/Tests/EditMode/MapPinsTests.cs": "a855c1df222a1d150e52cc674e0103627224ab374b0189d7a7376d5ec5102c94",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87"
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "c3f72e6d311b31aba8d65ca48a17b077e5183cf577b663ee16783fba2638337b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
+        "Assets/Tests/EditMode/MapPinsTests.cs": "e800228804d4c7493579a4aa097a6a13848eca93b3aee6138119fa61ef59f860",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "7a18db6768dbba2f8a695afb450534d32ae88d96feab8ac800b3fab086a8a1f3",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
       }
     }
   },
@@ -24883,14 +24934,14 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "#536。通常遠征と暁鐘遠征で北側までカーソルを動かし、決定とクリックでピンを追加・削除する。中心と縁を選んだときの個数、編集後のスクロール位置を試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、通常・暁鐘遠征での遠方のピンの選択と移動後の表示位置を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "#536。通常遠征と暁鐘遠征で北側までカーソルを動かし、決定とクリックでピンを追加・削除する。中心と縁を選んだときの個数、編集後のスクロール位置を試験する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、通常・暁鐘遠征での遠方のピンの選択と移動後の表示位置を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\n#616。未使用の半径判定を削除し、通常遠征と暁鐘の DistantPin で遠方の印の選択を再確認。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でPlayMode 2件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Map/MapPins.cs": "0fb689ce9c22f9226bc82c5ae26e2f961ab6f5b80d4f56c85f1eb275acfac043",
+        "Assets/MyAsset/Core/Map/MapPins.cs": "33633898ea1fc3e77bb92fc2bd1f942e039c8d4206b42def0dc1231b53c89ec9",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "c3f72e6d311b31aba8d65ca48a17b077e5183cf577b663ee16783fba2638337b",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
         "Assets/MyAsset/UI/ExpeditionWorldMap.uss": "f1727e9f3f3343668bf66d40ddd822cc3ea08d903e539f4676c6fdb20ab3a3ac",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "7a18db6768dbba2f8a695afb450534d32ae88d96feab8ac800b3fab086a8a1f3",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
       }
     }
   },
