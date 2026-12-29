@@ -26195,5 +26195,54 @@
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "3af3209da29e7142b9f98479238ecb492ee1a50a3fcaa133fd79679ca93c5ba2"
       }
     }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "validate-expedition-scene-registration",
+      "title": "遠征のシーン一覧と Addressables、暁鐘の区画・地点・ステージ ID を照合する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": ".github/workflows/reference-links.yml",
+          "symbol": "tools/check_expedition_scenes.py",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/check_expedition_scenes.py",
+          "symbol": "def scene_catalog",
+          "kind": "read"
+        },
+        {
+          "file": "tools/check_build_placeholders.py",
+          "symbol": "def included_catalog_entries / def validate_expedition_catalog",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_expedition_scenes.py",
+          "symbol": "def validate_reaches",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_expedition_scenes.py",
+          "symbol": "def main",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_check_expedition_scenes.py",
+        "tools/test_pre_build_validation.sh"
+      ],
+      "notes": "#565 Linux の Python で検査コマンドを実行し、遠征の33シーンと暁鐘の24区画が一致した。16件のテストで片側の登録漏れ、重複、実体や GUID の不在・不一致、区画と ID の対応、検査前後の内容と更新日時の保持を確認した。ビルド前検査のシェルテストも成功した。",
+      "verification_hashes": {
+        ".github/workflows/reference-links.yml": "fe904c861521f214c06eb970c395584c3539685752ae57a6b0e5ab349d6d85fd",
+        "tools/check_build_placeholders.py": "2d8c799daea53e49d0bb895a2e6cbd589732334db90189f4d1d4ec9d566cac41",
+        "tools/check_expedition_scenes.py": "301bffe829a6f405f3f7281d715ca7d05b696980b05f6ee0faa8803e7b982c41",
+        "tools/test_check_expedition_scenes.py": "2e6f0135b2fa88b9594487fd6cd5a819387d6f85b88add7119b489968725c847",
+        "tools/test_pre_build_validation.sh": "08fc449efa4d31e5ec9dd7dd10e3e9fdf10d5353927a79cc0f2aeec29163c216"
+      }
+    }
   }
 ]

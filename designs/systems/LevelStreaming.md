@@ -102,4 +102,6 @@ public class SceneRegistry : ScriptableObject
 
 第4・12・20区画の番人は、地面攻撃の命中半径（1.15 m）まで接近してから攻撃を始める。生成時に技の半径を接近停止距離に使う。第8・16・24区画の遠距離攻撃は別の射程を使う。
 
+遠征のシーン一覧の各パスには、ビルド対象の Addressables に同名のアドレスが1件あり、対応するシーンの `.meta` と GUID が一致する。暁鐘の区画 `ReachNN.unity` は、野営地の自動保存対象に1件だけ登録し、地図の区画 ID、転移先と現地の地点 ID、ステージ ID を `reach-NN` に揃える。PR の [登録検査](../../tools/check_expedition_scenes.py) でこれらの対応を確認する。
+
 [経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第24区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
