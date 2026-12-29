@@ -100,9 +100,8 @@ namespace Game.Runtime
 
         private const int k_ShortcutSlotCount = 4;
 
-        // 新規モード追加時のデフォルト判定間隔（min/max 秒）。ゆらぎ範囲。
-        private const float k_DefaultJudgeIntervalMin = 0.4f;
-        private const float k_DefaultJudgeIntervalMax = 0.6f;
+        private const float k_DefaultTargetInterval = 0.4f;
+        private const float k_DefaultActionInterval = 0.6f;
 
         // トースト通知の表示時間（ミリ秒）。USSトランジションのフェードアウトと重ならないよう余裕を取る。
         private const int k_ToastVisibleDurationMs = 2200;
@@ -954,7 +953,7 @@ namespace Game.Runtime
                     targetSelects = new[] { NearestEnemy() },
                     targetRules = new[] { AlwaysTarget(0) },
                     defaultActionIndex = 0,
-                    judgeInterval = new Vector2(k_DefaultJudgeIntervalMin, k_DefaultJudgeIntervalMax),
+                    judgeInterval = new Vector2(k_DefaultTargetInterval, k_DefaultActionInterval),
                 };
                 bool ok = _logic.AddModeToBuffer(emptyMode);
                 if (!ok)

@@ -148,35 +148,31 @@ namespace Game.Runtime
         internal readonly struct ProjectileCredit
         {
             private readonly SaveManager _saves;
-            private readonly ulong _load;
-            private readonly ulong _selection;
-            private readonly ActorRef _player;
+            private readonly ProjectileReward _reward;
             private readonly ActorRef _partySource;
 
             internal ProjectileCredit(ActorRef source)
             {
                 _saves = GameManager.Saves;
-                _load = _saves.LoadRevision;
-                _selection = _saves.ActiveSlotRevision;
-                _player = GameManager.Events.ProgressionOwner;
+                ActorRef player = GameManager.Events.ProgressionOwner;
+                _reward = new ProjectileReward(_saves, player);
                 _partySource = default;
-                if (!source.IsValid || !_player.IsValid || _saves.IsApplyingLoad
+                if (!source.IsValid || !player.IsValid || _saves.IsApplyingLoad
                     || (GameManager.Data.GetFlags(source.Hash).OriginalBelong & CharacterBelong.Ally) == 0
-                    || GameManager.Data.GetManaged(_player.Hash) is not CharacterActor3D knight || knight == null
+                    || GameManager.Data.GetManaged(player.Hash) is not CharacterActor3D knight || knight == null
                     || !knight.TryGetComponent(out PlayerProgression3D progression)
-                    || !progression.TryReadPlayer(out ActorRef current) || current != _player) { return; }
-                if (progression.IsPartyKiller(source, _player)) { _partySource = source; }
+                    || !progression.TryReadPlayer(out ActorRef current) || current != player) { return; }
+                if (progression.IsPartyKiller(source, player)) { _partySource = source; }
             }
 
-            private bool IsCurrent => _saves != null && _saves == GameManager.Saves
-                && _saves.LoadRevision == _load && _saves.ActiveSlotRevision == _selection
-                && GameManager.Events.ProgressionOwner == _player;
+            private bool IsCurrent => _saves == GameManager.Saves && _reward.IsCurrent(_saves)
+                && GameManager.Events.ProgressionOwner == _reward.Owner;
 
             // 待機終了と反射で帰属を取り直すときも、旧スロットの弾を新しい進行に移さない。
             internal ProjectileCredit TransferTo(ActorRef source) => IsCurrent ? new ProjectileCredit(source) : default;
 
-            internal ActorRef RecipientFor(ActorRef source) =>
-                _partySource.IsValid && _partySource == source && IsCurrent ? _player : default;
+            internal ProjectileReward ForSource(ActorRef source) =>
+                _partySource.IsValid && _partySource == source && IsCurrent ? _reward : default;
         }
 
         private bool IsPartyKiller(ActorRef killer, ActorRef player)

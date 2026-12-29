@@ -232,16 +232,17 @@ namespace Game.Runtime
             bool sameTarget = !targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef));
             GameEvents events = GameManager.Events;
             GameEvents.ResolvedDeath death = default;
+            // 失効した弾も非飛翔体（null）とは区別し、現在の部隊から再判定しない。
+            ProjectileReward? party = attack.isProjectile ? reward.ForSource(result.attackerRef) : null;
             if (result.isKill && targetRef.IsValid)
             {
-                ActorRef? party = attack.isProjectile ? reward.RecipientFor(result.attackerRef) : null;
-                death = events.ResolveDefeat(targetRef, result.attackerRef, party);
+                death = events.ResolveDefeat(targetRef, result.attackerRef, party?.Owner);
                 if (actors.IsCurrent(targetRef)) { GameManager.StatusEffects.ClearAll(hash); }
             }
             else if (sameTarget)
             {
                 result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
-                    attack.attackContext, hash, result.guardResult, guardStatusCut);
+                    attack.attackContext, hash, result.guardResult, guardStatusCut, party);
                 if (friendlyHit && _character != null && _character.Definition != null)
                 {
                     GameManager.StatusEffects.RecordConfusionFriendlyDamage(targetRef, result.totalDamage,

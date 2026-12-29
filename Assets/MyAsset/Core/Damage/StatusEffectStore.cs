@@ -12,6 +12,7 @@ namespace Game.Core
         public int sourceHash;
         public StatusEffectId effectId;
         public int damage;
+        internal ProjectileReward? projectileReward;
         internal float firstPulseDelay;
         internal long activationOrder;
     }
@@ -34,6 +35,7 @@ namespace Game.Core
         private int[] _targetHashes;
         private int[] _sourceHashes;
         private ActorRef[] _sourceRefs;
+        private ProjectileReward?[] _projectileRewards;
         private ActorRef[] _targetRefs;
         private StatusEffectId[] _effectIds;
         private double[] _accumulationUnits;
@@ -62,6 +64,7 @@ namespace Game.Core
             _targetHashes = new int[length];
             _sourceHashes = new int[length];
             _sourceRefs = new ActorRef[length];
+            _projectileRewards = new ProjectileReward?[length];
             _targetRefs = new ActorRef[length];
             _effectIds = new StatusEffectId[length];
             _accumulationUnits = new double[length];
@@ -183,11 +186,12 @@ namespace Game.Core
         public bool Accumulate(int targetHash, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, int sourceHash = 0)
             => AccumulateInternal(targetHash, info, defense, sourceHash, default, default);
 
-        public bool Accumulate(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source)
-            => AccumulateInternal(target.Hash, info, defense, source.Hash, target, source);
+        public bool Accumulate(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source,
+            in ProjectileReward? reward = null)
+            => AccumulateInternal(target.Hash, info, defense, source.Hash, target, source, reward);
 
         private bool AccumulateInternal(int targetHash, in StatusEffectInfo info, in ResolvedStatusEffectDefense defense,
-            int sourceHash, ActorRef targetRef, ActorRef sourceRef)
+            int sourceHash, ActorRef targetRef, ActorRef sourceRef, in ProjectileReward? reward = null)
         {
             if (!IsValidInfo(info))
             {
@@ -224,7 +228,7 @@ namespace Game.Core
                     }
                 }
             }
-            return ApplyInternal(targetHash, info, sourceHash, targetRef, sourceRef);
+            return ApplyInternal(targetHash, info, sourceHash, targetRef, sourceRef, reward);
         }
 
         public bool Apply(int targetHash, StatusEffectInfo info, int sourceHash = 0)
@@ -240,11 +244,12 @@ namespace Game.Core
             return !defense.immune && ApplyInternal(targetHash, info, sourceHash, default, default);
         }
 
-        public bool Apply(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source)
+        public bool Apply(ActorRef target, StatusEffectInfo info, in ResolvedStatusEffectDefense defense, ActorRef source,
+            in ProjectileReward? reward = null)
         {
             if (!IsValidInfo(info)) { return false; }
             ValidateDefense(defense);
-            return !defense.immune && ApplyInternal(target.Hash, info, source.Hash, target, source);
+            return !defense.immune && ApplyInternal(target.Hash, info, source.Hash, target, source, reward);
         }
 
         private static void ValidateDefense(in ResolvedStatusEffectDefense defense)
@@ -265,7 +270,7 @@ namespace Game.Core
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
         private bool ApplyInternal(int targetHash, in StatusEffectInfo info, int sourceHash,
-            ActorRef targetRef, ActorRef sourceRef)
+            ActorRef targetRef, ActorRef sourceRef, in ProjectileReward? reward = null)
         {
             if (!IsValidInfo(info))
             {
@@ -284,6 +289,8 @@ namespace Game.Core
             _tickIntervals[index] = interval;
             _elapsedTimes[index] = 0d;
             _durations[index] = SimulationTime.EffectSeconds(info.duration);
+            // 同じ付与元による再発症では、周期ダメージとその帰属を一緒に更新する。
+            _projectileRewards[index] = reward;
             _tickDamageUnits[index] = DamageCalculator.ToUnits(Math.Max(0f, info.tickDamage));
             _modifiers[index] = Math.Min(1f, Math.Max(0f, info.modifier));
             _stackCounts[index] = wasActive ? Math.Min(_stackCounts[index] + 1, maxStack) : 1;
@@ -375,6 +382,7 @@ namespace Game.Core
                         sourceHash = _sourceHashes[i],
                         targetRef = _targetRefs[i],
                         sourceRef = _sourceRefs[i],
+                        projectileReward = _projectileRewards[i],
                         effectId = _effectIds[i],
                         damage = damage,
                         firstPulseDelay = (float)(first * _tickIntervals[i] - timer),
@@ -580,6 +588,7 @@ namespace Game.Core
             _sourceHashes[index] = _sourceHashes[last];
             _targetRefs[index] = _targetRefs[last];
             _sourceRefs[index] = _sourceRefs[last];
+            _projectileRewards[index] = _projectileRewards[last];
             _effectIds[index] = _effectIds[last];
             _accumulationUnits[index] = _accumulationUnits[last];
             _elapsedTimes[index] = _elapsedTimes[last];
@@ -602,6 +611,7 @@ namespace Game.Core
             Array.Resize(ref _sourceHashes, capacity);
             Array.Resize(ref _targetRefs, capacity);
             Array.Resize(ref _sourceRefs, capacity);
+            Array.Resize(ref _projectileRewards, capacity);
             Array.Resize(ref _effectIds, capacity);
             Array.Resize(ref _accumulationUnits, capacity);
             Array.Resize(ref _elapsedTimes, capacity);

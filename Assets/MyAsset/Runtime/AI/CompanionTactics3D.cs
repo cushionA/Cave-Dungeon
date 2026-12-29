@@ -321,7 +321,11 @@ namespace Game.Runtime
             }
 
             bool accepted = ResolveMode(orderAttempt, permitModeChange, deltaTime, out bool waitForBoundary);
-            if (evaluateActions && hasObservation && !waitForBoundary && _motion != ActionCommandKind.MpRecover)
+            if (_motion == ActionCommandKind.MpRecover)
+            {
+                _judgment.ElapseIntervals(deltaTime);
+            }
+            else if (evaluateActions && hasObservation && !waitForBoundary)
             {
                 _judgment.Tick(deltaTime, null, Time.fixedTime);
             }
