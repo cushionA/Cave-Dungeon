@@ -42,6 +42,26 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LevelCap_CustomKnightUsesSameTotalAfterSlotRestore()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            knight.Definition.statCaps = new[] { 1, 1, 1, 0, 1, 0 };
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            yield return null;
+            Assert.IsTrue(growth.TryAwardExploration("all", 2000));
+            Assert.AreEqual(4, growth.Level);
+            Assert.AreEqual(4, growth.AvailablePoints);
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Str));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Mnd));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(4, growth.Level);
+            Assert.AreEqual(3, growth.AvailablePoints);
+            Assert.AreEqual(0, GameManager.PlayerLevel.GetExpForNextLevel());
+            Assert.IsFalse(growth.TryAllocatePoint(StatType.Str));
+        }
+
+        [UnityTest]
         public IEnumerator Discovery_WhenEnteredTwiceAndRestored_GrantsExperienceAndStatsOnce()
         {
             GameObject floor = NewObject("Survey floor", Vector3.down * 0.25f);

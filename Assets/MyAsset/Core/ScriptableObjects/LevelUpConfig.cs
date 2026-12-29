@@ -2,18 +2,12 @@ using UnityEngine;
 
 namespace Game.Core
 {
-    /// <summary>
-    /// レベルアップ機構のハードキャップ設定を保持する ScriptableObject。
-    /// 現状は最大レベルのみ外出しし、他の定数 (k_PointsPerLevel, k_HpPerVit, k_MpPerMnd) は
-    /// LevelUpLogic 側にハードコードで維持する。
-    /// 将来、各ステータス上限からの動的算出最大レベルを導入する際は、
-    /// この SO の maxLevel がハードキャップとして機能し、動的値が超えないことを保証する。
-    /// </summary>
+    /// <summary>6能力の上限が未設定の場合に使う互換設定。</summary>
     [CreateAssetMenu(fileName = "LevelUpConfig", menuName = "Game/LevelUpConfig")]
     public class LevelUpConfig : ScriptableObject
     {
-        /// <summary>最大レベルキャップ。到達後の余剰 exp は破棄される。</summary>
-        [Tooltip("最大レベルキャップ。到達後の余剰 exp は破棄される。")]
+        /// <summary>6能力の上限がない場合の最大レベル。能力上限が揃っている場合はその合計を使う。</summary>
+        [Tooltip("6能力の上限がない場合の最大レベル。能力上限が揃っている場合はその合計を使う。")]
         [Min(1)]
         public int maxLevel = 99;
     }

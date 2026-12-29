@@ -67,22 +67,10 @@ namespace Game.Core
         public const int k_HpPerVit = 10;
         public const int k_MpPerMnd = 5;
 
-        /// <summary>
-        /// LevelUpConfig 未注入時のデフォルト最大レベル。
-        /// 本番は GameManager 初期化時または SetDefaultConfig で LevelUpConfig SO を差し替える。
-        /// </summary>
+        /// <summary>能力上限も設定アセットもない場合の互換値。</summary>
         public const int k_DefaultMaxLevel = 99;
-
-        /// <summary>
-        /// 後方互換用の最大レベル定数。既存テストやコードからの参照を保持するため残置。
-        /// 新規コードは LevelUpConfig SO の maxLevel を参照すること。
-        /// </summary>
         public const int k_MaxLevel = k_DefaultMaxLevel;
 
-        /// <summary>
-        /// プロセス全体でのデフォルト LevelUpConfig。GameManager 初期化時にセットされる想定。
-        /// 未セット時はコンストラクタが内部でランタイム default (maxLevel = k_DefaultMaxLevel) を用意する。
-        /// </summary>
         private static LevelUpConfig s_defaultConfig;
 
         private int _currentExp;
@@ -93,7 +81,7 @@ namespace Game.Core
         private readonly LevelUpConfig _config;
         private Func<int[]> _resolveStatCaps;
 
-        /// <summary>復元時の現世代の騎士から、ポイント割り振りと同じ順の上限を取得する。</summary>
+        /// <summary>現世代の騎士から、ポイント割り振りと同じ順の上限を取得する。</summary>
         public void SetStatCapsResolver(Func<int[]> resolveStatCaps) => _resolveStatCaps = resolveStatCaps;
 
         public int CurrentExp => _currentExp;
@@ -103,7 +91,7 @@ namespace Game.Core
         public CharacterGrowth Growth => new CharacterGrowth { level = _level, allocatedStats = _allocatedStats };
 
         /// <summary>このインスタンスが参照する最大レベルキャップ。</summary>
-        public int MaxLevel => _config != null ? _config.maxLevel : k_DefaultMaxLevel;
+        public int MaxLevel => ResolveMaxLevel(_resolveStatCaps?.Invoke(), _config);
 
         /// <summary>
         /// プロセス全体のデフォルト LevelUpConfig を設定する。
@@ -143,8 +131,10 @@ namespace Game.Core
         /// </summary>
         public int GetExpForNextLevel()
         {
-            return _level >= MaxLevel ? 0 : (int)Math.Min((long)_level * 100, int.MaxValue);
+            return _level >= MaxLevel ? 0 : NextLevelCost();
         }
+
+        private int NextLevelCost() => (int)Math.Min((long)_level * 100, int.MaxValue);
 
         /// <summary>
         /// Adds experience points and triggers level-ups as needed.
@@ -159,13 +149,20 @@ namespace Game.Core
 
             long remainingExp = (long)_currentExp + amount;
             int levelsGained = 0;
-            int maxLevel = MaxLevel;
-
-            while (_level < maxLevel && remainingExp >= GetExpForNextLevel())
+            int[] caps = _resolveStatCaps?.Invoke();
+            int maxLevel = ResolveMaxLevel(caps, _config);
+            int capacity = PointCapacity(caps);
+            long total = (long)_availablePoints + _allocatedStats.str + _allocatedStats.dex + _allocatedStats.intel
+                + _allocatedStats.vit + _allocatedStats.mnd + _allocatedStats.end;
+            while (_level < maxLevel)
             {
-                remainingExp -= GetExpForNextLevel();
+                int cost = NextLevelCost();
+                if (remainingExp < cost) { break; }
+                remainingExp -= cost;
                 _level++;
-                _availablePoints += k_PointsPerLevel;
+                int award = (int)Math.Clamp(capacity - total, 0L, k_PointsPerLevel);
+                _availablePoints += award;
+                total += award;
                 levelsGained++;
             }
 
@@ -179,6 +176,7 @@ namespace Game.Core
         public bool CanAllocatePoint(StatType stat, int[] statCaps = null)
         {
             if (_availablePoints <= 0 || (int)stat > (int)StatType.End) { return false; }
+            statCaps ??= _resolveStatCaps?.Invoke();
             int allocated = GetAllocatedValue(stat);
             return allocated < int.MaxValue
                 && (statCaps == null || statCaps.Length < 6 || allocated < statCaps[(int)stat]);
@@ -229,13 +227,13 @@ namespace Game.Core
 
         /// <summary>
         /// 振り直し: 全てのステータスを 0 に戻し、
-        /// 振れるポイントを `_level * k_PointsPerLevel` に復元する。
+        /// 振れるポイントを能力値の合計上限まで復元する。
         /// 特殊アイテム消費トリガーを想定しているため、コスト処理は呼び出し元の責任。
         /// </summary>
         public void RefundAllStatusPoints()
         {
             _allocatedStats = default;
-            _availablePoints = _level * k_PointsPerLevel;
+            _availablePoints = (int)Math.Min((long)_level * k_PointsPerLevel, PointCapacity(_resolveStatCaps?.Invoke()));
         }
 
         /// <summary>
@@ -304,39 +302,21 @@ namespace Game.Core
             }
         }
 
-        /// <summary>
-        /// statCaps から動的最大レベルを算出し、ハードキャップ (LevelUpConfig.maxLevel) との min を返す。
-        /// 動的最大レベル = sum(statCaps) / k_PointsPerLevel
-        /// 実効最大レベル = Min(dynamicMaxLevel, hardCap)
-        /// statCaps が null または要素数不足の場合は hardCap を返す。
-        ///
-        /// ハードキャップは B3 で導入された <see cref="LevelUpConfig"/> SO (静的デフォルト) を優先参照し、
-        /// SO 未設定時は <see cref="k_DefaultMaxLevel"/> にフォールバックする。これにより SO で
-        /// maxLevel を差し替えれば動的最大レベル算出も自動連動する。
-        /// </summary>
-        public static int GetEffectiveMaxLevel(int[] statCaps)
+        /// <summary>有効な能力上限があれば6項目の合計を使う。レベル1は常に有効。</summary>
+        public static int GetEffectiveMaxLevel(int[] statCaps) => ResolveMaxLevel(statCaps, GetDefaultConfig());
+
+        private static int ResolveMaxLevel(int[] caps, LevelUpConfig config)
         {
-            LevelUpConfig config = GetDefaultConfig();
-            int hardCap = config != null ? config.maxLevel : k_DefaultMaxLevel;
+            if (caps == null || caps.Length < 6) { return config != null ? Math.Max(1, config.maxLevel) : k_DefaultMaxLevel; }
+            return Math.Max(1, PointCapacity(caps));
+        }
 
-            if (statCaps == null || statCaps.Length < 6)
-            {
-                return hardCap;
-            }
-
-            int sum = 0;
-            for (int i = 0; i < 6; i++)
-            {
-                int cap = statCaps[i];
-                if (cap < 0)
-                {
-                    cap = 0;
-                }
-                sum += cap;
-            }
-
-            int dynamicMaxLevel = sum / k_PointsPerLevel;
-            return Math.Min(dynamicMaxLevel, hardCap);
+        private static int PointCapacity(int[] caps)
+        {
+            if (caps == null || caps.Length < 6) { return int.MaxValue; }
+            long total = 0;
+            for (int i = 0; i < 6; i++) { total += Math.Max(0, caps[i]); }
+            return (int)Math.Min(int.MaxValue, total);
         }
 
         public CharacterVitals RecalculateVitals(in CharacterBaseStats basis, in CharacterVitals current)
@@ -379,7 +359,8 @@ namespace Game.Core
         void ISaveableLoadPreflight.ValidateLoad(object data)
         {
             LevelUpSaveData saved = ReadSaveData(data);
-            int maxLevel = MaxLevel;
+            int[] caps = _resolveStatCaps?.Invoke();
+            int maxLevel = ResolveMaxLevel(caps, _config);
             if (saved.level < 1 || saved.level > maxLevel || saved.currentExp < 0
                 || saved.currentExp >= Math.Min((long)saved.level * 100, int.MaxValue)
                 || (saved.level == maxLevel && saved.currentExp != 0) || saved.availablePoints < 0)
@@ -387,7 +368,6 @@ namespace Game.Core
                 throw new FormatException("成長データのレベル、経験値または未使用ポイントが不正です。");
             }
 
-            int[] caps = _resolveStatCaps?.Invoke();
             StatModifier stats = saved.allocatedStats;
             int[] points = { stats.str, stats.dex, stats.intel, stats.vit, stats.mnd, stats.end };
             long total = saved.availablePoints;
@@ -400,7 +380,7 @@ namespace Game.Core
                 total += points[i];
             }
             // 初期ポイントを持たない旧形式と、全振り直しによる level × 3 の両方を許す。
-            if (total > (long)saved.level * k_PointsPerLevel) { throw new FormatException("成長ポイントの総量が上限を超えています。"); }
+            if (total > (long)saved.level * k_PointsPerLevel || total > PointCapacity(caps)) { throw new FormatException("成長ポイントの総量が上限を超えています。"); }
         }
 
         void ISaveable.Deserialize(object data)
