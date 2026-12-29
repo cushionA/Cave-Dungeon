@@ -28007,7 +28007,7 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryProjectiles.cs"
       ],
-      "notes": "#589。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。VictoryProjectiles_ で第8・24区画の番人が放った弾の警告、命中元とHP減少、報酬、封印、敗北時の再挑戦ボタンを検査する。別の敵や騎士の弾は残っても警告を延長しない。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第8・24区画の番人撃破後に残る弾の警告、命中、報酬と敗北後の再挑戦を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#589。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。VictoryProjectiles_ で第8・24区画の番人が放った弾の警告、命中元とHP減少、報酬、封印、敗北時の再挑戦ボタンを検査する。別の敵や騎士の弾は残っても警告を延長しない。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第8・24区画の番人撃破後に残る弾の警告、命中、報酬と敗北後の再挑戦ボタンの有効化を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "23bd4a2a5030a169aecdd2efa20e52f7461a6c0c34971e0b12a848d3c509fc8e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs": "863456b9f71e7553d01128975bb34264b660ea1bd7909fd988166c3ccc3d065e",
