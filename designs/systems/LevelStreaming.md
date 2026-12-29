@@ -119,7 +119,7 @@ Standalone では起動時に環境変数 `CAVE_ENTRY_TIMING=1` を指定する�
 | `active` / `preloaded` | 通知が戻った時点で区画が利用可能か、先読みのみか。到着の保存予約は通知中に行う |
 | `camera-begin` → `camera-end` | 加算シーンの有効化後に画面に描画するメインカメラの URP コールバック間隔。GPU 完了や個々の床の可視性を測る値ではない |
 | `save-queued` → `save-begin` → `save-writing` → `save-ok` / `save-failed` | 到着の保存予約、次フレームでの取得開始、ワーカーへの引き渡し、メインスレッドでの確定結果。ワーカーの待ち時間はフレーム停止時間と区別する |
-| `preview-begin` → `preview-submitted`、`readback-begin` → `readback-end` | [保存用カメラの再描画と読み戻し](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。描画しないテスト実行では出ない |
+| `preview-begin` → `preview-submitted`、`readback-begin` → `readback-end` | [保存用カメラの再描画と読み戻し](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。非同期読み出しでは完了までに複数のフレームが進む。停止時間は各 `late` の `dt` と照合する。描画しないテスト実行では出ない |
 | `late` | フレーム番号、要求からの経過ミリ秒、前回の LateUpdate からの実時間 `dt`。初回描画で待った時間は次の `dt` に現れ得る |
 
 同じ非 Development の Player を同一解像度で起動し、新規スロットで野営地から北へ歩く。区画を解放するまで野営地へ戻り、同じ経路で再入場する。初回と再入場について、実 GPU とソフトウェア描画でそれぞれ環境変数を設定した場合と外した場合を比較する。両方で外部からフレーム提示間隔を記録し、描画デバイス、キャッシュの状態、最長フレーム、境界での移動継続、保存した枠からの再開を照合する。`superseded`（次の要求で打切り）、`sample-limit`（記録上限）、`save-timeout`（300フレーム以内に確定を観測できず）は完走に数えない。

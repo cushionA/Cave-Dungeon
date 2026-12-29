@@ -32,6 +32,24 @@ namespace Game.Tests.PlayMode
             Assert.That(pixels, Has.Length.EqualTo(160 * 90 * 3));
             Assert.That(System.Array.Exists(pixels, value => value != pixels[0]), Is.True, "Expected a view of the expedition.");
             Assert.IsTrue(point.TryAutosaveCurrentSlot(knight.Actor));
+
+            const string flag = "test.preview.snapshot";
+            GameManager.Flags.SetGlobalFlag(flag, true);
+            var ticket = new ExpeditionCheckpoint.AutosaveTicket(GameManager.Saves, point.Store);
+            var pending = point.BeginAutosave(knight.Actor, ticket, () => true);
+            Assert.IsNotNull(pending);
+            GameManager.Flags.SetGlobalFlag(flag, false);
+            try { yield return WaitFor(pending.Poll, "保存画像の読み出しと確定が終わりませんでした。"); }
+            finally { pending.Finish(); }
+            Assert.IsTrue(pending.Succeeded);
+            using (var resumed = new GameManagerCore())
+            {
+                Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves, _store, k_Mock, point.SavePointId, out _));
+                Assert.IsTrue(resumed.Flags.GetGlobalFlag(flag));
+            }
+            pixels = ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true).Screenshot;
+            Assert.That(pixels, Has.Length.EqualTo(SaveDataStore.k_ScreenshotBytes));
+            Assert.IsTrue(System.Array.Exists(pixels, value => value != pixels[0]));
             yield return UnloadWorld();
             yield return LoadTitle();
             Assert.That(Slot(0).parent.Q<Image>("expedition-preview-0"), Is.Not.Null);
