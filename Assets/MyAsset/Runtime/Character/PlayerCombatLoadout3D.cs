@@ -170,7 +170,7 @@ namespace Game.Runtime
 
         private readonly List<ActionExecution> _activeEquipmentActions = new();
         private CharacterActor3D _actor;
-        private PlayerCharacterInput3D _input;
+        private PlayerCharacterInput3D Controls => _actor != null ? _actor.PlayerControls : null;
         private SaveManager _saves;
         private ActorRef _equipmentOwner;
         private WeaponOption _gripWeapon;
@@ -211,7 +211,15 @@ namespace Game.Runtime
         private void Awake()
         {
             _actor = GetComponent<CharacterActor3D>();
-            _input = GetComponent<PlayerCharacterInput3D>();
+            _actor.CombatLoadout = this;
+            if (Controls != null) { Controls.BindCombatLoadout(this); }
+        }
+
+        private void OnDestroy()
+        {
+            if (_actor == null || _actor.CombatLoadout != this) { return; }
+            _actor.CombatLoadout = null;
+            if (Controls != null) { Controls.BindCombatLoadout(null); }
         }
 
         private void OnEnable() => ObserveSaves();
@@ -239,7 +247,7 @@ namespace Game.Runtime
                 && runtime.TryGetAttackSettings(action.instanceId, out _);
             bool swing = attacking && action.phase == AnimationPhase.Active;
             bool charging = attacking && action.phase == AnimationPhase.Charging;
-            bool focus = charging || (_input != null && _input.InWeaponStance);
+            bool focus = charging || (Controls != null && Controls.InWeaponStance);
             if (!swing && !focus) { HideWeaponEffects(); return; }
 
             if (_trail == null)
@@ -368,7 +376,7 @@ namespace Game.Runtime
             {
                 return false;
             }
-            if (_input != null) { _input.ClearPendingWeaponInput(); }
+            if (Controls != null) { Controls.ClearPendingWeaponInput(); }
             return Synchronize();
         }
 
@@ -387,7 +395,7 @@ namespace Game.Runtime
 
         private void CompleteWeaponChange(int previous)
         {
-            if (_input != null && previous != CurrentWeaponId) { _input.ClearLoadoutCombatInput(); }
+            if (Controls != null && previous != CurrentWeaponId) { Controls.ClearLoadoutCombatInput(); }
             Synchronize();
         }
 
@@ -416,7 +424,7 @@ namespace Game.Runtime
         {
             if (accepted && _appliedWeapon != null && _appliedWeapon.IsCatalyst && previous != GetSpellId(ActiveSpellSlot))
             {
-                _input?.ClearPendingSpellInput();
+                if (Controls != null) { Controls.ClearPendingSpellInput(); }
             }
             return accepted;
         }
@@ -447,7 +455,7 @@ namespace Game.Runtime
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
             int previous = selection.CooperationId;
             if (!selection.IsCooperationInitialized || !selection.TryEquipCooperation(itemId)) { return false; }
-            if (_input != null && previous != selection.CooperationId) { _input.ClearPendingCooperation(); }
+            if (Controls != null && previous != selection.CooperationId) { Controls.ClearPendingCooperation(); }
             return true;
         }
 
@@ -457,7 +465,7 @@ namespace Game.Runtime
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
             CooperationWarpDestination previous = selection.WarpDestination;
             if (!selection.TrySetWarpDestination(destination)) { return false; }
-            if (_input != null && previous != destination) { _input.ClearPendingCooperation(); }
+            if (Controls != null && previous != destination) { Controls.ClearPendingCooperation(); }
             return true;
         }
 
@@ -545,10 +553,10 @@ namespace Game.Runtime
 
         private void OnSlotLoaded(int _)
         {
-            if (_input != null)
+            if (Controls != null)
             {
-                _input.ClearLoadoutCombatInput();
-                _input.ClearPendingCooperation();
+                Controls.ClearLoadoutCombatInput();
+                Controls.ClearPendingCooperation();
             }
             _shouldResetGrip = true;
             Synchronize();
@@ -599,10 +607,10 @@ namespace Game.Runtime
             GripMode grip = _shouldResetGrip ? GripMode.OneHanded : GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
             ShieldOption selected = Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
             ShieldOption shield = grip == GripMode.TwoHanded ? null : selected;
-            if (_input != null && (hasWeaponChanged || _appliedCore != core || !ReferenceEquals(_shownShield, shield)
+            if (Controls != null && (hasWeaponChanged || _appliedCore != core || !ReferenceEquals(_shownShield, shield)
                 || (shield != null && _selectedShield != shield.Equipment)))
             {
-                _input.ClearPendingWeaponInput();
+                Controls.ClearPendingWeaponInput();
             }
             // 武器と同時に片手へ戻すときも、最終的に有効な盾を含めた上限だけで現在量を制限する。
             ApplyEquipment(owner, weapon?.Equipment, selected?.Equipment, core, grip);

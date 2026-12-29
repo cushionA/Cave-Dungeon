@@ -23,6 +23,7 @@ paths:
 - `ActorRef.Hash` は、同じ `GameObject` の `EntityId` に対応する実行時の整数キー。`GameManager.Data` の行を O(1) で引く。再登録をまたぐ参照には世代付きの `ActorRef` を使う。[データコンテナの契約](../../designs/systems/DataContainer.md#アクターキー)
 - GetComponentによる毎フレーム検索コストを完全に排除
 - `GetComponent` / `FindObjectOfType` はAwake/Start以外で使用禁止
+- 3D連携では入力と装備が同じ騎士の `CharacterActor3D` に参照を登録し、変更時に更新する。要求ごとに検索しない。再登録をまたぐ押下は `ActorRef` の世代を照合する。[連携の参照と発動条件](../../designs/systems/CoopAction.md)
 
 ### コンポーネント拡張（Abilityシステム）
 - ベースキャラクターは最小限の責務のみ持つ

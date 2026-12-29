@@ -39,6 +39,10 @@ namespace Game.Runtime
         internal void ReportInventoryPickupFull() => InventoryPickupFull?.Invoke();
         internal void ReportInventoryPickupAlreadyOwned() => InventoryPickupAlreadyOwned?.Invoke();
 
+        // 任意の騎士用部品。各部品から登録するので、生成順やシスターの初期化順に依存しない。
+        internal PlayerCharacterInput3D PlayerControls { get; set; }
+        internal PlayerCombatLoadout3D CombatLoadout { get; set; }
+
         public CharacterMotor3D Motor { get; private set; }
         public CharacterController Body { get; private set; }
         public Transform VisualRoot => visualRoot;
