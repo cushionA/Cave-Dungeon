@@ -12,11 +12,15 @@ Section: 3 — 世界の広がり
 
 `BossEncounter3D` に騎士、敵のボス個体、チャレンジ、ボスIDを指定し、`Boss` をオンにする。自動開始か、シーンのイベントから `BeginEncounter` を呼ぶ方法を選べる。集団戦を兼ねる場合は `GroupBattle` もオンにし、必要に応じて陣形・号令と増援枠を設定する。[ボス遭遇の実装](../../Assets/MyAsset/Runtime/World/BossEncounter3D.cs)
 
+[通常遠征の坑道](../../Assets/Scenes/ExpeditionMock3DScene.unity)では、騎士が闘技場の床に立つと戦闘が始まる。同じシーンの騎士と開始床を指定した自動開始のボス戦では、[被弾処理](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)が命中時に遭遇の進行状態を照合する。開戦前に近接攻撃、飛翔体、爆風が届いても、番人のHPを減らさず、撃破報酬や北門、次周の解禁を発生させない。入場後は通常のダメージ処理と撃破判定を使う。
+
 フェーズ遷移はボスのHP割合、遭遇経過時間、開始した行動数を `BossControllerLogic` に渡して評価する。`onPhaseChanged` は移行先のフェーズ番号を通知する。撃破は戦闘開始時に登録したボス個体の死亡通知で確定し、クリア時は `onCompleted` を呼ぶ。撤退やロードでは試行を終了する。[ボス戦の試作部屋](../../Assets/Scenes/BossArena3DTestScene.unity)
 
 遷移先の `transitionInvincibleTime` が正のとき、`BossEncounter3D` はボスの登録世代に無敵効果を付ける。効果が重なる間は終了時点が遅い方まで有効とする。効果は通常の被弾判定で参照され、遷移を起こした固定更新から指定時間まで継続する。他の行動を中断せず、フェーズ条件の行動開始数にも加えない。
 
 敵の増援はボス遭遇の `phaseAddSpawners` にID、Addressableの3D敵プレハブ、その区画内の出現位置を設定する。遭遇が有効になった時点で素材を先読みし、取得が完了してから戦闘を開始する。遷移先で `spawnAdds` を有効にし、`addSpawnerIds` に記載したIDごとに増援を同期で一体生成する。同じ遷移内の重複IDは一回にまとめ、対応がないIDや複数の設定に一致するIDは読み飛ばす。集団戦に参加させる場合は `phaseAddCombat` に遭遇の戦闘制御を設定し、プレハブに `EncounterCombatant3D` を付ける。撃破・撤退・ロード・ボスの再登録で試行が終了し、その試行の無敵効果と敵増援を解除する。遭遇を無効にした時は増援の破棄後に取得ハンドルを解放する。[3Dの形態移行処理](../../Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs)
+
+暁鐘遠征の番人を倒しても、既に飛んでいる敵弾と着弾予告付きの弾には通常の命中判定が残る。[発射時](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)にその戦闘に参加していた敵の弾だけが、担当する騎士の登録世代とその試行の勝敗を参照する。番人の撃破で区画の封印を解き、報酬を一度だけ確定する。残弾で騎士が倒れたら通常の敗北画面から再挑戦できる。最終区画の踏破条件は従来どおり鐘を鳴らすこと。
 
 周回の召喚解放を付ける場合は、ボスID、召喚する種ID、最低周回と任意の前提フラグを `aidRules` に設定する。試行の開始から撃破までの周回を照合して解放する。[召喚解放の条件](../../Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.Bosses.cs)
 

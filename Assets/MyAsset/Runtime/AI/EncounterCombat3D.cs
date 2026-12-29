@@ -189,6 +189,16 @@ namespace Game.Runtime
             }
         }
 
+        internal static BossEncounter3D.ShotOutcome CaptureBossShots(CharacterActor3D shooter)
+        {
+            foreach (EncounterCombat3D encounter in s_EnabledEncounters)
+            {
+                if (encounter.objective is BossEncounter3D boss && boss != null && boss.CurrentShots != null
+                    && encounter.Drives(shooter)) { return boss.CurrentShots; }
+            }
+            return null;
+        }
+
         internal static void ReportReceivedDamage(CharacterActor3D defender, ActorRef source)
         {
             if (s_EnabledEncounters.Count == 0 || !MultiLockTargeting3D.TryGetLiveActor(source, out CharacterActor3D attacker)) { return; }

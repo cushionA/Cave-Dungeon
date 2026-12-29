@@ -107,6 +107,8 @@ namespace Game.Runtime
         public event Action<ChallengeState> Ended;
 
         protected CharacterActor3D Knight => _participantKnight;
+        protected bool HasLocalArenaEntry => startAutomatically && startGround != null && knight != null
+            && knight.gameObject.scene == gameObject.scene;
         protected void RecordDamage(DamageResult damage, int attackerHash, int defenderHash)
             => _runner.OnDamageDealt(damage, attackerHash, defenderHash);
         protected virtual bool IsObjectiveAvailable => true;

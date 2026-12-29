@@ -458,18 +458,16 @@ namespace Game.Runtime
                 floor = arenaFloor;
             }
             CharacterActor3D boss = battle != null ? battle.ActiveBoss : null;
-            if (boss == null || battle.ActiveKnight != _knight || floor == null || !InArena(floor))
+            bool fighting = boss != null && battle.ActiveKnight == _knight && floor != null && InArena(floor);
+            ProjectileManager3D shots = GameManager.Projectiles3D;
+            bool warning = !fighting && shots != null && shots.HasPendingBossImpact(_knight);
+            Show(_bossPanel, fighting || warning);
+            if (!fighting && !warning)
             {
-                Show(_bossPanel, false);
                 _bossStatus = null;
                 return;
             }
-            SoACharaDataDic data = GameManager.Data;
-            int hash = boss.Actor.Hash;
-            int hp = data.GetResources(hash).currentHp;
-            int maxHp = data.GetVitalLimits(hash).maxHp;
-            int phase = battle.CurrentPhase;
-            Show(_bossPanel, true);
+            Show(_bossHp.parent, fighting);
             if (_minimap == null || _minimap.panel != _root.panel)
             {
                 _minimap = _root.panel?.visualTree.Q("expedition-minimap");
@@ -477,6 +475,18 @@ namespace Game.Runtime
             bool hasMap = _minimap != null && _minimap.style.display.value != DisplayStyle.None;
             float inset = hasMap ? ExpeditionWorldMap3D.MinimapInset : 0f;
             if (_bossPanel.style.marginRight.value.value != inset) { _bossPanel.style.marginRight = inset; }
+            if (warning)
+            {
+                _bossStatus = null;
+                const string message = "番人撃破　残る攻撃に注意";
+                if (_boss.text != message) { _boss.text = message; }
+                return;
+            }
+            SoACharaDataDic data = GameManager.Data;
+            int hash = boss.Actor.Hash;
+            int hp = data.GetResources(hash).currentHp;
+            int maxHp = data.GetVitalLimits(hash).maxHp;
+            int phase = battle.CurrentPhase;
             if (_bossStatus == (boss.Actor, hp, maxHp, phase)) { return; }
             if (!_bossStatus.HasValue || _bossStatus.Value.hp != hp || _bossStatus.Value.maxHp != maxHp)
             {

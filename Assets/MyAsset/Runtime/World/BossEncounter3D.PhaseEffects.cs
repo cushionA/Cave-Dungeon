@@ -78,13 +78,25 @@ namespace Game.Runtime
         private bool _phaseAddPreloadPending;
         private bool _beginAfterPhaseAddPreload;
 
-        private void OnEnable() => PreparePhaseAddPrefabs();
+        private void OnEnable()
+        {
+            // 同一シーンの番人には、騎士が入場する前から隣の坑道の射撃が届く。
+            if (HasLocalArenaEntry && boss != null && boss.TryGetComponent(out DamageReceiver receiver))
+            {
+                receiver.ArenaEncounter = this;
+            }
+            PreparePhaseAddPrefabs();
+        }
 
         private new void OnDisable()
         {
             try { base.OnDisable(); }
             finally
             {
+                if (boss != null && boss.TryGetComponent(out DamageReceiver receiver) && receiver.ArenaEncounter == this)
+                {
+                    receiver.ArenaEncounter = null;
+                }
                 _beginAfterPhaseAddPreload = false;
                 ReleasePhaseAddPrefabs();
             }

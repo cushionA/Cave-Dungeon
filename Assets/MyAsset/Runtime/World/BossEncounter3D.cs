@@ -15,6 +15,15 @@ namespace Game.Runtime
         [SerializeField] private ExpeditionAidUnlocks.BossRule[] aidRules = Array.Empty<ExpeditionAidUnlocks.BossRule>();
         [SerializeField] private UnityEvent<int> onPhaseChanged = new UnityEvent<int>();
 
+        // 区画の編成が無効になった後も、発射済みの弾は発射時の試行の結果だけを参照する。
+        internal sealed class ShotOutcome
+        {
+            internal readonly ActorRef Knight;
+            internal bool Won;
+            internal ShotOutcome(ActorRef knight) => Knight = knight;
+        }
+
+        internal ShotOutcome CurrentShots { get; private set; }
         private ActorRef _attemptBoss;
         private BossControllerLogic _controller;
         private SaveManager _saves;
@@ -59,6 +68,7 @@ namespace Game.Runtime
         protected override void OnEncounterStarted()
         {
             _attemptBoss = boss.Actor;
+            if (Knight.gameObject.scene != gameObject.scene) { CurrentShots = new ShotOutcome(Knight.Actor); }
             _controller = new BossControllerLogic(phases ?? Array.Empty<BossPhaseData>(), bossId);
             _phaseAttempt = new PhaseAttempt(_attemptBoss, GameManager.Actions.Execution, phaseAddCombat);
             _saves = GameManager.Saves;
@@ -95,6 +105,11 @@ namespace Game.Runtime
             PhaseAttempt attempt = _phaseAttempt;
             _controller = null;
             _phaseAttempt = null;
+            if (CurrentShots != null)
+            {
+                CurrentShots.Won = state == ChallengeState.Completed;
+                CurrentShots = null;
+            }
             _attemptBoss = default;
             _actionCount = 0;
             _defeatConfirmed = false;

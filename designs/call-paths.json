@@ -12677,6 +12677,66 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "protect-cave-sentinel-before-arena-entry",
+      "title": "坑道の番人は闘技場に入ってからダメージを受ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Cave Sentinel encounter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.HasLocalArenaEntry",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs",
+          "symbol": "BossEncounter3D.OnEnable / OnDisable",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ArenaEncounter / ResolveDamage3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.FixedUpdate / TryStartEncounter",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnCharacterDeath / OnEncounterEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkLocalFlag",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs"
+      ],
+      "notes": "#524。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SentinelCrossbow_ で入場前の連射と初撃が致死量の場合、通常入場後の撃破、経験値と拾得品、北門と次周の解禁を検査する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "ad0392503308bebeba6081dd9bc76f60494d757299bf6edec5f0bc0c1754046d",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs": "c9f7771f169d0209e9b3eda556f996ba09e6146c153ac7f1be3bfd1a5e1cc20e",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "f96197e51fb8eaca1e339b776ee319f060697391f5b3bab08a759e0dec3d20b5",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "da3b8ca0fe4bd2ad70be86cfdd642ee80f61be75ee75822c1921cbcf1542cce3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs": "417ac4f5f782ef622c679423dbb8843ffd351af2eda495e30d697cdee36a22b5"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "restore-expedition-progress",
       "title": "解放・通常編成・周回を復元し臨時増援を片付ける",
       "implementation_status": "implemented",
@@ -27648,6 +27708,66 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "0b9194cab6688a0f3f2a6b7ef59679f88f6fe9afaa6736b367b30a3b0dd586a5",
         "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "warn-about-projectiles-after-sentinel-victory",
+      "title": "暁鐘の番人を倒した後も騎士に当たり得る残弾をボス欄で警告する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterStarted",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureBossShots",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CreateShot / Reflect",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs",
+          "symbol": "ProjectileManager3D.HasPendingBossImpact",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RefreshBoss",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml",
+          "symbol": "hud-boss-panel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryProjectiles.cs"
+      ],
+      "notes": "#589。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。VictoryProjectiles_ で第8・24区画の番人が放った弾の警告、命中元とHP減少、報酬、封印、敗北時の再挑戦ボタンを検査する。別の敵や騎士の弾は残っても警告を延長しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7368b6692dfcf73e0e32c63c3260bce1603edacaa7953df096e14a0e38c53a38",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs": "863456b9f71e7553d01128975bb34264b660ea1bd7909fd988166c3ccc3d065e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "91d24c44575585e0f2823fb0de06d20322e51c3aeef56cbfd98d324f5e1049e6",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "03527b1c3a5f365f756859660f193bfe36ca3b7d183d8b30a2500871a3c01785",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
+        "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "2f26204155552b990e8eba213d7d3d73c0949417c45c740d0fccfdb9335758f9",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryProjectiles.cs": "89557b2a463ec8ba17a0ab094f912a47e3d2d61697697b697bf2e11f205c5644"
       }
     }
   },
