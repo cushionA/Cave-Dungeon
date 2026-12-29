@@ -14554,6 +14554,58 @@
   {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
+      "key": "retry-expedition-completion-autosave",
+      "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CheckCompletion",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Advance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CompleteActive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.OnCompletionSaveFailed",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.RetrySave",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.RetryCompletion",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
+      ],
+      "notes": "#544。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CompletionRetry_ で一度だけ書き込みが失敗する場合の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "14660a8cc6459e310ddfee8e40cd736c2be1a110b67b0237e724230a59f57154",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "bae8b55b6ebe38354e3abf15a700356e02072554d8483380308fcac0693ed7ee",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "708e5a66634eeb7d473b7105ebcb7ae15eb090319223f0985c39ef7d7d334213",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "43bccbe161cb91040a276b56a2813307ba6a537234470374fb014f9ae5aa712a"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
       "key": "autosave-expedition-after-streaming-or-victory",
       "title": "指定区画への移動と指定遭遇の勝利でオートセーブする",
       "implementation_status": "implemented",

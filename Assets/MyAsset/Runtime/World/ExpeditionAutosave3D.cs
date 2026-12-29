@@ -21,6 +21,8 @@ namespace Game.Runtime
         [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
         private string completionFlag;
 
+        internal static event Action<ExpeditionAutosave3D> CompletionSaveFailed;
+
         private SaveManager _saves;
         private FlagManager _flags;
         private bool _completed;
@@ -31,6 +33,8 @@ namespace Game.Runtime
             public readonly ExpeditionSavePoint3D Point;
             public readonly ActorRef Actor;
 
+            public bool RecordsCompletion;
+            private readonly int _cycle;
             private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
             public PendingSave(GameManager world, SaveManager saves, ExpeditionSavePoint3D point, ActorRef actor)
@@ -38,10 +42,12 @@ namespace Game.Runtime
                 World = world;
                 Point = point;
                 Actor = actor;
+                _cycle = GameManager.Playthrough.CycleNumber;
                 _ticket = new ExpeditionCheckpoint.AutosaveTicket(saves, point.Store);
             }
 
             public bool IsCurrent() => World != null && World == GameManager.Instance && Point != null
+                && _cycle == GameManager.Playthrough.CycleNumber
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
 
@@ -55,6 +61,8 @@ namespace Game.Runtime
         private readonly Dictionary<string, (SaveManager Saves, ulong Slot, ulong Load, ActorRef Actor)> _arrivals = new();
         private LevelStreamingController _controller;
         private LevelStreamingOrchestrator _streaming;
+        private PendingSave _activeCompletion;
+        private PendingSave _failedCompletion;
         private PendingSave _pending;
         private ExpeditionCheckpoint.PendingWrite _active;
         private GameManager _runnerWorld;
@@ -162,7 +170,17 @@ namespace Game.Runtime
             bool completed = _flags.GetGlobalFlag(completionFlag);
             bool justCompleted = completed && !_completed;
             _completed = completed;
-            if (justCompleted) { QueueSave(); }
+            if (justCompleted) { QueueSave(completion: true); }
+        }
+
+        internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && _completed
+            && _failedCompletion.Point == savePoint && _failedCompletion.IsCurrent();
+
+        internal void RetryCompletion()
+        {
+            if (!CanRetryCompletion) { return; }
+            _failedCompletion = null;
+            QueueSave(completion: true);
         }
 
         private void OnEncounterEnded(ChallengeState state)
@@ -170,7 +188,7 @@ namespace Game.Runtime
             if (state == ChallengeState.Completed) { QueueSave(); }
         }
 
-        private void QueueSave()
+        private void QueueSave(bool completion = false)
         {
             GameManager world = GameManager.Instance;
             SaveManager saves = GameManager.Saves;
@@ -178,9 +196,13 @@ namespace Game.Runtime
                 || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
 
             if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
-            if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent()) { return; }
+            if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent())
+            {
+                _pending.RecordsCompletion |= completion;
+                return;
+            }
             // 撃破・到達の同じフレームの通知を処理し終えるまで待つ。装置の無効化だけでは予約を取り消さない。
-            _pending = new PendingSave(world, saves, savePoint, actor);
+            _pending = new PendingSave(world, saves, savePoint, actor) { RecordsCompletion = completion };
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
@@ -208,6 +230,7 @@ namespace Game.Runtime
         private void BeginPending()
         {
             PendingSave request = _pending;
+            _activeCompletion = request?.RecordsCompletion == true ? request : null;
             _pending = null;
             _active = request?.Begin();
         }
@@ -215,6 +238,12 @@ namespace Game.Runtime
         private void CompleteActive()
         {
             if (_active != null) { _pending?.AdvanceAfter(_active); }
+            if (_active?.WriteFailed == true && _activeCompletion != null && _activeCompletion.IsCurrent())
+            {
+                _failedCompletion = _activeCompletion;
+                CompletionSaveFailed?.Invoke(this);
+            }
+            _activeCompletion = null;
             _active = null;
         }
 
@@ -233,6 +262,7 @@ namespace Game.Runtime
 
         private void AbandonRunner()
         {
+            _activeCompletion = _failedCompletion = null;
             _pending = null;
             _active?.Abandon();
             _active = null;
