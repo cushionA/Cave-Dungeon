@@ -14915,6 +14915,48 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "resolve-cooperation-for-current-knight",
+      "title": "現在の騎士の入力と装備を参照し、部品の交換前に押した連携を取り消す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.Awake / OnDestroy",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.OnEnable / BindCombatLoadout / OnDisable",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.PlayerControls / CombatLoadout",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ClearPendingCooperation / ConsumeCooperation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate / TryResolveCooperation",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "同じ騎士の再登録、別の騎士への交代、装備部品の差し替え、装備を持たない場合の防御支援を対象とする。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "equip-and-cast-native-3d-cooperation",
       "title": "戦闘準備で連携スロットを選び、3Dのシスターが支援を発動する",
       "implementation_status": "implemented",

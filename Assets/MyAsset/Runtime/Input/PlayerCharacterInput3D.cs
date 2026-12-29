@@ -112,18 +112,30 @@ namespace Game.Runtime
             _playerInput = GetComponent<PlayerInput>();
             _motor = GetComponent<CharacterMotor3D>();
             _actor = GetComponent<CharacterActor3D>();
-            _combatLoadout = GetComponent<PlayerCombatLoadout3D>();
             _itemUse = GetComponent<PlayerItemUse3D>();
+        }
+
+        internal void BindCombatLoadout(PlayerCombatLoadout3D loadout)
+        {
+            if (ReferenceEquals(_combatLoadout, loadout)) { return; }
+            _combatLoadout = loadout;
+            ClearPendingCooperation();
         }
 
         private void OnEnable()
         {
+            if (_actor != null)
+            {
+                _actor.PlayerControls = this;
+                BindCombatLoadout(_actor.CombatLoadout);
+            }
             BindActions(_playerInput.actions);
             InputSystem.onActionChange += OnActionChange;
         }
 
         private void OnDisable()
         {
+            if (_actor != null && _actor.PlayerControls == this) { _actor.PlayerControls = null; }
             InputSystem.onActionChange -= OnActionChange;
             BindActions(null);
             if (_motor != null)
