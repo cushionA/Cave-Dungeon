@@ -26,7 +26,8 @@ namespace Game.Runtime
             });
             root.Add(_overlay);
 
-            var panel = new VisualElement();
+            VisualElement panel = new VisualElement();
+            panel.AddToClassList("expedition-menu-panel");
             panel.style.width = Length.Percent(90f);
             panel.style.maxWidth = 440;
             panel.style.maxHeight = Length.Percent(85f);
@@ -70,6 +71,7 @@ namespace Game.Runtime
             _status.style.whiteSpace = WhiteSpace.Normal;
             panel.Add(_status);
             _close = new Button(Close) { name = "fast-travel-close", text = "閉じる" };
+            _close.AddToClassList("expedition-menu-button");
             panel.Add(_close);
             RenderMenu(string.Empty);
         }
@@ -95,7 +97,9 @@ namespace Game.Runtime
                     name = $"fast-travel-{destination.pointId}",
                     text = DisplayName(destination),
                 };
+                button.AddToClassList("expedition-menu-button");
                 button.style.minHeight = 32;
+                button.style.flexShrink = 0;
                 button.SetEnabled(!IsTraveling);
                 _contents.Add(button);
                 if (first == null) { first = button; }

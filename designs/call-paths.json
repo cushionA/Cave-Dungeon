@@ -25998,6 +25998,43 @@
   {
     "feature": "LongExpedition3D",
     "path": {
+      "key": "show-reach-objective-boss-and-travel-focus",
+      "title": "仕掛けと会話を併記し、番人の状態と転移先を読み分けられるようにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate / RefreshBoss",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.OpenMenu / RenderMenu",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionMenuSkin.uss",
+          "symbol": "#fast-travel-panel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
       "key": "stream-long-expedition-3d",
       "title": "暁鐘遠征で24区画をつなぎ、仕掛け・戦闘・転移・踏破を保存する",
       "implementation_status": "implemented",

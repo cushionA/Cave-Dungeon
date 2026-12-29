@@ -59,8 +59,11 @@ namespace Game.Runtime
         internal bool CanShowFieldGuide => isActiveAndEnabled && TryGetInteractionOwner(out _)
             && GameManager.Saves != null && !GameManager.Saves.IsApplyingLoad;
 
-        internal string GetInteractionPrompt(out bool isLever)
+        internal string GetInteractionPrompt(out bool isLever) => GetInteractionPrompt(out isLever, out _);
+
+        internal string GetInteractionPrompt(out bool isLever, out string objective)
         {
+            objective = null;
             isLever = false;
             if (!CanShowFieldGuide) { return null; }
             // 長押し中に隣の台へ近づいても、確定先は押し始めた時の対象。
@@ -73,6 +76,10 @@ namespace Game.Runtime
             else { target = FindInteractionTarget(); }
             if (target == null) { return ExpeditionFlagState3D.NearbyHint(_actor); }
             if (target.LockedHint is string reason) { return reason; }
+            if (target.InteractionType == InteractionType.NpcDialog)
+            {
+                objective = ExpeditionFlagState3D.NearbyHint(_actor);
+            }
             string prompt = target.InteractionPrompt;
             if (target.TryGetComponent(out Lever3D lever))
             {
