@@ -944,7 +944,7 @@ namespace Game.Runtime
                         sighting = alternate;
                         offset = sighting.Position - actor.Motor.FeetPosition;
                     }
-                    if (fixedStation || !TryMoveFromObstructedShot(member, sighting, primaryTarget, actions, out move))
+                    if (fixedStation || !TryAdjustAttackPosition(member, sighting, primaryTarget, approachesTarget, actions, out move))
                     {
                         TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
                         _approachRoutes?.Remove(owner);
@@ -995,7 +995,7 @@ namespace Game.Runtime
                     if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                     {
                         if (!_attackSlots.IsTargetReserved(routeTarget.Target)
-                            && !TryMoveFromObstructedShot(member, routeTarget, sighting.Target, actions, out move)
+                            && !TryAdjustAttackPosition(member, routeTarget, sighting.Target, true, actions, out move)
                             && TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset))
                         {
                             _approachRoutes.Remove(owner);
@@ -1030,6 +1030,38 @@ namespace Game.Runtime
                 }
             }
             actor.Motor.SimulateFixedStep(move, jumpPressed, Time.fixedDeltaTime);
+        }
+
+        private bool TryAdjustAttackPosition(EncounterCombatant3D member, in EncounterSighting3D sighting,
+            ActorRef primaryTarget, bool pursuing, GameActionRuntime actions, out Vector3 move)
+        {
+            if (!pursuing || member.Attack.attack3D.shape != AttackShape3D.GroundArea)
+            {
+                return TryMoveFromObstructedShot(member, sighting, primaryTarget, actions, out move);
+            }
+
+            move = Vector3.zero;
+            CharacterActor3D actor = member.Actor;
+            if (!MultiLockTargeting3D.TryGetActor(sighting.Target, out CharacterActor3D target)
+                || !GroundAttack3D.TryCreate(actor, member.Attack.attack3D.radius, out GroundAttack3D area)) { return true; }
+            if (area.Contains(target)) { return false; }
+            if (actions.IsPrimaryExecuting(actor.Actor.Hash) || !IsValidSurface(sighting.GroundSurface)
+                || target.Motor.Ground.Surface != sighting.GroundSurface) { return true; }
+
+            // 境界に立つ相手へ直進すると体がぶつかり、攻撃者の足元が手前の床に残る。
+            Vector3 feet = actor.Motor.FeetPosition;
+            float clearance = actor.Body.radius + target.Body.radius + actor.Body.skinWidth + target.Body.skinWidth;
+            Vector3 side = Vector3.Cross(Vector3.up, sighting.Position - feet).normalized * clearance;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 point = sighting.Position + (i == 0 ? side : i == 1 ? -side : Vector3.zero);
+                if (!TryGetFloorPoint(sighting.GroundSurface, point, out Vector3 floor)
+                    || !EncounterApproachRoutes3D.TryGetDirectWalkDestination(actor, floor, approachGroundLayers,
+                        obstructionLayers, out Vector3 destination)) { continue; }
+                move = Horizontal(destination - feet).normalized;
+                break;
+            }
+            return true;
         }
 
         private Vector3 FollowKnightAtHome(CharacterActor3D actor, CompanionController3D sister)
