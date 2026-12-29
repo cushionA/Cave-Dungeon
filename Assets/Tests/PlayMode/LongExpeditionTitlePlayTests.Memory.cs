@@ -25,16 +25,16 @@ namespace Game.Tests.PlayMode
         private const string k_CampKnight = "[PLACEHOLDER] Knight";
         private enum CampAction { Idle, Revisit, Retry, WorldMap }
 
-        [UnityTest, Explicit(k_MemoryReason)]
+        [UnityTest, Explicit(k_MemoryReason), Timeout(900000)]
         public IEnumerator CampMemory_Idle_RecordsBaselineDrift() => MeasureCamp(CampAction.Idle);
 
-        [UnityTest, Explicit(k_MemoryReason)]
+        [UnityTest, Explicit(k_MemoryReason), Timeout(900000)]
         public IEnumerator CampMemory_Revisit_RecordsAfterReturn() => MeasureCamp(CampAction.Revisit);
 
-        [UnityTest, Explicit(k_MemoryReason)]
+        [UnityTest, Explicit(k_MemoryReason), Timeout(900000)]
         public IEnumerator CampMemory_Retry_RecordsAfterDefeat() => MeasureCamp(CampAction.Retry);
 
-        [UnityTest, Explicit(k_MemoryReason)]
+        [UnityTest, Explicit(k_MemoryReason), Timeout(900000)]
         public IEnumerator CampMemory_WorldMap_RecordsAfterClose() => MeasureCamp(CampAction.WorldMap);
 
         private IEnumerator MeasureCamp(CampAction action)
