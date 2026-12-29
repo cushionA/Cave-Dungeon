@@ -480,6 +480,50 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Cooperation_ReplacingLoadoutAfterPress_RequiresANewPressForTheNewSupport()
+        {
+            const int support = 7302;
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(support, StatusEffectId.DefenseUp, true) });
+            SetField(_loadout, "startingCooperationId", support);
+            yield return null;
+            Assert.AreEqual(support, _loadout.CurrentCooperationId);
+
+            TapKeyboard();
+            Object.DestroyImmediate(_loadout);
+            _loadout = _knight.gameObject.AddComponent<PlayerCombatLoadout3D>();
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(support, StatusEffectId.AttackUp, true) });
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.AreEqual(1f, AttackMultiplier());
+            Assert.AreEqual(1f, DefenseMultiplier());
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(AttackMultiplier(), 1f);
+            Assert.AreEqual(1f, DefenseMultiplier());
+            Assert.Greater(_companion.CooperationCooldownRemaining, 0f);
+        }
+
+        [UnityTest]
+        public IEnumerator Cooperation_SwitchingToAKnightWithoutLoadout_DoesNotReusePreviousEquipment()
+        {
+            const int support = 7302;
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(support, StatusEffectId.AttackUp, true) });
+            SetField(_loadout, "startingCooperationId", support);
+            yield return null;
+            Assert.AreEqual(support, _loadout.CurrentCooperationId);
+            CharacterActor3D replacement = CreateActor("Replacement", Vector3.forward, CharacterFeature.Player);
+            replacement.gameObject.SetActive(true);
+            _companion.ConfigureForTest(replacement);
+            yield return null;
+            Assert.IsFalse(_companion.TryCooperate(_knight));
+            Assert.IsTrue(_companion.TryCooperate(replacement));
+            Assert.AreEqual(1f, GameManager.Data.GetStatusEffects(replacement.Actor.Hash).AttackMultiplier);
+            Assert.Greater(GameManager.Data.GetStatusEffects(replacement.Actor.Hash).DefenseMultiplier, 1f);
+            Assert.AreEqual(1f, DefenseMultiplier());
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardCooperation_UsesEquippedOwnedSupportAndKeepsEachCooldown()
         {
             const int ward = 7301;

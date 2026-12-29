@@ -922,6 +922,270 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        private void Choose(string text) => Submit(Root.Q("dialog-layer").Children().Last()
+            .Query<Button>().ToList().Single(button => button.text == text));
+
+        private void RenameMode(int index, string name)
+        {
+            Submit(Root.Q<Button>($"mode-edit-{index}"));
+            Root.Q("dialog-layer").Q<TextField>().value = name;
+            Choose("保存");
+        }
+
+        [UnityTest]
+        public IEnumerator UnsavedTactic_CreateAndApply_CancelKeepsDraftAndConfirmExecutesOnce()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("A"));
+            panel.OpenFor(sister);
+            TacticalPresetRegistry presets = panel.Logic.TacticalRegistry;
+            presets.Save("B", NewTactic("B"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            void ApplyB()
+            {
+                Submit(Preset("B"));
+                Choose("現在の戦術に適用");
+            }
+            RenameMode(0, "下書き");
+            foreach (Action operation in new Action[] { ApplyB, () => Submit(Root.Q<Button>("add-preset-button")) })
+            {
+                operation();
+                Choose("キャンセル");
+                Assert.AreEqual("A", sister.GetAIConfig().modes[0].modeName);
+                Assert.AreEqual("下書き", panel.Logic.EditingBuffer.modes[0].modeName);
+                Assert.IsTrue(Root.Q("dirty-indicator").ClassListContains("dirty-indicator--visible"));
+                Assert.IsTrue(panel.Logic.IsDirty);
+                Assert.AreEqual(1, presets.GetAll().Length);
+            }
+
+            ApplyB();
+            Choose("破棄する");
+            Assert.AreEqual("B", sister.GetAIConfig().modes[0].modeName);
+            Assert.IsFalse(panel.Logic.IsDirty);
+            RenameMode(0, "再編集");
+            Submit(Root.Q<Button>("add-preset-button"));
+            Choose("破棄する");
+            Assert.AreEqual(2, presets.GetAll().Length);
+            Assert.IsEmpty(panel.Logic.EditingBuffer.modes);
+            Assert.AreEqual("B", sister.GetAIConfig().modes[0].modeName);
+            Assert.IsFalse(panel.Logic.IsDirty);
+            Assert.AreEqual(0, Root.Q("dialog-layer").childCount);
+        }
+
+        [UnityTest]
+        public IEnumerator CurrentTacticAndSaveAs_KeepSeparateRulesAndDraftAfterReload()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "test.sister");
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig Tactic(string name, byte chance)
+            {
+                CompanionAIConfig tactic = NewTactic(name);
+                tactic.modes[0] = CompanionAISettingsLogic.AddActionRuleWithNewSlot(tactic.modes[0],
+                    null, CompanionAISettingsLogic.CreateDefaultIdleSlot(), chance);
+                return tactic;
+            }
+            sister.ConfirmAIConfig(Tactic("護衛", 70));
+            panel.OpenFor(sister);
+            string other = panel.Logic.TacticalRegistry.Save("B", Tactic("待機", 25));
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Preset("B"));
+            Choose("編集する");
+            RenameMode(0, "待機の下書き");
+
+            void SaveAs(string name)
+            {
+                Root.Q("dialog-layer").Q<TextField>().value = name;
+                Choose("保存");
+            }
+            Submit(Root.Q("current-tactic-container").Q<Button>());
+            Choose("プリセットとして保存");
+            SaveAs("使用中の複製");
+            Assert.AreEqual(other, panel.Logic.EditingConfigId);
+            Assert.AreEqual("待機の下書き", panel.Logic.EditingBuffer.modes[0].modeName);
+            Assert.IsTrue(panel.Logic.IsDirty);
+            Submit(Root.Q<Button>("save-as-preset-button"));
+            SaveAs("編集の複製");
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            panel.OpenFor(sister);
+            CompanionAIConfig[] presets = panel.Logic.TacticalRegistry.GetAll();
+            AIMode Mode(string name) => presets.Single(item => item.configName == name).modes[0];
+            Assert.AreEqual("護衛", Mode("使用中の複製").modeName);
+            Assert.AreEqual(70, Mode("使用中の複製").actionRules.Single().probability);
+            Assert.AreEqual("待機の下書き", Mode("編集の複製").modeName);
+            Assert.AreEqual(25, Mode("編集の複製").actionRules.Single().probability);
+            Assert.AreEqual("待機", Mode("B").modeName);
+        }
+
+        [UnityTest]
+        public IEnumerator ModeSync_OnlyResolvesAnUnchangedUniqueModeAcrossReload()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "test.sister");
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            const string id = "deployment.guard";
+            CompanionAIConfig tactic = NewTactic("護衛");
+            tactic.modes[0].modeId = id;
+            tactic.modes[0].actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard },
+            };
+            sister.ConfirmAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q<Button>("mode-edit-0"));
+            Choose("保存");
+            Assert.IsFalse(panel.Logic.IsDirty);
+            Submit(Root.Q<Button>("mode-edit-0"));
+            Choose("＋ 行動を追加");
+            Choose("即時行動");
+            Choose("回避");
+            Choose("保存");
+            Submit(Root.Q<Button>(className: "unified-action-row"));
+            Choose("削除");
+            Choose("保存");
+            Assert.IsFalse(panel.Logic.IsDirty, "追加後に削除した技の未使用枠は、護衛モードの変更に数えない");
+            Submit(Root.Q<Button>("save-button"));
+            Assert.IsTrue(sister.TryResolveExplorationMode(id, out int index));
+            Assert.AreEqual(0, index);
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            RenameMode(0, "独立コピー");
+            Submit(Root.Q<Button>("save-button"));
+            Assert.IsFalse(sister.TryResolveExplorationMode(id, out _));
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsTrue(sister.TryResolveExplorationMode(id, out _));
+            panel.OpenFor(sister);
+            Assert.IsTrue(panel.Logic.AddModeToBuffer(panel.Logic.EditingBuffer.modes[0]));
+            Submit(Root.Q<Button>("save-button"));
+            Assert.IsFalse(sister.TryResolveExplorationMode(id, out _));
+            Assert.IsTrue(panel.Logic.RemoveModeFromBuffer(2));
+            Assert.IsTrue(panel.Logic.RemoveModeFromBuffer(0));
+            Submit(Root.Q<Button>("save-button"));
+            Assert.IsFalse(sister.TryResolveExplorationMode(id, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator RemoveMode_PreviewsAffectedRulesAndRefreshesShortcutSlotsBeforeSaving()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("A");
+            tactic.modes = new[] { tactic.modes[0], new AIMode { modeName = "B" }, new AIMode { modeName = "C" } };
+            tactic.shortcutModeBindings = new[] { 1, 2, -1, -1 };
+            tactic.modeTransitionRules = new[]
+            {
+                new ModeTransitionRule { sourceModeIndex = 0, targetModeIndex = 1 },
+                new ModeTransitionRule { sourceModeIndex = 1, targetModeIndex = 2 },
+            };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+
+            void DeleteB()
+            {
+                Submit(Root.Query<Button>(className: "mode-manage").ToList()[1]);
+                Choose("このスロットから削除");
+            }
+            DeleteB();
+            string preview = string.Join("\n", Root.Q("dialog-layer").Query<Label>().ToList().Select(label => label.text));
+            Assert.That(preview, Does.Contain("1　A　→　2　B").And.Contain("2　B　→　3　C"));
+            Choose("キャンセル");
+            Assert.IsFalse(panel.Logic.IsDirty);
+            DeleteB();
+            Choose("削除");
+            Assert.IsEmpty(panel.Logic.EditingBuffer.modeTransitionRules);
+            Submit(Root.Q<Button>("shortcut-tab-button"));
+            DropdownField shortcut = Root.Q<DropdownField>("shortcut-dropdown-0");
+            CollectionAssert.AreEqual(new[] { "(未割当)", "1　A", "2　C" }, shortcut.choices);
+            Assert.AreEqual("2　C", shortcut.value);
+            Assert.AreEqual("(未割当)", Root.Q<DropdownField>("shortcut-dropdown-1").value);
+            Submit(Root.Q<Button>("tactic-tab-button"));
+            RenameMode(1, "防御");
+            Assert.AreEqual("2　防御", shortcut.value);
+            Submit(Root.Q<Button>(className: "mode-slot--add"));
+            Submit(Root.Q<Button>("shortcut-tab-button"));
+            Assert.AreEqual("3　新規モード", shortcut.choices[3]);
+            shortcut.index = 3;
+            Submit(Root.Q<Button>("save-button"));
+            CompanionAIConfig saved = sister.GetAIConfig();
+            Assert.AreEqual("新規モード", saved.modes[saved.shortcutModeBindings[0]].modeName);
+            Submit(Root.Q<Button>("tactic-tab-button"));
+            panel.Logic.ModeRegistry.Save(new AIMode { modeName = "入れ替え先" });
+            Submit(Root.Query<Button>(className: "mode-manage").ToList()[2]);
+            Choose("プリセットから選択");
+            Choose("入れ替え先");
+            Assert.AreEqual("3　入れ替え先", shortcut.value);
+
+        }
+
+        [UnityTest]
+        public IEnumerator RuleDraft_CancelledConditionsAndActionStayOutOfSavedRules()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("護衛");
+            tactic.modes[0].actions = new[] { CompanionAISettingsLogic.CreateDefaultIdleSlot() };
+            tactic.modes[0].actionRules = new[]
+            {
+                new AIRule { actionIndex = 0, probability = 100 },
+                new AIRule { actionIndex = 0, probability = 25 },
+            };
+            tactic.modeTransitionRules = new[] { new ModeTransitionRule
+            {
+                sourceModeIndex = 0, targetModeIndex = 1,
+                conditions = new[] { new AICondition { conditionType = AIConditionType.HpRatio, operandA = 44 } },
+            } };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q<Button>(className: "transition-row--clickable"));
+            Choose("＋ 条件を追加");
+            Choose("キャンセル");
+            Choose("保存");
+            Submit(Root.Q<Button>("mode-edit-0"));
+            Choose("＋ 行動を追加");
+            Choose("即時行動");
+            Choose("回避");
+            Choose("キャンセル");
+            Assert.AreEqual(2, Root.Query<Button>(className: "unified-action-row").ToList().Count);
+            Submit(Root.Q<Button>(className: "unified-action-row"));
+            Choose("＋ 条件を追加");
+            Choose("キャンセル");
+            Choose("保存");
+            void ReplaceAction(string result)
+            {
+                Submit(Root.Q<Button>(className: "unified-action-row"));
+                Submit(Root.Q<Button>(className: "action-chip"));
+                Choose("即時行動");
+                Choose("回避");
+                Choose(result);
+                Choose("保存");
+                Submit(Root.Q<Button>("save-button"));
+                panel.OpenFor(sister);
+            }
+            ReplaceAction("キャンセル");
+            CompanionAIConfig saved = panel.Logic.EditingBuffer;
+            Assert.AreEqual(44, saved.modeTransitionRules.Single().conditions.Single().operandA);
+            AIMode mode = saved.modes[0];
+            Assert.AreEqual(0, mode.actionRules[0].conditions?.Length ?? 0);
+            Assert.AreEqual(mode.actionRules[0].actionIndex, mode.actionRules[1].actionIndex);
+            Submit(Root.Q<Button>("mode-edit-0"));
+            ReplaceAction("保存");
+            mode = panel.Logic.EditingBuffer.modes[0];
+            Assert.AreEqual((int)InstantAction.Dodge, mode.actions[mode.actionRules[0].actionIndex].paramId);
+            Assert.AreEqual(mode.defaultActionIndex, mode.actionRules[1].actionIndex);
+            Assert.AreNotEqual(mode.actionRules[0].actionIndex, mode.actionRules[1].actionIndex);
+        }
+
         private VisualElement Root => _document.rootVisualElement;
 
         private Button Preset(string title) => Root.Q<ScrollView>("preset-scroll").Query<Button>().ToList()

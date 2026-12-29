@@ -9,54 +9,13 @@ namespace Game.Editor
 {
     internal static partial class LongExpeditionBuilder
     {
-        // 各曲がり角と枝道の終点を20m格子の列で指定。北に進み、同じ列でも別の高さに横道を通す。
-        private readonly struct Route
-        {
-            public readonly string Title;
-            public readonly int A, B, C, D, First, Cache, Second;
-            public Route(string title, int a, int b, int c, int d, int first, int cache, int second)
-            {
-                Title = title;
-                A = a; B = b; C = c; D = d;
-                First = first; Cache = cache; Second = second;
-            }
-        }
-
-        private static readonly Route[] s_Routes =
-        {
-            new("燐光の水路・取水堰",     1, -1,  2,  1,  3, -3,  0),
-            new("泥の船着場",           -2,  1,  3, -1, -4, -1,  5),
-            new("無人の渡し",            2,  4, -1, -3, -1,  2,  2),
-            new("大水車の砦",           -3,  0, -2,  2, -5,  3, -4),
-            new("灰炉鉱山・風穴",       -1, -4,  1,  3,  2, -2, -2),
-            new("鉱車の待避線",          3,  1, -3, -2,  5,  4, -5),
-            new("鋳鐘工房",             -2,  2, -1,  3,  1,  5, -4),
-            new("鎖吊りの炉心",          4,  2, -2,  1,  1,  4, -5),
-            new("水晶庭園・天窓",        0,  3,  1, -2, -3,  5, -2),
-            new("塩の苗床",             -4, -1,  2,  4, -1, -4, -1),
-            new("屈折回廊",              2, -2,  2, -1,  5, -5,  4),
-            new("双音の結晶宮",         -3,  1, -2,  2, -5,  3,  1),
-            new("風葬回廊・風読み台",    1, -3, -1,  2,  4, -5,  2),
-            new("旗手の広場",            3,  0, -4, -1,  5,  3, -1),
-            new("空棺の列柱",           -1,  3, -2, -4, -4,  1,  1),
-            new("鳴動する風琴",         -4,  0,  4,  1, -1, -3,  1),
-            new("沈黙書庫・目録室",      2,  0, -2,  3,  5,  3, -5),
-            new("封蝋庫",               -3, -1,  4,  2,  0, -3,  1),
-            new("透かしの書見台",        1,  4,  0, -4, -2,  1,  3),
-            new("禁書の大扉",            4, -1, -3,  1,  1,  2, -5),
-            new("暁鐘の聖堂・夜明け前", -2,  0,  3, -1, -5, -3,  5),
-            new("鐘守の宿舎",            3, -1,  2, -2,  5, -4, -1),
-            new("振り子の塔",           -4,  1, -1,  3, -1,  4, -4),
-            new("暁鐘の祭壇",            2, -3,  3, -2,  5,  0,  0),
-        };
-
-        private static void BuildReach(int index, Route r)
+        private static void BuildReach(int index, LongExpeditionRoute r)
         {
             int region = (index - 1) / 4;
             bool boss = index % 4 == 0;
             float z = (index - 1) * k_Length;
             Vector3 At(float x, float depth) => new Vector3(x, 0, z + depth);
-            Vector3 Cell(int x, int row) => At(x * 20, row * 20);
+            Vector3 Cell(int x, int row) => At(x * LongExpeditionRoute.Step, row * LongExpeditionRoute.Step);
             RegisterFloor(index, region);
             Floor("Galleries", At(0, 190), 220, 380);
             Collider arena = Floor("Court", At(0, 400), 24, 40);
@@ -86,27 +45,7 @@ namespace Game.Editor
                 }
             }
 
-            int bend = index % 3 == 0 ? 6 : 5;
-            int turn = index % 3 == 1 ? 12 : 13;
-            Road(0, 1, 0, 2, 0);
-            Road(0, 2, r.A, 2, 0);
-            Road(r.A, 2, r.A, bend, 0);
-            Road(r.A, bend, r.B, bend, 0);
-            Road(r.B, bend, r.B, 9, 0);
-            Road(r.B, 9, r.C, 9, 0);
-            Road(r.C, 9, r.C, turn, 0);
-            Road(r.C, turn, r.D, turn, 0);
-            Road(r.D, turn, r.D, 16, 0);
-            Road(r.D, 16, 0, 16, 0);
-            Road(0, 16, 0, 18, 0);
-            Road(r.A, 4, r.First, 4, 1);
-            Road(r.B, 7, r.Cache, 7, 2);
-            Road(r.C, 11, r.Second, 11, 1);
-            // 吹き抜けのある区画では、宝箱の脇からも次の曲がり角へ抜けられる。
-            if (r.Cache >= Math.Min(r.B, r.C) && r.Cache <= Math.Max(r.B, r.C))
-            {
-                Road(r.Cache, 7, r.Cache, 9, 0);
-            }
+            LongExpeditionRoute.ForEachRoad(index, Road);
             Link(new Vector2Int(0, 1), new Vector2Int(0, 0));
             Link(new Vector2Int(0, 18), new Vector2Int(0, 19));
             foreach (KeyValuePair<Vector2Int, HashSet<Vector2Int>> pair in corridors)
@@ -138,7 +77,7 @@ namespace Game.Editor
             Vector3[] packs =
             {
                 Cell(r.A, 3), Cell(r.First, 4) + Vector3.right * Math.Sign(r.A - r.First) * 7,
-                Cell(r.B, bend), Cell(r.Cache, 7) + Vector3.right * Math.Sign(r.B - r.Cache) * 7,
+                Cell(r.B, LongExpeditionRoute.Bend(index)), Cell(r.Cache, 7) + Vector3.right * Math.Sign(r.B - r.Cache) * 7,
                 Cell(r.C, 9), Cell(r.Second, 11) + Vector3.right * Math.Sign(r.C - r.Second) * 7,
                 Cell(r.D, 14), boss ? Cell(0, 17) : At(0, 400)
             };
@@ -149,7 +88,7 @@ namespace Game.Editor
             string previous = index == 1 ? k_Hub : PathOf(index - 1);
             Boundary(z + 9, 18, -1, previous, "", index == 1 ? null : z + .3f);
             if (index > 1) { Boundary(z + 21, 5, 1, current, previous); }
-            if (index < s_Routes.Length)
+            if (index < LongExpeditionRoute.Count)
             {
                 Boundary(z + k_Length - 9, 18, 1, PathOf(index + 1), "", z + k_Length - .3f);
                 Boundary(z + k_Length - 21, 5, -1, current, PathOf(index + 1));

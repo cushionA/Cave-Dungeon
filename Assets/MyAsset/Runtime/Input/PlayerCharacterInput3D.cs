@@ -4,6 +4,8 @@ using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
 namespace Game.Runtime
 {
@@ -112,18 +114,30 @@ namespace Game.Runtime
             _playerInput = GetComponent<PlayerInput>();
             _motor = GetComponent<CharacterMotor3D>();
             _actor = GetComponent<CharacterActor3D>();
-            _combatLoadout = GetComponent<PlayerCombatLoadout3D>();
             _itemUse = GetComponent<PlayerItemUse3D>();
+        }
+
+        internal void BindCombatLoadout(PlayerCombatLoadout3D loadout)
+        {
+            if (ReferenceEquals(_combatLoadout, loadout)) { return; }
+            _combatLoadout = loadout;
+            ClearPendingCooperation();
         }
 
         private void OnEnable()
         {
+            if (_actor != null)
+            {
+                _actor.PlayerControls = this;
+                BindCombatLoadout(_actor.CombatLoadout);
+            }
             BindActions(_playerInput.actions);
             InputSystem.onActionChange += OnActionChange;
         }
 
         private void OnDisable()
         {
+            if (_actor != null && _actor.PlayerControls == this) { _actor.PlayerControls = null; }
             InputSystem.onActionChange -= OnActionChange;
             BindActions(null);
             if (_motor != null)
@@ -327,15 +341,17 @@ namespace Game.Runtime
 
         private bool BlockedByOverlay(InputAction.CallbackContext context)
         {
-            if (context.control.device is Keyboard keyboard && context.control == keyboard.enterKey)
+            if (context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
+                && IsGameplayClickBlocked(mouse.position.ReadValue())) { return true; }
+            foreach (Func<bool> blocker in _submitBlockers)
             {
-                foreach (var blocker in _submitBlockers)
-                {
-                    if (blocker()) { return true; }
-                }
+                if (!blocker()) { continue; }
+                // UI と騎士で割り当てが異なるため、決定を受け取る側の入力を調べる。
+                InputAction submit = EventSystem.current?.currentInputModule is InputSystemUIInputModule module
+                    ? module.submit?.action : _actions?.FindAction("UI/Submit");
+                return submit != null && submit.GetBindingIndexForControl(context.control) >= 0;
             }
-            return context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
-                && IsGameplayClickBlocked(mouse.position.ReadValue());
+            return false;
         }
 
         private static bool AboveReleaseThreshold(ButtonControl button) =>

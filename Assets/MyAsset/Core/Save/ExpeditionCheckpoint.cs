@@ -37,13 +37,6 @@ namespace Game.Core
                 && _saves.LoadRevision == _loadRevision && _saves.ActiveSlotRevision == _selectionRevision
                 && _saves.GetSlotRevision(_slot) == _slotRevision && _store.GetSlotRevision(_slot) == _diskRevision
                 && _saves.CanWriteCheckpoint(_slot);
-
-            public bool TryWrite(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit)
-            {
-                AutosaveTicket ticket = this;
-                bool IsCurrent() => ticket.IsCurrent(ticket._saves, ticket._store) && canCommit?.Invoke() != false;
-                return IsCurrent() && TryAutosaveCurrentSlot(_saves, _store, scenePath, savePointId, vitals, IsCurrent);
-            }
         }
 
         public readonly struct Resources
@@ -131,10 +124,6 @@ namespace Game.Core
 
         public static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
             string savePointId, in CharacterVitals vitals, byte[] screenshot = null)
-            => TryAutosaveCurrentSlot(saves, store, scenePath, savePointId, vitals, null, screenshot);
-
-        private static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals, Func<bool> canCommit, byte[] screenshot = null)
         {
             if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0
                 || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
@@ -151,11 +140,11 @@ namespace Game.Core
                 stamina = vitals.currentStamina,
                 armor = vitals.currentArmor,
             };
-            return TryWriteCheckpoint(saves, store, snapshot, canCommit, screenshot: screenshot);
+            return TryWriteCheckpoint(saves, store, snapshot, screenshot: screenshot);
         }
 
         private static bool TryWriteCheckpoint(SaveManager saves, SaveDataStore store, Snapshot snapshot,
-            Func<bool> canCommit = null, FlagManager visitFlags = null, string visitKey = null, byte[] screenshot = null)
+            FlagManager visitFlags = null, string visitKey = null, byte[] screenshot = null)
         {
             int slot = saves.ActiveSlotIndex;
             ulong revision = saves.LoadRevision;
@@ -168,7 +157,7 @@ namespace Game.Core
                 Debug.LogError($"[ExpeditionCheckpoint] セーブポイントの保存データを準備できませんでした: {exception.Message}");
                 return false;
             }
-            if (candidate == null || !IsCurrent(saves, slot, revision) || canCommit?.Invoke() == false) { return false; }
+            if (candidate == null || !IsCurrent(saves, slot, revision)) { return false; }
 
             if (visitKey != null)
             {

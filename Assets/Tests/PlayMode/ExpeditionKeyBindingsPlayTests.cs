@@ -189,6 +189,25 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(stick, Find(_actions["Player/Jump"], left).effectivePath);
             Assert.AreEqual(left, Find(_actions["Player/Sprint"], south).effectivePath);
             Assert.AreEqual(saved, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
+
+            Assert.IsTrue(_settings.BeginRebind(Find(_actions["Player/Move"], "<Keyboard>/w").id, null));
+            _devices.Press(_keys.tKey);
+            _devices.Release(_keys.tKey);
+            string rewritten = PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference);
+            Assert.That(rewritten, Does.Not.Contain("separateWeaponSkill"));
+            Assert.That(rewritten, Does.Contain("\"runUpControls\":true"));
+
+            var next = InputActionAsset.FromJson(_shipped);
+            try
+            {
+                ExpeditionKeyBindings.ApplySaved(next);
+                Assert.AreEqual("<Keyboard>/t", Find(next["Player/Move"], "<Keyboard>/w").effectivePath);
+                Assert.AreEqual(south, Find(next["Player/LockOn"], stick).effectivePath);
+                Assert.AreEqual(north, Find(next["Player/GripSwitch"], north).effectivePath);
+                Assert.AreEqual(stick, Find(next["Player/Jump"], left).effectivePath);
+                Assert.AreEqual(left, Find(next["Player/Sprint"], south).effectivePath);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(next); }
         }
 
         [Test]

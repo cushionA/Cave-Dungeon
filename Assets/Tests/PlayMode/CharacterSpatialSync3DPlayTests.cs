@@ -234,6 +234,8 @@ namespace Game.Tests.PlayMode
             Assert.That(captured.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
             Assert.That(spatial.TryGetSampled(other.Actor, out ActorPose3D otherPose, out _, out _), Is.True);
             Assert.That(otherPose.feet, Is.EqualTo(previous.feet));
+            Assert.AreEqual(new Vector2(destination.x, destination.z), GameManager.Data.GetPlanarPosition(participant.Actor.Hash));
+            Assert.AreEqual(new Vector2(previous.feet.x, previous.feet.z), GameManager.Data.GetPlanarPosition(other.Actor.Hash));
             Assert.That(spatial.Version, Is.EqualTo(before));
 
             yield return new WaitForFixedUpdate();
@@ -241,6 +243,7 @@ namespace Game.Tests.PlayMode
             Assert.That(spatial.Version, Is.GreaterThan(before));
             Assert.That(spatial.TryGetSampled(other.Actor, out otherPose, out _, out _), Is.True);
             Assert.That(otherPose.feet, Is.EqualTo(otherDestination).Using(Vector3EqualityComparer.Instance));
+            Assert.AreEqual(new Vector2(otherPose.feet.x, otherPose.feet.z), GameManager.Data.GetPlanarPosition(other.Actor.Hash));
         }
 
         [UnityTest]
