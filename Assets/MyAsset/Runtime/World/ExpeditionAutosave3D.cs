@@ -35,8 +35,8 @@ namespace Game.Runtime
             public ExpeditionEntryTiming.Trace Timing;
 
             public bool RecordsCompletion;
-            public bool IsCaptured => _captured != null;
-            private ExpeditionCheckpoint.PendingWrite _captured;
+            public bool RecordsVictory;
+            public ExpeditionCheckpoint.PendingWrite Captured { get; private set; }
             private readonly int _cycle;
             private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
@@ -54,29 +54,35 @@ namespace Game.Runtime
             private bool IsOwnerCurrent() => World != null && World == GameManager.Instance && Point != null
                 && _cycle == GameManager.Playthrough.CycleNumber
                 && ((Point.TryGetKnight(out ActorRef actor) && actor == Actor)
-                    || (_captured != null && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
+                    || (Captured != null && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
 
             public void Capture(ExpeditionCheckpoint.PendingWrite predecessor)
             {
-                _captured?.Abandon();
-                _captured = Point.BeginAutosave(Actor, _ticket, IsOwnerCurrent, Timing, predecessor: predecessor);
+                Captured = Point.BeginAutosave(Actor, _ticket, IsOwnerCurrent, Timing, predecessor: predecessor);
             }
 
-            public void Abandon() => _captured?.Abandon();
+            public void Abandon() => Captured?.Abandon();
 
             public ExpeditionCheckpoint.PendingWrite Begin(bool capturePreview)
-                => _captured ?? (IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null);
+                => Captured ?? (IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null);
 
-            public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed) => _ticket = _ticket.After(completed);
-
+            public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed)
+            {
+                _ticket = _ticket.After(completed);
+                Captured?.AdvanceAfter(completed);
+            }
         }
 
         private readonly HashSet<EncounterSession3D> _subscribedEncounters = new HashSet<EncounterSession3D>();
         private readonly Dictionary<string, (SaveManager Saves, ulong Slot, ulong Load, ActorRef Actor)> _arrivals = new();
         private LevelStreamingController _controller;
         private LevelStreamingOrchestrator _streaming;
-        private PendingSave _activeCompletion;
+        private readonly Queue<PendingSave> _accepted = new();
+        private PendingSave _activeRequest;
         private PendingSave _failedCompletion;
+        private PendingSave _failedVictory;
+        private float _retryVictoryAt;
+        private bool HasPending => _accepted.Count != 0 || _pending != null;
         private PendingSave _pending;
         private ExpeditionCheckpoint.PendingWrite _active;
         private ExpeditionEntryTiming.Trace _activeTiming;
@@ -192,7 +198,7 @@ namespace Game.Runtime
 
         private void OnSaveLoaded(int _)
         {
-            _failedCompletion = null;
+            _failedCompletion = _failedVictory = null;
             RestoreCompletion(true);
         }
 
@@ -220,6 +226,17 @@ namespace Game.Runtime
             QueueSave(completion: true);
         }
 
+        internal bool HasUnsavedVictory => _failedVictory != null && isActiveAndEnabled
+            && _failedVictory.Point == savePoint && _failedVictory.IsCurrent()
+            && savePoint.TryGetKnight(out _);
+
+        private void Update()
+        {
+            if (_failedVictory == null || _runnerWorld != null) { return; }
+            if (_completed || !HasUnsavedVictory) { _failedVictory = null; return; }
+            if (Time.unscaledTime >= _retryVictoryAt) { QueueSave(victory: true); }
+        }
+
         internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && _completed
             && _failedCompletion.Point == savePoint && _failedCompletion.IsCurrent();
 
@@ -245,12 +262,17 @@ namespace Game.Runtime
             if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
             if (_pending == null || _pending.Point != savePoint || _pending.Actor != actor || !_pending.IsCurrent())
             {
-                _pending?.Abandon();
                 _pending = new PendingSave(world, saves, savePoint, actor);
             }
-            _pending.RecordsCompletion |= completion;
-            // 撃破報酬は死亡通知前に反映済み。残弾が騎士に当たる前に保存内容を確定する。
-            if (victory || completion || _pending.IsCaptured) { _pending.Capture(_active); }
+            if (victory || completion)
+            {
+                // 残弾の命中前に取得する。後続の鐘が失敗しても、受理済みの撃破を順に確定する。
+                _pending.RecordsVictory = victory;
+                _pending.RecordsCompletion = completion;
+                _pending.Capture(_active ?? (_accepted.Count > 0 ? _accepted.Peek().Captured : null));
+                _accepted.Enqueue(_pending);
+                _pending = null;
+            }
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
@@ -260,7 +282,7 @@ namespace Game.Runtime
 
         private IEnumerator SaveOnNextFrame(GameManager world)
         {
-            while (_pending != null && ReferenceEquals(_runnerWorld, world))
+            while (HasPending && ReferenceEquals(_runnerWorld, world))
             {
                 yield return null;
                 if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
@@ -281,9 +303,10 @@ namespace Game.Runtime
 
         private void BeginPending(bool capturePreview = true)
         {
-            PendingSave request = _pending;
-            _activeCompletion = request?.RecordsCompletion == true ? request : null;
-            _pending = null;
+            PendingSave request;
+            if (_accepted.Count > 0) { request = _accepted.Dequeue(); }
+            else { request = _pending; _pending = null; }
+            _activeRequest = request;
             _activeTiming = request?.Timing;
             _activeTiming?.Mark("save-begin");
             _active = request?.Begin(capturePreview);
@@ -298,13 +321,22 @@ namespace Game.Runtime
                 _activeTiming.Saving = false;
                 _activeTiming = null;
             }
-            if (_active != null) { _pending?.AdvanceAfter(_active); }
-            if (_active?.Succeeded == true) { _failedCompletion = null; }
-            if (_active?.WriteFailed == true && _activeCompletion != null && _activeCompletion.IsCurrent())
+            if (_active?.Succeeded == true)
             {
-                _failedCompletion = _activeCompletion;
+                foreach (PendingSave request in _accepted) { request.AdvanceAfter(_active); }
+                _pending?.AdvanceAfter(_active);
+                _failedCompletion = _failedVictory = null;
             }
-            _activeCompletion = null;
+            else if (_active?.WriteFailed == true && _activeRequest.IsCurrent())
+            {
+                if (_activeRequest.RecordsCompletion) { _failedCompletion = _activeRequest; }
+                else if (_activeRequest.RecordsVictory && !_completed)
+                {
+                    _failedVictory = _activeRequest;
+                    _retryVictoryAt = Time.unscaledTime + 3f;
+                }
+            }
+            _activeRequest = null;
             _active = null;
         }
 
@@ -315,7 +347,7 @@ namespace Game.Runtime
                 if (_active == null) { BeginPending(capturePreview: false); }
                 _active?.Finish();
                 CompleteActive();
-            } while (_pending != null);
+            } while (HasPending);
             StopRunner();
         }
 
@@ -323,8 +355,9 @@ namespace Game.Runtime
 
         private void AbandonRunner()
         {
-            _activeCompletion = _failedCompletion = null;
-            _pending?.Abandon();
+            _activeRequest = _failedCompletion = _failedVictory = null;
+            foreach (PendingSave request in _accepted) { request.Abandon(); }
+            _accepted.Clear();
             _pending = null;
             _active?.Abandon();
             _activeTiming = null;

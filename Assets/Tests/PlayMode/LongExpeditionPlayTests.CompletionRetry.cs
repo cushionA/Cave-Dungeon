@@ -28,9 +28,17 @@ namespace Game.Tests.PlayMode
         public IEnumerator VictoryRetry_BellSavedBeforeRetry_ClearsWarning() => CheckVictoryRetry(24, ring: true);
 
         [UnityTest]
-        public IEnumerator VictoryRetry_SlotRoundTrip_CancelsRetry() => CheckVictoryRetry(4, cancel: true);
+        public IEnumerator VictoryRetry_SlotRoundTrip_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Slot);
 
-        private IEnumerator CheckVictoryRetry(int reach, bool ring = false, bool cancel = false)
+        [UnityTest]
+        public IEnumerator VictoryRetry_Reload_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Reload);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_CycleChange_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Cycle);
+
+        private enum CancelVictory { None, Slot, Reload, Cycle }
+
+        private IEnumerator CheckVictoryRetry(int reach, bool ring = false, CancelVictory cancel = CancelVictory.None)
         {
             yield return LoadReach(reach);
             yield return ArrivalSave.WaitForPendingSave();
@@ -49,17 +57,19 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(ArrivalSave.CanRetryCompletion);
             Assert.IsFalse(ReadArrivalFlags().GetLocalFlag(Reach(reach), k_FinalBoss));
             if (ring) { GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true); }
-            if (cancel)
+            if (cancel == CancelVictory.Slot)
             {
                 GameManager.Saves.SetActiveSlot(1);
                 GameManager.Saves.SetActiveSlot(0);
             }
+            else if (cancel == CancelVictory.Reload) { Assert.IsTrue(GameManager.Saves.Load(0)); }
+            else if (cancel == CancelVictory.Cycle) { Assert.IsTrue(GameManager.Playthrough.TryBeginNextPlaythrough(1)); }
             yield return new WaitUntil(() => !status.text.Contains("未保存"), System.TimeSpan.FromSeconds(8),
                 () => Assert.Fail("撃破記録の未保存表示が消えませんでした。"));
             yield return ArrivalSave.WaitForPendingSave();
             AssertNoRetry();
             FlagManager flags = ReadArrivalFlags();
-            Assert.AreEqual(!cancel, flags.GetLocalFlag(Reach(reach), k_FinalBoss));
+            Assert.AreEqual(cancel == CancelVictory.None, flags.GetLocalFlag(Reach(reach), k_FinalBoss));
             Assert.AreEqual(ring, flags.GetGlobalFlag(k_CompletionFlag));
             Assert.AreEqual(ring, GameManager.NextPlaythrough.CanBeginNext);
             Assert.IsFalse(store.HasSlotFile(1));

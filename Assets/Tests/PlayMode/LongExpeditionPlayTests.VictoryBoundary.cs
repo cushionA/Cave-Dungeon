@@ -42,6 +42,10 @@ namespace Game.Tests.PlayMode
             => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true);
 
         [UnityTest]
+        public IEnumerator FinalReachVictory_SlowArrivalThenBellWhileAlive_CommitsAllThreeInOrder()
+            => VerifyFinalReachRecovery(retry: false, overlap: true, bell: true);
+
+        [UnityTest]
         public IEnumerator FinalReachVictory_SlowArrivalThenBrokenBellCapture_PreservesVictory()
             => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true, failure: BellFailure.Capture);
 
@@ -64,24 +68,31 @@ namespace Game.Tests.PlayMode
         {
             using var release = new System.Threading.ManualResetEventSlim();
             using var entered = new System.Threading.ManualResetEventSlim();
-            if (overlap)
+            void DelayWrite()
+            {
+                CompletionPoint.Store.AutosavePreparedForTest = () =>
+                {
+                    entered.Set();
+                    if (!release.Wait(System.TimeSpan.FromSeconds(30))) { throw new System.TimeoutException(); }
+                };
+            }
+
+            IEnumerator WaitUntilWriting()
+            {
+                yield return new WaitUntil(() => entered.IsSet, System.TimeSpan.FromSeconds(8),
+                    () => Assert.Fail("先行保存が準備されませんでした。"));
+                CompletionPoint.Store.AutosavePreparedForTest = null;
+            }
+
+            if (overlap && bell)
             {
                 yield return LoadReach(k_Count - 1);
                 yield return ArrivalSave.WaitForPendingSave();
                 Assert.IsTrue(ReadArrivalFlags().GetGlobalFlag(k_Visited + "reach-23"));
-                CompletionPoint.Store.AutosavePreparedForTest = () =>
-                {
-                    entered.Set();
-                    if (!release.Wait(System.TimeSpan.FromSeconds(20))) { throw new System.TimeoutException(); }
-                };
+                DelayWrite();
             }
             yield return LoadReach(k_Count);
-            if (overlap)
-            {
-                yield return new WaitUntil(() => entered.IsSet, System.TimeSpan.FromSeconds(8),
-                    () => Assert.Fail("第24区画の到着保存が準備されませんでした。"));
-                CompletionPoint.Store.AutosavePreparedForTest = null;
-            }
+            if (overlap && bell) { yield return WaitUntilWriting(); }
             else { yield return ArrivalSave.WaitForPendingSave(); }
             int slot = GameManager.Saves.ActiveSlotIndex;
             string camp = CompletionPoint.SavePointId;
@@ -112,6 +123,12 @@ namespace Game.Tests.PlayMode
             Vector3 origin = boss.transform.position;
             DamageData shot = retry ? CaptureLastShot(boss) : default;
             var before = Rewards(GameManager.PlayerLevel, GameManager.Inventory, GameManager.Currency);
+            if (overlap && !bell)
+            {
+                DelayWrite();
+                GameManager.Flags.SetLocalFlag(Reach(8), k_FinalBoss, true);
+                yield return WaitUntilWriting();
+            }
             Defeat(boss);
             yield return null;
             Assert.AreEqual(ChallengeState.Completed, encounter.Result.state);
@@ -153,6 +170,17 @@ namespace Game.Tests.PlayMode
                 bool completed = bell && failure == BellFailure.None;
                 AssertFinalRecord(resumed, victory, completed);
                 CheckResume(completed);
+                yield break;
+            }
+
+            if (overlap)
+            {
+                ulong revision = GameManager.Saves.ActiveSlotContentRevision;
+                Pull(levers[2]);
+                release.Set();
+                yield return ArrivalSave.WaitForPendingSave();
+                Assert.AreEqual(revision + 3, GameManager.Saves.ActiveSlotContentRevision);
+                CheckResume(completed: true);
                 yield break;
             }
 
