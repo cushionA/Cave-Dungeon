@@ -20,6 +20,24 @@ namespace Game.Tests.EditMode
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
 
+        [TestCase("Assets/Scenes/ExpeditionMock3DScene.unity")]
+        [TestCase(k_Hub)]
+        public void LongExpedition_Visor_KeepsOnlyTheConversationAnchor(string world)
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene(world);
+            try
+            {
+                Transform knight = All<Transform>(scene).Single(t => t.name == "[PLACEHOLDER] Knight");
+                Transform visor = knight.Find("Visor");
+                Assert.IsNotNull(visor);
+                Assert.AreEqual(new Vector3(0f, 1.33f, .23f), visor.localPosition);
+                Assert.AreEqual(Quaternion.identity, visor.localRotation);
+                Assert.IsNull(visor.GetComponent<Renderer>());
+                Assert.IsNull(visor.GetComponent<MeshFilter>());
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         [TestCase(ExpeditionSceneLoading.TitlePath, "Assets/Scenes/ExpeditionMock3DScene.unity", "ExpeditionMock3D")]
         [TestCase(ExpeditionSceneLoading.LongTitlePath, k_Hub, "LongExpedition3D")]
         public void LongExpedition_TitlePresets_OpenTheirOwnWorldAndSaveFolder(string title, string world, string folder)

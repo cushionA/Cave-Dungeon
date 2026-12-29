@@ -3,6 +3,8 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Core;
+using Game.Runtime;
+using Unity.Collections;
 using NUnit.Framework;
 
 namespace Game.Tests.EditMode
@@ -15,6 +17,35 @@ namespace Game.Tests.EditMode
         private SaveDataStore _store;
         private GameManagerCore _world;
         private CharacterVitals _vitals;
+
+        [Test]
+        public void Screenshot_Readback_CopiesOnlyRgbInPixelOrder()
+        {
+            var convert = typeof(ExpeditionScreenshot3D).GetMethod("ToRgb",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.AreEqual(typeof(NativeArray<byte>), convert.GetParameters()[0].ParameterType);
+            var toRgb = (Func<NativeArray<byte>, byte[]>)convert.CreateDelegate(typeof(Func<NativeArray<byte>, byte[]>));
+            int count = SaveDataStore.k_ScreenshotWidth * SaveDataStore.k_ScreenshotHeight;
+            using var source = new NativeArray<byte>(count * 4, Allocator.Temp);
+            var input = source;
+            var expected = new byte[count * 3];
+            for (int i = 0; i < count; i++)
+            {
+                input[4 * i] = expected[3 * i] = (byte)(i % 251);
+                input[4 * i + 1] = expected[3 * i + 1] = (byte)(i / 251);
+                input[4 * i + 2] = expected[3 * i + 2] = 177;
+                input[4 * i + 3] = 254;
+            }
+            Assert.IsNull(toRgb(source.GetSubArray(0, source.Length - 1)));
+            Assert.That(toRgb(source), Is.EqualTo(expected));
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            byte[] rgb = toRgb(source);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            TestContext.WriteLine($"RGB conversion: {bytes} bytes");
+            Assert.That(bytes, Is.LessThan(expected.Length + 1024L));
+            input[0] = 255;
+            Assert.That(rgb, Is.EqualTo(expected));
+        }
 
         [SetUp]
         public void SetUp()
