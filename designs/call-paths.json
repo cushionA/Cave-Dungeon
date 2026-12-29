@@ -27135,7 +27135,7 @@
     "feature": "LongExpedition3D",
     "path": {
       "key": "sentinel-burst-approach-radius",
-      "title": "暁鐘の番人が地面攻撃の届く距離まで接近する",
+      "title": "暁鐘の番人が地面攻撃の届く床まで接近する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "unverified",
@@ -27148,7 +27148,22 @@
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
           "symbol": "member.AttackRange",
-          "kind": "output"
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryAdjustAttackPosition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
+          "symbol": "GroundAttack3D.Contains",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryGetDirectWalkDestination",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
@@ -27159,12 +27174,13 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs"
       ],
-      "notes": "第4・12・20区画で命中半径の外側・境界・内側に静止した騎士を攻撃する。",
+      "notes": "#531・#593。第4・12・20区画で命中半径の外側・境界・内側と、広間から坑道に戻った騎士・広間にとどまった騎士への接近と命中を確認する。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "099cf6f159f89769be3497d162ab7cb33151539e20fb7dd116e44c8944839739",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "ada3d9cbd51b766a5667fc13729790066005787b47328200033c2eede0db173e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "91ced444192a4866219d31b2548b3d594f6d1098ea672baf3c9e6ab2fe0b9bd7",
         "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "db492adcfcb427ec90a283186978cb84f9ab42913c2a57ac3e32a16f4ce46b62"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971"
       }
     }
   },

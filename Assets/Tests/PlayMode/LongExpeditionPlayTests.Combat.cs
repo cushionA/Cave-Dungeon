@@ -4,6 +4,7 @@ using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,6 +14,61 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class LongExpeditionPlayTests
     {
+        private static readonly int[] s_BurstReaches = { 4, 12, 20 };
+
+        [UnityTest]
+        public IEnumerator SentinelBurst_StationaryKnightAcrossSeam_ApproachesOntoGalleries(
+            [ValueSource(nameof(s_BurstReaches))] int reach) => VerifyBurstAtCourtEntrance(reach, true);
+
+        [UnityTest]
+        public IEnumerator SentinelBurst_StationaryKnightOnCourt_HitsWithoutCrossingSeam(
+            [ValueSource(nameof(s_BurstReaches))] int reach) => VerifyBurstAtCourtEntrance(reach, false);
+
+        private IEnumerator VerifyBurstAtCourtEntrance(int reach, bool retreat)
+        {
+            All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
+            yield return LoadReach(reach);
+            string path = Reach(reach);
+            BossEncounter3D encounter = All<BossEncounter3D>(SceneManager.GetSceneByPath(path)).Single();
+            float seam = (reach - 1) * k_Length + 380f;
+            PlaceAt(seam + .65f);
+            for (int tick = 0; tick < 60 && !encounter.IsRunning; tick++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreSame(_knight, encounter.ActiveKnight);
+            Assert.AreEqual("Court", _knight.Motor.Ground.Surface.name);
+            CharacterActor3D boss = encounter.ActiveBoss;
+            Assert.AreEqual(AttackShape3D.GroundArea, boss.GetComponent<EncounterCombatant3D>().Attack.attack3D.shape);
+            if (retreat) { yield return WalkTo(seam - .5f, path); }
+            Collider floor = _knight.Motor.Ground.Surface;
+            Assert.AreEqual(retreat ? "Galleries" : "Court", floor.name);
+
+            int strikes = 0;
+            using var actions = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind == ActionSignalKind.Started && change.execution.ownerRef == boss.Actor)
+                {
+                    strikes++;
+                }
+            });
+            bool hit = false;
+            using var damage = GameManager.Events.OnDamageDealt.Subscribe(change =>
+            {
+                if (change.result.attackerRef == boss.Actor && change.result.defenderRef == _knight.Actor
+                    && change.result.hpLost > 0) { hit = true; }
+            });
+            for (int tick = 0; tick < 750 && !hit && strikes < 6; tick++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(hit, $"第{reach}区画で番人が{strikes}回行動。番人 {boss.Motor.FeetPosition}、騎士 {_knight.Motor.FeetPosition}");
+            Assert.AreSame(floor, boss.Motor.Ground.Surface);
+            Assert.AreSame(floor, _knight.Motor.Ground.Surface);
+        }
+
         [UnityTest]
         public IEnumerator SentinelBurst_ApproachesStationaryKnightOutsideRadius() => VerifyBurst(4, 1.25f);
 
