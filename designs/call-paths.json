@@ -84,7 +84,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.OnLocalFlagRaised / CheckCompletion / RestoreCompletion",
+          "symbol": "ExpeditionAutosave3D.OnLocalFlagRaised / CheckCompletion / RestoreCompletion / QueueSave / CompleteActive",
           "kind": "write"
         },
         {
@@ -99,7 +99,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
-          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview / PendingWrite.Advance",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview / PendingWrite.AdvanceAfter / Advance",
           "kind": "write"
         },
         {
@@ -114,19 +114,19 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
       ],
-      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。Screenshot_VictoryDuringPreviousPromotion で取得中のファイル置換を検証する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第24区画の撃破時点の保存、先行保存との重複時の両記録の保持、撃破・鐘の直後の死亡、再開・再挑戦と次周の解禁を確認する試験（EditMode 1件、PlayMode 6件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。Screenshot_VictoryDuringPreviousPromotion で取得中のファイル置換を検証する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第24区画の撃破時点の保存、先行保存との重複時の両記録の保持、撃破・鐘の直後の死亡、再開・再挑戦と次周の解禁を確認する試験（EditMode 1件、PlayMode 6件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\nUnity 6000.7.0f1（1c36ad9b3a8f）で #620 の FinalReachVictory_ が成功。第23区画を保存後、第24区画到着の書き込みを待たせ、撃破、鐘、残弾による死亡、再挑戦を確認した。生存時には到着・撃破・鐘の順で3回更新し、死亡時には鐘の保存成功・取得失敗・書き込み失敗と、撃破の確定後に鐘の取得だけ失敗した場合を比較し、枠の往復による取り消しも確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "a4f701135f743d446c651a0ba670e0909fb15fc250eec6992b6c494dc956ea8f",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "f9ec90bf2a884998deec2adb9cd9b9a5af7a9987d156cc437db62e6fdde77610",
         "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "23b8113bf6ef0a2922e04ffc1d5f2a15776f71fa40b2172b80afd2341fbd9448",
         "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "c72c5f1db06786c4cebfa8ced55dc00dfdd76967b862df68e1db7042bdd8edfb",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "14aa7499b6ddf5d51c3fcafd5c0cac0287c6e6cd67d3801b955471994f155a9d",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "16361972573c79edfc3e373acca51c8b105e1bd48300acb5f974477db847db02",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "5f27bcee602f6a65cd108fc7634773d7c6f954e1bc6a706e8fd5f15f2434a756",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "934e5772412e802e65c8d0185b60a29dd338995e4865c5aa2f4cc39fac8fabcb",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "aa9f18e9d16b4b375c61e287dc661db4b0099c406dded9f713185c8f14edb344",
         "Assets/Scenes/LongExpedition3D.unity": "c240c1ee85091e075e8092e85bc1ef29ecc2c28c30aca713cf0722171d261c2b",
         "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "226d9396333a55bb40f48f8e2344302388ed21732619a3f40576e929c61e5575",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "9c7b55f46e5014f244b7054f25e62a03ea8de1510ed1f32ccf7824f05462ca46",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs": "0997fb3e19b0a76d8a505a185ebeeea829dae4d55a0f338b52ebbf0abcf2a5d6",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs": "22295a13578264ec1b4ccc2435dbea73cb921210156c64f1cefa3440b3401f1d",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
       }
     }
@@ -15369,24 +15369,24 @@
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "retry-expedition-completion-autosave",
-      "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
+      "title": "番人撃破の保存失敗を表示して自動で再試行し、鐘の保存失敗では再保存ボタンを出す",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.CheckCompletion",
+          "symbol": "ExpeditionAutosave3D.CheckCompletion / OnLocalFlagRaised",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
-          "symbol": "ExpeditionCheckpoint.AutosaveTicket.Begin / PendingWrite.CaptureFailure / Advance",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview / PendingWrite.CaptureFailure / Advance",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.CompleteActive",
+          "symbol": "ExpeditionAutosave3D.CompleteActive / HasUnsavedVictory",
           "kind": "call"
         },
         {
@@ -15401,19 +15401,19 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.RetryCompletion",
+          "symbol": "ExpeditionAutosave3D.Update / RetryCompletion / QueueSave",
           "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
       ],
-      "notes": "#544、#592。CompletionRetry_ で取得時の例外・書き込み失敗とパネル再有効化時の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、踏破時の保存失敗、再表示、再試行と取り消しを確認する試験（PlayMode 6件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "#544、#592。CompletionRetry_ で取得時の例外・書き込み失敗とパネル再有効化時の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、踏破時の保存失敗、再表示、再試行と取り消しを確認する試験（PlayMode 6件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\nUnity 6000.7.0f1（1c36ad9b3a8f）で #621 の VictoryRetry_ と既存の CompletionRetry_ が成功。第4・24区画での未保存表示、自動再保存と次周未解禁、鐘による保存、枠・ロード・周回変更時の取り消しを確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "202eabcdfc686949ae203044977ad955d05147000821fcb92aaeec2ea2af3a3d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "64dd08cf6b7060e5c121d77d1a0a10bc1ffe75c549656676b8342c02d575152d",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "0dd694d0439e425aa6c4d39e1bb5ff5a34ff613ab0f5d18651423d869064ee6d",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "3eaaa3909c9d81181d9117900738ebc55f799f89a10319d8443ceca31e8be000"
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "f9ec90bf2a884998deec2adb9cd9b9a5af7a9987d156cc437db62e6fdde77610",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "154ea4b940de89d50924f607ed1f6a479737db3aa167955138c408b1cb538dc8",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "934e5772412e802e65c8d0185b60a29dd338995e4865c5aa2f4cc39fac8fabcb",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "3fa84984c874417fcb4c3ec033f48ecd9def07419333382967121972ab755645"
       }
     }
   },
@@ -28271,21 +28271,97 @@
           "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
           "symbol": "CompanionMpManager.RestoreReserveMp",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.PartyMember.Refresh / ReserveLabel / SetVitalFill",
+          "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
       ],
-      "notes": "#551 消耗品4103。効果発揮時に対象やセーブ枠が異なる場合と、消滅中や予備満タンの場合は消費しない。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、両遠征でのMP薬の購入、騎士のベルトから予備MPだけを回復する効果と満タン・消滅時の不消費を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#551 消耗品4103。効果発揮時に対象やセーブ枠が異なる場合と、消滅中や予備満タンの場合は消費しない。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、両遠征でのMP薬の購入、騎士のベルトから予備MPだけを回復する効果と満タン・消滅時の不消費を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\nUnity 6000.7.0f1（1c36ad9b3a8f）で #623 の SisterRecovery_ と AuthoredHud_SisterReserve が成功。満タン、0.5不足、1不足の数値・ゲージと消費の対応、発動前の全快・消滅・無効化・枠往復での不消費を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "2637634ad5311d89af038d9d4dd22a9723cd90326dac5e8bbee99ee15bd3369d",
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "19e2311587be5b5825d3539fec78b29e682a24dcd9941c1f801060cf29377b66",
         "Assets/MyAsset/Core/Inventory/ConsumableBelt.cs": "3f503035f85d45fb2d29820c9f4ead2ff714cecf72f5bfdd57bfbbe573f3588d",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a77da3863fe2eb3d9b8d2665bfc879e3f459b5583e4b161e8595c1a3372b44f0",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "9e564d8e51f8f7d468df52b601a787011dce9628fe64a406fbf2d01506aeeb6d",
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "8566591722337a77a13d3239558920bcf078f130a868edfb924bb1f447056bf0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "84f7b019aeb85c16a5b8eab26c8653e37cf7b27d3dcc12b25b5f95e3e35b39b6",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "7b9f64ee4b93aeabf077f521ee445a7cc1e09bbf4a567447d5c6561e37ab95c1"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "7a18db6768dbba2f8a695afb450534d32ae88d96feab8ac800b3fab086a8a1f3",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "9488504aee24578cc7f775ddb73201ffe71b4c53b98e7ea6020c6cc847a4fd88"
+      }
+    }
+  },
+  {
+    "feature": "CompanionAI_SharedMp",
+    "path": {
+      "key": "restore-expedition-sister-reserve",
+      "title": "保存した予備MPで再開・再挑戦し、探索区画から野営地へ戻ると補給する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.GameManagerCore / CompanionReserve",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CompanionReserve",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.BindActor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.Tick / RestoreReserveMp",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.CaptureSlot / TryApplySlot",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/ExpeditionCompanionReserve.cs",
+          "symbol": "ExpeditionCompanionReserve.Serialize / Deserialize / RestoreMissingEntry",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.TryActivateLoadedArea",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.OnAreaTransition",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1（1c36ad9b3a8f）で #622 の MpManager_ReserveFollowsSlot、SisterRecovery_Resume、LongExpeditionTitle_RetryWithLoadedReach が成功。満タンと空の枠、消滅中の端数、旧セーブ、薬の使用有無に応じて保存した残量・在庫・割り当てと野営地への帰還を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "19e2311587be5b5825d3539fec78b29e682a24dcd9941c1f801060cf29377b66",
+        "Assets/MyAsset/Core/AI/Companion/ExpeditionCompanionReserve.cs": "92bec611c3a46a45fb2ccf3addfb041537c5a71c3189167c4ba8679a1ee7c371",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "3dd4421ae3be17537665e7497cfd2d652f2018ba7d6e95804de16707e11fb123",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "9e564d8e51f8f7d468df52b601a787011dce9628fe64a406fbf2d01506aeeb6d",
+        "Assets/MyAsset/Runtime/GameManager.cs": "9a3000027a5f9d7a3790fe932630c784cc7433c68222239913563965f5a8fefe",
+        "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "8f635c91471f665cf06497631229999c12faa6fe8c44cbbea4fe85ab7dd52d79",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "9488504aee24578cc7f775ddb73201ffe71b4c53b98e7ea6020c6cc847a4fd88"
       }
     }
   }

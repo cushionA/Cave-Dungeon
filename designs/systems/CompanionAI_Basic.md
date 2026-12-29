@@ -28,7 +28,7 @@ Section: 2 — AI・仲間・連携
 
 現在MPは全キャラ共通の `CharacterVitals.currentMp`、最大MPは `CharacterVitals.maxMp` が正本。`CompanionMpManager` は現在値・最大値を複製せず、共通行動エンジンと同じ `IExecutionWorld` を読む。Runtimeの `CompanionController` は `SoAExecutionWorld` を注入する。
 
-現在MPと独立した予備MP残量はfloat、最大MP・予備MP上限と技/アイテムの設定値は既存の整数を使う。自然回復は速度×経過時間・予備残量・現在MPの不足量の最小値を同量加減する。小数のバリアコスト後も、最大値を超えずMP総量を保存する。
+現在MPと予備MPの参照値には float、予備MPの計算と[遠征スロットへの保存](SaveSystem.md)には double を使う。最大MP・予備MP上限と技やアイテムの設定値は整数を使う。自然回復は速度×経過時間・予備残量・現在MPの不足量の最小値を同量加減する。小数のバリアコスト後も、最大値を超えずMP総量を保存する。
 
 魔法などが共有MPを0にした場合も、次のMP更新で回復より先に消滅を観測する。プール返却時に旧管理を破棄し、再取得時は登録済みの現在値を読む新管理を作り、表示を同期する。
 
