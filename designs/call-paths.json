@@ -14557,6 +14557,43 @@
     }
   },
   {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "award-discovery-only-in-available-areas",
+      "title": "利用できる区画に入った騎士だけが一度だけ調査報酬を受け取る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs",
+          "symbol": "ExplorationExperience3D.OnTriggerEnter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.CanUseExpeditionScene",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAwardExploration",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs"
+      ],
+      "notes": "#546。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。SurveyReward_ で管理外・先読み・解放中の接触と、有効化後に同じ調査地点を二度訪れた場合を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "51677b53ee938f9572d149a2a823a0be703f859482004d8a278ffa58dbb5992b",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "e234420b35f161b7d39544621bd8b7cec04b64cf9930414bc38008cb2d139157",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs": "be7c56d52c21af24eda9f6a68ef39cb97eee6441fa0b61cf2a67d5180d1a46a7"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "autosave-expedition-arrival-and-completion",
