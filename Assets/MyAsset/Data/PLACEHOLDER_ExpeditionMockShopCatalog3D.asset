@@ -34,12 +34,10 @@ MonoBehaviour:
         expectsFalse: 0
     buyPrice: 35
     maxStack: 1
+    requiredQuestId: test.mine-survey
     purchaseConditions:
       mode: 0
       requirements:
-      - scope: 0
-        flagId: expedition.ally.unlocked.goblin-engineer
-        expectsFalse: 0
       - scope: 1
         flagId: expedition.mock.sentinel.defeated
         expectsFalse: 0

@@ -103,7 +103,7 @@ Section: 1 — MVP
 
 次周の保存が確定した時点で旧シーンの騎士を無効にし、操作・接触や旧地点の探索記録を止める。開始シーンを開けなかった場合も旧シーンでは探索を再開せず、周回パネルの「開始シーンを開く」で再試行する。開始シーンで新しい騎士が有効になると、操作と探索記録が再開する。[場面切り替えと再開の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs)
 
-試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
+試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。工兵を引き継いでも、通常遠征の店で[重弩を買う条件](ShopSystem.md)となる測量報告は周ごとにやり直す。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
 
 「坑道の番人」の試作シーンは、撃破後に同じ部屋を次の周回の開始地点として開き直す。本編ではエンディングのクリア通知と開始シーンを指定する。[試作シーン](../../Assets/Scenes/BossArena3DTestScene.unity)
 
@@ -139,7 +139,7 @@ Section: 1 — MVP
 
 引き継ぎ前にタイトルが無効になった場合は、元の遠征を保持する。遠征を閉じ始めた後にタイトルが無効になった場合は、遠征を閉じる処理を完了し、タイトルを有効にした後の明示操作で再挑戦する。
 
-未保存の購入・売却・買い戻しはまとめて取り消す。所持品、有限在庫、拾得履歴を最後に確定したチェックポイントに戻す。通貨は保存残高に撃破報酬など取引以外の収支だけを発生順に反映し、敗北時点の基準額からその5分の1を切り捨てて一度だけ引く。保存時120、取引なしで敗北時67なら再挑戦時は54になる。[取引の扱い](ShopSystem.md)・[残高管理](../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)
+未保存の購入・売却・買い戻しはまとめて取り消す。所持品、有限在庫、拾得履歴を最後に確定したチェックポイントに戻す。通貨は保存残高に撃破報酬など取引以外の収支だけを発生順に反映し、敗北時点の基準額からその5分の1を切り捨てて一度だけ引く。保存時120、取引なしで敗北時67なら再挑戦時は54になる。同様に、回復薬3個を保存した後に67円を得て店で1個を1円で売った場合、敗北時は68円と薬2個になり、再挑戦時には54円と薬3個に戻る。[店頭での売却後の再挑戦試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)[取引の扱い](ShopSystem.md)・[残高管理](../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)
 
 保存の取得ごとに、所持品と同時点の残高を再挑戦用の候補にする。書き込み中も候補には取引以外の収支だけを反映し、ディスク確定と公開に成功した候補を採用する。失敗・取消時は候補を捨てる。敗北時に保存処理が残っていれば確定済みの残高と各候補の基準額をその時点で固定し、処理完了を待って採用額を選ぶ。これらの候補や世代はファイルに残さない。[手動保存](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs)・[非同期保存](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)
 

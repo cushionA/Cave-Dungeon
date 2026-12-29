@@ -1,6 +1,7 @@
 using System;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -18,6 +19,8 @@ namespace Game.Runtime
             [SerializeField] private bool useConsumableDefinition;
             [SerializeField] private ConsumableDefinition consumable;
             [SerializeField] private FlagConditionSet purchaseConditions;
+            [SerializeField, Tooltip("今周に報告を終えた依頼のID。別の解禁条件を使う店では参照しない。")]
+            private string requiredQuestId;
             [SerializeField, Min(0), Tooltip("0なら通常の売値。正の値ならこの金額を上限とする。")]
             private int sellPriceLimit;
             [SerializeField, Tooltip("共通の商品に別の解禁条件を使う店のシーンパス。")]
@@ -56,6 +59,7 @@ namespace Game.Runtime
                 useConsumableDefinition = false;
                 consumable = null;
                 this.purchaseConditions = purchaseConditions;
+                requiredQuestId = null;
                 sellPriceLimit = 0;
                 alternateShopMap = null;
                 alternateProgressMap = null;
@@ -65,10 +69,17 @@ namespace Game.Runtime
                 listingId = null;
             }
 
-            internal bool CanPurchase(FlagManager flags, string mapId)
-                => !string.IsNullOrEmpty(alternateShopMap) && mapId == alternateShopMap
-                    ? alternateConditions.IsMet(flags, alternateProgressMap)
-                    : purchaseConditions.IsMet(flags, mapId);
+            internal bool CanPurchase(FlagManager flags, Scene shopScene)
+            {
+                string mapId = LevelStreamingController.GetFlagMapId(shopScene);
+                if (!string.IsNullOrEmpty(alternateShopMap) && mapId == alternateShopMap)
+                {
+                    return alternateConditions.IsMet(flags, alternateProgressMap);
+                }
+                return purchaseConditions.IsMet(flags, mapId)
+                    && (string.IsNullOrEmpty(requiredQuestId)
+                        || ExpeditionQuestJournalSources.FindUnique(shopScene)?.HasCompletedQuest(requiredQuestId) == true);
+            }
 
             internal bool IsValid => ItemId >= 0 && BuyPrice > 0 && MaxStack > 0
                 && !string.IsNullOrWhiteSpace(DisplayName) && Enum.IsDefined(typeof(ItemCategory), Category);

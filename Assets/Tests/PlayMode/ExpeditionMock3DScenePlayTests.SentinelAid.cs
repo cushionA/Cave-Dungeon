@@ -27,7 +27,15 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredSentinel_WithoutSurvey_StillAcceptsTheQuestInTheSecondCycle()
             => RecruitSentinel(completeSurveyFirst: false);
 
-        private IEnumerator RecruitSentinel(bool completeSurveyFirst)
+        [UnityTest]
+        public IEnumerator HeavyCrossbow_PreviousReportKeepsTheEngineerButDoesNotUnlockThisCyclesPurchase()
+            => RecruitSentinel(completeSurveyFirst: true, checkMerchant: true);
+
+        [UnityTest]
+        public IEnumerator HeavyCrossbow_NoPriorReportRequiresTheCurrentReportAndPreventsDuplicatePurchases()
+            => RecruitSentinel(completeSurveyFirst: false, checkMerchant: true);
+
+        private IEnumerator RecruitSentinel(bool completeSurveyFirst, bool checkMerchant = false)
         {
             const int slot = 1;
             yield return LoadMock(makeActive: true);
@@ -95,6 +103,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(completeSurveyFirst, GameManager.ExpeditionAid.IsUnlocked(k_SurveyEngineer));
             ExpeditionAidUnlocks.BossRule[] rules = new[] { new ExpeditionAidUnlocks.BossRule("test-cave-sentinel", k_SentinelAid, 2) };
             Assert.IsFalse(GameManager.ExpeditionAid.TryCompleteBoss("test-cave-sentinel", GameManager.Playthrough, rules));
+            if (checkMerchant)
+            {
+                yield return CheckSecondCycleMerchant(knight);
+                yield break;
+            }
             if (!completeSurveyFirst) { yield return CompleteSurveyForEngineer(); }
             CollectionAssert.AreEquivalent(new[] { k_SurveyEngineer, k_SentinelAid },
                 squad.GetUnlockedSpecies().Select(candidate => candidate.SpeciesId));
@@ -170,6 +183,40 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(woundUp, "味方の番人が火術の予備動作を取る");
             Assert.IsTrue(hit, "味方の番人が集中攻撃の対象へ火術を当てる");
             Assert.Less(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, health);
+        }
+
+        private IEnumerator CheckSecondCycleMerchant(CharacterActor3D knight)
+        {
+            const int heavy = 4203;
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            GameManager.Currency.Add(70);
+            int balance = GameManager.Currency.Balance;
+            VisualElement shop = OpenShop();
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(heavy, ItemCategory.Weapon));
+            Assert.AreEqual(DisplayStyle.None, shop.Q<Button>("shop-buy-1").style.display.value,
+                "工兵を引き継いでも、今周の測量が未報告なら重弩を買えない");
+            Submit(shop, "shop-buy-1");
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(heavy, ItemCategory.Weapon));
+            Assert.AreEqual(balance, GameManager.Currency.Balance);
+            Submit(shop, "shop-close");
+
+            yield return CompleteSurveyForEngineer();
+            shop = OpenShop();
+            Assert.AreEqual(DisplayStyle.Flex, shop.Q<Button>("shop-buy-1").style.display.value);
+            Submit(shop, "shop-buy-1");
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(heavy, ItemCategory.Weapon));
+            Assert.AreEqual(balance - 35, GameManager.Currency.Balance);
+            Submit(shop, "shop-buy-1");
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(heavy, ItemCategory.Weapon));
+            Assert.AreEqual(balance - 35, GameManager.Currency.Balance);
+            Submit(shop, "shop-close");
+
+            VisualElement OpenShop()
+            {
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+                return Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            }
         }
 
         private IEnumerator CompleteSurveyForEngineer()

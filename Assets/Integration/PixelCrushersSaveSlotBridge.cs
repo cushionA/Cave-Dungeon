@@ -64,6 +64,13 @@ namespace Game.Runtime
             && !_saves.IsApplyingLoad && !QuestMachine.isLoadingGame && questJournal != null
             && questJournal.isActiveAndEnabled && questJournal.gameObject.scene == gameObject.scene;
 
+        bool IExpeditionQuestJournalSource.HasCompletedQuest(string questId)
+        {
+            if (!CanReadQuestJournal) { return false; }
+            Quest quest = questJournal.FindQuest(questId);
+            return quest != null && quest.GetState() == JournalQuestState.Successful;
+        }
+
         bool IExpeditionQuestJournalSource.TryReadQuestJournal(List<(string title, bool completed)> quests)
         {
             if (!CanReadQuestJournal) { return false; }
