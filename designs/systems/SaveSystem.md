@@ -210,7 +210,7 @@ public class SaveDataStore
 
 [長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。踏破フラグ `long-expedition.complete` が偽から真に変わったときも保存する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
 
-踏破記録をディスクに書き込めなかった場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。空き容量を確保した後で再保存できる。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
+踏破記録の取得中に例外が発生した場合やディスクへの書き込みに失敗した場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。周回パネルの再有効化時にも同じ野営地の自動保存の状態を参照し、保存に成功したときとロード時に失敗の記録を消す。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
 
 レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
 

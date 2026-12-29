@@ -38,6 +38,7 @@ namespace Game.Runtime
         }
 
         [SerializeField] private EncounterSession3D clearEncounter;
+        [SerializeField] private ExpeditionAutosave3D completionAutosave;
         [SerializeField] private PlayerCharacterInput3D playerInput;
         [SerializeField] private string startScenePath;
         [SerializeField] private string saveFolder;
@@ -55,7 +56,6 @@ namespace Game.Runtime
         private Button _confirm;
         private Button _cancel;
         private Button _retrySave;
-        private ExpeditionAutosave3D _failedSave;
         private SaveDataStore _store;
         private SaveContext _confirmation;
         private SaveContext _resumeContext;
@@ -93,7 +93,6 @@ namespace Game.Runtime
             if (_events != null) { _events.OnCharacterDeathResolvedEvent += HandleDeath; }
             if (playerInput != null) { playerInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended += HandleEncounterEnded; }
-            ExpeditionAutosave3D.CompletionSaveFailed += OnCompletionSaveFailed;
             Refresh();
         }
 
@@ -121,7 +120,6 @@ namespace Game.Runtime
             _events = null;
             if (playerInput != null) { playerInput.UnregisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended -= HandleEncounterEnded; }
-            ExpeditionAutosave3D.CompletionSaveFailed -= OnCompletionSaveFailed;
             if (_confirming) { _statusText = string.Empty; }
             _confirming = false;
             UnbindDocument();
@@ -133,15 +131,10 @@ namespace Game.Runtime
                 || ExpeditionPointerInput.BlocksGameplayClick(position, _cancel)
                 || ExpeditionPointerInput.BlocksGameplayClick(position, _retrySave);
 
-        private void OnCompletionSaveFailed(ExpeditionAutosave3D source)
-        {
-            if (source.gameObject.scene == gameObject.scene) { _failedSave = source; }
-        }
-
         private void RetrySave()
         {
-            if (_busy || _confirming || _failedSave == null) { return; }
-            _failedSave.RetryCompletion();
+            if (_busy || _confirming || completionAutosave == null) { return; }
+            completionAutosave.RetryCompletion();
             Refresh();
         }
 
@@ -341,10 +334,10 @@ namespace Game.Runtime
             _cancel.style.display = _confirming ? DisplayStyle.Flex : DisplayStyle.None;
             _confirm.SetEnabled(_confirming && !_busy);
             _cancel.SetEnabled(_confirming && !_busy);
-            bool retry = !_busy && !_confirming && _failedSave != null && _failedSave.CanRetryCompletion;
+            bool retry = !_busy && !_confirming && completionAutosave != null && completionAutosave.CanRetryCompletion;
             _retrySave.style.display = retry ? DisplayStyle.Flex : DisplayStyle.None;
             _retrySave.SetEnabled(retry);
-            _status.text = retry ? "踏破記録が未保存です。空き容量を確認し、再保存してください。" : _statusText;
+            _status.text = retry ? "踏破記録が未保存です。「踏破記録を再保存」でやり直してください。" : _statusText;
             _status.style.display = string.IsNullOrEmpty(_status.text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 

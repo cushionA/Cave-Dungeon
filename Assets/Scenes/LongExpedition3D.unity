@@ -10586,6 +10586,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionNextPlaythroughPanel
   clearEncounter: {fileID: 0}
+  completionAutosave: {fileID: 751845505}
   playerInput: {fileID: 1606096587}
   startScenePath: Assets/Scenes/LongExpedition3D.unity
   saveFolder: LongExpedition3D
