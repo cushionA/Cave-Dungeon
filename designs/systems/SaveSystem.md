@@ -55,7 +55,7 @@ Section: 1 — MVP
 
 [保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) の手動保存とオートセーブでは、同じシーンの有効な MainCamera だけを [URP で 160 × 90 に描画する](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。手動保存と、GPU からの非同期読み出しに対応しない環境では、その場で画素を読み取る。
 
-対応環境のオートセーブでは、[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) が同じフレームでカメラの描画と [AsyncGPUReadback.Request](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/rendering/asyncgpureadback/request) を要求し、[保存候補](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs) に取得時点の進行状況と騎士の資源を固定する。画像を待つ間の操作は今回の保存に含めない。読み出し完了時に画素を RGB に変換し、一時テクスチャを解放する。次の保存要求へ画像を渡すことはない。
+対応環境のオートセーブでは、[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) が同じフレームでカメラの描画と [AsyncGPUReadback.Request](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/rendering/asyncgpureadback/request) を要求し、[保存候補](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs) に取得時点の進行状況と騎士の資源を固定する。画像を待つ間の操作は今回の保存に含めない。読み出し完了時にコールバック内で RGBA の画素を保存用の RGB 配列へ直接転記し、一時テクスチャを解放する。同期読み出しも同じ変換を使い、元の画素への参照は残さない。次の保存要求へ画像を渡すことはない。
 
 [保存処理](../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs) は各フレームで読み出しの完了を調べる。失敗時と 30 回目の確認でも未完了の場合は、画像なしで本文を書き込む。終了時は GPU の応答を待たず、未処理の予約に対する撮影も省略する。枠の選択・ロード・保存先の変更で失効した予約や破棄した予約では、後から画像が届いても保存しない。後続の要求は先行する保存が完了してから処理する。
 

@@ -5,6 +5,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,50 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionTitle3DPlayTests
     {
+        [UnityTest]
+        public IEnumerator Title_Screenshot_AsyncReadback_CopiesTheColorsWithoutAnRgbaArray()
+        {
+            if (!SystemInfo.supportsAsyncGPUReadback) { Assert.Ignore("非同期読み出し対応デバイスで確認します。"); }
+            var texture = new Texture2D(SaveDataStore.k_ScreenshotWidth, SaveDataStore.k_ScreenshotHeight,
+                TextureFormat.RGBA32, false, true);
+            try
+            {
+                var source = new Color32[texture.width * texture.height];
+                for (int i = 0; i < source.Length; i++)
+                {
+                    source[i] = new Color32((byte)(i % texture.width), (byte)(i / texture.width), 189, 231);
+                }
+                texture.SetPixels32(source);
+                texture.Apply(false, true);
+                bool done = false;
+                long allocated = 0;
+                byte[] pixels = null;
+                AsyncGPUReadback.Request(texture, 0, request =>
+                {
+                    if (!request.hasError)
+                    {
+                        var rgba = request.GetData<byte>();
+                        long before = System.GC.GetAllocatedBytesForCurrentThread();
+                        pixels = ExpeditionScreenshot3D.ToRgb(rgba);
+                        allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+                    }
+                    done = true;
+                });
+                yield return WaitFor(() => done, "非同期読み出しが完了しませんでした。");
+                Assert.That(pixels, Has.Length.EqualTo(SaveDataStore.k_ScreenshotBytes));
+                for (int i = 0; i < source.Length; i++)
+                {
+                    if (pixels[3 * i] != source[i].r || pixels[3 * i + 1] != source[i].g || pixels[3 * i + 2] != source[i].b)
+                    {
+                        Assert.Fail($"画素 {i} の RGB が一致しません。");
+                    }
+                }
+                Debug.Log($"[Screenshot] {SystemInfo.graphicsDeviceName}, RGB managed bytes={allocated}");
+                Assert.That(allocated, Is.LessThan(pixels.Length + 1024L));
+            }
+            finally { Object.Destroy(texture); }
+        }
+
         [UnityTest]
         public IEnumerator Title_Screenshot_RendersTheExpeditionWhenUsingTheSavePoint()
         {

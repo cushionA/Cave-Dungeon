@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Game.Core;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -53,7 +54,7 @@ namespace Game.Runtime
                 timing?.Mark("readback-begin");
                 readable.ReadPixels(new Rect(0, 0, k_Width, k_Height), 0, 0, false);
                 timing?.Mark("readback-end");
-                return ToRgb(readable.GetRawTextureData());
+                return ToRgb(readable.GetRawTextureData<byte>());
             }
             catch (Exception error)
             {
@@ -79,7 +80,7 @@ namespace Game.Runtime
                 byte[] pixels = null;
                 try
                 {
-                    if (!request.hasError) { pixels = ToRgb(request.GetData<byte>().ToArray()); }
+                    if (!request.hasError) { pixels = ToRgb(request.GetData<byte>()); }
                 }
                 catch (Exception error)
                 {
@@ -98,7 +99,8 @@ namespace Game.Runtime
             return result.Task;
         }
 
-        private static byte[] ToRgb(byte[] rgba)
+        // GPU の結果や Texture2D が有効なうちに保存用の RGB だけをコピーする。
+        internal static byte[] ToRgb(NativeArray<byte> rgba)
         {
             if (rgba.Length != SaveDataStore.k_ScreenshotWidth * SaveDataStore.k_ScreenshotHeight * 4) { return null; }
             byte[] rgb = new byte[SaveDataStore.k_ScreenshotBytes];
