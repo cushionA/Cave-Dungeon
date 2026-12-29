@@ -200,8 +200,14 @@ namespace Game.Runtime
         internal bool Spawn(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
             ExplosiveContact explosiveContact = default, float? manualLaunchAngle = null, Vector3? fallenCenter = null)
+            => SpawnWithProfile(scene, position, direction, shape, magic, magic.bulletProfile, attack, context,
+                explicitTarget, explosiveContact, manualLaunchAngle, fallenCenter);
+
+        private bool SpawnWithProfile(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
+            in MagicDefinition magic, in BulletProfile profile, in AttackMotionData attack, in AttackContext context,
+            ActorRef explicitTarget, ExplosiveContact explosiveContact, float? manualLaunchAngle, Vector3? fallenCenter)
         {
-            Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context,
+            Shot shot = CreateShot(scene, position, direction, shape, magic, profile, attack, context,
                 fallenCenter.HasValue ? default : explicitTarget);
             if (shot == null) { return false; }
             if (shot.IsWaiting && IsCasterHomingShot(shot.profile)) { shot.manualLaunchAngle = manualLaunchAngle; }
@@ -266,16 +272,13 @@ namespace Game.Runtime
                 }
             }
 
-            if (magic.additionalShots == null) { return; }
-            foreach (BulletProfile profile in magic.additionalShots)
+            foreach (ref readonly BulletProfile profile in magic.additionalShots.AsSpan())
             {
                 if (!CanLaunch(profile, targetState, fallenCenter.HasValue)) { continue; }
-                MagicDefinition extra = magic;
-                extra.bulletProfile = profile;
                 Vector3 heading = profile.spreadAngle == 0f
                     ? direction : Quaternion.AngleAxis(profile.spreadAngle, Vector3.up) * direction;
-                if (!Spawn(scene, position, heading, shape, extra, attack, context, explicitTarget, explosiveContact,
-                    manual ? profile.spreadAngle : null, fallenCenter))
+                if (!SpawnWithProfile(scene, position, heading, shape, magic, profile, attack, context,
+                    explicitTarget, explosiveContact, manual ? profile.spreadAngle : null, fallenCenter))
                 {
                     return;
                 }
@@ -292,10 +295,9 @@ namespace Game.Runtime
             };
 
         private Shot CreateShot(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
-            in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
-            GroundAttack3D? groundImpact = null)
+            in MagicDefinition magic, in BulletProfile profile, in AttackMotionData attack, in AttackContext context,
+            ActorRef explicitTarget, GroundAttack3D? groundImpact = null)
         {
-            BulletProfile profile = magic.bulletProfile;
             if (_data == null || !isActiveAndEnabled || _isClearing || !scene.isLoaded
                 || !IsFinite(position) || !IsFinite(direction) || !float.IsFinite(direction.sqrMagnitude)
                 || !PositiveFinite(shape.projectileRadius) || !profile.IsValidFlight3D()

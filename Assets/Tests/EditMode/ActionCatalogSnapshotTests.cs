@@ -77,6 +77,52 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ProjectileLaunch3D_HitValuesStayOnTheAttackAndAreNotCopiedToTheFlightDefinition()
+        {
+            AttackInfo source = CreateAttack();
+            source.attackName = "Bolt";
+            source.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            source.mpCost = 7;
+            source.attackElement = Element.Thunder;
+            source.feature = AttackFeature.Heavy;
+            source.guardDamage = 3f;
+            source.armorBreakValue = 8f;
+            source.justGuardResistance = 13f;
+            source.knockbackInfo.hasKnockback = true;
+            source.knockbackInfo.force = new Vector2(2f, 1f);
+            source.equipmentSource = AttackEquipmentSource.Shield;
+            int id = _catalog.Register(source);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+
+            AttackMotionData attack = entry.CreateAttack();
+            DamageData hit = CombatDataHelper.BuildDamageData(1, 2, attack, default, isProjectile: true);
+            Assert.AreEqual("Bolt", attack.actionName);
+            Assert.AreEqual(AttackEquipmentSource.Shield, entry.equipmentSource);
+            Assert.AreEqual(2f, hit.motionValue);
+            Assert.AreEqual(Element.Thunder, hit.attackElement);
+            Assert.AreEqual(AttackFeature.Heavy, hit.feature);
+            Assert.AreEqual(3f, hit.guardDamage);
+            Assert.AreEqual(8f, hit.armorBreakValue);
+            Assert.AreEqual(13f, hit.justGuardResistance);
+            Assert.AreEqual(new Vector2(2f, 1f), hit.knockbackForce);
+            Assert.AreEqual(7, entry.definition.mpCost);
+            Assert.AreEqual(5f, entry.definition.staminaCost);
+            Assert.IsTrue(entry.projectile);
+
+            MagicDefinition magic = entry.CreateMagic();
+            Assert.AreEqual(4f, magic.bulletProfile.speed);
+            Assert.IsNull(magic.magicName);
+            Assert.AreEqual(AttackEquipmentSource.None, magic.equipmentSource);
+            Assert.AreEqual(0f, magic.motionValue);
+            Assert.AreEqual(default(Element), magic.attackElement);
+            Assert.AreEqual(AttackFeature.None, magic.feature);
+            Assert.AreEqual(0f, magic.guardDamage);
+            Assert.AreEqual(0f, magic.armorBreakValue);
+            Assert.AreEqual(0f, magic.justGuardResistance);
+            Assert.AreEqual(Vector2.zero, magic.knockbackForce);
+        }
+
+        [Test]
         public void ProjectileLaunch3D_CopiesEachFlightProfileAtRegistrationAndExecution()
         {
             AttackInfo attack = CreateAttack();

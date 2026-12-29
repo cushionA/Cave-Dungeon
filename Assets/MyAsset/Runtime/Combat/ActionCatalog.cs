@@ -320,15 +320,12 @@ namespace Game.Runtime
                 hit.hitPresentation3D = new AttackPresentationCue(attack.effectSoundInfo.hitEffect,
                     attack.effectSoundInfo.hitSound, attack.effectSoundInfo.hitEffectReference?.AssetGUID);
             }
+            // 命中値は hit、装備元は Entry が保持する。MagicDefinition の旧欄には転記しない。
             MagicDefinition magic = new MagicDefinition
             {
-                magicName = attack.attackName, magicType = attack.magicType,
+                magicType = attack.magicType,
                 targetPolicy = hit.targetPolicy,
-                motionValue = attack.damageMultiplier, attackElement = attack.ResolveAttackElement(),
-                feature = attack.feature, guardDamage = attack.guardDamage,
-                armorBreakValue = attack.armorBreakValue, justGuardResistance = attack.justGuardResistance,
-                knockbackForce = attack.knockbackInfo.hasKnockback ? attack.knockbackInfo.force : default,
-                statusEffects = hit.statusEffects, equipmentSource = attack.equipmentSource,
+                statusEffects = hit.statusEffects,
                 healAmount = attack.healAmount, bulletCount = Math.Max(1, attack.projectileInfo.projectileCount),
                 projectilePrefab = attack.projectileInfo.projectilePrefab,
                 projectilePrefabGuid = attack.projectileInfo.ProjectilePrefabGuid,

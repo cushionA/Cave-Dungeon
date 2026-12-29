@@ -9529,6 +9529,72 @@
   {
     "feature": "ActionSystem_SharedExecution",
     "path": {
+      "key": "pass-additional-projectile-profiles-without-copying-the-spell",
+      "title": "攻撃の命中値を一度だけ登録し、追加弾ごとの飛行設定で発射する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildMotionData",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SpawnSpread",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SpawnWithProfile",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CreateShot",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/EditMode/CombatDataHelperTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs"
+      ],
+      "notes": "#562。登録時の命中値と装備元は AttackMotionData と Entry が保持する。単発、追加弾、反射、追加弾の状態付与と一度だけの MP 消費を試験する。Roslyn で GameCode と EditMode・PlayMode の両テストをコンパイルし、追加弾ごとの MagicDefinition 全体のコピーが中間言語から消えたことを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "88ab7c162421f693910c9f93f773a19e2403efc737c227266e319b5e512236b8",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "1651605d175ba8a6c813b7a8e56ef625e571063dca21d21f7eced7b921469689",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4ccb657a47058f82f31c145907b490d3b9b1ce1ff144e169ebf2023b737cf681",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "23e8f1027b5ba4923f75b5c5d78b715e32cc65892d74f2ce7ac1b07123b8f4c1",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "e5f36a9e70744c9f68f2f0b96d68e586e500210cb9e4e429360870421021ec58",
+        "Assets/Tests/EditMode/CombatDataHelperTests.cs": "08324c55f48397a6284ce1a35e74701463bd14edf1c3a004a3f3e8620fc58b24",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs": "4fc943216d85a330ffd150f3ecd337ad604f0f7c88a218eca0f3969b0ccc3ce6",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs": "d5d31f1829ba8bdb4341dd347fd76cd09868749458274e520eb624604daa1428",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007"
+      }
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
       "key": "acquire-native-3d-homing-target-from-projectile-search",
       "title": "3D追尾弾の索敵設定を対象の取得・失効後の挙動へつなぐ",
       "implementation_status": "implemented",

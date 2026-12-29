@@ -286,7 +286,6 @@ namespace Game.Runtime
                     {
                         capture.magic.healAmount = recovery.HealAmount(capture.magic.healAmount);
                     }
-                    if (consumable != null) { capture.magic.motionValue = 1f; }
                     if (capture.magic.groundImpactRange > 0f)
                     {
                         CaptureGroundProjectile3D(owner, current.targetRef, capture);
