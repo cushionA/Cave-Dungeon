@@ -134,7 +134,7 @@ namespace Game.Runtime
 #endif
         }
 
-        // Dialogue System は回答を並べて親パネルを表示する直前にこのメッセージを送る。
+        // Dialogue System は回答を並べる前にこのメッセージを送る。
         [Preserve]
         private void OnConversationResponseMenu(Response[] responses)
         {

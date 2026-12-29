@@ -20344,7 +20344,13 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
       ],
-      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。"
+      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。",
+      "verification_hashes": {
+        "Assets/Integration/DialogueSystemBridge.cs": "17806f287f7f639bf13cd1797a17dc2bdae739f09da3481a447f720f3ff51138",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
+        "Assets/Scenes/LongExpedition3D.unity": "d43cbee7db6ddc2cc366ca3e69564685c47489d9e37d9f438138f7fa3a123a7f",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs": "cca99ccd430259487f72d53d41e6ff144645ad66a83d1212960cfd49372b9e53"
+      }
     }
   },
   {
@@ -23617,7 +23623,8 @@
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs"
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
       ],
       "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
       "verification_hashes": {
@@ -23625,7 +23632,8 @@
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "e7c8ba853e272536feb46200f58d3bf7a68e27ab7d8b2831f2e600d2dcd21c8b",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a"
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "166aaabb10e543536b0c15249ecc04e5688221f162486bb81773b90405dd0c3f"
       }
     }
   },
@@ -26132,7 +26140,13 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
       ],
       "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
-      "verification_hashes": {}
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "7cc6dac64f9d9840865cfd489b33296929a46d8aad4f44cc36a952a7fe430334",
+        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "166aaabb10e543536b0c15249ecc04e5688221f162486bb81773b90405dd0c3f"
+      }
     }
   },
   {

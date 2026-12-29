@@ -6,6 +6,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -51,7 +52,10 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(Contains(open), $"({x}, {z}) {angle}° {open}");
                     Assert.IsFalse(Contains(closed), $"({x}, {z}) {angle}° {closed}");
                     Assert.That(root.Q("minimap-knight").style.rotate.value.angle.value, Is.EqualTo(angle).Within(1f));
-                    Assert.IsTrue(root.Q("minimap-sister").visible);
+                    Vector3 delta = sister.transform.position - _knight.transform.position;
+                    VisualElement mark = root.Q("minimap-sister");
+                    Assert.IsTrue(mark.visible);
+                    Assert.That(Vector2.Distance(mark.worldBound.center, At(new Vector2(delta.x, delta.z))), Is.LessThan(3f));
                     if (x == 0 && z == 40)
                     {
                         Assert.That(Vector2.Distance(root.Q("minimap-pin-0").worldBound.center, At(Vector2.right * 4)), Is.LessThan(3f));
@@ -62,6 +66,23 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator FastTravel_AllReaches_HighlightsTheFocusedDestinationAndClose()
+        {
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                PlayerInput player = _knight.GetComponent<PlayerInput>();
+                if (!player.user.valid)
+                {
+                    player.enabled = false;
+                    player.enabled = true;
+                }
+                player.SwitchCurrentControlScheme("Gamepad", pad);
+                yield return NavigateDestinations(pad);
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+        }
+
+        private IEnumerator NavigateDestinations(Gamepad pad)
         {
             ExpeditionFastTravel3D travel = _knight.GetComponent<ExpeditionFastTravel3D>();
             ExpeditionFastTravelPoint3D home = All<ExpeditionFastTravelPoint3D>(_entrance).Single();
@@ -80,20 +101,31 @@ namespace Game.Tests.PlayMode
             AssertContrast(first);
             AssertContrast(last);
             AssertContrast(close);
-            last.Focus();
-            yield return null;
-            yield return null;
+            for (int reach = 2; reach <= k_Count; reach++)
+            {
+                yield return Tap(GamepadButton.DpadDown);
+                Assert.AreSame(root.Q<Button>($"fast-travel-reach-{reach:00}"), root.focusController.focusedElement, $"第{reach}区画");
+            }
             Assert.Greater(last.resolvedStyle.borderLeftWidth, first.resolvedStyle.borderLeftWidth);
             Assert.IsTrue(last.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound.Contains(last.worldBound.center));
-            close.Focus();
-            yield return null;
-            yield return null;
+            yield return Tap(GamepadButton.DpadDown);
+            Assert.AreSame(close, root.focusController.focusedElement);
             Assert.Greater(close.resolvedStyle.borderLeftWidth, last.resolvedStyle.borderLeftWidth);
             last.SetEnabled(false);
             yield return null;
             yield return null;
             Assert.AreNotEqual(first.resolvedStyle.backgroundColor, last.resolvedStyle.backgroundColor);
-            travel.Close();
+            yield return Tap(GamepadButton.South);
+            Assert.IsFalse(travel.IsOpen);
+
+            IEnumerator Tap(GamepadButton button)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+                yield return null;
+            }
         }
 
         private static void AssertContrast(Button button)
