@@ -1,0 +1,196 @@
+using System;
+using Game.Core;
+using Game.Runtime;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Editor
+{
+    internal static partial class LongExpeditionBuilder
+    {
+        private static readonly GameObject[] s_Walls = new GameObject[6];
+        private static readonly GameObject[] s_Arrows = new GameObject[3];
+        private static GameObject s_Post;
+        private static readonly string[] s_FloorColors = { "447280", "895849", "586E89", "716D82", "765741", "7D735D" };
+
+        private static void RegisterFloor(int index, int region)
+        {
+            string path = $"{k_Kit}Reach{index:00}Floor.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) == null)
+            {
+                Material floor = new Material(Stone);
+                ColorUtility.TryParseHtmlString("#" + s_FloorColors[region], out Color color);
+                floor.SetVector("_Pigment", color);
+                floor.SetFloat("_Finish", 3);
+                AssetDatabase.CreateAsset(floor, path);
+            }
+            Register(path, $"material/stage/{Id(index)}-floor").SetLabel("stage-" + Id(index), true, true);
+        }
+
+        private static GameObject Block(string name, Vector3 center, Vector3 size, Material material, bool solid = true)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.position = center;
+            part.transform.localScale = size;
+            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            if (solid) { part.layer = 6; }
+            else { UnityEngine.Object.DestroyImmediate(part.GetComponent<BoxCollider>()); }
+            return part;
+        }
+
+        private static Collider Floor(string name, Vector3 center, int width, int depth)
+        {
+            GameObject slab = Block(name, center - .5f * Vector3.up, new Vector3(width, 1, depth), Stone);
+            slab.AddComponent<ExpeditionStageFloor3D>();
+            return slab.GetComponent<BoxCollider>();
+        }
+
+        private static GameObject Gate(string name, Vector3 center, Material material)
+        {
+            GameObject gate = new GameObject(name);
+            gate.transform.position = center;
+            BoxCollider box = gate.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 3, 0);
+            box.size = new Vector3(20, 6, 1);
+            gate.layer = 6;
+            for (int i = -5; i <= 5; i++)
+            {
+                Part(gate, "Bar", new Vector3(i * 1.7f, 2.7f, 0), new Vector3(.58f, 5.4f, .6f), s_Slate);
+            }
+            Part(gate, "Seal", new Vector3(0, 2.3f, 0), new Vector3(19, .25f, .8f), material);
+            Part(gate, "Crest", new Vector3(0, 2.3f, 0), new Vector3(1.5f, 1.5f, 1), material, 45);
+            return gate;
+        }
+
+        private static void Part(GameObject parent, string name, Vector3 center, Vector3 size, Material mat, float roll = 0)
+        {
+            GameObject model = Block(name, center, size, mat, false);
+            model.transform.SetParent(parent.transform, false);
+            model.transform.localRotation = Quaternion.Euler(0, 0, roll);
+        }
+
+        private static GameObject Place(GameObject prefab, Vector3 position, Vector3 heading)
+        {
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.transform.SetPositionAndRotation(position, Quaternion.LookRotation(heading));
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+            return instance;
+        }
+
+        private static GameObject Module(string name, Action<GameObject> construct)
+        {
+            string path = k_Kit + name + ".prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab != null) { return prefab; }
+            GameObject root = new GameObject(name);
+            try
+            {
+                construct(root);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        private static void PrepareArchitecture()
+        {
+            string[] names = { "Waterway", "Kiln", "Geode", "Wind", "Archives", "Belfry" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                s_Walls[i] = Module(names[i], root => Wall(root, i));
+            }
+            Material[] pigments = { Teal, Gold, Red };
+            for (int i = 0; i < pigments.Length; i++)
+            {
+                s_Arrows[i] = Module(new[] { "MainTrail", "RelayTrail", "CacheTrail" }[i], root =>
+                {
+                    for (int sign = -1; sign <= 1; sign += 2)
+                    {
+                        GameObject line = Block("Inlay", new Vector3(.64f * sign, .018f, 0), new Vector3(.31f, .03f, 2), pigments[i], false);
+                        line.transform.SetParent(root.transform, false);
+                        line.transform.localRotation = Quaternion.Euler(0, -45 * sign, 0);
+                    }
+                    Part(root, "Trail", new Vector3(0, .015f, 5), new Vector3(.14f, .025f, 7), pigments[i]);
+                });
+            }
+            s_Post = Module("Waystone", root =>
+            {
+                NpcInteraction3D action = root.AddComponent<NpcInteraction3D>();
+                Set(action, "interactionType", (int)InteractionType.SavePoint);
+                Set(action, "interactionPrompt", "野営地・発見済みの区画へ転移");
+                Set(action, "interactionRadius", 2.8f);
+                Transform arrival = new GameObject("Arrival").transform;
+                arrival.SetParent(root.transform, false);
+                arrival.localPosition = new Vector3(5, .04f, 0);
+                Set(root.AddComponent<ExpeditionFastTravelPoint3D>(), "arrivalAnchor", arrival);
+                Part(root, "Plinth", new Vector3(0, .32f, 0), new Vector3(2, .64f, 2), Stone);
+                Part(root, "Beacon", new Vector3(0, 1.9f, 0), new Vector3(1, 1, 1), Teal, 45);
+                Part(root, "Shaft", new Vector3(0, 4, 0), new Vector3(.09f, 3, .09f), Teal);
+            });
+        }
+
+        private static void Wall(GameObject root, int region)
+        {
+            root.layer = 6;
+            BoxCollider box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 3, .65f);
+            box.size = new Vector3(20, 6, 1.3f);
+            Material light = region % 2 == 0 ? Teal : Gold;
+            Part(root, "Dado", new Vector3(0, .55f, .5f), new Vector3(20, 1.1f, 1), Stone);
+            Part(root, "Frieze", new Vector3(0, 1.14f, .5f), new Vector3(20, .13f, 1.04f), s_Brass);
+            if (region != 3)
+            {
+                Part(root, "Recess", new Vector3(0, 4.2f, .2f), new Vector3(20, 6.4f, .4f), s_Slate);
+                Part(root, "Architrave", new Vector3(0, 6.8f, .5f), new Vector3(20, .6f, 1), Stone);
+            }
+            for (int i = -1; i <= 1; i++)
+            {
+                float x = i * 6.6f;
+                Part(root, "Pier", new Vector3(x - 2.9f, 3.5f, .65f), new Vector3(.86f, 7, 1.3f), Stone);
+                Part(root, "Capital", new Vector3(x - 2.9f, 6, .65f), new Vector3(1.42f, .44f, 1.35f), s_Brass);
+                Part(root, "Sconce", new Vector3(x - 2.9f, 2.2f, 1.28f), new Vector3(.22f, .86f, .12f), light);
+                switch (region)
+                {
+                    case 0:
+                        Part(root, "Spillway", new Vector3(x, 3.25f, .45f), new Vector3(2, 4.2f, .15f), Stone);
+                        Part(root, "Cascade", new Vector3(x, 2.85f, .6f), new Vector3(.5f, 3.35f, .18f), Teal);
+                        Part(root, "Channel", new Vector3(x, .04f, 1.65f), new Vector3(6.65f, .08f, 1.2f), Teal);
+                        break;
+                    case 1:
+                        Part(root, "Brazier", new Vector3(x, 2.2f, .5f), new Vector3(3, 2, .17f), Red);
+                        for (int j = -2; j <= 2; j++)
+                            Part(root, "Grate", new Vector3(x + .5f * j, 2.1f, .67f), new Vector3(.2f, 1.6f, .15f), Gold);
+                        Part(root, "Hood", new Vector3(x, 3.65f, .67f), new Vector3(4, .8f, .87f), Stone);
+                        break;
+                    case 2:
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            float h = j == 0 ? 3.7f : 2;
+                            Part(root, "Quartz", new Vector3(x + j, 1.3f + h / 2, .95f), new Vector3(.65f, h, .62f), j == i ? Gold : Teal, -18 * j);
+                        }
+                        break;
+                    case 3:
+                        Part(root, "Lintel", new Vector3(x, 6.6f, .45f), new Vector3(6.65f, .44f, .7f), Stone);
+                        Part(root, "Pennant", new Vector3(x - 1, 4.9f, .56f), new Vector3(1.5f, 3.2f, .08f), Red);
+                        Part(root, "Sigil", new Vector3(x - 1, 4.6f, .65f), new Vector3(.61f, .61f, .09f), Gold, 45);
+                        break;
+                    case 4:
+                        for (int j = 0; j < 4; j++)
+                        {
+                            Part(root, "Stack", new Vector3(x, 1.8f + j, .55f), new Vector3(4.8f, .7f, .31f), j == 2 ? Red : Stone);
+                            Part(root, "Shelf", new Vector3(x, 1.34f + j, .8f), new Vector3(5, .12f, .48f), s_Brass);
+                        }
+                        break;
+                    default:
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            float h = j == 0 ? 4.4f : 3.3f;
+                            Part(root, "Lancet", new Vector3(x + j, 1.6f + h / 2, .5f), new Vector3(.64f, h, .08f), j == 0 ? Gold : Red);
+                        }
+                        Part(root, "Rose", new Vector3(x, 4, .88f), new Vector3(1.3f, 1.3f, .25f), s_Brass, 45);
+                        break;
+                }
+            }
+        }
+    }
+}

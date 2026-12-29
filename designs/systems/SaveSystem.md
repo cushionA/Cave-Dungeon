@@ -188,6 +188,12 @@ public class SaveDataStore
 4. 遷移先SavePointの位置にプレイヤー配置
 ```
 
+### 暁鐘遠征の到着記録
+
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、区画のロード完了通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。踏破フラグ `long-expedition.complete` が立ったときも保存する。レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
+
+[再開試験](../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs) の復元先は野営地。転移で訪問済みの入口へ戻れる。`unloadDepartureOnTravel` が有効な場合、転移成功後に出発地点の加算区画を解放する。通常の遠征モックの設定は変更しない。
+
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|

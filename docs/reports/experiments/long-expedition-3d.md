@@ -1,0 +1,67 @@
+# 暁鐘遠征を試遊する
+
+行方の分からない鐘守親子を追い、六つの地域で仕掛けを動かして、最奥の暁鐘を鳴らす。システム試験と素材差し替えのために、野営地と24区画を Unity のシーンとして保存してある。再構築せずに遊べる。
+
+## 始め方と再開
+
+1. Unity 6000.7.0f1 で [LongExpeditionTitle.unity](../../../Assets/Scenes/LongExpeditionTitle.unity) を開いて Play し、空きスロットを選ぶ。すぐ野営地から動かす場合は [LongExpedition3D.unity](../../../Assets/Scenes/LongExpedition3D.unity) を開く。区画単体には騎士やゲーム管理用オブジェクトがない。
+2. 野営地で装備を整え、青緑の床矢印に沿って北へ進む。移動は WASD、視点はマウス、調べる操作は **E 長押し**。左クリックで弱攻撃、X で強攻撃、右クリックでガード、中クリックでロックオン。M で全体マップを開く。[操作一覧](../../../designs/systems/InputSystem.md)
+3. 金の矢印の先で菱形の下のレバーを引く。各地域の最初の区画は左右どちらか一つ、ほかは二つとも必要。灯りが青緑に変わると操作済み。入口と門の近くに条件が出る。赤い矢印の先で探索経験値と回復薬または火炎瓶を入手できる。
+4. 門の先で金の角の隊長を倒す。4の倍数の区画では代わりに番人と戦う。番人の残りHPが半分になると増援が来る。第24区画の柵を抜け、鐘の下で最後のレバーを操作すると踏破。
+5. 区画が読み込まれて活動中になると転移先が開き、自動保存する。踏破時にも保存する。再開は同じタイトルの同じスロットから。野営地のセーブ地点を調べて開通済みの行き先を選ぶ。各区画の入口から北へ30 m、左へ5 m の青緑の菱形からも転移できる。
+
+シスターと通常編成の工兵は、転移などで36 mを超えて離れた場合や区画解放で落下した場合に、騎士の着地後に近くの空いた足場へ合流する。
+
+セーブ先は専用の `LongExpedition3D` フォルダー。再開地点は野営地。区画内のすべての操作が即座にディスクへ書かれるわけではない。途中で終了するときは次の区画へ進むか、野営地へ転移して手動保存する。従来の遠征モックと通常ビルドの起動先は維持した。
+
+![水晶庭園の入口。左手の青緑の菱形が転移地点、床の矢印が進行方向。Unity PlayMode のカメラ映像、HUD を除く。](long-expedition-geode.png)
+
+## 行程
+
+| 区画 | 地域 | 経由地と終点 | 番人の初期行動 | 増援 |
+|---|---|---|---|---|
+| 01–04 | 燐光の水路 | 取水堰 → 泥の船着場 → 無人の渡し → 大水車の砦 | 追撃 | 1体 |
+| 05–08 | 灰炉鉱山 | 風穴 → 鉱車の待避線 → 鋳鐘工房 → 鎖吊りの炉心 | 狙撃 | 1体 |
+| 09–12 | 水晶庭園 | 天窓 → 塩の苗床 → 屈折回廊 → 双音の結晶宮 | 追撃 | 2体 |
+| 13–16 | 風葬回廊 | 風読み台 → 旗手の広場 → 空棺の列柱 → 鳴動する風琴 | 狙撃 | 2体 |
+| 17–20 | 沈黙書庫 | 目録室 → 封蝋庫 → 透かしの書見台 → 禁書の大扉 | 追撃 | 3体 |
+| 21–24 | 暁鐘の聖堂 | 夜明け前 → 鐘守の宿舎 → 振り子の塔 → 暁鐘の祭壇 | 狙撃 | 3体 |
+
+### 約2時間の見積もり
+
+24区画を通した初回プレイを想定した。各区画の奥行きは448 m、南北の全長は10,752 m。実配置の壁と仕掛けを使った[経路検査](../../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs)では、第1区画の南端から暁鐘まで、20 m 格子の通路中心をたどる必須経路が22,140 m、両レバーと全宝箱を回る経路が24,820 m。移動速度を毎秒4.5 m とすると移動だけで約82分と約92分になる。
+
+全探索の約92分に、192組の敵に対して1組あたり平均7秒の足止めで約22分、番人6戦と仕掛け・記録の確認で計約6分を加えた。通常の出現地点は隊長18体を含む384体分。ボスには同じ番人を使い、攻撃と増援数を変えた。戦闘を避けたり角を近道したりすると短くなり、敗北や再探索で延びる。2時間の通し試遊による実測は未実施。
+
+## 素材と配置を変更する
+
+- [共通素材](../../../Assets/MyAsset/Data/LongExpedition/)の壁は順に `Waterway`、`Kiln`、`Geode`、`Wind`、`Archives`、`Belfry`。プレハブの参照と幅20 m の衝突判定を残して見た目を替える。床は `Reach01Floor.mat` から `Reach24Floor.mat` まで独立している。
+- 敵は `PLACEHOLDER_LongBolt`、`LongBurst`、`LongCaptain`、`LongSentinel` の4種（いずれも `PLACEHOLDER_` 付き）。ルートの戦闘設定、当たり判定、参照先を保ち、`Visual/Body` の表示を差し替える。仕掛けと宝箱は `LongExpeditionRelay` と `LongExpeditionCache`、転移地点は `Waystone`。GUID を保つため .meta を維持する。
+- 区画ごとの微調整は [Reach01〜24](../../../Assets/Scenes/LongExpedition/) を直接編集する。まとめて作り直す場合は [経路](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・野営地・全24区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
+
+## ストリーミングを試す
+
+[Addressables の専用グループ](../../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) はシーン26件と床材24件を個別にパックする。野営地と騎士を常駐させ、区画間では境界の18 m 手前から次の区画を加算読み込みする。床の準備中は進路を止め、越えて約18.5 m で後ろの区画を解放する。野営地との境界はこれより短い。転移は移動先の足場を確認してから出発区画を解放する。
+
+短時間で往復を試すには、野営地から最初の水路へ入り、入口の菱形まで進んでから引き返す。Hierarchy で野営地と区画の増減を確認する。全域を繰り返す場合は次の試験を使う。
+
+```bash
+UNITY_TEST_FILTER='Integration_LongExpedition;LevelStreaming' bash scripts/run-unity-tests.sh EditMode
+UNITY_TEST_FILTER='LongExpedition' bash scripts/run-unity-tests.sh PlayMode
+```
+
+[往復試験](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)は実際の区画を 01 → 24 → 01 の順に計47回読み込み、前の区画と床材の解放、フラグ保持、野営地帰還時のキャラクター登録数を検査する。全域の切り替えには読み込み要求を直接使う。歩行による確認は野営地と第1区画、第1区画と第2区画の境界で行う。素材差し替え後は Addressables の Analyze にある Check Duplicate Bundle Dependencies と Build Layout で、各区画に含まれる共通プレハブや素材の重複を確認する。同じ往復で Unity Profiler のメインスレッドとメモリ使用量を比較できる。Editor での機能検査だけでは、ビルドした Player のフレーム時間や常駐メモリの上限は分からない。
+
+## 検証記録
+
+Codex Cloud の Linux、Unity 6000.7.0f1、`/workspace/Cave-Dungeon`。開始時の `origin/main` は `981189830de429e924c8d5473a6037c40fcc6f10`。この版に今回の作業差分を適用して実行した。
+
+| モード | テストフィルター | 結果 |
+|---|---|---|
+| EditMode | `Integration_LongExpedition;LevelStreaming` | 33件合格 |
+| PlayMode | `LongExpedition;LevelStreaming3DPlayTests;AuthoredPassage;ExpeditionAutosave3DPlayTests;ExpeditionFastTravel3DPlayTests;AuthoredAddressables_;BossEncounter3DPlayTests;Title_NewGameAndContinue` | 79件合格 |
+| PlayMode（地図の自動スクロール対応後） | `WorldMap_OpeningAtSouthernCamp;AuthoredMap_;PauseMenu_Map;LongExpeditionTitle;FourthReach_KnightSword;Streaming_TravelsThroughAllReaches;AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase` | 9件合格。前回と重複する3件を除くと合計85件 |
+
+79件の PlayMode 実行で、往復試験の47回の読み込みに対応する Editor ログの `Loaded scene` ごとの `Total Operation Time` は中央値50.1 ms、95パーセンタイル108.7 ms、最大134.4 ms。試験全体は11.13秒。ログの値はシーンのデシリアライズや統合にかかった時間で、Addressables の要求から床を使えるまでの全時間や画面の停止時間は含めて評価していない。
+
+次回の通し試遊では、各番人の撃破時刻と暁鐘の到達時刻を記録し、戦闘・回復や分岐の探索が想定時間に収まるか確認する。実機での性能比較では同じ素材セットと同じビルド条件で、境界の前後に生じたフレーム時間の変化と帰還後に残るメモリを記録する。

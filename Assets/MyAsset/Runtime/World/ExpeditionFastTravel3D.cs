@@ -27,6 +27,8 @@ namespace Game.Runtime
 
         [SerializeField] private UIDocument document;
         [SerializeField] private Destination[] destinations = Array.Empty<Destination>();
+        [SerializeField, Tooltip("別区画への転移に成功したら、出発地点がある加算区画を解放する。")]
+        private bool unloadDepartureOnTravel;
         [SerializeField] private LayerMask groundLayers = Physics.DefaultRaycastLayers;
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
 
@@ -168,6 +170,17 @@ namespace Game.Runtime
             return nearest != null;
         }
 
+        internal void DiscoverArrival(string path)
+        {
+            if (!isActiveAndEnabled || !CanUseKnight() || GameManager.Saves?.IsApplyingLoad != false) { return; }
+            foreach (Destination destination in destinations)
+            {
+                if (!string.IsNullOrEmpty(destination.areaScenePath) && destination.areaScenePath != path) { continue; }
+                ExpeditionFastTravelPoint3D point = ExpeditionFastTravelPoint3D.FindUnique(GetDestinationScene(destination), destination.pointId);
+                if (point != null) { RecordVisit(point); }
+            }
+        }
+
         internal void RecordVisit(ExpeditionFastTravelPoint3D point)
         {
             if (TryGetVisitKey(point, out string key)) { GameManager.Flags?.SetGlobalFlag(key, true); }
@@ -211,6 +224,12 @@ namespace Game.Runtime
                 return;
             }
             _preload = null;
+            // 境界の重複区間では、活動区画と出発地点の区画が一致するとは限らない。
+            if (unloadDepartureOnTravel && _source != null && _source.gameObject.scene != room
+                && TryFindDestination(_source.PointId, out Destination source) && !string.IsNullOrWhiteSpace(source.areaScenePath))
+            {
+                _streaming?.RequestAreaUnload(source.areaScenePath);
+            }
             Close();
         }
 

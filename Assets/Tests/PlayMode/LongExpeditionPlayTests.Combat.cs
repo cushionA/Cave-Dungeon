@@ -1,0 +1,56 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class LongExpeditionPlayTests
+    {
+        [UnityTest]
+        public IEnumerator FourthReach_KnightSwordHitsStreamedBoss_SecondPhaseCallsOneGuard()
+        {
+            All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
+            yield return LoadReach(4);
+            Scene court = SceneManager.GetSceneByPath(Reach(4));
+            BossEncounter3D encounter = All<BossEncounter3D>(court).Single();
+            PlaceAt(3 * k_Length + 410.5f);
+            for (int step = 0; step < 60 && !encounter.IsRunning; step++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreSame(_knight, encounter.ActiveKnight);
+            Assert.AreEqual(0, encounter.CurrentPhase);
+            CharacterActor3D boss = encounter.ActiveBoss;
+            Assert.AreEqual(court, boss.gameObject.scene);
+            Assert.AreEqual(_entrance, _knight.gameObject.scene);
+            CharacterActor3D guard = encounter.GetComponentsInChildren<CharacterActor3D>(true).Single(actor => actor != boss);
+            Assert.IsFalse(guard.gameObject.activeInHierarchy);
+
+            // 閾値直前から、実際の剣の判定で半分を割らせる。
+            int before = GameManager.Data.GetVitalLimits(boss.ObjectHash).maxHp / 2 + 1;
+            GameManager.Data.GetResources(boss.ObjectHash).currentHp = before;
+            using SerializedObject input = new SerializedObject(_knight.GetComponent<PlayerCharacterInput3D>());
+            AttackInfo sword = (AttackInfo)input.FindProperty("attack3D").objectReferenceValue;
+            Assert.AreEqual(AttackShape3D.Melee, sword.attack3D.shape);
+            Assert.IsTrue(GameManager.Actions.Execute3D(_knight, sword, out _));
+            yield return new WaitUntil(() => guard.gameObject.activeInHierarchy,
+                System.TimeSpan.FromSeconds(5), () => Assert.Fail("剣が番人に命中しても増援が現れませんでした。"));
+
+            Assert.That(GameManager.Data.GetResources(boss.ObjectHash).currentHp, Is.InRange(1, before - 1));
+            Assert.IsTrue(encounter.IsRunning);
+            Assert.AreEqual(1, encounter.CurrentPhase);
+            Assert.IsTrue(guard.IsAlive);
+            Assert.IsTrue(encounter.GetComponent<EncounterCombat3D>().Drives(guard));
+            Assert.IsTrue(IsClosed(court, "Warden seal"));
+        }
+    }
+}
+#endif

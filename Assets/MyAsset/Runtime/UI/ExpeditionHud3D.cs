@@ -171,7 +171,7 @@ namespace Game.Runtime
         private int? _balance;
         private BroadcastAction? _selection;
         private (int id, int seconds)? _cooldown;
-        private (int hp, int maxHp, int phase)? _bossStatus;
+        private (ActorRef actor, int hp, int maxHp, int phase)? _bossStatus;
 
         private void Awake()
         {
@@ -449,8 +449,14 @@ namespace Game.Runtime
 
         private void RefreshBoss()
         {
-            CharacterActor3D boss = encounter != null ? encounter.ActiveBoss : null;
-            if (boss == null || encounter.ActiveKnight != _knight || arenaFloor == null || !InArena())
+            bool streamed = EncounterSession3D.TryGetStreamedBoss(_knight, out BossEncounter3D battle, out Collider floor);
+            if (!streamed)
+            {
+                battle = encounter;
+                floor = arenaFloor;
+            }
+            CharacterActor3D boss = battle != null ? battle.ActiveBoss : null;
+            if (boss == null || battle.ActiveKnight != _knight || floor == null || !InArena(floor))
             {
                 Show(_bossPanel, false);
                 _bossStatus = null;
@@ -460,15 +466,15 @@ namespace Game.Runtime
             int hash = boss.Actor.Hash;
             int hp = data.GetResources(hash).currentHp;
             int maxHp = data.GetVitalLimits(hash).maxHp;
-            int phase = encounter.CurrentPhase;
+            int phase = battle.CurrentPhase;
             Show(_bossPanel, true);
-            if (_bossStatus == (hp, maxHp, phase)) { return; }
+            if (_bossStatus == (boss.Actor, hp, maxHp, phase)) { return; }
             if (!_bossStatus.HasValue || _bossStatus.Value.hp != hp || _bossStatus.Value.maxHp != maxHp)
             {
                 SetVitalFill(_bossHp, hp, maxHp);
             }
-            _bossStatus = (hp, maxHp, phase);
-            _boss.text = $"{bossName}　{encounter.CurrentPhaseName}　HP {hp}/{maxHp}";
+            _bossStatus = (boss.Actor, hp, maxHp, phase);
+            _boss.text = $"{(streamed ? battle.name : bossName)}　{battle.CurrentPhaseName}　HP {hp}/{maxHp}";
         }
 
         private static void SetVitalFill(VisualElement fill, int current, int maximum)
@@ -478,11 +484,11 @@ namespace Game.Runtime
             fill.style.scale = new Scale(new Vector3(ratio, 1f, 1f));
         }
 
-        private bool InArena()
+        private bool InArena(Collider floor)
         {
             CharacterSpatialTable spatial = GameManager.Spatial;
             if (spatial == null || !spatial.TryGetSampled(_knight.Actor, out ActorPose3D pose, out _, out _)) { return false; }
-            Bounds bounds = arenaFloor.bounds;
+            Bounds bounds = floor.bounds;
             Vector3 feet = pose.feet;
             return feet.y >= bounds.min.y && feet.x >= bounds.min.x && feet.x <= bounds.max.x
                 && feet.z >= bounds.min.z && feet.z <= bounds.max.z;

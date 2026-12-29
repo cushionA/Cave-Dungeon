@@ -29,6 +29,7 @@ namespace Game.Runtime
             public readonly ActorRef actor;
             public bool load;
             public bool unload;
+            public bool waitingForReturn;
             public Crossing(ActorRef actor) => this.actor = actor;
         }
 
@@ -83,7 +84,11 @@ namespace Game.Runtime
             if (other is CharacterController body && body != null
                 && ActorObjectKeys.TryGetKey(body.gameObject.GetEntityId(), out int key))
             {
-                _completed.Remove(key);
+                if (_completed.Remove(key, out Crossing crossing) && crossing.waitingForReturn)
+                {
+                    // 判定範囲を離れると OnTriggerStay による再試行がなくなる。
+                    GameManager.LevelStreaming?.Orchestrator?.RetreatFromPendingArea(sceneToUnload, sceneToLoad);
+                }
             }
         }
 
@@ -134,6 +139,7 @@ namespace Game.Runtime
             // 進入前に引き返した場合、遅れて完了する往路のロードが復路の活動区画を上書きする。
             bool reversingPendingLoad = !completed.load && !string.IsNullOrWhiteSpace(sceneToUnload)
                 && areas.IsAreaLoadPending(sceneToUnload) && areas.IsLoaded(sceneToLoad);
+            completed.waitingForReturn = directional && reversingPendingLoad;
             if (!completed.load && !reversingPendingLoad && (!entered || !areas.IsActivationWaitingForUnload(sceneToLoad)))
             {
                 completed.load = string.IsNullOrWhiteSpace(sceneToLoad) || streaming.RequestAreaLoad(sceneToLoad)

@@ -82,6 +82,24 @@ namespace Game.Runtime
             return false;
         }
 
+        // 永続側の HUD は、区画の読み直しで作り直されたボスや床を保持しない。
+        internal static bool TryGetStreamedBoss(CharacterActor3D player, out BossEncounter3D boss, out Collider floor)
+        {
+            foreach (EncounterSession3D session in s_Running)
+            {
+                if (player != null && session != null && session is BossEncounter3D candidate && session.startGround != null
+                    && session.gameObject.scene != player.gameObject.scene && session.ActiveKnight == player)
+                {
+                    boss = candidate;
+                    floor = session.startGround;
+                    return true;
+                }
+            }
+            boss = null;
+            floor = null;
+            return false;
+        }
+
         /// <summary>どこかの遭遇が始まった。会話中の部屋で戦闘が始まったら会話を終えるために使う。</summary>
         public static event Action<EncounterSession3D> AnyStarted;
 

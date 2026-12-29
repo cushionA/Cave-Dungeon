@@ -25951,5 +25951,169 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "a1ede545b014a42fc9d6c025382b53362d05b675b26f865f788bf2a68bc3f0cf"
       }
     }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "stream-long-expedition-3d",
+      "title": "暁鐘遠征で24区画をつなぎ、仕掛け・戦闘・転移・踏破を保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.Build",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.BuildReach",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs",
+          "symbol": "LongExpeditionBuilder.RegisterFloor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs",
+          "symbol": "LongExpeditionBuilder.AddEvents",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
+          "symbol": "LongExpeditionBuilder.AddCombat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.CheckCrossing",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs",
+          "symbol": "ExpeditionSceneLoading.FindCatalogPath",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.NotifyLoadComplete",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnAreaLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.DiscoverArrival",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.Render",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkGlobalFlag",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Update",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.TryGetStreamedBoss",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RefreshBoss",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CheckCompletion",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.ContinueTravel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.RegroupIfSeparated",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "CoopWarpLanding3D.TryFindFollowerLanding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.OnTriggerExit",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.RetreatFromPendingArea",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaUnload",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。24区画の経路と接続、47回の加算ロードと解放、徒歩での境界往復、読込中の引き返し、工兵2体の出撃、遠距離転移後のシスターの合流、レバーと宝箱の再訪、剣の命中と番人増援、暁鐘の保存、専用タイトルでの再開を確認。約2時間は全探索の経路長と戦闘時間からの推定。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "2ab8f6f88016b1762ba019d5b4f9dec68c0f4e46cce3942cb76f01cf944bc7a1",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "933d63e8d3be846f7dd8217df193e2480ce58118548490f8f8b24ca9c71d16c5",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs": "4713eea9d0259a0d02a2a019000a28decf6a98a8da0d9baacec7fe1b952e743c",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "68ebc2ae1bfc8630a4b1e09809c389956f5d773478bb169fcb7197a17e69f2b1",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "df207ebe9e66b788b9a7d308dd3330d8eacc09f50a312622b777c3be2653183b",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "2de24265a2a39725623cef26f6d9a309f2ad031477f3ef5b199dc62bb4419304",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "ce65506890da721696dfce503f2dda11c490784311e1f1698d1238a3394c91fc",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "1aded68150964a1824069ad49dd13eb23c6d6f581f137291a447cd1ee325adc8",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "fa4dd6a7b080a94bb32064eddcb848ad0ac5804722f9ea84efd5f0852bca35f7",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "58f8974ab565778df8ffb0b85bf1f27e067ab0d6897503b3d725f01a40ca835d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8114445798094c01529ee983df279ba3397dd53c871121681abf97a09dd9936a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "bb4a1d7a0dd9914c1c0bcd79ff7a9ea9e8012536074e2c7504452dc20a9b9be7",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "6aa67a199e6166bc8cc2bde6549c95780fd3a9645096ca7f5ec2825faf8fcfe2",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "06578d615e4e51d03c57f0500e4092879323f633876f18fb24a4d3ca41d87d77",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "4c66b6a2516737aefd9baf4b4e8b92ba35b2a4eb5e17c7c6f169336c28e6019f",
+        "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "fb57a9ecd179cedb0d2aaf6432cd27b47c2a608f1f394c21c7c9e0938a8755ab",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "11894ff1306c4da9fdcf109c90991bdfb051f381b78f02cc825e7c0a92d14e2a",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "237b841f10b1dde2dcd83c73d06bcb4b9cadcb16182e8c6bf56720dfb5c032d1",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "0aeb6b6680fab6f59684d190bfa7d2601c7aa5b795f35e196696188485629b81",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "3af3209da29e7142b9f98479238ecb492ee1a50a3fcaa133fd79679ca93c5ba2"
+      }
+    }
   }
 ]
