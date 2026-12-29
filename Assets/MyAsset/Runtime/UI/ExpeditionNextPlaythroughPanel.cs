@@ -20,6 +20,7 @@ namespace Game.Runtime
             public readonly SaveManager Saves;
             public readonly int Slot;
             public readonly ulong LoadRevision;
+            public readonly ulong SlotRevision;
             public readonly int Cycle;
 
             public SaveContext(SaveManager saves, ExpeditionPlaythrough playthrough)
@@ -27,11 +28,13 @@ namespace Game.Runtime
                 Saves = saves;
                 Slot = saves.ActiveSlotIndex;
                 LoadRevision = saves.LoadRevision;
+                SlotRevision = saves.ActiveSlotRevision;
                 Cycle = playthrough.CycleNumber;
             }
 
             public bool IsCurrent => Saves != null && GameManager.Saves == Saves && Saves.ActiveSlotIndex == Slot
-                && Saves.LoadRevision == LoadRevision && GameManager.Playthrough?.CycleNumber == Cycle;
+                && Saves.LoadRevision == LoadRevision && Saves.ActiveSlotRevision == SlotRevision
+                && GameManager.Playthrough?.CycleNumber == Cycle;
         }
 
         [SerializeField] private EncounterSession3D clearEncounter;
@@ -41,6 +44,8 @@ namespace Game.Runtime
         [SerializeField] private bool restoreOnStart;
         [SerializeField] private string[] carryGlobalFlags = Array.Empty<string>();
 
+        private CharacterActor3D _knight;
+        private GameEvents _events;
         private UIDocument _document;
         private VisualElement _root;
         private VisualElement _panel;
@@ -73,10 +78,19 @@ namespace Game.Runtime
         internal void UseSaveStore(SaveDataStore store) => _store = store;
         internal void SetStoreForTest(SaveDataStore store) => UseSaveStore(store);
 
-        private void Awake() => _document = GetComponent<UIDocument>();
+        private bool CanStartCycle => _knight != null && _knight.IsAlive
+            && GameManager.Data.GetFlags(_knight.Actor.Hash).ActState != ActState.Dead;
+
+        private void Awake()
+        {
+            _document = GetComponent<UIDocument>();
+            if (playerInput != null) { _knight = playerInput.GetComponent<CharacterActor3D>(); }
+        }
 
         private void OnEnable()
         {
+            _events = GameManager.Events;
+            if (_events != null) { _events.OnCharacterDeathResolvedEvent += HandleDeath; }
             if (playerInput != null) { playerInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended += HandleEncounterEnded; }
             ExpeditionAutosave3D.CompletionSaveFailed += OnCompletionSaveFailed;
@@ -103,6 +117,8 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            if (_events != null) { _events.OnCharacterDeathResolvedEvent -= HandleDeath; }
+            _events = null;
             if (playerInput != null) { playerInput.UnregisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended -= HandleEncounterEnded; }
             ExpeditionAutosave3D.CompletionSaveFailed -= OnCompletionSaveFailed;
@@ -139,6 +155,11 @@ namespace Game.Runtime
             Refresh();
         }
 
+        private void HandleDeath(ActorDeathEvent death)
+        {
+            if (_knight != null && death.Dead == _knight.Actor) { Refresh(); }
+        }
+
         private void HandleEncounterEnded(ChallengeState state)
         {
             if (state == ChallengeState.Completed) { MarkCampaignCleared(); }
@@ -153,13 +174,14 @@ namespace Game.Runtime
         private void Open()
         {
             if (_busy || !TryCapture(out SaveContext context) || GameManager.NextPlaythrough == null) { return; }
+            // 保存済みの次周を開き直すときには、前の騎士はすでに無効になっている。
             if (_resumePending && _resumeContext.IsCurrent)
             {
                 LoadStartScene(GameManager.NextPlaythrough.StartScenePath);
                 Refresh();
                 return;
             }
-            if (!GameManager.NextPlaythrough.CanBeginNext) { return; }
+            if (!CanStartCycle || !GameManager.NextPlaythrough.CanBeginNext) { return; }
 
             _confirmation = context;
             _confirming = true;
@@ -179,7 +201,8 @@ namespace Game.Runtime
         {
             if (_busy || !_confirming) { return; }
             _confirming = false;
-            if (!_confirmation.IsCurrent || GameManager.NextPlaythrough == null || !GameManager.NextPlaythrough.CanBeginNext)
+            if (!_confirmation.IsCurrent || GameManager.NextPlaythrough == null || !GameManager.NextPlaythrough.CanBeginNext
+                || !CanStartCycle)
             {
                 _statusText = "保存状態が変わりました。もう一度選び直してください。";
                 Refresh();
@@ -295,10 +318,11 @@ namespace Game.Runtime
         private void Refresh()
         {
             if (!isActiveAndEnabled || !BindDocument()) { return; }
-            if (_confirming && !_confirmation.IsCurrent)
+            bool alive = CanStartCycle;
+            if (_confirming && (!alive || !_confirmation.IsCurrent))
             {
                 _confirming = false;
-                _statusText = "保存状態が変わりました。もう一度選び直してください。";
+                _statusText = alive ? "保存状態が変わりました。もう一度選び直してください。" : string.Empty;
             }
             if (_resumePending && !_resumeContext.IsCurrent) { _resumePending = false; }
 
@@ -309,14 +333,14 @@ namespace Game.Runtime
                 _shownCycle = cycle;
                 _number.text = $"第{cycle}周";
             }
-            bool showOpen = !_confirming && (_resumePending || (GameManager.NextPlaythrough?.CanBeginNext ?? false));
+            bool showOpen = !_confirming && (_resumePending || (alive && GameManager.NextPlaythrough?.CanBeginNext == true));
             _open.text = _resumePending ? "開始シーンを開く" : "次の周回へ";
             _open.style.display = showOpen ? DisplayStyle.Flex : DisplayStyle.None;
-            _open.SetEnabled(!_busy);
+            _open.SetEnabled(showOpen && !_busy);
             _confirm.style.display = _confirming ? DisplayStyle.Flex : DisplayStyle.None;
             _cancel.style.display = _confirming ? DisplayStyle.Flex : DisplayStyle.None;
-            _confirm.SetEnabled(!_busy);
-            _cancel.SetEnabled(!_busy);
+            _confirm.SetEnabled(_confirming && !_busy);
+            _cancel.SetEnabled(_confirming && !_busy);
             bool retry = !_busy && !_confirming && _failedSave != null && _failedSave.CanRetryCompletion;
             _retrySave.style.display = retry ? DisplayStyle.Flex : DisplayStyle.None;
             _retrySave.SetEnabled(retry);
