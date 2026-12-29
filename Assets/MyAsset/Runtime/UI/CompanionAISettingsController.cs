@@ -1121,14 +1121,6 @@ namespace Game.Runtime
             return button;
         }
 
-        private Button BuildDialogButtonNoClose(string text, string classListItem, Action onClick)
-        {
-            Button button = new Button(onClick);
-            button.text = text;
-            button.AddToClassList(classListItem);
-            return button;
-        }
-
         // --- Dialog 1: 戦術プリセット選択 ---
         private void ShowPresetActionDialog(string configId)
         {

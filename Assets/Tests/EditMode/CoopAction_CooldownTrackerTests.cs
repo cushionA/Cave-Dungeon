@@ -53,6 +53,17 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CoopCooldown_PaidActivationWithDifferentDuration_UsesTheOriginalDeadline()
+        {
+            var tracker = new CoopCooldownTracker();
+            Assert.IsTrue(tracker.TryActivate(2f, 10, 0, 5f).isFree);
+            Assert.AreEqual(10, tracker.TryActivate(6f, 10, 10, 30f).mpConsumed);
+            Assert.AreEqual(1f, tracker.GetRemaining(6f));
+            Assert.IsTrue(tracker.TryActivate(7f, 10, 0, 3f).isFree);
+            Assert.AreEqual(3f, tracker.GetRemaining(7f));
+        }
+
+        [Test]
         public void CoopCooldown_InsufficientMp_Fails()
         {
             CoopCooldownTracker tracker = new CoopCooldownTracker();

@@ -276,32 +276,7 @@ t=16  連携発動（クールタイム消化済み → MP無料、クールタ�
 
 ## CoopCooldownTracker
 
-```csharp
-public class CoopCooldownTracker
-{
-    private float _cooldownRemaining;
-    private float _cooldownDuration;
-
-    public bool IsReady => _cooldownRemaining <= 0f;
-
-    // クールタイム消化済みの場合のみ呼ぶ（無料発動時）
-    public void StartCooldown(CoopActionBase action)
-    {
-        _cooldownDuration = action.cooldownDuration;
-        _cooldownRemaining = _cooldownDuration;
-    }
-
-    public void Tick(float deltaTime)
-    {
-        if (_cooldownRemaining > 0f)
-        {
-            _cooldownRemaining -= deltaTime;
-        }
-    }
-
-    // MP消費発動時はこのメソッドを呼ばない → タイマー変化なし
-}
-```
+[CoopCooldownTracker](../../Assets/MyAsset/Core/AI/Coop/CoopCooldownTracker.cs) は無料発動時に、現在時刻とその技のクールタイムを足して終了時刻を記録する。終了時刻ちょうどから再び無料で発動できる。待ち時間中に別の技をMP消費で使っても終了時刻は変わらない。残り時間は `GetRemaining(currentTime)` で求め、終了後は0にする。
 
 ---
 
