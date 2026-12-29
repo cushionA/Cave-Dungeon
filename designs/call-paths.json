@@ -8584,6 +8584,50 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "bound-player-growth-by-total-stat-capacity",
+      "title": "6能力の配分上限を合計してレベルと残りポイントを制限する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager / SetStatCapsResolver",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.Award / TryAllocatePoint",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs",
+          "symbol": "LevelUpLogic.AddExp / MaxLevel / ValidateLoad",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/LevelUpConfig.cs",
+          "symbol": "LevelUpConfig.maxLevel",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/LevelUpRefundAndCapTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "#541。LevelCap_ で6能力の合計、配分・振り直しと保存前後を、GrowthTab_ でレベル594と配分ボタンを確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "preserve-sister-tactic-edits-and-mode-references",
       "title": "戦術卓の下書き、条件の確定、モードの参照先と標的設定を守る",
       "implementation_status": "implemented",
