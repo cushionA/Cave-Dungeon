@@ -58,6 +58,9 @@ namespace Game.Runtime
         private string _loadingScenePath;
         private AsyncOperation _sceneLoad;
         private AsyncOperationHandle<SceneInstance> _catalogLoad;
+#if UNITY_INCLUDE_TESTS
+        internal Func<string, AsyncOperationHandle<SceneInstance>> LoadCatalogForTest { private get; set; }
+#endif
         private string _statusText = string.Empty;
         private int _shownCycle;
         private bool _confirming;
@@ -212,6 +215,11 @@ namespace Game.Runtime
                 return;
             }
 
+            // 保存失敗時は元の騎士で続行する。確定後は再読込の待機中も旧シーンで操作・接触させない。
+            if (playerInput != null && playerInput.gameObject.scene == gameObject.scene)
+            {
+                playerInput.gameObject.SetActive(false);
+            }
             _resumeContext = next;
             _resumePending = true;
             if (committed) { LoadStartScene(destination); }
@@ -229,7 +237,11 @@ namespace Game.Runtime
                 {
                     if (ExpeditionSceneLoading.IsCatalogScene(path))
                     {
-                        _catalogLoad = Addressables.LoadSceneAsync(_loadingScenePath, LoadSceneMode.Single);
+#if UNITY_INCLUDE_TESTS
+                        if (LoadCatalogForTest != null) { _catalogLoad = LoadCatalogForTest(_loadingScenePath); }
+                        else
+#endif
+                        { _catalogLoad = Addressables.LoadSceneAsync(_loadingScenePath, LoadSceneMode.Single); }
                         _catalogLoad.Completed += CompleteCatalogLoad;
                     }
                     else
