@@ -165,7 +165,17 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 
 保存後の再公開は利用者が行う。新しいタスクは公開済みのファイルシステムから開始し、既存タスクには環境の再公開が反映されない。[Codex Cloud公式手順](https://learn.chatgpt.com/docs/environments/cloud-environments)
 
-初回導入には次の準備が必要。
+#### Pixel Crushers の固定版
+
+Unity 6000.7.0f1 で検証した Dialogue System（同梱 README とストア表示は 2.4.1、配布ヘッダーは 2.4.0）、Quest Machine 1.2.79、Love/Hate 1.10.78 と同梱の Common を使う。[照合値](tools/pixel_packages.py) には配布物と配置後の SHA-256 を記録する。Unity が更新する画像の `.meta` はインポート前後の両方を許可し、実行日時を含む `Common/checked.txt` とその `.meta` は照合から除く。
+
+Codex Cloud では認証と最新 main の確認後、作業開始時に `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。テストと Player ビルドの前にも自動実行する。`--check` は読み取り専用。既に一致していれば取得も書き込みもしない。置換対象は旧環境の既知の2状態と未導入の作業ツリーだけ。未知の変更がある場合や対象の Editor が開いている場合は差し替えを中止する。
+
+1. クラウドの非公開領域 `/workspace/.cave-dungeon/private-assets/pixel-2026-12-29/` に検証済みの `private-assets.tar.gz` または取得済みの `packages/` があれば使う。環境側で照合する旧アーカイブは保持する。
+2. 次に Unity のローカルキャッシュを照合する。使用できる原本がなく `--download` が指定された場合、認証済みの専用一時プロジェクトで Package Manager の My Assets から購入済みの3製品を取得する。購入・インポートは行わない。
+3. 配布版や内容が変われば適用を止める。再配布が終了した場合は上記の非公開領域に検証済みアーカイブを配置して再実行する。版を変更するときは Unity の動作検証後に照合値を更新する。アセットや認証情報は Git に入れない。
+
+#### 初回導入の準備
 
 - Unity Editorの利用条件への同意を済ませる。スクリプトから同意する場合だけ`UNITY_ACCEPT_EDITOR_TERMS=1`を明示する。
 - クラウド上のマシンでUnityライセンスを認証する。既存認証は`UNITY_LICENSE_MODE=existing`、正式なfloating設定済みなら`floating`、同じマシン用のライセンスファイルを読み込む場合は`file`と`UNITY_LICENSE_FILE`を指定する。Windowsの認証ファイルを別マシンへコピーして使わない。[Unityライセンス手順](https://github.com/Unity-Technologies/skills/blob/main/skills/unity-cli/references/auth-license-cloud.md)

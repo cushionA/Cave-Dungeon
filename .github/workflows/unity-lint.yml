@@ -22,6 +22,11 @@ jobs:
       - name: Run lint regression tests
         run: python3 -B -m unittest discover -s tools -p test_lint_check.py
 
+      - name: Test private asset setup with fixtures
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*pixel*.py'
+          python3 -B -m unittest discover -s tools -p test_setup_codex_unity.py
+
       - name: Test the Unity performance runner
         run: bash scripts/test-unity-performance.sh
 

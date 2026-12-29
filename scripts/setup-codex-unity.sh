@@ -173,6 +173,10 @@ if missing:
     raise SystemExit('Missing private assets: ' + ', '.join(missing) + '. Inject an authorized local tar archive with UNITY_PRIVATE_ASSETS_ARCHIVE and run setup.')
 PY
 
+if "$check_only" && [[ -d /workspace/.cave-dungeon/private-assets && -f "$project_root/tools/ensure_pixel_crushers.py" ]]; then
+    python3 -B "$project_root/tools/ensure_pixel_crushers.py" --check --project "$project_root"
+fi
+
 unity_json() {
     unity "$@" --non-interactive --format json >"$scratch/cli.json" 2>"$scratch/cli.stderr" || return $?
     python3 - "$scratch/cli.json" <<'PY'
