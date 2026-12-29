@@ -77,8 +77,8 @@ namespace Game.Tests.PlayMode
             UIDocument document = CreatePanel(loadout);
             yield return null;
 
-            Assert.IsTrue(growth.TryAwardExploration("growth-ui-cap", 1000000));
-            Assert.AreEqual(99, growth.Level);
+            Assert.IsTrue(growth.TryAwardExploration("growth-ui-cap", int.MaxValue));
+            Assert.AreEqual(594, growth.Level);
             for (int i = 0; i < 99; i++) { Assert.IsTrue(growth.TryAllocatePoint(StatType.Vit)); }
             EquipmentDefinition gear = Gear(EquipSlot.Core);
             SetField(gear, "_statModifiers", new EquipmentStatModifiers { attributes = new StatModifier { str = 100, vit = -5 } });
@@ -87,13 +87,13 @@ namespace Game.Tests.PlayMode
             yield return null;
             VisualElement root = document.rootVisualElement;
             Submit(root, "loadout-tab-growth");
-            Assert.AreEqual("Lv. 99", root.Query<Label>().ToList().Find(label => label.text?.StartsWith("Lv. ") == true).text);
-            Assert.AreEqual("残り 195 pt", root.Q<Label>("loadout-points").text);
+            Assert.AreEqual("Lv. 594", root.Query<Label>().ToList().Find(label => label.text?.StartsWith("Lv. ") == true).text);
+            Assert.AreEqual("残り 495 pt", root.Q<Label>("loadout-points").text);
             Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
             Assert.IsTrue(root.Q<Button>("loadout-stat-Str").enabledInHierarchy);
             Submit(root, "loadout-stat-Str");
             Assert.AreEqual(1, growth.AllocatedStats.str);
-            Assert.AreEqual(194, growth.AvailablePoints);
+            Assert.AreEqual(494, growth.AvailablePoints);
             Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
         }
 

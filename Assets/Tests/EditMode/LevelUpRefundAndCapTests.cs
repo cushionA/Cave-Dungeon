@@ -238,40 +238,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void LevelUpLogic_GetEffectiveMaxLevel_WithTotalSixty_DividesByPointsPerLevel()
+        public void LevelCap_StatTotalsLimitAwardsAndFullRefund()
         {
-            // 全 stat cap 合計 60 / pointsPerLevel=3 → 動的最大レベル 20
-            int[] caps = new int[] { 10, 10, 10, 10, 10, 10 };
-
-            int effective = LevelUpLogic.GetEffectiveMaxLevel(caps);
-
-            int expectedDynamic = 60 / LevelUpLogic.k_PointsPerLevel; // 20
-            int expected = System.Math.Min(expectedDynamic, LevelUpLogic.k_MaxLevel);
-            Assert.AreEqual(expected, effective);
-            Assert.AreEqual(20, effective, "sanity: pointsPerLevel=3 なら 60/3=20");
+            var logic = new LevelUpLogic();
+            int[] caps = { 1, 2, 0, 2, 0, 0 };
+            logic.SetStatCapsResolver(() => caps);
+            Assert.AreEqual(5, logic.MaxLevel);
+            Assert.AreEqual(1, logic.AddExp(100));
+            Assert.IsTrue(logic.AllocatePoint(StatType.Str));
+            Assert.IsFalse(logic.AllocatePoint(StatType.Str));
+            Assert.AreEqual(1, logic.AddExp(200));
+            Assert.AreEqual(4, logic.AvailablePoints);
+            Assert.AreEqual(2, logic.AddExp(int.MaxValue));
+            Assert.AreEqual(0, logic.GetExpForNextLevel());
+            Assert.AreEqual(4, logic.AvailablePoints);
+            logic.RefundAllStatusPoints();
+            Assert.AreEqual(5, logic.AvailablePoints);
+            Assert.Throws<System.FormatException>(() => ((ISaveableLoadPreflight)logic).ValidateLoad(
+                new LevelUpSaveData { level = 5, availablePoints = 6 }));
         }
 
         [Test]
-        public void LevelUpLogic_GetEffectiveMaxLevel_ReturnsMinOfDynamicAndHardCap()
+        public void LevelCap_HandlesEmptyAndOverflowingTotals()
         {
-            // デフォルト 99×6 = 594 / 3 = 198 だが、ハードキャップ k_MaxLevel=99 でクランプ
-            int[] caps = new int[] { 99, 99, 99, 99, 99, 99 };
-
-            int effective = LevelUpLogic.GetEffectiveMaxLevel(caps);
-
-            Assert.AreEqual(LevelUpLogic.k_MaxLevel, effective,
-                "dynamicMaxLevel (198) > k_MaxLevel (99) なら k_MaxLevel が返る");
-        }
-
-        [Test]
-        public void LevelUpLogic_GetEffectiveMaxLevel_WhenDynamicBelowHardCap_ReturnsDynamic()
-        {
-            // 合計 30 / 3 = 10 (< 99)
-            int[] caps = new int[] { 5, 5, 5, 5, 5, 5 };
-
-            int effective = LevelUpLogic.GetEffectiveMaxLevel(caps);
-
-            Assert.AreEqual(10, effective);
+            Assert.AreEqual(1, LevelUpLogic.GetEffectiveMaxLevel(new int[6]));
+            Assert.AreEqual(int.MaxValue, LevelUpLogic.GetEffectiveMaxLevel(new[] { int.MaxValue, 1, 2, 3, 4, 5 }));
         }
 
         [Test]
@@ -301,14 +292,8 @@ namespace Game.Tests.EditMode
 
             int effective = LevelUpLogic.GetEffectiveMaxLevel(caps);
 
-            // 0 + 50 = 50 / 3 = 16
-            Assert.AreEqual(50 / LevelUpLogic.k_PointsPerLevel, effective);
+            Assert.AreEqual(50, effective);
         }
-
-        // ─────────────────────────────────────────────
-        //  B3 LevelUpConfig SO との統合 (R1 対応)
-        //  GetEffectiveMaxLevel が SO 経路の maxLevel を読み取ることを検証。
-        // ─────────────────────────────────────────────
 
         [TearDown]
         public void ResetLevelUpConfig()
@@ -318,21 +303,17 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void LevelUpLogic_GetEffectiveMaxLevel_RespectsLevelUpConfigHardCap()
+        public void LevelCap_UsesConfigOnlyWhenStatCapsAreMissing()
         {
-            // LevelUpConfig SO で maxLevel=50 を設定 → ハードキャップ 50 として動作
             LevelUpConfig config = ScriptableObject.CreateInstance<LevelUpConfig>();
-            config.maxLevel = 50;
-            LevelUpLogic.SetDefaultConfig(config);
-
-            // 動的最大 = 594 / 3 = 198 だが SO のハードキャップ 50 でクランプ
-            int[] caps = new int[] { 99, 99, 99, 99, 99, 99 };
-            int effective = LevelUpLogic.GetEffectiveMaxLevel(caps);
-
-            Assert.AreEqual(50, effective,
-                "GetEffectiveMaxLevel は LevelUpConfig.maxLevel を読んでハードキャップ適用する");
-
-            UnityEngine.Object.DestroyImmediate(config);
+            try
+            {
+                config.maxLevel = 50;
+                LevelUpLogic.SetDefaultConfig(config);
+                Assert.AreEqual(50, LevelUpLogic.GetEffectiveMaxLevel(null));
+                Assert.AreEqual(594, LevelUpLogic.GetEffectiveMaxLevel(new[] { 99, 99, 99, 99, 99, 99 }));
+            }
+            finally { Object.DestroyImmediate(config); }
         }
 
         [Test]
