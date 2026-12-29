@@ -70,29 +70,37 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(heard, Read("Listener"));
         }
 
-        [Test]
-        public void Attack_DoesNotChangeSummonUnlocksOrConfusion()
+        [UnityTest]
+        public IEnumerator Attack_DoesNotChangeSummonUnlocksOrConfusion()
         {
-            var confusion = new ConfusionEffectProcessor(GameManager.Events);
-            var orders = new ConfusionAIOverride();
-            confusion.OnConfusionApplied += (target, _) => orders.ActivateOverride(target);
-            confusion.OnConfusionCleared += orders.DeactivateOverride;
-            confusion.ApplyConfusion(1, 5f, 2);
-            Run("Attack");
-            Assert.Less(Read("Patient"), Read("Witness"));
-            Assert.Less(Read("Sister"), 0);
-            Assert.Less(Read("Witness"), 0);
-            StringAssert.Contains("傷", _lines.ShownText);
-            Run("Tell");
-            Assert.That(Read("Listener"), Is.GreaterThan(Read("Witness")).And.LessThan(0));
-            Assert.AreEqual(CharacterBelong.Ally, orders.GetOverriddenBelong(1, CharacterBelong.Enemy));
-            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("engineer"));
-            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("rescue",
-                new[] { new ExpeditionAidUnlocks.Completion("rescue", "engineer") }));
-            confusion.Tick(6f);
-            Assert.AreEqual(CharacterBelong.Enemy, orders.GetOverriddenBelong(1, CharacterBelong.Enemy));
-            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("engineer"));
-            Assert.Less(Read("Patient"), 0);
+            var info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D guard = TestSceneHelper.CreateActor3D(info, Vector3.zero);
+            try
+            {
+                yield return null;
+                Assert.IsTrue(GameManager.StatusEffects.Apply(guard.Actor.Hash,
+                    new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 5f }));
+                Run("Attack");
+                Assert.Less(Read("Patient"), Read("Witness"));
+                Assert.Less(Read("Sister"), 0);
+                Assert.Less(Read("Witness"), 0);
+                StringAssert.Contains("傷", _lines.ShownText);
+                Run("Tell");
+                Assert.That(Read("Listener"), Is.GreaterThan(Read("Witness")).And.LessThan(0));
+                Assert.AreEqual(CharacterBelong.Ally, GameManager.Data.GetFlags(guard.Actor.Hash).Belong);
+                Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("engineer"));
+                Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("rescue",
+                    new[] { new ExpeditionAidUnlocks.Completion("rescue", "engineer") }));
+                GameManager.StatusEffects.Tick(6f);
+                Assert.AreEqual(CharacterBelong.Enemy, GameManager.Data.GetFlags(guard.Actor.Hash).Belong);
+                Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("engineer"));
+                Assert.Less(Read("Patient"), 0);
+            }
+            finally
+            {
+                Object.Destroy(guard.gameObject);
+                Object.Destroy(info);
+            }
         }
 
         [UnityTest]

@@ -93,6 +93,29 @@ class FeatureCallPathTests(unittest.TestCase):
         (self.root / "tests.cs").unlink()
         self.assertEqual(["tests.cs"], self.paths()[0]["changed_files"])
 
+    def test_changed_paths_distinguish_test_changes_from_source_changes(self):
+        self.capture(feature_db.set_call_path, "Status", self.payload)
+
+        def candidates():
+            return json.loads(self.capture(feature_db.list_call_paths, "Status", changed_only=True))
+
+        self.assertEqual([], candidates())
+        (self.root / "dependency.cs").write_text("class Dependency {}", encoding="utf-8")
+        self.payload["verification_hashes"]["dependency.cs"] = "0" * 64
+        self.capture(feature_db.set_call_path, "Status", self.payload)
+        self.assertEqual(["dependency.cs"], candidates()[0]["changed_related"])
+        (self.root / "tests.cs").unlink()
+        test_only, = candidates()
+        self.assertEqual(["tests.cs"], test_only["changed_tests"])
+        self.assertEqual([], test_only["changed_implementation"])
+        (self.root / "source.cs").write_text("class Changed {}", encoding="utf-8")
+        both, = candidates()
+        self.assertEqual(["source.cs"], both["changed_implementation"])
+        self.assertEqual(["tests.cs"], both["changed_tests"])
+        self.assertFalse(both["verification_current"])
+        self.assertEqual(self.payload["verification"], both["verification"])
+        self.assertEqual(self.payload["verification_hashes"], self.paths()[0]["verification_hashes"])
+
     def test_call_path_invalid_payloads_do_not_change_existing_registration(self):
         self.capture(feature_db.set_call_path, "Status", self.payload)
         invalid_payloads = []

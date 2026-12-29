@@ -57,7 +57,7 @@ namespace Game.Core
         /// <summary>所持リストの指定位置にあるスタックを値で返す。</summary>
         public ItemEntry GetEntry(int index) => _items[index];
 
-        /// <summary>上限の対象となる通常スロットの使用数。</summary>
+        /// <summary>進行鍵と空き行を除いた、通常スロットの使用数。</summary>
         public int RegularSlotCount
         {
             get
@@ -65,7 +65,7 @@ namespace Game.Core
                 int count = 0;
                 for (int i = 0; i < _items.Count; i++)
                 {
-                    if (_items[i].category != ItemCategory.KeyItem)
+                    if (_items[i].category != ItemCategory.KeyItem && _items[i].count > 0)
                     {
                         count++;
                     }
@@ -107,64 +107,50 @@ namespace Game.Core
 
             if (IsUniqueEquipmentOrAbility(category))
             {
-                if (HasUniqueEquipmentOrAbility(itemId, category) || RegularSlotCount >= k_MaxSlotCount)
-                {
-                    return 0;
-                }
-
-                _items.Add(new ItemEntry { itemId = itemId, category = category, count = 1, maxStack = 1 });
-                return 1;
+                if (HasUniqueEquipmentOrAbility(itemId, category)) { return 0; }
+                count = maxStack = 1;
             }
 
+            // 既に使っている枠を先に満たす。満杯でもスタックの残りには追加できる。
             int remaining = count;
-            int added = 0;
-
-            // Pass 1: 同じアイテムとカテゴリの既存スタックに順次詰める。
+            int firstEmpty = -1;
             for (int i = 0; i < _items.Count && remaining > 0; i++)
             {
-                if (_items[i].itemId != itemId || _items[i].category != category)
-                {
-                    continue;
-                }
-
                 ItemEntry entry = _items[i];
-                int space = entry.maxStack - entry.count;
-                if (space <= 0)
+                if (entry.itemId != itemId || entry.category != category) { continue; }
+                if (entry.count == 0)
                 {
+                    if (firstEmpty < 0) { firstEmpty = i; }
                     continue;
                 }
-
+                int space = entry.maxStack - entry.count;
+                if (space <= 0) { continue; }
                 int toAdd = Math.Min(remaining, space);
                 entry.count += toAdd;
                 _items[i] = entry;
-                added += toAdd;
                 remaining -= toAdd;
             }
+            if (remaining == 0) { return count; }
 
-            if (remaining == 0)
-            {
-                return added;
-            }
-
-            // Pass 2: 余剰分は新しい通常スロットに配置。
+            // 旧版の空き行も、数量が正になった時点で新しい通常枠を一つ使う。
             int availableSlots = k_MaxSlotCount - RegularSlotCount;
+            for (int i = firstEmpty; i >= 0 && i < _items.Count && remaining > 0 && availableSlots > 0; i++)
+            {
+                ItemEntry entry = _items[i];
+                if (entry.itemId != itemId || entry.category != category || entry.count != 0) { continue; }
+                entry.count = Math.Min(remaining, entry.maxStack);
+                _items[i] = entry;
+                remaining -= entry.count;
+                availableSlots--;
+            }
             while (remaining > 0 && availableSlots > 0)
             {
                 int toAdd = Math.Min(remaining, maxStack);
-                ItemEntry newEntry = new ItemEntry
-                {
-                    itemId = itemId,
-                    category = category,
-                    count = toAdd,
-                    maxStack = maxStack,
-                };
-                _items.Add(newEntry);
-                added += toAdd;
+                _items.Add(new ItemEntry { itemId = itemId, category = category, count = toAdd, maxStack = maxStack });
                 remaining -= toAdd;
                 availableSlots--;
             }
-
-            return added;
+            return count - remaining;
         }
 
         private int AddKeyItem(int itemId)
