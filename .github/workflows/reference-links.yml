@@ -38,6 +38,11 @@ jobs:
       - name: Test release build scene validation
         run: bash tools/test_pre_build_validation.sh
 
+      - name: Check expedition scene addresses and region IDs
+        run: |
+          python3 -B -m unittest discover -s tools -p test_check_expedition_scenes.py
+          python3 -B tools/check_expedition_scenes.py
+
       - name: Check flag IDs against the flag registry
         run: |
           python3 -B -m unittest discover -s tools -p test_check_flags.py
