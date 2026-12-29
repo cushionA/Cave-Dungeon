@@ -3,6 +3,9 @@ using System.Linq;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,6 +40,36 @@ namespace Game.Tests.EditMode
                 }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void LongExpedition_EnemyModelsAreShared_WhileReachesAndFloorsStayIndependent()
+        {
+            const string kit = "Assets/MyAsset/Data/FieldRoute/Galleries.minekit";
+            const string assets = "Assets/MyAsset/Data/LongExpedition/";
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            AddressableAssetGroup shared = settings.FindGroup("Shared_Expedition");
+            AddressableAssetGroup stage = settings.FindGroup("Stage_LongExpedition");
+            Assert.IsTrue(shared.IncludeInBuild && stage.IncludeInBuild);
+            Assert.AreEqual(BundledAssetGroupSchema.BundlePackingMode.PackTogether,
+                shared.GetSchema<BundledAssetGroupSchema>().BundleMode);
+            Assert.AreEqual(BundledAssetGroupSchema.BundlePackingMode.PackSeparately,
+                stage.GetSchema<BundledAssetGroupSchema>().BundleMode);
+
+            AddressableAssetGroup Owner(string path)
+                => settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(path))?.parentGroup;
+            Assert.AreSame(shared, Owner(kit), kit);
+            foreach (string role in new[] { "Bolt", "Burst", "Captain", "Sentinel" })
+            {
+                string prefab = $"{assets}PLACEHOLDER_Long{role}.prefab";
+                Assert.AreSame(shared, Owner(prefab), prefab);
+            }
+            for (int i = 1; i <= 24; i++)
+            {
+                Assert.AreSame(stage, Owner(PathOf(i)), PathOf(i));
+                string floor = $"{assets}Reach{i:00}Floor.mat";
+                Assert.AreSame(stage, Owner(floor), floor);
+            }
         }
 
         [Test]

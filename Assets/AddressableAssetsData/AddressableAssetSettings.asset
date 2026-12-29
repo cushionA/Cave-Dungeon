@@ -150,6 +150,9 @@ MonoBehaviour:
     - stage-reach-22
     - stage-reach-23
     - stage-reach-24
+    - on-demand
+    - material
+    - prefab
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: e914b2dbfe6b772cf96a332fed2a8e8a, type: 2}

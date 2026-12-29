@@ -25955,6 +25955,62 @@
   {
     "feature": "LongExpedition3D",
     "path": {
+      "key": "share-long-expedition-enemy-models",
+      "title": "暁鐘遠征の敵モデルをまとめ、区画と床材は個別に読み込む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.Build",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
+          "symbol": "LongExpeditionBuilder.PrepareCombat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.RegisterSharedEnemyAssets",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset",
+          "symbol": "material/field-route/galleries",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Schemas/Shared_Expedition_BundledAssetGroupSchema.asset",
+          "symbol": "m_BundleMode",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Schemas/Stage_LongExpedition_BundledAssetGroupSchema.asset",
+          "symbol": "m_BundleMode",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
+      ],
+      "notes": "#513。Unity 6000.7.0f1 の Roslyn で Editor と両テストをコンパイル。共有素材5件と区画・床材48件が各1グループだけに登録されていることを GUID で照合。バンドル内の実際の重複数と配布サイズは Player ビルドで確認する。",
+      "verification_hashes": {
+        "Assets/AddressableAssetsData/AssetGroups/Schemas/Shared_Expedition_BundledAssetGroupSchema.asset": "0f25fc70e559a392b952498c8edc5de3510a72fec9897b5c12d4c27dfee91105",
+        "Assets/AddressableAssetsData/AssetGroups/Schemas/Stage_LongExpedition_BundledAssetGroupSchema.asset": "8794ac86da7eba0224e9fc73605f9d9e40b6603d6a7e52b3cfd01a7c3ca10932",
+        "Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset": "ea5f95f5e50e95bc4788218f2934e6c54d309b59ac0d52ea19dc4fe3bde4f730",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "fd55f7b19cf6f635cd0597c7e811809273b8ec393f3191c86904244e542745a8",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "d0ea77bb55783caf186626fe2d29572ceac635667e3986609fbb3277e3edd244",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "cf687baeb5263a3cd584d2bfaca82619345ad1087dbb6e8b643d55a2892df68e",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "795b529d557a1f5d464c7f205bb045a0cac72dd062069454d4a849a7b705b135"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
       "key": "stream-long-expedition-3d",
       "title": "暁鐘遠征で24区画をつなぎ、仕掛け・戦闘・転移・踏破を保存する",
       "implementation_status": "implemented",

@@ -49,7 +49,7 @@ namespace Game.Editor
             AttackInfo bolt = ReadCombatReference<AttackInfo>(guard.GetComponent<ProximityAttack3D>(), "attack");
             AttackInfo burst = ReadCombatReference<AttackInfo>(sentinel.GetComponent<ProximityAttack3D>(), "attack");
             AttackInfo captainBolt = AssetDatabase.LoadAssetAtPath<AttackInfo>(k_CombatAssets + "PLACEHOLDER_ExpeditionCaptainBolt3D.asset");
-            UnityEngine.Object[] kit = AssetDatabase.LoadAllAssetsAtPath(k_CombatAssets + "FieldRoute/Galleries.minekit");
+            UnityEngine.Object[] kit = AssetDatabase.LoadAllAssetsAtPath(k_Galleries);
             s_Figures = kit.OfType<Mesh>().ToArray();
             s_Figure = kit.OfType<Material>().Single(m => m.name == "Figure");
             s_CastMotion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(

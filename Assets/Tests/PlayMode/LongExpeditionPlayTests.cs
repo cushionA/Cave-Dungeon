@@ -125,6 +125,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Streaming_LeavingOrdinaryAndBossReaches_PreservesSharedEnemyModels()
+        {
+            Dictionary<string, Mesh> models = new();
+            int previous = 0;
+            foreach (int number in new[] { 3, 4, 3 })
+            {
+                yield return LoadReach(number);
+                if (previous != 0) { yield return UnloadReach(previous); }
+                Scene scene = SceneManager.GetSceneByPath(Reach(number));
+                using SerializedObject spawner = new SerializedObject(All<OrdinaryEnemySpawner3D>(scene).Single());
+                SerializedProperty points = spawner.FindProperty("spawnPoints");
+                for (int i = 0; i < points.arraySize; i++)
+                {
+                    CharacterActor3D prefab = (CharacterActor3D)points.GetArrayElementAtIndex(i)
+                        .FindPropertyRelative("prefab").objectReferenceValue;
+                    Inspect(prefab);
+                }
+                if (number == 4)
+                {
+                    BossEncounter3D boss = All<BossEncounter3D>(scene).Single();
+                    foreach (CharacterActor3D actor in boss.GetComponentsInChildren<CharacterActor3D>(true)) { Inspect(actor); }
+                }
+                previous = number;
+            }
+            CollectionAssert.AreEquivalent(new[] { "Invoker", "Seer", "Captain", "Colossus", "Warden" }, models.Keys);
+
+            void Inspect(CharacterActor3D actor)
+            {
+                MeshFilter body = actor.GetComponentInChildren<MeshFilter>(true);
+                Assert.IsTrue(body != null && body.sharedMesh != null && body.GetComponent<Renderer>().sharedMaterial != null,
+                    actor.name);
+                Mesh mesh = body.sharedMesh;
+                if (models.TryGetValue(mesh.name, out Mesh original)) { Assert.AreSame(original, mesh, mesh.name); }
+                else { models.Add(mesh.name, mesh); }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Entrance_WalkingAcrossDelayedLoadAndReturning_KeepsKnightOnTheFloor()
         {
             // 帰り道でシスターが騎士の進路に立たないようにする。

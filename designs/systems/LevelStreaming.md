@@ -98,6 +98,8 @@ public class SceneRegistry : ScriptableObject
 
 [暁鐘遠征](../../docs/reports/experiments/long-expedition-3d.md) では `LongExpedition3D` に騎士・シスター・HUD を常駐させ、北へ448 m ごとに `Reach01` から `Reach24` を接続する。各区画の床材は `stage-reach-NN` のラベルで取得し、離脱するとシーンと一緒に解放する。地域の壁と敵は共通プレハブを使用する。番人戦の間だけ、常駐側の HUD は騎士が参加中の加算区画の遭遇と戦闘床を参照する。
 
+[共有グループ](../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) は `Galleries.minekit` と4種類の敵プレハブをまとめてパックする。5種類の敵メッシュは同じファイルのサブアセットで、増援の Warden には区画シーンからも参照がある。共有素材の取得と解放は Addressables の依存関係に任せる。各区画のシーンと床材は [Stage_LongExpedition](../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) で個別にパックする。[区画の再構築](../../Assets/MyAsset/Editor/LongExpeditionBuilder.cs) でもこの分け方を維持する。
+
 野営地の出撃地点は2か所で、元の訓練場や遭遇への登録を行わない。暁鐘遠征ではシスターと通常編成の召喚個体が騎士から36 mを超えて離れたとき、または足場を失って騎士の足元より3 mを超えて落下したときに合流する。騎士の接地を待ち、[連携ワープの着地判定](../../Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs)で周囲の床、壁と他の個体との重なりを確認し、空きがなければ次の固定更新で再試行する。ほかのシーンでは `regroupDistance` の初期値0で補正を無効にしている。
 
 [経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第24区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
