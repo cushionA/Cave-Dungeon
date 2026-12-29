@@ -1350,7 +1350,7 @@ namespace Game.Tests.PlayMode
                             targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 }, new AIRule { actionIndex = 1, probability = 100 } },
                             targetSelects = new[]
                             {
-                                // 探索ではスタン残り時間を取得していない。この条件だけで候補の射線を調べない。
+                                // スタンしていない候補には、この条件だけで射線を調べない。
                                 new AITargetSelect { continueIfEmpty = true, sortKey = TargetSortKey.HpValue,
                                     filter = new TargetFilter { belong = CharacterBelong.Enemy, stunMustLastBeyondSeconds = 1f } },
                                 new AITargetSelect { sortKey = TargetSortKey.HpValue, filter = new TargetFilter { belong = CharacterBelong.Enemy } },
@@ -1890,6 +1890,164 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TacticsObservation_UntargetedEnemy_RemainsAttackableWithTargetingCount()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            int hp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            ConfigureCounterattack(knight, sister, TargetSortKey.TargetingCount);
+            for (int i = 0; i < 100 && GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp == hp; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Less(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, hp);
+        }
+
+        [Test]
+        public void TacticsObservation_ActiveAttacks_RankByTargetingCountAndForgetReusedTargets()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var ally = Actor("Ally", Vector3.right * 2f, CharacterBelong.Ally, CharacterFeature.Minion);
+            var first = Actor("First", Vector3.forward * 2f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var second = Actor("Second", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var actions = GameManager.Actions;
+            using var tactics = new CompanionTactics3D(sister, knight, actions, null, 8f, LayerMask.GetMask("Ground"), 1f);
+            var attack = MakeAttack();
+            ActorRef old = second.Actor;
+            Assert.IsTrue(actions.Execute3D(knight, attack, old, out long instance));
+            Assert.IsTrue(actions.Execute3D(ally, attack, old, out _));
+            AIObservationContext frame = tactics.Capture();
+            Assert.IsTrue(frame.TryGetTargetingCount(first.Actor.Hash, out int count));
+            Assert.Zero(count);
+            Assert.IsTrue(frame.TryGetTargetingCount(old.Hash, out count));
+            Assert.AreEqual(2, count);
+            var select = new AITargetSelect
+            {
+                filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                sortKey = TargetSortKey.TargetingCount,
+            };
+            Assert.AreEqual(first.Actor.Hash, TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+            select.isDescending = true;
+            Assert.AreEqual(old.Hash, TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+
+            Assert.IsTrue(actions.Execution.Cancel(instance, force: true));
+            Assert.IsTrue(frame.TryGetTargetingCount(old.Hash, out count));
+            Assert.AreEqual(2, count, "確定した観測は解除後も変わらない");
+            Assert.IsTrue(tactics.Capture().TryGetTargetingCount(old.Hash, out count));
+            Assert.AreEqual(1, count);
+            var cover = new GameObject("Cover for the ally") { layer = LayerMask.NameToLayer("Ground") };
+            cover.transform.position = new Vector3(1f, 1f, 0f);
+            cover.AddComponent<BoxCollider>().size = new Vector3(.2f, 2f, .5f);
+            frame = tactics.Capture();
+            Assert.IsFalse(frame.Contains(ally.Actor));
+            Assert.IsTrue(frame.TryGetTargetingCount(old.Hash, out count));
+            Assert.Zero(count, "見えない味方の攻撃は数えない");
+            cover.SetActive(false);
+            Assert.IsTrue(tactics.Capture().TryGetTargetingCount(old.Hash, out count));
+            Assert.AreEqual(1, count);
+            second.gameObject.SetActive(false);
+            Assert.IsFalse(tactics.Capture().TryGetTargetingCount(old.Hash, out _));
+            second.gameObject.SetActive(true);
+            Assert.AreEqual(old.Hash, second.Actor.Hash);
+            Assert.AreNotEqual(old.Generation, second.Actor.Generation);
+            Assert.IsTrue(tactics.Capture().TryGetTargetingCount(second.Actor.Hash, out count));
+            Assert.Zero(count);
+        }
+
+        [Test]
+        public void TacticsObservation_ProtectedKnight_TracksRetargetReleaseAndAttackerReentry()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 2f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var actions = GameManager.Actions;
+            using var tactics = new CompanionTactics3D(sister, knight, actions, null, 8f, 0, 1f);
+            AttackInfo attack = MakeAttack();
+            attack.attack3D.targetLayers = LayerMask.GetMask("Player");
+            var select = new AITargetSelect
+            {
+                filter = new TargetFilter { belong = CharacterBelong.Enemy, targetsProtectedPlayer = true },
+                sortKey = TargetSortKey.Distance,
+            };
+            ActorRef previous = enemy.Actor;
+            Assert.IsTrue(actions.Execute3D(enemy, attack, knight.Actor, out long first));
+            AIObservationContext frame = tactics.Capture();
+            Assert.IsTrue(frame.TryGetTargetOf(previous, out ActorRef target));
+            Assert.AreEqual(knight.Actor, target);
+            Assert.AreEqual(previous.Hash, TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+
+            Assert.IsTrue(actions.Execution.Cancel(first, force: true));
+            Assert.IsTrue(actions.Execute3D(enemy, attack, sister.Actor, out long second));
+            Assert.AreEqual(previous.Hash, TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+            frame = tactics.Capture();
+            Assert.IsTrue(frame.TryGetTargetOf(previous, out target));
+            Assert.AreEqual(sister.Actor, target);
+            Assert.Zero(TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+            Assert.IsTrue(actions.Execution.Cancel(second, force: true));
+            Assert.IsTrue(tactics.Capture().TryGetTargetOf(previous, out target));
+            Assert.IsFalse(target.IsValid);
+
+            Assert.IsTrue(actions.Execute3D(enemy, attack, knight.Actor, out _));
+            Assert.AreEqual(previous.Hash, TargetSelector.SelectTarget(select, sister.Actor.Hash, tactics.Capture()));
+            enemy.gameObject.SetActive(false);
+            Assert.IsFalse(tactics.Capture().TryGetTargetOf(previous, out _));
+            enemy.gameObject.SetActive(true);
+            Assert.AreEqual(previous.Hash, enemy.Actor.Hash);
+            Assert.AreNotEqual(previous.Generation, enemy.Actor.Generation);
+            frame = tactics.Capture();
+            Assert.IsFalse(frame.TryGetTargetOf(previous, out _));
+            Assert.Zero(TargetSelector.SelectTarget(select, sister.Actor.Hash, frame));
+        }
+
+        [Test]
+        public void TacticsObservation_StunRemaining_UsesStrictThresholdUntilNextCapture()
+        {
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 2f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            ActorRef old = enemy.Actor;
+            var effects = GameManager.StatusEffects;
+            var stun = new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 3f };
+            Assert.IsTrue(effects.Apply(old.Hash, stun));
+            Assert.AreEqual(3f, effects.Store.GetRemainingTime(old.Hash, StatusEffectId.Stun));
+            AIObservationContext frame = tactics.Capture();
+            int Select(float seconds) => TargetSelector.SelectTarget(new AITargetSelect
+            {
+                sortKey = TargetSortKey.Distance,
+                filter = new TargetFilter { belong = CharacterBelong.Enemy, stunMustLastBeyondSeconds = seconds },
+            }, sister.Actor.Hash, frame);
+            Assert.AreEqual(old.Hash, Select(0f));
+            Assert.AreEqual(old.Hash, Select(1f));
+            Assert.Zero(Select(3f));
+            Assert.Zero(Select(4f));
+            effects.Tick(2f);
+            Assert.AreEqual(old.Hash, Select(1f));
+            frame = tactics.Capture();
+            Assert.IsTrue(frame.TryGetStunRemaining(old, out float seconds));
+            Assert.AreEqual(1f, seconds);
+            Assert.Zero(Select(1f));
+            Assert.IsTrue(effects.Store.Remove(old.Hash, StatusEffectId.Stun));
+            Assert.AreEqual(old.Hash, Select(.5f));
+            frame = tactics.Capture();
+            Assert.Zero(Select(.5f));
+            Assert.IsTrue(effects.Apply(old.Hash, stun));
+            frame = tactics.Capture();
+            Assert.AreEqual(old.Hash, Select(1f));
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            Assert.AreEqual(old.Hash, enemy.Actor.Hash);
+            Assert.AreNotEqual(old.Generation, enemy.Actor.Generation);
+            frame = tactics.Capture();
+            Assert.IsFalse(frame.TryGetStunRemaining(old, out _));
+            Assert.IsTrue(frame.TryGetStunRemaining(enemy.Actor, out seconds));
+            Assert.Zero(seconds);
+            Assert.Zero(Select(1f));
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_DamageScore_UsesAccumulatedDamageAndForgetsReplacedActorsAndLoads()
         {
             var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
@@ -2045,7 +2203,7 @@ namespace Game.Tests.PlayMode
                     targetSelects = new[] { new AITargetSelect
                     {
                         sortKey = sortKey,
-                        isDescending = true,
+                        isDescending = sortKey != TargetSortKey.TargetingCount,
                         filter = new TargetFilter { belong = CharacterBelong.Enemy },
                     } },
                     actions = new[] { new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = sword.PersistentId } },

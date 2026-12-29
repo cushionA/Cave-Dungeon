@@ -38,6 +38,7 @@ namespace Game.Runtime
         private readonly List<int> _hashes = new List<int>();
 #endif
         private readonly List<ActorRef> _previous = new List<ActorRef>();
+        private readonly List<ActorRef> _activeAttackTargets = new(1);
         private readonly AITargetRelations _targets = new AITargetRelations();
         private readonly JudgmentLoop _judgment;
         private readonly ModeController _modes;
@@ -445,7 +446,19 @@ namespace Game.Runtime
                 }
             }
             PublishEventLog();
-            if (scanActors) { _observation.DeferCandidateSight(_ownerRef, _checkSight); }
+            // 選択済みの標的と「標的なし」を先に写し、全員への射線確認を避ける。
+            _targets.CopyTo(_observation);
+            if (scanActors)
+            {
+                _observation.DeferCandidateSight(_ownerRef, _checkSight);
+                foreach (ActorRef actor in _previous)
+                {
+                    _actions.Execution.CopyActiveAttackTargets(actor, _activeAttackTargets);
+                    if (_activeAttackTargets.Count == 0) { continue; }
+                    // 見える個体の実行中の主標的を一人分だけ数える。判断が保持する標的は変更しない。
+                    _observation.RecordTarget(actor, _activeAttackTargets[0]);
+                }
+            }
 
             void CaptureActor(ActorRef reference, in ActorPose3D pose, in ActorMotion3D motion, in ActorBody3D body)
             {
@@ -475,6 +488,9 @@ namespace Game.Runtime
                 _observation.AddSharedActor(observed);
 #endif
                 _observation.SetActorGround(reference, pose, motion);
+                float stunRemaining = data.GetStatusEffects(reference.Hash).IsActive(StatusEffectId.Stun)
+                    ? GameManager.StatusEffects.Store.GetRemainingTime(reference.Hash, StatusEffectId.Stun) : 0f;
+                _observation.SetStunRemaining(reference, stunRemaining);
                 _targets.Register(reference);
             }
         }
