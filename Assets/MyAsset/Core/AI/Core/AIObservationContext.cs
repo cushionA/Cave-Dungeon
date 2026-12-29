@@ -620,6 +620,8 @@ namespace Game.Core
         {
             _targets.Clear();
             _targetCounts.Clear();
+            // 初回に全員が標的なしでも、次の観測で個体ごとに異なる標的を数えられるようにする。
+            _targetCounts.EnsureCapacity(_hashes.Count);
             SetTargetRelationsAvailable();
         }
 

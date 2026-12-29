@@ -6436,9 +6436,9 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。",
+      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。 TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies は、最初の標的選択後も再評価で GC 割り当てがないことを検査する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3206b8685a51ee19cf560d50fe87d679c49ca53103d4714bf2d81d8129c6342e",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "f3e00bdfa72c9f193864d1f17d8a5e1655de61adad5cca4a08d53e7abf2f468a",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs": "4ce51288ec1aed9c56768ce5504bce875875e9eba5a0dddaa73c745cdac46a4a",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
