@@ -23,6 +23,7 @@ namespace Game.Runtime
         private NpcInteraction3D _interaction;
         private SaveDataStore _store;
         private SaveManager _startupSaves;
+        private int _startupSlot;
         private ulong _startupSelection;
         private int _startupCycle;
 
@@ -40,10 +41,15 @@ namespace Game.Runtime
             SaveManager saves = GameManager.Saves;
             if (!restoreOnStart || saves == null || saves.LastLoadedSlot != null || saves.HasSaveData(saves.ActiveSlotIndex)) { return; }
             _startupSaves = saves;
+            _startupSlot = saves.ActiveSlotIndex;
             _startupSelection = saves.ActiveSlotRevision;
             _startupCycle = GameManager.Playthrough.CycleNumber;
             if (gameObject.scene == SceneManager.GetActiveScene()) { RestoreAtStartup(); }
-            else { SceneManager.activeSceneChanged += RestoreOnActivation; }
+            else
+            {
+                ExpeditionCheckpoint.ProtectUnrestoredSlot(saves, Store, _startupSlot);
+                SceneManager.activeSceneChanged += RestoreOnActivation;
+            }
         }
 
         private void OnDisable()
@@ -65,11 +71,13 @@ namespace Game.Runtime
 
         private void RestoreAtStartup()
         {
+            // 有効化待ちの間に本体が作られた場合も、復元の可否にかかわらず元の枠を守る。
+            bool hasFiles = _startupSaves == GameManager.Saves
+                && ExpeditionCheckpoint.ProtectUnrestoredSlot(_startupSaves, Store, _startupSlot);
             if (IsStartupCurrent())
             {
                 if (TryGetKnight(out _)) { TryRestoreCurrentSlot(); }
-                // 次のフレームを待つ前に、同じフレームの手動保存や到着保存も止める。
-                else if (ExpeditionCheckpoint.ProtectUnrestoredSlot(_startupSaves, Store))
+                else if (hasFiles)
                 {
                     StartCoroutine(RestoreWhenKnightReady());
                     return;

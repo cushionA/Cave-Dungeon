@@ -71,7 +71,15 @@ namespace Game.Tests.PlayMode
         public IEnumerator DirectCamp_CycleChangedWhileWaiting_DiscardsRestoreAndProtectsBothFiles()
             => CheckCancelledCampRestore(changeCycle: true);
 
-        private IEnumerator CheckCancelledCampRestore(bool changeCycle)
+        [UnityTest]
+        public IEnumerator DirectCamp_SlotChangedAndBackBeforeActivation_DiscardsRestoreAndProtectsBothFiles()
+            => CheckCancelledCampRestore(changeCycle: false, beforeActivation: true);
+
+        [UnityTest]
+        public IEnumerator DirectCamp_CycleChangedBeforeActivation_DiscardsRestoreAndProtectsBothFiles()
+            => CheckCancelledCampRestore(changeCycle: true, beforeActivation: true);
+
+        private IEnumerator CheckCancelledCampRestore(bool changeCycle, bool beforeActivation = false)
         {
             ExpeditionSavePoint3D point = WriteReadyCamp();
             SaveManager saves = GameManager.Saves;
@@ -83,16 +91,21 @@ namespace Game.Tests.PlayMode
             Scene active = SceneManager.GetActiveScene();
             try
             {
-                _knight.Body.enabled = false;
-                Assert.IsTrue(SceneManager.SetActiveScene(_entrance));
-                yield return null;
+                if (!beforeActivation)
+                {
+                    _knight.Body.enabled = false;
+                    Assert.IsTrue(SceneManager.SetActiveScene(_entrance));
+                    yield return null;
+                }
                 if (changeCycle) { Assert.IsTrue(GameManager.Playthrough.TryBeginNextPlaythrough(1)); }
                 else
                 {
                     saves.SetActiveSlot(1);
                     saves.SetActiveSlot(slot);
                 }
+                if (beforeActivation) { Assert.IsTrue(SceneManager.SetActiveScene(_entrance)); }
                 _knight.Body.enabled = true;
+                Assert.IsFalse(point.TryAutosaveCurrentSlot(_knight.Actor));
                 yield return null;
                 yield return null;
                 Assert.IsNull(saves.LastLoadedSlot);
