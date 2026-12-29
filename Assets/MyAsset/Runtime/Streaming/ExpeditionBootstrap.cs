@@ -12,8 +12,12 @@ namespace Game.Runtime
     {
         private void Start()
         {
-            AsyncOperationHandle<SceneInstance> load = Addressables.LoadSceneAsync(
-                ExpeditionSceneLoading.TitlePath, LoadSceneMode.Single);
+#if CAVE_LONG_EXPEDITION
+            const string title = ExpeditionSceneLoading.LongTitlePath;
+#else
+            const string title = ExpeditionSceneLoading.TitlePath;
+#endif
+            AsyncOperationHandle<SceneInstance> load = Addressables.LoadSceneAsync(title, LoadSceneMode.Single);
             load.Completed += OnTitleLoaded;
         }
 

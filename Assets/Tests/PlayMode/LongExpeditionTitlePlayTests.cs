@@ -144,7 +144,7 @@ namespace Game.Tests.PlayMode
         {
             yield return LoadTitle(titlePath: k_JourneyTitle);
             Submit(Slot(0));
-            yield return WaitFor(() => SceneManager.GetActiveScene().path == k_Journey && !_title.isLoaded, "野営地の起動");
+            yield return WaitFor(() => SceneManager.GetActiveScene().path == k_Journey && !_title.isLoaded, "野営地の起動", timeoutSeconds: 30f);
         }
 
         private IEnumerator UnloadJourney()

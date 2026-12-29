@@ -86,7 +86,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(70, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
             Assert.AreEqual(0, GameManager.Inventory.GetConsumableCount(k_Potion));
             Assert.AreEqual(k_Potion, GameManager.ConsumableBelt.GetItemId(2));
-            yield return new WaitForSecondsRealtime(0.15f);
+            yield return new WaitUntil(() => !use.enabledInHierarchy, System.TimeSpan.FromSeconds(3),
+                () => Assert.Fail("回復薬を使い切った後も使用ボタンが有効です。"));
 
             Assert.IsFalse(use.enabledInHierarchy);
             Assert.AreEqual("枠 3　回復薬 ×0", root.Q<Label>("consumable-belt-summary").text);

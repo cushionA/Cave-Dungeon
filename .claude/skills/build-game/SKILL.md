@@ -27,9 +27,9 @@ argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
      --output Build/Mock/Expedition.x86_64 --report Build/Mock-report.json
    ```
 
-   `--mode mock` は仮素材を警告として扱い、`--scenes expedition` は起動シーン `Assets/Scenes/ExpeditionBootstrap.unity` を選択する。タイトルや遠征区画は Addressables で読み込む。`--mode development` はDevelopment Buildを作り、デモ音声も開発時の配置を使う。Linuxのヘッドレス環境では、必要に応じてコマンドに `xvfb-run -a` を付ける。
+   `--mode mock` は仮素材を警告として扱い、`--scenes expedition` は起動シーン `Assets/Scenes/ExpeditionBootstrap.unity` を選択する。[暁鐘遠征](../../../docs/reports/experiments/long-expedition-3d.md) は `--scenes long-expedition` で同じ起動シーンから長編タイトルを開く。どちらもタイトルや遠征区画は Addressables で読み込む。`--mode development` はDevelopment Buildを作り、デモ音声も開発時の配置を使う。Linuxのヘッドレス環境では、必要に応じてコマンドに `xvfb-run -a` を付ける。
 
-4. 終了コードを確認する。成功時に `--report` へ出力するJSONで、対象プラットフォーム、シーン順、Development設定、ビルド総バイト数、同梱音声・Resourcesを確認できる。
+4. 終了コードを確認する。成功時に `--report` へ出力するJSONで、対象プラットフォーム、シーン順、暁鐘遠征の指定（`longExpedition`）、Development設定、ビルド総バイト数、同梱音声・Resourcesを確認できる。
 
 ## プラットフォームと出力
 
@@ -46,3 +46,9 @@ argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
 ビルダーは一時プロジェクトへAssets、Packages、ProjectSettingsをコピーする。リリースとモックでは、`config/player-demo-audio.txt` の21音源だけを、そのコピーでResourcesの外へ移す。`.meta` と音源は一緒に移動するため、元の参照GUIDで依存を検査できる。選択シーンがそれらの音源を参照する場合、またはBuildReportに対象音源が含まれた場合、コマンドはエラーを返す。配布時はこの入口を使う。Unityの通常のBuildボタンは編集中プロジェクトのResourcesを使用する。
 
 作業中のプラグインと私有アセットは元の場所に残る。出力先の親ディレクトリに一時コピーを作り、そのディスクでアセットをインポートする。元プロジェクトのパッケージとシェーダーのキャッシュがあれば、ビルドコピーへ引き継ぐ。終了時に一時プロジェクトを片づける。
+
+## Rider のパッケージ解決
+
+`com.unity.ide.rider` を Unity 公式レジストリから使う場合は、先に元のプロジェクトを指定の Unity で開き、Package Manager で依存関係の解決を完了させる。ビルダーは manifest・ロックファイル・解決記録とキャッシュの版、取得元、fingerprint を照合し、一時コピー内でだけ Rider を `Packages/com.unity.ide.rider` に移す。これにより隔離ビルドでの Rider の再取得を防ぐ。他の依存関係は通常の Unity の解決手順に従う。
+
+`Cannot reuse com.unity.ide.rider` と表示された場合は、元のプロジェクトで Package Manager が `Packages/manifest.json` の指定版を解決できているか確認してからビルドを再実行する。ビルド用のサインイン情報の追加やグローバル設定の変更は不要。

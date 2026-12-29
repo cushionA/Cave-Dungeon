@@ -17,6 +17,7 @@ class PlayerBuildTests(unittest.TestCase):
         self.project = self.tmp / "project"
         for name in ("Assets", "Packages", "ProjectSettings"):
             (self.project / name).mkdir(parents=True)
+        (self.project / "Packages/manifest.json").write_text('{"dependencies": {}}')
         self.scene = "Assets/Scenes/Actual.unity"
         self.demo = "Assets/Vendor/Demo/Resources/example.ogg"
         self.ui = "Assets/Vendor/Resources/Dialogue UI.prefab"
@@ -26,6 +27,91 @@ class PlayerBuildTests(unittest.TestCase):
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(name.encode())
             Path(str(f) + ".meta").write_bytes(b"unchanged " + name.encode())
+
+    def resolved_rider(self):
+        name = "com.unity.ide.rider"
+        version = "3.1.0"
+        fingerprint = "abc1234567" * 4
+        cache = self.project / "Library/PackageCache" / f"{name}@{fingerprint[:12]}"
+        cache.mkdir(parents=True)
+        resolution = self.project / "Library/PackageManager/projectResolution.json"
+        resolution.parent.mkdir()
+        lock = {"version": version, "source": "registry", "url": "https://packages.unity.com"}
+        resolved = {"name": name, "version": version, "source": "registry",
+                    "resolvedPath": str(cache), "fingerprint": fingerprint}
+        package = {"name": name, "version": version, "_fingerprint": fingerprint}
+        (self.project / "Packages/manifest.json").write_text(json.dumps({"dependencies": {name: version}}))
+        (self.project / "Packages/packages-lock.json").write_text(json.dumps({"dependencies": {name: lock}}))
+        resolution.write_text(json.dumps({"outputs": {f"{name}@{version}": resolved}}))
+        (cache / "package.json").write_text(json.dumps(package))
+        return cache
+
+    def test_only_the_resolved_rider_package_is_embedded_in_the_build_copy(self):
+        cache = self.resolved_rider()
+        (cache / "editor.cs").write_text("resolved")
+        (cache.parent / "com.unity.ide.rider@000000000000").mkdir()
+        stage = self.tmp / "stage"
+        build_player.stage_project(self.project, stage, [])
+        package = Path("Packages/com.unity.ide.rider")
+        self.assertEqual((stage / package / "editor.cs").read_text(), "resolved")
+        (stage / package / "editor.cs").write_text("changed")
+        self.assertEqual((cache / "editor.cs").read_text(), "resolved")
+        self.assertFalse((self.project / package).exists())
+        for path in ("Packages/manifest.json", "Packages/packages-lock.json"):
+            self.assertEqual((self.project / path).read_bytes(), (stage / path).read_bytes())
+
+    def test_unity_67_stores_the_fingerprint_in_the_install_database(self):
+        cache = self.resolved_rider()
+        metadata = cache / "package.json"
+        package = json.loads(metadata.read_text())
+        fingerprint = package.pop("_fingerprint")
+        metadata.write_text(json.dumps(package))
+        install = self.project / "Library/PackageManager/install.db"
+        install.write_text(json.dumps({"packages": {package["name"]: {"fingerprint": fingerprint}}}))
+        stage = self.tmp / "stage"
+        build_player.stage_project(self.project, stage, [])
+        self.assertEqual((stage / "Packages/com.unity.ide.rider/package.json").read_bytes(), metadata.read_bytes())
+        install.write_text(install.read_text().replace(fingerprint, "0" * 40))
+        with self.assertRaisesRegex(ValueError, "com.unity.ide.rider"):
+            build_player.stage_project(self.project, self.tmp / "invalid", [])
+
+    def test_unavailable_or_inconsistent_rider_reports_how_to_restore_it(self):
+        cache = self.resolved_rider()
+        lock = self.project / "Packages/packages-lock.json"
+        resolution = self.project / "Library/PackageManager/projectResolution.json"
+        metadata = cache / "package.json"
+        for index, (path, before, after) in enumerate([
+            (lock, "3.1.0", "3.0.0"),
+            (lock, "registry", "git"),
+            (lock, "packages.unity.com", "example.invalid"),
+            (resolution, "registry", "git"),
+            (resolution, "PackageCache", "OtherCache"),
+            (resolution, None, None),
+            (resolution, "abc123", "def456"),
+            (metadata, "3.1.0", "3.0.0"),
+            (metadata, "com.unity.ide.rider", "other"),
+            (metadata, "abc123", "def456"),
+            (metadata, None, None),
+        ]):
+            with self.subTest(path=path, before=before):
+                original = path.read_text()
+                if before is None:
+                    path.unlink()
+                else:
+                    path.write_text(original.replace(before, after))
+                with self.assertRaisesRegex(ValueError, r"com.unity.ide.rider.*Unity.*Package Manager"):
+                    build_player.stage_project(self.project, self.tmp / f"stage-{index}", [])
+                path.write_text(original)
+
+    def test_existing_embedded_rider_is_preserved(self):
+        self.resolved_rider()
+        embedded = self.project / "Packages/com.unity.ide.rider"
+        embedded.mkdir()
+        (embedded / "package.json").write_text('{"name":"com.unity.ide.rider","version":"3.2.0"}')
+        stage = self.tmp / "stage"
+        build_player.stage_project(self.project, stage, [])
+        self.assertEqual((stage / "Packages/com.unity.ide.rider/package.json").read_bytes(),
+                         (embedded / "package.json").read_bytes())
 
     def test_build_copy_excludes_only_listed_audio_from_resources_and_keeps_its_guid(self):
         stage = self.tmp / "stage"
@@ -112,6 +198,29 @@ class PlayerBuildTests(unittest.TestCase):
                 with patch.object(build_player, "ROOT", self.project), patch.object(build_player, "DEMO_LIST", demo_list), \
                         patch.object(subprocess, "run", side_effect=check):
                     build_player.build(args)
+
+    def test_cli_only_long_expedition_selects_the_long_title_with_the_shared_bootstrap(self):
+        bootstrap = "Assets/Scenes/ExpeditionBootstrap.unity"
+        (self.project / bootstrap).write_text("scene")
+        for preset in ("long-expedition", "expedition", "enabled"):
+            with self.subTest(preset=preset):
+                command = ["build_player.py", "--target", "StandaloneLinux64", "--mode", "mock",
+                           "--scenes", preset, "--output", str(self.tmp / "Test.x86_64")]
+                requests = []
+
+                def check(command, **options):
+                    scenes = [] if preset == "enabled" else [bootstrap]
+                    if command[0] == "bash":
+                        self.assertEqual(command[4::2], scenes)
+                        return
+                    request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
+                    self.assertEqual(request["scenes"], scenes)
+                    requests.append(request["longExpedition"])
+
+                with patch.object(build_player, "ROOT", self.project), patch("sys.argv", command), \
+                        patch.object(subprocess, "run", side_effect=check):
+                    build_player.main()
+                self.assertEqual(requests, [preset == "long-expedition"])
 
     def test_actual_exclusion_list_contains_only_known_sample_audio(self):
         demos = build_player.DEMO_LIST.read_text().splitlines()
