@@ -114,8 +114,8 @@ namespace Game.Tests.PlayMode
                 yield break;
             }
 
-            Vector3 bell = levers[2].transform.position;
-            PlaceAt(bell.z - .75f, bell.x);
+            Vector3 bellPosition = levers[2].transform.position;
+            PlaceAt(bellPosition.z - .75f, bellPosition.x);
             yield return ArrivalSave.WaitForPendingSave();
             CheckResume(completed: false);
             Pull(levers[2]);
