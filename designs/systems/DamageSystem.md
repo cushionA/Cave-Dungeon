@@ -8,6 +8,10 @@ Section: 1 — MVP
 - 入力: DamageData（WeaponSystemが生成）、DataContainer（防御ステータス）
 - 出力: DamageResult、HP変更、状態異常蓄積、OnDamageDealtイベント
 
+## 行動アーマー破壊時の割り込み
+
+[HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) の `interruptAction` は、行動アーマーを削り切ったことによる割り込みの有無を記録する。致死時は偽になる。[DamageReceiver](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) は `result.hitReaction` で怯み・吹き飛びなどを開始する。`interruptAction` を追加の中断命令として処理すると二重に中断する。連続被弾時は最初の怯みを継続することを [3D被弾試験](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs) で確認する。
+
 ## 対象条件の共通契約（2026-10-27）
 
 `AttackInfo.targetPolicy` に対象条件を設定し、`ActionCatalog` / `CombatDataHelper` が登録時に解決して近接・弾・DamageDataへ渡す。`overrideTargets = true` のとき `targets` のビット組合せを使い、`None` は明示的な対象なし。未指定は Attack / Support が Hostile、Recover が Friendly | Self。Supportの味方バフはFriendly等を明示し、効果種別と対象条件を独立して指定できる。
@@ -107,6 +111,13 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 ### 3. ガードダメージ計算
 
 通常ガードでは[属性別カット計算](../../Assets/MyAsset/Core/Damage/DamageCalculator.cs)で防御力を反映した各属性のダメージに `1 - カット率` を掛け、小数点以下を切り捨ててから合計する。カット率の範囲は0〜1。鉄盾の物理60%カットで斬撃10なら4、斬撃11でも4、斬・打・刺各10なら計12になる。[鉄盾と致死判定](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs)。合計の下限は1で、その後に被ダメージ倍率と行動中の軽減が掛かる。ジャストガードのHPダメージは0。[スタミナ削りとジャストガードの回復](ParryGuardSystem.md) はこのHP計算とは独立している。
+
+### 敵の弱点と攻撃属性の設定（#549）
+
+- **AIが見る弱点**は [CharacterInfo](../../Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs) の「属性防御力」で調整する。装備などを反映した各属性の防御力が0以下なら、[ActorCombatSummary](../../Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs) はその属性を弱点に含める。たとえば炎の防御力が0なら炎が弱点になり、1に上げると外れる。AIが狙う相手の条件は [TargetFilter.weakPoint](../../Assets/MyAsset/Core/AI/Core/TargetFilter.cs) で指定する。
+- **技の攻撃属性**は [AttackInfo](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) の「ダメージ」にある `baseDamage` の各属性に正の値を入れて指定する。全属性0の技では「属性」の `attackElement` を使う。`CharacterInfo.baseAttack` は素体の攻撃力を設定する欄。
+
+`CharacterInfo.weakPoint` と `CharacterInfo.attackElement` は旧データの保持用に残し、インスペクターから隠す。どちらも本編の判定には使われていない。`14f5a3e7` で追跡中の CharacterInfo アセット14件はいずれも両欄が0で、移行対象はない。[設定と判定の試験](../../Assets/Tests/EditMode/AIObservationContextTests.cs)
 
 ### 3D技の設定属性
 

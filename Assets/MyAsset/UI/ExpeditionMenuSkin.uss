@@ -87,3 +87,14 @@
 .expedition-menu-tab-icon--loadout { background-image: var(--expedition-loadout-icon); }
 .expedition-menu-tab-icon--items { background-image: var(--expedition-items-icon); }
 .expedition-menu-tab-icon--settings { background-image: var(--expedition-settings-icon); }
+
+#fast-travel-panel Button.expedition-menu-button:enabled:focus {
+    border-left-width: 8px;
+    -unity-font-style: bold;
+}
+
+#fast-travel-panel Button.expedition-menu-button:disabled {
+    color: rgb(170, 181, 191);
+    background-color: rgb(35, 43, 51);
+    border-color: rgb(72, 83, 94);
+}

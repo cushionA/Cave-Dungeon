@@ -245,10 +245,17 @@ namespace Game.Core
                 dst++;
             }
             _editingBuffer.modes = newModes;
-            // 削除で modes 数が減ったので、削除された index を指していた binding を -1 に戻す。
-            // なお「index より大きい binding を decrement する」運用は採用しない
-            // （ショートカットは "このスロット番号のモード" を割り当てる UI 指向で、
-            //  削除後はユーザーに再割り当てを促す方が誤爆が少ない）。
+            // 自動遷移はモードを追い、ショートカットはスロット番号を維持する。
+            var transitions = new List<ModeTransitionRule>();
+            foreach (ModeTransitionRule previous in _editingBuffer.modeTransitionRules)
+            {
+                if (previous.sourceModeIndex == index || previous.targetModeIndex == index) { continue; }
+                ModeTransitionRule rule = previous;
+                if (rule.sourceModeIndex > index) { rule.sourceModeIndex--; }
+                if (rule.targetModeIndex > index) { rule.targetModeIndex--; }
+                transitions.Add(rule);
+            }
+            _editingBuffer.modeTransitionRules = transitions.ToArray();
             ClearInvalidShortcutBindings(ref _editingBuffer, newModes.Length);
             _isDirty = true;
             return true;
@@ -370,6 +377,9 @@ namespace Game.Core
             }
             return ok;
         }
+
+        /// <summary>使用中の戦術を複製し、編集中の対象と下書きはそのまま残す。</summary>
+        public string SaveCurrentTacticAsPreset(string presetName) => _tacticalRegistry.Save(presetName, _currentTactic);
 
         /// <summary>
         /// 現在の編集バッファを新しい戦術プリセットとして保存する。

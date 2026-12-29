@@ -62,12 +62,6 @@ namespace Game.Runtime
             _manager.SimulationTick(deltaTime, currentTime);
         }
 
-        public void TickFrame()
-        {
-            if (_disposed) { return; }
-            TickFrameComponents();
-        }
-
         public static void UnregisterFrame(MonoBehaviour component)
         {
             if (!s_FrameComponents.Remove(component)) { return; }

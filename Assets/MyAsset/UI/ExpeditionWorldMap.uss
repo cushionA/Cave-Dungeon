@@ -17,7 +17,9 @@
 .map-area-label--current { color: rgb(255, 222, 152); -unity-font-style: bold; }
 .map-area-label--visited { color: rgb(249, 242, 222); }
 .map-area-label--unknown { color: rgb(180, 193, 194); }
-.map-knight { position: absolute; width: 12px; height: 12px; margin-top: -6px; margin-left: -6px; border-radius: 6px; border-width: 2px; border-color: rgb(255, 245, 211); background-color: rgb(202, 150, 54); }
-.map-pin { position: absolute; width: 10px; height: 10px; margin-top: -5px; margin-left: -5px; rotate: 45deg; border-width: 2px; border-color: rgb(255, 245, 211); background-color: rgb(196, 72, 72); }
-.map-cursor { position: absolute; width: 18px; height: 18px; margin-top: -9px; margin-left: -9px; border-width: 2px; border-radius: 9px; border-color: rgb(140, 214, 255); }
+/* 縮尺で各印の幅が別々に丸められても、確定した寸法の半分を引いて同じ座標に中心を合わせる。 */
+.map-knight, .map-pin, .map-cursor { position: absolute; translate: -50% -50%; }
+.map-knight { width: 12px; height: 12px; border-radius: 6px; border-width: 2px; border-color: rgb(255, 245, 211); background-color: rgb(202, 150, 54); }
+.map-pin { width: 10px; height: 10px; rotate: 45deg; border-width: 2px; border-color: rgb(255, 245, 211); background-color: rgb(196, 72, 72); }
+.map-cursor { width: 18px; height: 18px; border-width: 2px; border-radius: 9px; border-color: rgb(140, 214, 255); }
 #map-chart:focus .map-cursor { border-color: rgb(196, 236, 255); background-color: rgba(140, 214, 255, 0.25); }

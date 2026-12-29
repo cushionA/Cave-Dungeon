@@ -374,6 +374,94 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredMap_DistantPin_UsesTheVisibleMarkAndKeepsTheCursorInView()
+        {
+            using ModalTestInput routing = new();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            AddDeviceBeforeLoad<Keyboard>();
+            yield return LoadMock();
+            yield return CheckDistantMapPin(Find<ExpeditionWorldMap3D>("Expedition fast travel panel"),
+                Find<CharacterActor3D>("[PLACEHOLDER] Knight").GetComponent<PlayerInput>(), mouse);
+        }
+
+        internal static IEnumerator CheckDistantMapPin(ExpeditionWorldMap3D map, PlayerInput input, Mouse mouse)
+        {
+            input.SwitchCurrentActionMap("UI");
+            try
+            {
+                Assert.IsTrue(map.TryOpenFromPause(() => { }));
+                VisualElement root = map.GetComponent<UIDocument>().rootVisualElement;
+                yield return WaitForMapLayout(root);
+                yield return null;
+                yield return null;
+                VisualElement chart = root.Q("map-chart");
+                ScrollView scroll = chart.GetFirstAncestorOfType<ScrollView>();
+                Move(NavigationMoveEvent.Direction.Up, 220);
+                Move(NavigationMoveEvent.Direction.Down, 4);
+                yield return null;
+                yield return null;
+                Vector2 point = root.Q("map-cursor").worldBound.center;
+                Assert.Less(point.y, chart.worldBound.center.y, "遠方の北側の区画を選べること");
+                Assert.IsTrue(scroll.contentViewport.worldBound.Contains(point), "カーソルを追って地図をスクロールする");
+                SubmitChart(chart);
+                yield return CheckAfterEdit(1);
+                SubmitChart(chart);
+                yield return CheckAfterEdit(0);
+                yield return Click(point);
+                yield return CheckAfterEdit(1);
+                VisualElement pin = root.Q("map-pin-0");
+                yield return Click(pin.worldBound.center + Vector2.up * (pin.worldBound.height * .34f));
+                yield return CheckAfterEdit(0);
+                yield return Click(point);
+                yield return CheckAfterEdit(1);
+                yield return Click(root.Q("map-pin-0").worldBound.center);
+                yield return CheckAfterEdit(0);
+
+                void Move(NavigationMoveEvent.Direction direction, int count)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        using NavigationMoveEvent step = NavigationMoveEvent.GetPooled(direction);
+                        step.target = chart;
+                        chart.SendEvent(step);
+                    }
+                }
+
+                IEnumerator CheckAfterEdit(int count)
+                {
+                    yield return null;
+                    yield return null;
+                    Assert.AreEqual(count, GameManager.MapPins.Count);
+                    VisualElement mark = root.Q("map-pin-0");
+                    Assert.AreEqual(count > 0, mark != null);
+                    Vector2 cursor = root.Q("map-cursor").worldBound.center;
+                    Assert.IsTrue(scroll.contentViewport.worldBound.Contains(cursor));
+                    Assert.IsTrue(scroll.contentViewport.worldBound.Contains(point), "ピンの編集後に現在地へ戻らないこと");
+                    if (count > 0)
+                    {
+                        Vector2 center = mark.worldBound.center;
+                        Assert.Less(Vector2.Distance(center, cursor), 2f, $"ピンの中心 {center} とカーソルの中心 {cursor}");
+                        Assert.Less(Vector2.Distance(center, point), 2f, $"ピンの中心 {center} と指定した位置 {point}");
+                    }
+                }
+
+                IEnumerator Click(Vector2 center)
+                {
+                    Vector2 top = RuntimePanelUtils.ScreenToPanel(chart.panel, Vector2.zero);
+                    Vector2 bottom = RuntimePanelUtils.ScreenToPanel(chart.panel, new Vector2(Screen.width, Screen.height));
+                    Vector2 screen = new Vector2((center.x - top.x) * Screen.width / (bottom.x - top.x),
+                        Screen.height - (center.y - top.y) * Screen.height / (bottom.y - top.y));
+                    yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse, screen);
+                }
+            }
+            finally
+            {
+                map.CloseOpenedFromPause();
+                input.SwitchCurrentActionMap("Player");
+            }
+        }
+
         private static void SubmitChart(VisualElement chart)
         {
             using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();

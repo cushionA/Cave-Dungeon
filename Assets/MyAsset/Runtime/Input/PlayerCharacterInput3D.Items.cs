@@ -54,24 +54,19 @@ namespace Game.Runtime
             if (bound != null) { bound.performed += handler; }
         }
 
-        private void QueueItemUse(InputAction.CallbackContext context) => QueueItemPress(context.action, ItemPressKind.Use);
+        private void QueueItemUse(InputAction.CallbackContext context) => QueueItemPress(context, ItemPressKind.Use);
+        private void QueuePreviousItem(InputAction.CallbackContext context) => QueueItemPress(context, ItemPressKind.Previous);
+        private void QueueNextItem(InputAction.CallbackContext context) => QueueItemPress(context, ItemPressKind.Next);
 
-        // ガードを押している間は、消耗品ベルトではなく仲間の戦術プリセットを切り替える。
-        private void QueuePreviousItem(InputAction.CallbackContext context)
+        private void QueueItemPress(InputAction.CallbackContext context, ItemPressKind kind)
         {
-            if (!TryQueueTacticPresetStep(-1, context.control.device)) { QueueItemPress(context.action, ItemPressKind.Previous); }
-        }
-
-        private void QueueNextItem(InputAction.CallbackContext context)
-        {
-            if (!TryQueueTacticPresetStep(1, context.control.device)) { QueueItemPress(context.action, ItemPressKind.Next); }
-        }
-
-        private void QueueItemPress(InputAction action, ItemPressKind kind)
-        {
+            if (BlockedByOverlay(context)) { return; }
+            // ガード中の前後入力は、消耗品ベルトの代わりに仲間の戦術プリセットを切り替える。
+            if (kind != ItemPressKind.Use && TryQueueTacticPresetStep(kind == ItemPressKind.Previous ? -1 : 1,
+                context.control.device)) { return; }
             if (GameManager.Saves?.IsApplyingLoad != true && TryGetItemRequester(out ActorRef owner))
             {
-                _pendingItemInputs.Enqueue(new ItemPress(action, owner, kind));
+                _pendingItemInputs.Enqueue(new ItemPress(context.action, owner, kind));
             }
         }
 

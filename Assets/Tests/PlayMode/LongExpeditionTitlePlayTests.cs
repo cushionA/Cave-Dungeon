@@ -1,9 +1,16 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Game.Runtime;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
@@ -34,6 +41,103 @@ namespace Game.Tests.PlayMode
             yield return WaitFor(() => !travel.IsTraveling, "復元後の転移");
             Assert.IsFalse(travel.IsOpen);
             Assert.That(travel.transform.position.z, Is.EqualTo(30f).Within(.2f));
+        }
+
+        [UnityTest]
+        public IEnumerator LongExpeditionTitle_RetryWithLoadedReach_HandsOffUiInputOnce()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new();
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            List<(int systems, int modules)> owners = new();
+            List<string> warnings = new();
+            try
+            {
+                yield return LaunchJourney();
+                yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+                Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_FirstReach));
+                yield return WaitFor(() => GameManager.LevelStreaming.Orchestrator.IsAvailableArea(k_FirstReach), "最初の床の開通");
+                Scene camp = SceneManager.GetActiveScene();
+                yield return Find<ExpeditionAutosave3D>(camp, "[PLACEHOLDER] Expedition save point").WaitForPendingSave();
+                Scene reach = SceneManager.GetSceneByPath(k_FirstReach);
+                OrdinaryEnemySpawner3D enemies = reach.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<OrdinaryEnemySpawner3D>()).Single();
+                CharacterActor3D knight = Find<CharacterActor3D>(camp, "[PLACEHOLDER] Knight");
+                ExpeditionSavePoint3D.PlaceKnight(knight, new Vector3(0f, .04f, 396f), Quaternion.identity);
+                yield return WaitFor(() => enemies.TryGetActiveActor("captain", out _), "第一区画の隊長の出現");
+                Assert.IsTrue(enemies.TryGetActiveActor("captain", out CharacterActor3D captain));
+                DefeatKnight(camp, captain);
+                Button retry = Find<UIDocument>(camp, "Expedition next playthrough")
+                    .rootVisualElement.Q<Button>("expedition-defeat-retry");
+                yield return WaitFor(() => retry.focusController?.focusedElement == retry, "再挑戦の初期選択");
+
+                SceneManager.sceneLoaded += ObserveLoad;
+                Application.logMessageReceived += ObserveWarning;
+                yield return Tap(GamepadButton.South);
+                yield return WaitFor(() => !camp.isLoaded && !_title.isLoaded && SceneManager.GetActiveScene().path == k_Journey,
+                    "区画を解放して新しい野営地で再挑戦");
+                Assert.IsFalse(reach.isLoaded);
+                Assert.That(owners, Is.EqualTo(new[] { (1, 1), (1, 1) }), "タイトルと野営地へ遷移する時点の有効な入力系統");
+                Assert.IsEmpty(warnings);
+                yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+
+                Scene resumed = SceneManager.GetActiveScene();
+                Assert.AreEqual(resumed, EventSystem.current.gameObject.scene);
+                yield return Tap(GamepadButton.Start);
+                Button resume = Find<UIDocument>(resumed, "Expedition consumable belt").rootVisualElement.Q<Button>("pause-resume");
+                yield return ConfirmOnce(resume);
+                Assert.IsFalse(Find<ConsumableBeltPanel3D>(resumed, "Expedition consumable belt").IsPaused);
+                ExpeditionFastTravel3D travel = Find<ExpeditionFastTravel3D>(resumed, "[PLACEHOLDER] Knight");
+                Assert.IsTrue(travel.TryOpen(Find<ExpeditionFastTravelPoint3D>(resumed, "[PLACEHOLDER] Expedition save point")));
+                Button destination = Find<UIDocument>(resumed, "Expedition fast travel panel")
+                    .rootVisualElement.Q<Button>("fast-travel-reach-01");
+                yield return ConfirmOnce(destination);
+                yield return WaitFor(() => !travel.IsTraveling && !travel.IsOpen, "再挑戦後の転移");
+                Assert.That(travel.transform.position.z, Is.EqualTo(30f).Within(.2f));
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= ObserveLoad;
+                Application.logMessageReceived -= ObserveWarning;
+                InputSystem.RemoveDevice(pad);
+            }
+
+            void ObserveLoad(Scene scene, LoadSceneMode mode)
+            {
+                string path = ExpeditionSceneLoading.CanonicalPath(scene.path);
+                if (path == k_JourneyTitle) { _title = scene; }
+                else if (path != k_Journey) { return; }
+                owners.Add((Active<EventSystem>(), Active<BaseInputModule>()));
+            }
+
+            static int Active<T>() where T : Behaviour => Enumerable.Range(0, SceneManager.sceneCount)
+                .Select(SceneManager.GetSceneAt).Where(scene => scene.isLoaded).SelectMany(scene => scene.GetRootGameObjects())
+                .SelectMany(root => root.GetComponentsInChildren<T>()).Count(component => component.isActiveAndEnabled);
+
+            void ObserveWarning(string message, string stack, LogType type)
+            {
+                if (type == LogType.Warning && message.Contains("event system", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    warnings.Add(message);
+                }
+            }
+
+            IEnumerator ConfirmOnce(Button button)
+            {
+                Assert.IsNotNull(button);
+                yield return WaitFor(() => button.focusController?.focusedElement == button, button.name);
+                int submits = 0;
+                button.RegisterCallback<NavigationSubmitEvent>(_ => submits++, TrickleDown.TrickleDown);
+                yield return Tap(GamepadButton.South);
+                Assert.AreEqual(1, submits, button.name);
+            }
+
+            IEnumerator Tap(GamepadButton button)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+            }
         }
 
         private IEnumerator LaunchJourney()

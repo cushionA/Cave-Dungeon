@@ -490,6 +490,7 @@ namespace Game.Tests.EditMode
                 Combat(), ref flags, ref defense, context);
 
             Assert.IsTrue(first.interruptAction);
+            Assert.AreEqual(HitReaction.Flinch, first.result.hitReaction);
             Assert.AreEqual(10f, first.result.actionArmorDamage);
             Assert.AreEqual(5f, first.result.armorDamage);
             Assert.AreEqual(ActState.Flinch, flags.ActState);

@@ -54,7 +54,6 @@ namespace Game.Runtime
 
         private readonly Dictionary<int, CoopCooldownTracker> _cooperationCooldowns = new();
         private CharacterActor3D _actor;
-        private PlayerCombatLoadout3D _cooperationLoadout;
         private ActorRef _owner;
         private GameActionRuntime _actions;
         private CompanionMpManager _mp;
@@ -90,8 +89,9 @@ namespace Game.Runtime
         {
             get
             {
-                int id = _cooperationLoadout != null && _cooperationLoadout.HasCooperationOptions
-                    ? _cooperationLoadout.CurrentCooperationId : PlayerCombatLoadoutSelection.k_EmptyItem;
+                PlayerCombatLoadout3D loadout = knight != null ? knight.CombatLoadout : null;
+                int id = loadout != null && loadout.HasCooperationOptions
+                    ? loadout.CurrentCooperationId : PlayerCombatLoadoutSelection.k_EmptyItem;
                 return _cooperationCooldowns.TryGetValue(id, out CoopCooldownTracker cooldown)
                     ? cooldown.GetRemaining(Time.fixedTime) : 0f;
             }
@@ -104,7 +104,6 @@ namespace Game.Runtime
             _actor = GetComponent<CharacterActor3D>();
             tactics = AIConfigurationCopy.Clone(tactics);
             _authoredTactics = tactics;
-            _cooperationLoadout = knight != null ? knight.GetComponent<PlayerCombatLoadout3D>() : null;
             _deployment = GetComponent<ExpeditionSummonDeployment3D>();
             GetComponent<DamageReceiver>().BindCompanion(this);
         }
@@ -279,7 +278,8 @@ namespace Game.Runtime
 
         public bool TryCooperate(CharacterActor3D requester)
         {
-            var input = requester != null ? requester.GetComponent<PlayerCharacterInput3D>() : null;
+            if (requester == null || requester != knight) { return false; }
+            PlayerCharacterInput3D input = requester.PlayerControls;
             return TryCooperate(requester, input != null ? input.CaptureCooperationPress(this) : default);
         }
 
@@ -380,7 +380,7 @@ namespace Game.Runtime
         private bool IsCurrentCast(GameActionRuntime actions, long cast, ActorRef source,
             CharacterActor3D requester, ActorRef target, in CooperationPress press)
             => this != null && isActiveAndEnabled && IsCurrentCooperationSource(source, actions)
-                && requester != null && requester.Actor == target && requester.IsAlive
+                && requester != null && requester == knight && requester.Actor == target && requester.IsAlive
                 && actions.Execution.CanApplyExecutionEffects(cast) && press.IsCurrent(source, target);
 
         private bool IsEquippedWarp(int expectedId, CooperationWarpDestination destination)
@@ -401,13 +401,10 @@ namespace Game.Runtime
 
         private bool TryResolveCooperation(out int id, out CooperationEffect effect)
         {
-            if (_cooperationLoadout == null && knight != null)
+            PlayerCombatLoadout3D loadout = knight != null ? knight.CombatLoadout : null;
+            if (loadout != null && loadout.HasCooperationOptions)
             {
-                _cooperationLoadout = knight.GetComponent<PlayerCombatLoadout3D>();
-            }
-            if (_cooperationLoadout != null && _cooperationLoadout.HasCooperationOptions)
-            {
-                if (_cooperationLoadout.TryResolveCooperation(out id, out effect)) { return true; }
+                if (loadout.TryResolveCooperation(out id, out effect)) { return true; }
                 if (GameManager.CombatLoadout?.IsCooperationInitialized != false) { return false; }
             }
 
