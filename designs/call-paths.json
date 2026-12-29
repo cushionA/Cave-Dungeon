@@ -8449,7 +8449,7 @@
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "8da5409c27976d8b30845c7310aa04aa8dc13b84e49452048cfffa6a92b070a0",
         "Assets/Tests/EditMode/CompanionAISettings_LogicTests.cs": "40b497b7247c227d70f526df441e352b8dd25f9342ae9bd391f689e9dbaaaa43",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "d9f88bb9925e2138d3ba64b305c4c89c0a21de6b4244ed827d53644580fe2a50",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "584b291fe5165befe359389dd0f1e37d105f77f5d45d6b23e7e778b7bc0c0cc7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "700a28a69909bdc976d140c49530879665e82e29c26e3058aa9ab764c0512ce4",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "9b6186b9e8083c07d175f513208f35054ec829c1485e9325ca5e63aadfca77b5"
       }
     }

@@ -52,6 +52,7 @@ namespace Game.Tests.PlayMode
             Submit(root, $"mode-edit-{index}");
             Assert.IsNull(root.Q("suggest-nearest-enemy"));
             SelectTacticsOption(root, "＋ 行動を追加");
+            SelectTacticsOption(root, "詠唱/発射");
             SelectTacticsOption(root, "追尾弾");
             SelectTacticsOption(root, "保存");
             if (addMode) { Assert.IsNull(root.Q("suggest-nearest-enemy")); }
@@ -70,8 +71,9 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, mode.targetRules.Single().actionIndex);
             Assert.AreEqual(TargetSortKey.Distance, mode.targetSelects.Single().sortKey);
             Assert.AreEqual(CharacterBelong.Enemy, mode.targetSelects[0].filter.belong);
-            Assert.AreEqual(sister.GetComponent<EncounterCombatant3D>().Attack.PersistentId,
-                mode.actions[mode.actionRules.Single().actionIndex].actionDefinitionId);
+            var homing = mode.actions[mode.actionRules.Single().actionIndex];
+            Assert.AreEqual(ActionExecType.Cast, homing.execType);
+            Assert.AreEqual(sister.GetComponent<EncounterCombatant3D>().Attack.PersistentId, homing.actionDefinitionId);
             if (addMode)
             {
                 Assert.IsTrue(controller.TryActivateTacticShortcut(knight, 0));
