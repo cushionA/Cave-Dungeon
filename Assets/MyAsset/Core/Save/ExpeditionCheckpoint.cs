@@ -184,8 +184,18 @@ namespace Game.Core
             SaveSlotData saved = store.ReadFromDisk(slot);
             if (!IsCurrent(saves, slot, revision)) { return false; }
             if (TryRestoreSlot(saves, slot, saved, scenePath, savePointId, out restored, placeKnight)) { return true; }
-            if (!saves.HasSaveData(slot) && store.HasSlotFiles(slot)) { saves.ProtectUnrestoredSlot(slot, store); }
+            ProtectUnrestoredSlot(saves, store);
             return false;
+        }
+
+        /// <summary>復元を始められない間も、本体かバックアップが残る起動枠を初回保存で置き換えない。</summary>
+        public static bool ProtectUnrestoredSlot(SaveManager saves, SaveDataStore store)
+        {
+            if (saves == null || store == null) { return false; }
+            int slot = saves.ActiveSlotIndex;
+            if (saves.HasSaveData(slot) || !store.HasSlotFiles(slot)) { return false; }
+            saves.ProtectUnrestoredSlot(slot, store);
+            return true;
         }
 
         internal static bool TryRestoreSlot(SaveManager saves, int slot, SaveSlotData saved, string scenePath, string savePointId,

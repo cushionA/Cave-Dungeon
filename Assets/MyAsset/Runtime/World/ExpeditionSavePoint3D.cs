@@ -1,3 +1,4 @@
+using System.Collections;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
@@ -22,7 +23,8 @@ namespace Game.Runtime
         private NpcInteraction3D _interaction;
         private SaveDataStore _store;
         private SaveManager _startupSaves;
-        private int _startupSlot;
+        private ulong _startupSelection;
+        private int _startupCycle;
 
         public UnityEvent Saved => onSaved;
         public UnityEvent SaveFailed => onSaveFailed;
@@ -35,36 +37,61 @@ namespace Game.Runtime
 
         private void Start()
         {
-            if (!restoreOnStart) { return; }
-            if (gameObject.scene == SceneManager.GetActiveScene())
-            {
-                TryRestoreCurrentSlot();
-                return;
-            }
-
-            // 加算ロードではシーンが有効になった時点で、起動時のスロットを一度だけ試す。
             SaveManager saves = GameManager.Saves;
-            if (saves == null || saves.LastLoadedSlot != null || saves.HasSaveData(saves.ActiveSlotIndex)) { return; }
+            if (!restoreOnStart || saves == null || saves.LastLoadedSlot != null || saves.HasSaveData(saves.ActiveSlotIndex)) { return; }
             _startupSaves = saves;
-            _startupSlot = saves.ActiveSlotIndex;
-            SceneManager.activeSceneChanged += RestoreOnActivation;
+            _startupSelection = saves.ActiveSlotRevision;
+            _startupCycle = GameManager.Playthrough.CycleNumber;
+            if (gameObject.scene == SceneManager.GetActiveScene()) { RestoreAtStartup(); }
+            else { SceneManager.activeSceneChanged += RestoreOnActivation; }
         }
 
-        private void OnDisable() => StopWaitingForActivation();
+        private void OnDisable()
+        {
+            SceneManager.activeSceneChanged -= RestoreOnActivation;
+            _startupSaves = null;
+        }
 
         private void RestoreOnActivation(Scene _, Scene current)
         {
-            SaveManager saves = _startupSaves;
-            if (saves == null || current != gameObject.scene) { return; }
-            StopWaitingForActivation();
-            if (saves == GameManager.Saves && saves.ActiveSlotIndex == _startupSlot) { TryRestoreCurrentSlot(); }
+            if (current != gameObject.scene) { return; }
+            SceneManager.activeSceneChanged -= RestoreOnActivation;
+            RestoreAtStartup();
         }
 
-        private void StopWaitingForActivation()
+        private bool IsStartupCurrent() => _startupSaves != null && _startupSaves == GameManager.Saves
+            && _startupSaves.ActiveSlotRevision == _startupSelection && _startupSaves.LastLoadedSlot == null
+            && !_startupSaves.HasSaveData(_startupSaves.ActiveSlotIndex) && GameManager.Playthrough.CycleNumber == _startupCycle;
+
+        private void RestoreAtStartup()
         {
-            if (_startupSaves == null) { return; }
-            SceneManager.activeSceneChanged -= RestoreOnActivation;
+            if (IsStartupCurrent())
+            {
+                if (TryGetKnight(out _)) { TryRestoreCurrentSlot(); }
+                // 次のフレームを待つ前に、同じフレームの手動保存や到着保存も止める。
+                else if (ExpeditionCheckpoint.ProtectUnrestoredSlot(_startupSaves, Store))
+                {
+                    StartCoroutine(RestoreWhenKnightReady());
+                    return;
+                }
+            }
             _startupSaves = null;
+        }
+
+        private IEnumerator RestoreWhenKnightReady()
+        {
+            do
+            {
+                yield return null;
+                if (!IsStartupCurrent() || gameObject.scene != SceneManager.GetActiveScene())
+                {
+                    _startupSaves = null;
+                    yield break;
+                }
+            } while (!TryGetKnight(out _));
+
+            _startupSaves = null;
+            TryRestoreCurrentSlot();
         }
 
         internal void UseSaveStore(SaveDataStore store) => _store = store;
