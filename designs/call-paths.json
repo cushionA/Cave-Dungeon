@@ -773,7 +773,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、再開後の補給、回復薬の1円での売却と購入、所持金上限時の表示と買い戻しを確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、再開後の補給、回復薬の1円での売却と20円での購入、所持金上限時の表示と買い戻しを確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "85d1eb0df75edbb935a07603bff7abedd55c62236bd8f5a52af61f14ab0534d2",
