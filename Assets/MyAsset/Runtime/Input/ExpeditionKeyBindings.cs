@@ -40,7 +40,6 @@ namespace Game.Runtime
         [Serializable]
         private sealed class Settings
         {
-            public bool separateWeaponSkill;
             public bool runUpControls;
             public List<Entry> bindings;
         }
@@ -356,7 +355,6 @@ namespace Game.Runtime
 
         private static void WriteSettings(Settings settings, string corrupt)
         {
-            settings.separateWeaponSkill = true;
             settings.runUpControls = true;
             if (corrupt != null) { PlayerPrefs.SetString(k_CorruptPreference, corrupt); }
             if (settings.bindings.Count == 0) { PlayerPrefs.DeleteKey(k_Preference); }

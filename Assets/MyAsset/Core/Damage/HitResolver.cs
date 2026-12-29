@@ -20,6 +20,7 @@ namespace Game.Core
     {
         public DamageResult result;
         public bool ignored;
+        /// <summary>行動アーマー破壊による割り込みの判定結果。3Dの反応は result.hitReaction から一度だけ開始する。</summary>
         public bool interruptAction;
         public float barrierDamage;
         public Vector2 knockback;

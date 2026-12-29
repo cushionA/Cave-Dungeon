@@ -108,7 +108,7 @@ public enum ActionExecType : byte
     /// paramIdでSustainedAction enum値を引く。
     /// paramValueで持続時間を指定（0=無期限、次の行動判定で切り替わるまで持続）。
     /// NPCカスタムAIではプレイヤーが持続時間を自由に設定可能。
-    /// オプションでreactionTrigger（AICondition[] + 反応ActionSlot）を持てる（カウンター系）。
+    /// カウンター用の reactionTrigger は構想段階。
     /// </summary>
     Sustained,
 
@@ -168,25 +168,14 @@ public enum BroadcastAction : byte
 }
 ```
 
-### Sustained の reactionTrigger（カウンター系）
+### 制作用の値型と3Dでの利用状況
 
-```csharp
-/// <summary>
-/// Sustained行動中に特定条件が成立したら反応行動を差し込む。
-/// カウンター攻撃、カウンターワープ、カウンター回避等を実現。
-/// </summary>
-[Serializable]
-public struct ReactionTrigger
-{
-    /// <summary>反応発動条件（AND評価）</summary>
-    public AICondition[] conditions;
+[ReactionTrigger](../../Assets/MyAsset/Core/AI/Core/ReactionTrigger.cs) は条件種別・比較方法・閾値・反応行動の番号を持つ。`type-file-identity` に記録した値型であり、現行の [ActionSlot](../../Assets/MyAsset/Core/Actions/ActionSlot.cs) に反応条件の欄はない。[EnemyTypeEntry](../../Assets/MyAsset/Runtime/AI/EnemyTypeEntry.cs) は敵タイプIDとプレハブの組を表す。3Dの [通常敵出現処理](../../Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs) は出現地点ごとにプレハブを直接指定する。
 
-    /// <summary>条件成立時に実行する行動</summary>
-    public ActionSlot reactionAction;
-}
-```
+両方とも公開された直列化可能な値型として維持する。リポジトリ内のC#、シーン、アセット、同梱DLLに定義外からの型名参照やスクリプトGUIDの参照は見つからなかった。外部の制作ツールや動的に構成した型名での参照は未確認。型の削除や変更の前に外部の制作データを照合し、型の配置記録も更新する。
 
-reactionTriggerの使用例:
+Sustained 行動に反応条件を接続する場合の例
+
 - **カウンター攻撃**: Guard中（Sustained） + 被弾条件 → Attack（反撃）
 - **カウンターワープ**: Guard中 + 被弾条件 → Instant(WarpBehind)
 - **カウンター回避**: Guard中 + NearbyHostileProjectileCount条件 → Instant(Dodge)
@@ -254,7 +243,7 @@ public abstract class ActionBase
 | AttackAction | Attack | AttackMotionData参照、ヒットボックス生成、motionValue適用、コンボ管理 |
 | CastAction | Cast | 詠唱時間カウント→発動モーション→ProjectileSystem/MagicSystem呼び出し |
 | InstantAction | Instant | アニメーション1回再生、即時効果適用（ワープ座標計算、アイテム効果等） |
-| SustainedAction | Sustained | 開始処理→Tickで毎フレーム更新→終了条件判定。reactionTrigger評価含む |
+| SustainedAction | Sustained | 開始処理→Tickで毎フレーム更新→終了条件判定。reactionTrigger評価は未接続 |
 | BroadcastAction | Broadcast | 対象キャラのAI状態を操作（ターゲット上書き、モード変更、集合点設定等） |
 
 ---

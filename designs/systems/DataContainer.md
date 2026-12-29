@@ -40,6 +40,8 @@ ref EquipmentStatus GetEquipmentStatus(int hash);
 bool TryGetValue(int hash, out int index);
 ```
 
+`SoACharaDataDic.Compat.cs` には3Dでも使う資源・装備・状態の読み書きがある。`GetPlanarPosition` は [CharacterSpatialTable](../../Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs) に採取済みの足元の XZ を返す。遭遇の観測で参加者だけを再採取した場合、非参加者の行は次の固定更新まで前の値を維持する。[観測と位置の同期試験](../../Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs)
+
 呼び出し側は `GameManager.Data` から [SoACharaDataDic のアクセサ](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) を使う。登録・解除の入口は [GameManager](../../Assets/MyAsset/Runtime/GameManager.cs) を参照する。
 
 `CharacterResources` は現在のHP・MP・スタミナ・アーマーを持つ。上限とレベルは `CharacterVitalLimits`、スタミナ回復の設定は `CharacterStaminaRecovery` に分ける。被弾や行動の消費は現在値を変更する。装備や成長で複数の列を更新する場合は `SetVitals` を使う。保存と再計算では従来の `CharacterVitals` の値を受け渡す。
