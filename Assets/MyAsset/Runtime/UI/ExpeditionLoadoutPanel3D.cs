@@ -11,6 +11,7 @@ namespace Game.Runtime
     public interface IExpeditionQuestJournalSource
     {
         bool CanReadQuestJournal { get; }
+        bool HasCompletedQuest(string questId);
         bool TryReadQuestJournal(List<(string title, bool completed)> quests);
     }
 

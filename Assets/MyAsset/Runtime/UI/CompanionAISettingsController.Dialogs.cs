@@ -56,32 +56,25 @@ namespace Game.Runtime
             nameField.RegisterValueChangedCallback(evt => working.modeName = evt.newValue);
             basicSection.Add(nameField);
 
-            // 判定間隔 min/max
             VisualElement intervalRow = new VisualElement();
             intervalRow.AddToClassList("mode-detail-inline-row");
-
-            FloatField intervalMin = new FloatField("判定間隔 最小(秒)");
-            intervalMin.value = working.judgeInterval.x;
-            intervalMin.tooltip = "次に行動や条件を見直すまでの最短時間です。短くすると変化に早く反応します。";
-            intervalMin.RegisterValueChangedCallback(evt =>
-            {
-                Vector2 v = working.judgeInterval;
-                v.x = Mathf.Max(0f, evt.newValue);
-                working.judgeInterval = v;
-            });
-            intervalRow.Add(intervalMin);
-
-            FloatField intervalMax = new FloatField("判定間隔 最大(秒)");
-            intervalMax.value = working.judgeInterval.y;
-            intervalMax.tooltip = "次の判定まで待つ時間は、最小と最大の間から選ばれます。";
-            intervalMax.RegisterValueChangedCallback(evt =>
-            {
-                Vector2 v = working.judgeInterval;
-                v.y = Mathf.Max(v.x, evt.newValue);
-                working.judgeInterval = v;
-            });
-            intervalRow.Add(intervalMax);
+            AddInterval(0, "標的判定間隔(秒)", "標的を選び直す間隔です。0秒なら判定できるたびに選び直します。");
+            AddInterval(1, "行動判定間隔(秒)", "行動を判定する間隔です。0秒なら判定できるたびに行動を見直します。");
             basicSection.Add(intervalRow);
+
+            void AddInterval(int axis, string label, string tooltip)
+            {
+                static float Seconds(float value) => float.IsFinite(value) ? Mathf.Max(0f, value) : 0f;
+                working.judgeInterval[axis] = Seconds(working.judgeInterval[axis]);
+                FloatField field = new FloatField(label) { value = working.judgeInterval[axis], tooltip = tooltip };
+                field.RegisterValueChangedCallback(evt =>
+                {
+                    float value = Seconds(evt.newValue);
+                    working.judgeInterval[axis] = value;
+                    if (value != evt.newValue) { field.SetValueWithoutNotify(value); }
+                });
+                intervalRow.Add(field);
+            }
 
             // defaultActionIndex は「行動」セクションのデフォルト行（DEFAULT バッジ付き）から
             // 直接編集する。ここでは IntegerField を出さないことでユーザーが index を意識しなくて

@@ -260,13 +260,29 @@ namespace Game.Tests.PlayMode
         }
 
         private static readonly string[] s_ShotCases =
-            { "alive", "dead", "delayed", "reused", "outsider", "reload", "slot", "reflected" };
+            { "alive", "dead", "delayed", "reused", "outsider", "reload", "slot", "reflected", "reflected-slot", "burst-dead", "burst-slot" };
+
+        private static readonly string[] s_PoisonCases =
+        {
+            "ordinary", "alive", "dead", "dead-after-hit", "outsider", "reused", "reused-after-hit",
+            "slot", "slot-after-hit", "reload", "reload-after-hit", "reflected", "reflected-slot",
+            "burst-dead", "burst-slot",
+        };
+
+        [UnityTest]
+        public IEnumerator SpellAllegiance_PoisonProjectile_KeepsCreditUntilLethalTick(
+            [ValueSource(nameof(s_PoisonCases))] string scenario) => CheckShot(scenario, true);
 
         [UnityTest]
         public IEnumerator SpellAllegiance_SummonProjectile_AwardsOnlyTheFiringPartyOnce(
-            [ValueSource(nameof(s_ShotCases))] string scenario)
+            [ValueSource(nameof(s_ShotCases))] string scenario) => CheckShot(scenario, false);
+
+        private IEnumerator CheckShot(string scenario, bool poison)
         {
-            bool reflected = scenario == "reflected";
+            bool reflected = scenario.StartsWith("reflected", StringComparison.Ordinal);
+            bool burst = scenario.StartsWith("burst-", StringComparison.Ordinal);
+            bool afterHit = scenario.EndsWith("-after-hit", StringComparison.Ordinal);
+            string change = scenario.Replace("-after-hit", "").Replace("reflected-", "").Replace("burst-", "");
             var knight = CreateCharacter("Knight", new Vector3(0f, .04f, -1f), CharacterFeature.Player);
             var growth = knight.gameObject.AddComponent<PlayerProgression3D>();
             SetSerializedField(growth, "summonDeployment", _deployment);
@@ -292,6 +308,12 @@ namespace Game.Tests.PlayMode
                 ]
             }", reward);
             enemy.gameObject.SetActive(true);
+            if (burst)
+            {
+                CharacterActor3D obstacle = CreateCharacter("Direct hit", enemy.transform.position - Vector3.forward * 1.1f,
+                    CharacterFeature.Minion, CharacterBelong.Enemy);
+                obstacle.gameObject.SetActive(true);
+            }
             var shots = NewObject("Projectiles", Vector3.zero).AddComponent<ProjectileManager3D>();
             ((IGameSubManager)shots).Initialize(GameManager.Data, GameManager.Events);
             yield return null;
@@ -304,7 +326,7 @@ namespace Game.Tests.PlayMode
             {
                 if (death.Dead == victim) { deaths.Add(death.Killer); }
             });
-            if (scenario == "reload") { Assert.IsNotNull(GameManager.Saves.Save(0)); }
+            if (change == "reload") { Assert.IsNotNull(GameManager.Saves.Save(0)); }
             if (reflected) { Assert.IsTrue(ProjectileReflectionShield3D.TryActivate(shooter, knight, 2f, .75f)); }
 
             var origin = reflected ? enemy : shooter;
@@ -315,47 +337,74 @@ namespace Game.Tests.PlayMode
             {
                 magicType = MagicType.Attack,
                 bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f,
-                    moveStartDelay = scenario == "delayed" ? .04f : 0f },
+                    explodeRadius = burst ? 2f : 0f, moveStartDelay = scenario == "delayed" ? .04f : 0f },
             };
-            var attack = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
-            var context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
-                GameManager.Data.GetFlags(origin.Actor.Hash).Belong, null);
-            Vector3 direction = reflected ? Vector3.back : Vector3.forward;
-            Assert.IsTrue(shots.Spawn(_room, origin.Body.bounds.center + direction * .5f, direction,
-                shape, magic, attack, context, target.Actor));
-            shots.SimulationTick(scenario == "delayed" ? .06f : .02f);
-            Assert.AreEqual(1, shots.ActiveCount);
-            if (scenario == "dead" || scenario == "delayed")
+            StatusEffectInfo effect = new StatusEffectInfo
             {
-                Assert.IsTrue(PlayerProgression3DPlayTests.Strike(enemy, shooter).isKill);
-                Assert.IsTrue(GameManager.Actors.IsCurrent(source));
-                Assert.IsFalse(shooter.IsAlive);
-            }
-            else if (scenario == "reused")
+                effect = StatusEffectId.Poison, duration = .5f, tickInterval = .125f, tickDamage = 4000f,
+            };
+            if (scenario == "ordinary")
             {
-                shooter.gameObject.SetActive(false);
-                shooter.gameObject.SetActive(true);
-                Assert.AreEqual(source.Hash, shooter.Actor.Hash);
-                Assert.AreNotEqual(source, shooter.Actor);
+                Assert.IsTrue(GameManager.StatusEffects.Apply(victim.Hash, effect, source.Hash));
             }
-            else if (scenario == "reload")
+            else
             {
-                Assert.IsTrue(GameManager.Saves.Load(0));
-                Assert.AreEqual(source, shooter.Actor);
+                StatusEffectApplicationData[] applications = poison ? new[]
+                {
+                    new StatusEffectApplicationData { mode = StatusEffectApplicationMode.Immediate, info = effect },
+                } : null;
+                AttackMotionData attack = new AttackMotionData { attackElement = Element.Slash, motionValue = poison ? 1f : 100f };
+                AttackContext context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
+                    GameManager.Data.GetFlags(origin.Actor.Hash).Belong, null, applications);
+                Vector3 direction = reflected ? Vector3.back : Vector3.forward;
+                Assert.IsTrue(shots.Spawn(_room, origin.Body.bounds.center + direction * .5f, direction,
+                    shape, magic, attack, context, target.Actor));
+                shots.SimulationTick(scenario == "delayed" ? .06f : .02f);
+                Assert.AreEqual(1, shots.ActiveCount);
+                if (!afterHit) { ChangeState(); }
+                for (int i = 0; i < 60 && shots.ActiveCount > 0; i++) { shots.SimulationTick(.02f); }
             }
-            else if (scenario == "slot")
+            if (poison)
             {
-                int slot = GameManager.Saves.ActiveSlotIndex;
-                GameManager.Saves.SetActiveSlot(slot == 0 ? 1 : 0);
-                GameManager.Saves.SetActiveSlot(slot);
+                Assert.IsTrue(enemy.IsAlive, "直撃では倒さない");
+                Assert.IsEmpty(deaths);
+                if (afterHit) { ChangeState(); }
+                GameManager.StatusEffects.Tick(.125f);
             }
-            for (int i = 0; i < 60 && shots.ActiveCount > 0; i++) { shots.SimulationTick(.02f); }
             Assert.IsFalse(enemy.IsAlive);
             CollectionAssert.AreEqual(new[] { source }, deaths);
-            bool eligible = scenario is "alive" or "dead" or "delayed" or "reflected";
+            bool eligible = change is "ordinary" or "alive" or "dead" or "delayed" or "reflected";
             CheckRewards();
             GameManager.Events.FireCharacterDeath(victim, knight.Actor);
             CheckRewards();
+
+            void ChangeState()
+            {
+                if (change == "dead" || change == "delayed")
+                {
+                    Assert.IsTrue(PlayerProgression3DPlayTests.Strike(enemy, shooter).isKill);
+                    Assert.IsTrue(GameManager.Actors.IsCurrent(source));
+                    Assert.IsFalse(shooter.IsAlive);
+                }
+                else if (change == "reused")
+                {
+                    shooter.gameObject.SetActive(false);
+                    shooter.gameObject.SetActive(true);
+                    Assert.AreEqual(source.Hash, shooter.Actor.Hash);
+                    Assert.AreNotEqual(source, shooter.Actor);
+                }
+                else if (change == "reload")
+                {
+                    Assert.IsTrue(GameManager.Saves.Load(0));
+                    Assert.AreEqual(source, shooter.Actor);
+                }
+                else if (change == "slot")
+                {
+                    int slot = GameManager.Saves.ActiveSlotIndex;
+                    GameManager.Saves.SetActiveSlot(slot == 0 ? 1 : 0);
+                    GameManager.Saves.SetActiveSlot(slot);
+                }
+            }
 
             void CheckRewards()
             {

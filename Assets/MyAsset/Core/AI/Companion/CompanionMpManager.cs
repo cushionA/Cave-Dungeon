@@ -7,19 +7,26 @@ namespace Game.Core
         private readonly IExecutionWorld _world;
         private readonly int _ownerHash;
         private readonly CompanionMpSettings _settings;
-        private double _reserveMp;
+        private readonly ExpeditionCompanionReserve _reserve;
+        private readonly int _initialReserveMp;
+        private double Reserve
+        {
+            get => Math.Min(_reserve.Remaining ?? _initialReserveMp, Math.Max(0, MaxReserveMp));
+            set => _reserve.Remaining = value;
+        }
+
         private double _vanishRecovery;
         private float _focusRemaining;
         private bool _disposed;
 
         public float CurrentMp => TryGetActor(out ActionActorState actor) ? actor.resources.currentMp : 0f;
         public float MaxMp => TryGetActor(out ActionActorState actor) ? actor.maxMp : 0f;
-        public float ReserveMp => (float)_reserveMp;
+        public float ReserveMp => (float)Reserve;
         public int MaxReserveMp => _settings.maxReserveMp;
         public bool IsVanished => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished;
         public bool IsRecovering => _focusRemaining > 0f;
         public bool CanFocus => TryGetActor(out ActionActorState actor) && CanFocusWith(actor);
-        private bool CanFocusWith(in ActionActorState actor) => _reserveMp > 0d && _settings.mpRecoverActionRate > 0f
+        private bool CanFocusWith(in ActionActorState actor) => Reserve > 0d && _settings.mpRecoverActionRate > 0f
             && float.IsFinite(_settings.mpRecoverActionRate)
             && !actor.flags.IsVanished && actor.resources.currentMp > 0f && actor.resources.currentMp < actor.maxMp;
         private float VanishRate => _settings.baseRecoveryRate * _settings.vanishRecoveryMultiplier;
@@ -29,12 +36,15 @@ namespace Game.Core
         public event Action OnVanish;
         public event Action OnReturn;
 
-        public CompanionMpManager(IExecutionWorld world, int ownerHash, int initialReserveMp, CompanionMpSettings settings)
+        public CompanionMpManager(IExecutionWorld world, int ownerHash, int initialReserveMp,
+            CompanionMpSettings settings, ExpeditionCompanionReserve reserve = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _ownerHash = ownerHash;
             _settings = settings;
-            _reserveMp = Math.Max(0, Math.Min(initialReserveMp, settings.maxReserveMp));
+            _initialReserveMp = Math.Max(0, initialReserveMp);
+            _reserve = reserve ?? new ExpeditionCompanionReserve();
+            _reserve.Remaining ??= Math.Min(_initialReserveMp, Math.Max(0, MaxReserveMp));
         }
 
         public float ConsumeMp(float amount)
@@ -77,13 +87,15 @@ namespace Game.Core
             // 総MPが尽きても、満タンまで回復できたはずの時間は短縮しない。
             if (vanished) { _vanishRecovery += budget; }
             float before = actor.resources.currentMp;
-            double recovery = Math.Min(_reserveMp, Math.Min(budget, Math.Max(0f, actor.maxMp - before)));
+            double available = Reserve;
+            double recovery = Math.Min(available, Math.Min(budget, Math.Max(0f, actor.maxMp - before)));
             actor.resources.currentMp = (float)(before + recovery);
             // 固定更新ごとの丸め誤差が予備に蓄積しないよう、共有MPの実際の増分だけを移す。
             double transferred = (double)actor.resources.currentMp - before;
-            _reserveMp = recovery == _reserveMp ? 0d : Math.Max(0d, _reserveMp - transferred);
-            if (actor.resources.currentMp >= actor.maxMp || _reserveMp <= 0d) { StopMpRecovery(); }
-            if (vanished && _reserveMp <= 0d)
+            double remaining = recovery == available ? 0d : Math.Max(0d, available - transferred);
+            Reserve = remaining;
+            if (actor.resources.currentMp >= actor.maxMp || remaining <= 0d) { StopMpRecovery(); }
+            if (vanished && remaining <= 0d)
             {
                 float minimum = actor.maxMp * _settings.ResolveExhaustedReturnRatio();
                 actor.resources.currentMp += Math.Min(budget - (float)recovery, Math.Max(0f, minimum - actor.resources.currentMp));
@@ -104,7 +116,7 @@ namespace Game.Core
 
         public void RestoreReserveMp(int amount)
         {
-            if (amount > 0 && !_disposed) { _reserveMp = Math.Min(_reserveMp + amount, _settings.maxReserveMp); }
+            if (amount > 0 && !_disposed) { Reserve = Math.Min(Reserve + amount, _settings.maxReserveMp); }
         }
 
         private void EnterVanishState()

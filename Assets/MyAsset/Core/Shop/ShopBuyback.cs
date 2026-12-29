@@ -11,7 +11,8 @@ namespace Game.Core
     {
         public const int k_Capacity = 10;
 
-        public readonly struct Entry
+        /// <summary>同じ品を同じ値で売った場合も、売却ごとの参照で区別する。</summary>
+        public sealed class Entry
         {
             public readonly int ItemId;
             public readonly ItemCategory Category;
@@ -51,7 +52,10 @@ namespace Game.Core
             if (storeKey != null) { _byStore.Remove(storeKey); }
         }
 
-        internal void Record(string storeKey, in Entry entry)
+        public int IndexOf(string storeKey, Entry entry)
+            => storeKey != null && _byStore.TryGetValue(storeKey, out List<Entry> entries) ? entries.IndexOf(entry) : -1;
+
+        internal void Record(string storeKey, Entry entry)
         {
             if (storeKey == null) { return; }
             if (!_byStore.TryGetValue(storeKey, out List<Entry> entries))

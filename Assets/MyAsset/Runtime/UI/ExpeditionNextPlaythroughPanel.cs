@@ -337,7 +337,9 @@ namespace Game.Runtime
             bool retry = !_busy && !_confirming && completionAutosave != null && completionAutosave.CanRetryCompletion;
             _retrySave.style.display = retry ? DisplayStyle.Flex : DisplayStyle.None;
             _retrySave.SetEnabled(retry);
-            _status.text = retry ? "踏破記録が未保存です。「踏破記録を再保存」でやり直してください。" : _statusText;
+            _status.text = retry ? "踏破記録が未保存です。「踏破記録を再保存」でやり直してください。"
+                : completionAutosave != null && completionAutosave.HasUnsavedVictory
+                    ? "番人の撃破記録が未保存です。自動で再保存します。" : _statusText;
             _status.style.display = string.IsNullOrEmpty(_status.text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 

@@ -179,6 +179,17 @@ namespace Game.Core
                 else { Finish(); } // A standalone caller without an owning scheduler completes the hand-off here.
             }
 
+            /// <summary>取得済みの内容は変えず、同じ枠の先行保存が確定するたびに保存元を更新する。</summary>
+            public void AdvanceAfter(PendingWrite previous)
+            {
+                if (_finished || _prepared != null || previous?.Succeeded != true || _ticket.IsCurrent(Saves, Store)) { return; }
+                _ticket = _ticket.After(previous);
+                if (!_ticket.IsCurrent(Saves, Store)) { Abandon(); return; }
+                DiskRevision = previous.DiskRevision + 1;
+                _generation = Saves.AutosaveGeneration;
+                _source = previous._candidate.source;
+            }
+
             private bool Advance(bool wait)
             {
                 if (_finished) { return true; }
@@ -192,14 +203,8 @@ namespace Game.Core
                             if (!wait) { return false; }
                             _predecessor.Finish();
                         }
-                        if (_predecessor.Succeeded && !_ticket.IsCurrent(Saves, Store))
-                        {
-                            _ticket = _ticket.After(_predecessor);
-                            if (!_ticket.IsCurrent(Saves, Store)) { Abandon(); return true; }
-                            DiskRevision = _predecessor.DiskRevision + 1;
-                            _generation = Saves.AutosaveGeneration;
-                            _source = _predecessor._candidate.source;
-                        }
+                        AdvanceAfter(_predecessor);
+                        if (_finished) { return true; }
                         _predecessor = null;
                     }
                     if (_completion == null)

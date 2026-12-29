@@ -49,6 +49,7 @@ namespace Game.Core
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
         public ExpeditionCompanionAISettings CompanionAISettings { get; }
+        public ExpeditionCompanionReserve CompanionReserve { get; } = new();
         public WorldItemCollection WorldItems { get; }
         public SaveManager Saves { get; }
         private readonly PermanentPlayerAbilities _permanentAbilities;
@@ -93,6 +94,7 @@ namespace Game.Core
             Saves.RegisterDetached(PlayerLevel);
             Saves.RegisterDetached(CombatLoadout);
             Saves.RegisterDetached(CompanionAISettings);
+            Saves.RegisterDetached(CompanionReserve);
             Saves.RegisterDetached(WorldItems);
             _permanentAbilities = new PermanentPlayerAbilities(Saves);
             Saves.RegisterDetached(_permanentAbilities);
@@ -113,7 +115,7 @@ namespace Game.Core
             _data = new SoACharaDataDic(containerCapacity);
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
-            _statusEffects = new StatusEffectSystem(_data, _events, _actors, _actions);
+            _statusEffects = new StatusEffectSystem(_data, _events, _actors, _actions, Saves);
             _spatial = new CharacterSpatialTable(containerCapacity);
             _data.Spatial = _spatial;
 

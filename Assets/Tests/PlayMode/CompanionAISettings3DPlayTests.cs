@@ -221,6 +221,46 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("爆発物を撃つ", action.displayName);
         }
 
+        private static readonly string[] s_Intervals =
+            { "slow-target", "slow-action", "fast-target", "fast-action", "negative-target", "negative-action" };
+
+        [UnityTest]
+        public IEnumerator TacticIntervals_DisplaySaveAndReopenIndependentValues(
+            [ValueSource(nameof(s_Intervals))] string scenario)
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            List<FloatField> fields = Root.Q("dialog-layer").Query<FloatField>().ToList();
+            int first = scenario.EndsWith("target") ? 0 : 1;
+            Vector2 input = scenario.StartsWith("slow") ? new Vector2(1.2f, .5f) : new Vector2(.5f, 1.2f);
+            Vector2 expected = input;
+            if (scenario.StartsWith("negative"))
+            {
+                input[1 - first] = -1f;
+                expected[1 - first] = 0f;
+            }
+            fields[first].value = input[first];
+            fields[1 - first].value = input[1 - first];
+            Assert.AreEqual(expected, new Vector2(fields[0].value, fields[1].value));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+            Assert.AreEqual(expected, sister.GetAIConfig().modes[0].judgeInterval);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            fields = Root.Q("dialog-layer").Query<FloatField>().ToList();
+            Assert.AreEqual(expected, new Vector2(fields[0].value, fields[1].value));
+            Assert.That(fields[0].label, Does.Contain("標的"));
+            Assert.That(fields[1].label, Does.Contain("行動"));
+            Assert.That(fields[0].tooltip, Does.Contain("標的を選び直す"));
+            Assert.That(fields[1].tooltip, Does.Contain("行動を判定する"));
+        }
+
         [UnityTest]
         public IEnumerator SisterRecovery_PickerSavesFocusAndRetiresItemUse()
         {

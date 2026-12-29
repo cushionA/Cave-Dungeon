@@ -883,6 +883,67 @@ namespace Game.Tests.PlayMode
             };
         }
 
+        private static readonly string[] s_FocusTargets =
+            { "slow-expire", "slow-clear", "slow-keep", "fast-expire", "fast-clear", "fast-keep" };
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_ElapsedTargetIntervalRechecksStunBeforeAttacking(
+            [ValueSource(nameof(s_FocusTargets))] string scenario)
+        {
+            bool expires = scenario.EndsWith("expire");
+            bool keep = scenario.EndsWith("keep");
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 3f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 1.35f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            AttackInfo sword = MakeAttack();
+            typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(controller, new[] { sword });
+            yield return new WaitForFixedUpdate();
+
+            CompanionAIConfig config = FocusTactic(expires ? 1.5f : .6f);
+            AIMode mode = config.modes[0];
+            mode.judgeInterval = new Vector2(scenario.StartsWith("fast") ? .02f : .2f, .04f);
+            mode.targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } };
+            mode.targetSelects = new[] { new AITargetSelect
+            {
+                sortKey = TargetSortKey.Distance,
+                filter = new TargetFilter { belong = CharacterBelong.Enemy, stunMustLastBeyondSeconds = 1f },
+            } };
+            mode.actions[0] = new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = sword.PersistentId };
+            mode.actionRules = new[] { mode.actionRules[1] };
+            mode.defaultActionIndex = 0;
+            config.modes[0] = mode;
+            controller.SetAIConfig(config);
+            int target = enemy.Actor.Hash;
+            int hp = GameManager.Data.GetVitals(target).currentHp;
+            Assert.IsTrue(GameManager.StatusEffects.Apply(target, new StatusEffectInfo
+            {
+                effect = StatusEffectId.Stun, duration = expires ? 1.15f : 8f,
+            }));
+            CompanionMpManager mp = controller.GetDamageBarrier(sister.Actor);
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = mp.MaxMp * .5f - .25f;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mp.IsRecovering);
+            if (scenario.EndsWith("clear")) { Assert.IsTrue(GameManager.StatusEffects.Remove(target, StatusEffectId.Stun)); }
+            for (int i = 0; i < 100 && mp.IsRecovering; i++)
+            {
+                Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(sister.Actor.Hash, out _));
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(target).currentHp);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsFalse(mp.IsRecovering);
+            bool attacked = false;
+            for (int i = 0; i < 25; i++)
+            {
+                attacked |= GameManager.Actions.Execution.GetPrimary(sister.Actor.Hash, out _);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(keep, attacked, "専念終了後の攻撃開始");
+            Assert.AreEqual(keep, GameManager.Data.GetVitals(target).currentHp < hp, "専念終了後の被害");
+        }
+
         [UnityTest]
         public IEnumerator SisterRecovery_LegacyItemFallsThroughAndFocusStopsToTransferOnlyReserve()
         {

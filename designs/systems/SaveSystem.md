@@ -37,6 +37,8 @@ Section: 1 — MVP
 
 周回番号の保存項目がない旧セーブは初周として復元する。保存項目がある場合は、1以上かつ `int` の範囲内の整数を受け付ける。値が不正な場合は他の保存項目を復元する前にロードを中止し、現在の周回とスロットを保持する。[周回番号の復元](../../Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs)
 
+遠征のシスターの予備MPは消滅中も含め、[枠ごとの残量](../../Assets/MyAsset/Core/AI/Companion/ExpeditionCompanionReserve.cs)を小数のまま保存する。再開・再挑戦では、チェックポイントと同じ枠の予備MP、薬の在庫、ベルトの割り当てを復元する。野営地に再配置するときは補給せず、探索区画から野営地に戻った時点で予備を全快する。項目のない旧セーブと新しい周回は初期値から始める。[再開・帰還の試験](../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs)
+
 通常のシーン切り替えでは、同じスロットとロード世代の間だけ会話・依頼の進行をメモリ上で次のブリッジへ引き継ぐ。アプリの終了通知を受けた場合は、破棄中の Quest Machine に進行を問い合わせず登録を解除する。次回起動では最後に保存した状態を読み込む。
 
 ### タイトルに表示する3枠
@@ -101,7 +103,7 @@ Section: 1 — MVP
 
 次周の保存が確定した時点で旧シーンの騎士を無効にし、操作・接触や旧地点の探索記録を止める。開始シーンを開けなかった場合も旧シーンでは探索を再開せず、周回パネルの「開始シーンを開く」で再試行する。開始シーンで新しい騎士が有効になると、操作と探索記録が再開する。[場面切り替えと再開の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs)
 
-試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
+試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。工兵を引き継いでも、通常遠征の店で[重弩を買う条件](ShopSystem.md)となる測量報告は周ごとにやり直す。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
 
 「坑道の番人」の試作シーンは、撃破後に同じ部屋を次の周回の開始地点として開き直す。本編ではエンディングのクリア通知と開始シーンを指定する。[試作シーン](../../Assets/Scenes/BossArena3DTestScene.unity)
 
@@ -137,7 +139,7 @@ Section: 1 — MVP
 
 引き継ぎ前にタイトルが無効になった場合は、元の遠征を保持する。遠征を閉じ始めた後にタイトルが無効になった場合は、遠征を閉じる処理を完了し、タイトルを有効にした後の明示操作で再挑戦する。
 
-未保存の購入・売却・買い戻しはまとめて取り消す。所持品、有限在庫、拾得履歴を最後に確定したチェックポイントに戻す。通貨は保存残高に撃破報酬など取引以外の収支だけを発生順に反映し、敗北時点の基準額からその5分の1を切り捨てて一度だけ引く。保存時120、取引なしで敗北時67なら再挑戦時は54になる。[取引の扱い](ShopSystem.md)・[残高管理](../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)
+未保存の購入・売却・買い戻しはまとめて取り消す。所持品、有限在庫、拾得履歴を最後に確定したチェックポイントに戻す。通貨は保存残高に撃破報酬など取引以外の収支だけを発生順に反映し、敗北時点の基準額からその5分の1を切り捨てて一度だけ引く。保存時120、取引なしで敗北時67なら再挑戦時は54になる。同様に、回復薬3個を保存した後に67円を得て店で1個を1円で売った場合、敗北時は68円と薬2個になり、再挑戦時には54円と薬3個に戻る。[店頭での売却後の再挑戦試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)[取引の扱い](ShopSystem.md)・[残高管理](../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)
 
 保存の取得ごとに、所持品と同時点の残高を再挑戦用の候補にする。書き込み中も候補には取引以外の収支だけを反映し、ディスク確定と公開に成功した候補を採用する。失敗・取消時は候補を捨てる。敗北時に保存処理が残っていれば確定済みの残高と各候補の基準額をその時点で固定し、処理完了を待って採用額を選ぶ。これらの候補や世代はファイルに残さない。[手動保存](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs)・[非同期保存](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)
 
@@ -214,7 +216,11 @@ public class SaveDataStore
 
 [ビルドコマンド](../../tools/build_player.py) で `--scenes long-expedition` を選ぶと、Player のコンパイル時にだけ `CAVE_LONG_EXPEDITION` を追加する。[起動シーン](../../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) は Addressables から `LongExpeditionTitle` を開く。`--scenes expedition` と既定の起動シーンは従来どおり `ExpeditionTitle` を開き、`ExpeditionMock3D` に保存する。
 
-[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。各番人の区画フラグ `long-expedition.boss.defeated` が初めて立ったとき、撃破報酬・宝箱・仕掛けを含むスロットを保存する。復帰地点は野営地のまま。残った弾で騎士が死亡しても、撃破時に取得した内容の書き込みを続け、再挑戦には通常の所持金ペナルティを一度適用する。最後の番人を倒しただけでは次周に進めない。第24区画で鐘を鳴らすと踏破フラグ `long-expedition.complete` が立ち、現在のスロットと周回で次周を解禁して再度保存する。旧セーブでは踏破フラグから解禁状態を復元する。先行する保存が書き込み中でも撃破時・踏破時に内容と通貨を取得し、先行保存の完了後に書き込む。保存枠の往復や再読込で古い要求は無効になる。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。各番人の区画フラグ `long-expedition.boss.defeated` が初めて立ったとき、撃破報酬・宝箱・仕掛けを含むスロットを保存する。復帰地点は野営地のまま。残った弾で騎士が死亡しても、撃破時に取得した内容の書き込みを続け、再挑戦には通常の所持金ペナルティを一度適用する。最後の番人を倒しただけでは次周に進めない。第24区画で鐘を鳴らすと踏破フラグ `long-expedition.complete` が立ち、現在のスロットと周回で次周を解禁して再度保存する。旧セーブでは踏破フラグから解禁状態を復元する。到着保存が書き込み中でも撃破時・踏破時にそれぞれの内容と通貨を取得し、順に確定する。鐘の記録だけが取得や書き込みに失敗した場合、再開・再挑戦では撃破までの進行を復元し、踏破と次周解禁は含めない。[撃破と鐘の保存試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs)
+
+保存枠の往復や再読込で古い要求は無効になる。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
+
+鐘を鳴らす前に撃破記録の取得や書き込みに失敗すると、周回欄に「未保存」と自動再保存の案内を出す。元の枠・読み込み世代・周回・騎士・保存先が有効で、騎士が生存中なら、3秒後に現在の進行を自動で保存する。失敗が続く場合も3秒空ける。保存が成功したら表示を消し、鐘の操作後は踏破記録の保存に切り替える。
 
 踏破記録の取得中に例外が発生した場合やディスクへの書き込みに失敗した場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。周回パネルの再有効化時にも同じ野営地の自動保存の状態を参照し、保存に成功したときとロード時に失敗の記録を消す。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
 

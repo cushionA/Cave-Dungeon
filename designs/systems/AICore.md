@@ -563,6 +563,12 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 2. TargetSortKey で最適な1体を選択（Distance, HpRatio, DamageScore等11種）
 3. isDescending で昇順/降順を切替
 
+### 標的と行動の判定間隔
+
+[戦術の編集画面](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs)では、標的を選び直す間隔（`judgeInterval.x`）と行動を判定する間隔（`judgeInterval.y`）を秒単位で別々に設定する。新規モードの初期値は標的0.4秒、行動0.6秒。どちらを先に入力してももう一方は変わらない。負の値と非有限値はその欄だけ0秒に直し、表示にも反映する。0秒なら判定できるたびに見直す。[編集・保存・再表示の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
+
+[JudgmentLoop](../../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) はMP回復専念中も固定更新ごとに両方の残り時間を減らす。専念中は選択を保留し、終了後の最初の判定で期限が来た方を更新する。両方の期限が来ていれば、同じ観測で先に標的を選び直してから行動を選ぶ。
+
 ### 標的とスタンを使うルール
 
 `GameManager` の共通処理では状態効果を進めてからキャラクターを観測する。3Dのシスターは `FixedUpdate` の戦術判断時に直近の状態効果を観測する。その後の共有固定更新で進んだ残り時間は、次回の観測に反映する。`AITargetRelations` が持つ「誰が誰を狙うか」を世代付きでコピーし、同じ観測から被ターゲット数を読める。スタンの残り秒数は `StatusEffectStore` から取得する。観測を作成した後の標的変更と状態効果の解除は、次回の観測に現れる。

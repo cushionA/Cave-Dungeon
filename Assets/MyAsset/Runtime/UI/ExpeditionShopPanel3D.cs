@@ -296,7 +296,7 @@ namespace Game.Runtime
             if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
         }
 
-        private void BuyBack(VisualElement overlay, int index)
+        private void BuyBack(VisualElement overlay, ShopBuyback.Entry entry)
         {
             if (!ReferenceEquals(_overlay, overlay)) { return; }
             if (!CanTrade() || overlay.parent != _root) { Close(); return; }
@@ -304,8 +304,9 @@ namespace Game.Runtime
             CurrencyManager currency = GameManager.Currency;
             ShopBuyback buyback = GameManager.ShopBuyback;
             string key = _shop.BuybackKey;
-            if (index >= buyback.Count(key)) { UpdateTotals(); return; }
-            ShopBuyback.Entry entry = buyback.Get(key, index);
+            int index = buyback.IndexOf(key, entry);
+            if (index < 0) { UpdateTotals(); return; }
+            int row = buyback.Count(key) - 1 - index;
             int before = currency.Balance;
             BuybackResult result = ShopLogic.BuyBack(currency, GameManager.Inventory, buyback, key, index, MaxStackOf(entry));
             _status.text = result switch
@@ -315,16 +316,13 @@ namespace Game.Runtime
                 BuybackResult.NoSpace => "所持品に空きがありません",
                 _ => string.Empty,
             };
-            if (result == BuybackResult.NotEnoughFunds) { return; }
-            UpdateTotals();
-            // 押したボタンは作り直しで消えるので、残りの買い戻しか閉じるボタンへ移す。
-            Button next = _buyback.Q<Button>() ?? _overlay.Q<Button>("shop-close");
-            next?.Focus();
+            if (result != BuybackResult.Bought) { return; }
+            UpdateTotals(row);
             if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
         }
 
         /// <summary>売った品の出品。名前と1枠の上限に使う。</summary>
-        private bool TryFindListing(in ShopBuyback.Entry entry, out ExpeditionShopCatalog3D.Listing found)
+        private bool TryFindListing(ShopBuyback.Entry entry, out ExpeditionShopCatalog3D.Listing found)
         {
             foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _, Button _) in _rows)
             {
@@ -338,42 +336,50 @@ namespace Game.Runtime
             return false;
         }
 
-        private int MaxStackOf(in ShopBuyback.Entry entry)
+        private int MaxStackOf(ShopBuyback.Entry entry)
             => TryFindListing(entry, out ExpeditionShopCatalog3D.Listing listing) ? listing.MaxStack : 1;
 
-        private void RebuildBuyback()
+        private void RebuildBuyback(int removedRow)
         {
             ShopBuyback buyback = GameManager.ShopBuyback;
             string key = _shop.BuybackKey;
             int count = buyback.Count(key);
+            Button focused = _buyback.focusController?.focusedElement as Button;
+            ShopBuyback.Entry selected = focused != null && _buyback.Contains(focused)
+                ? focused.userData as ShopBuyback.Entry : null;
             _buyback.Clear();
             _buyback.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (count == 0) { return; }
-
-            Label heading = new Label("買い戻し");
-            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _buyback.Add(heading);
-            VisualElement overlay = _overlay;
-            // 新しく売った品を上に並べる。
-            for (int i = count - 1; i >= 0; i--)
+            if (count > 0)
             {
-                int index = i;
-                ShopBuyback.Entry entry = buyback.Get(key, index);
+                Label heading = new Label("買い戻し");
+                heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+                _buyback.Add(heading);
+            }
+            VisualElement overlay = _overlay;
+            // 新しい順に並べる。買い戻したときだけ、同じ表示行か末尾へ移す。
+            int nextRow = System.Math.Min(removedRow, count - 1);
+            Button next = null;
+            for (int i = 0; i < count; i++)
+            {
+                ShopBuyback.Entry entry = buyback.Get(key, count - 1 - i);
                 string name = TryFindListing(entry, out ExpeditionShopCatalog3D.Listing listing) ? listing.DisplayName : "売った品";
                 VisualElement row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.justifyContent = Justify.SpaceBetween;
                 row.Add(new Label(name));
-                row.Add(new Button(() => BuyBack(overlay, index))
-                    { name = $"shop-buyback-{count - 1 - index}", text = $"買い戻す {entry.Price}" });
+                Button buy = new Button(() => BuyBack(overlay, entry))
+                    { name = $"shop-buyback-{i}", text = $"買い戻す {entry.Price}", userData = entry };
+                if (removedRow >= 0 ? i == nextRow : ReferenceEquals(entry, selected)) { next = buy; }
+                row.Add(buy);
                 _buyback.Add(row);
             }
+            if (removedRow >= 0 || selected != null) { (next ?? _overlay.Q<Button>("shop-close")).Focus(); }
         }
 
         private void ScheduleListingRefresh() => _listingRefreshPending = true;
 
         private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
-            => listing.CanPurchase(_flags, LevelStreamingController.GetFlagMapId(_shop.gameObject.scene));
+            => listing.CanPurchase(_flags, _shop.gameObject.scene);
 
         private int RemainingStock(in ExpeditionShopCatalog3D.Listing listing)
             => GameManager.ShopStock.Remaining(_shop.GetStockKey(listing), listing.StockLimit);
@@ -390,12 +396,12 @@ namespace Game.Runtime
             }
         }
 
-        private void UpdateTotals()
+        private void UpdateTotals(int removedBuybackRow = -1)
         {
             _listingRefreshPending = false;
             UpdateBalance(GameManager.Currency.Balance);
             InventoryManager inventory = GameManager.Inventory;
-            RebuildBuyback();
+            RebuildBuyback(removedBuybackRow);
             foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy, Button _) in _rows)
             {
                 int count = inventory.GetCount(listing.ItemId, listing.Category);

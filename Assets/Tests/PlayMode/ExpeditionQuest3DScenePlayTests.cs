@@ -23,6 +23,7 @@ namespace Game.Tests.PlayMode
     {
         public int Reads { get; private set; }
         public bool CanReadQuestJournal => isActiveAndEnabled;
+        public bool HasCompletedQuest(string questId) => false;
         private void OnEnable() => ExpeditionQuestJournalSources.Register(this);
         private void OnDisable() => ExpeditionQuestJournalSources.Unregister(this);
 
