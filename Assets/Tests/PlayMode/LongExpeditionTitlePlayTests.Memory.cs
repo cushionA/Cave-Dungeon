@@ -157,7 +157,9 @@ namespace Game.Tests.PlayMode
             {
                 ExpeditionFastTravelPoint3D point = reach.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<ExpeditionFastTravelPoint3D>()).Single();
-                ExpeditionSavePoint3D.PlaceKnight(knight, point.ArrivalAnchor.position, point.ArrivalAnchor.rotation);
+                // 到着先は転移碑から離れているため、調べられる範囲まで移す。
+                Vector3 stone = point.transform.position;
+                ExpeditionSavePoint3D.PlaceKnight(knight, new Vector3(stone.x + 0.8f, 0.04f, stone.z), Quaternion.identity);
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual(k_FirstReach, GameManager.Flags.CurrentMapId);
                 var travel = knight.GetComponent<ExpeditionFastTravel3D>();
