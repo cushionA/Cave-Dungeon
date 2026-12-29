@@ -60,6 +60,7 @@ namespace Game.Tests.PlayMode
                 CampView baseline = default;
                 (EntityId initial, EntityId master) previous = default;
                 bool stale = false;
+                int initialVisors = 0;
                 for (int pass = 0; pass <= 5; pass++)
                 {
                     if (pass > 0)
@@ -95,6 +96,8 @@ namespace Game.Tests.PlayMode
                     bool oldInitial = databases.Contains(previous.initial);
                     bool oldMaster = databases.Contains(previous.master);
                     report.AppendLine($",{visors},{databases.Length},{currentIds.initial},{currentIds.master},{oldInitial},{oldMaster}");
+                    if (pass == 0) { initialVisors = visors; }
+                    else { Assert.LessOrEqual(visors, initialVisors, "非表示のバイザーのマテリアルが増えています。"); }
                     if (pass > 0 && action == CampAction.Retry) { stale |= oldInitial || oldMaster; }
                     if (pass > 0 && action == CampAction.Revisit) { Assert.AreEqual(previous, currentIds); }
                     previous = currentIds;

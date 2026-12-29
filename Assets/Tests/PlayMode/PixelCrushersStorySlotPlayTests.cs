@@ -33,6 +33,46 @@ namespace Game.Tests.PlayMode
         private Scene _room;
 
         [UnityTest]
+        public IEnumerator VendorStory_RetiringController_ReleasesCopiesAndPreservesTheSource()
+            => CheckDialogueLifetime(clone: true);
+
+        [UnityTest]
+        public IEnumerator VendorStory_RetiringController_PreservesANonClonedDatabase()
+            => CheckDialogueLifetime(clone: false);
+
+        private IEnumerator CheckDialogueLifetime(bool clone)
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            _story = new GameObject("Dialogue owner");
+            _story.SetActive(false);
+            Type type = FindType("PixelCrushers.DialogueSystem.DialogueSystemController");
+            Component controller = _story.AddComponent(type);
+            _dialogueDatabase = ScriptableObject.CreateInstance(FindType("PixelCrushers.DialogueSystem.DialogueDatabase"));
+            type.GetField("initialDatabase").SetValue(controller, _dialogueDatabase);
+            type.GetField("dontDestroyOnLoad").SetValue(controller, false);
+            type.GetField("instantiateDatabase").SetValue(controller, clone);
+            FieldInfo warmUp = type.GetField("warmUpConversationController");
+            warmUp.SetValue(controller, Enum.Parse(warmUp.FieldType, "Off"));
+            var bridge = (Behaviour)_story.AddComponent(FindType("Game.Runtime.DialogueSystemBridge"));
+            _story.SetActive(true);
+            yield return null;
+            var initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
+            var master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
+            Assert.AreEqual(clone, initial != _dialogueDatabase);
+            bridge.enabled = false;
+            yield return null;
+            Assert.IsTrue(initial != null && master != null);
+            Object.Destroy(_story);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(_dialogueDatabase != null, "元データを破棄しない");
+            Assert.AreEqual(clone, initial == null);
+            Assert.IsTrue(master == null);
+        }
+
+        [UnityTest]
         public IEnumerator VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame()
         {
             TestSceneHelper.Cleanup();
