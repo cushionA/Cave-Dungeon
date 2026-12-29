@@ -19,6 +19,63 @@ namespace Game.Tests.PlayMode
             .GetComponent<UIDocument>().rootVisualElement;
 
         [UnityTest]
+        public IEnumerator VictoryRetry_FourthReach_RetriesWithoutUnlockingCycle() => CheckVictoryRetry(4);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_FinalReach_RetriesWithoutUnlockingCycle() => CheckVictoryRetry(24);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_BellSavedBeforeRetry_ClearsWarning() => CheckVictoryRetry(24, shouldRing: true);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_SlotRoundTrip_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Slot);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_Reload_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Reload);
+
+        [UnityTest]
+        public IEnumerator VictoryRetry_CycleChange_CancelsRetry() => CheckVictoryRetry(4, cancel: CancelVictory.Cycle);
+
+        private enum CancelVictory : byte { None, Slot, Reload, Cycle }
+
+        private IEnumerator CheckVictoryRetry(int reach, bool shouldRing = false, CancelVictory cancel = CancelVictory.None)
+        {
+            yield return LoadReach(reach);
+            yield return ArrivalSave.WaitForPendingSave();
+            SaveDataStore store = CompletionPoint.Store;
+            store.AutosavePreparedForTest = () =>
+            {
+                store.AutosavePreparedForTest = null;
+                throw new IOException("撃破の保存失敗");
+            };
+            LogAssert.Expect(LogType.Error, "[ExpeditionCheckpoint] オートセーブに失敗しました (slot=0): 撃破の保存失敗");
+            GameManager.Flags.SetLocalFlag(Reach(reach), k_FinalBoss, true);
+            yield return ArrivalSave.WaitForPendingSave();
+            yield return null;
+            Label status = CyclePanel.Q<Label>("next-cycle-status");
+            Assert.That(status.text, Does.Contain("未保存").And.Contain("自動"));
+            Assert.IsFalse(ArrivalSave.CanRetryCompletion);
+            Assert.IsFalse(ReadArrivalFlags().GetLocalFlag(Reach(reach), k_FinalBoss));
+            if (shouldRing) { GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true); }
+            if (cancel == CancelVictory.Slot)
+            {
+                GameManager.Saves.SetActiveSlot(1);
+                GameManager.Saves.SetActiveSlot(0);
+            }
+            else if (cancel == CancelVictory.Reload) { Assert.IsTrue(GameManager.Saves.Load(0)); }
+            else if (cancel == CancelVictory.Cycle) { Assert.IsTrue(GameManager.Playthrough.TryBeginNextPlaythrough(1)); }
+            yield return new WaitUntil(() => !status.text.Contains("未保存"), System.TimeSpan.FromSeconds(8),
+                () => Assert.Fail("撃破記録の未保存表示が消えませんでした。"));
+            yield return ArrivalSave.WaitForPendingSave();
+            AssertNoRetry();
+            FlagManager flags = ReadArrivalFlags();
+            Assert.AreEqual(cancel == CancelVictory.None, flags.GetLocalFlag(Reach(reach), k_FinalBoss));
+            Assert.AreEqual(shouldRing, flags.GetGlobalFlag(k_CompletionFlag));
+            Assert.AreEqual(shouldRing, GameManager.NextPlaythrough.CanBeginNext);
+            Assert.IsFalse(store.HasSlotFile(1));
+        }
+
+        [UnityTest]
         public IEnumerator CompletionRetry_WriteFailsOnce_RetriesAndRestoresTheCompletedSlot()
         {
             int slot = GameManager.Saves.ActiveSlotIndex;

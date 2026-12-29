@@ -64,6 +64,7 @@ namespace Game.Runtime
         private ulong _aiLoadRevision;
         private ExpeditionSummonDeployment3D _deployment;
         private IDisposable _actorRemoved;
+        private IDisposable _areaTransition;
         private bool _groupWasDriving;
         private bool _hasConfirmedTactics;
         [SerializeField, Tooltip("無料・MP消費の連携中にシスターの身体で再生するクリップ。")]
@@ -551,7 +552,9 @@ namespace Game.Runtime
             SynchronizeSavedAIConfig();
             _owner = actor;
             _actions = GameManager.Actions;
-            _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings);
+            ExpeditionCompanionReserve reserve = persistentAiId == "expedition.sister" ? GameManager.CompanionReserve : null;
+            _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings, reserve);
+            if (reserve != null) { _areaTransition = GameManager.Events.OnAreaTransition.Subscribe(OnAreaTransition); }
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
             _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
@@ -563,6 +566,17 @@ namespace Game.Runtime
             _actorRemoved = GameManager.Events.OnCharacterRemoved.Subscribe(OnActorRemoved);
             if (_mp.IsVanished) { OnVanish(); }
             return true;
+        }
+
+        private void OnAreaTransition((string fromAreaId, string toAreaId) change)
+        {
+            // タイトルからの復元では補給しない。探索区画から野営地へ戻った時だけ満たす。
+            LevelStreamingOrchestrator streaming = GameManager.LevelStreaming?.Orchestrator;
+            if (streaming != null && change.toAreaId == streaming.PersistentScene
+                && !string.IsNullOrEmpty(change.fromAreaId) && change.fromAreaId != change.toAreaId)
+            {
+                _mp.RestoreReserveMp(_mp.MaxReserveMp);
+            }
         }
 
         private void OnActorRemoved(int hash)
@@ -620,6 +634,8 @@ namespace Game.Runtime
 
         private void ReleaseActor()
         {
+            _areaTransition?.Dispose();
+            _areaTransition = null;
             _actorRemoved?.Dispose();
             _actorRemoved = null;
             RestorePresentation();

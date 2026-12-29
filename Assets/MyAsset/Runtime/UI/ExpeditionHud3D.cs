@@ -42,7 +42,8 @@ namespace Game.Runtime
             private readonly Label _hpValue, _mpValue, _staminaValue, _reserveValue, _returnTime;
             private readonly VisualElement _hpFill, _mpFill, _staminaFill, _reserveFill;
             private readonly StatusEffectIconStrip _effects;
-            private (int current, int maximum)? _shownHp, _shownMp, _shownStamina, _shownReserve;
+            private (int current, int maximum)? _shownHp, _shownMp, _shownStamina;
+            private (float current, int maximum)? _shownReserve;
             private int? _returnSeconds;
 
             internal PartyMember(VisualElement root, string id)
@@ -76,7 +77,8 @@ namespace Game.Runtime
                     if (_shownHp.HasValue)
                     {
                         _effects.Clear();
-                        _shownHp = _shownMp = _shownStamina = _shownReserve = null;
+                        _shownHp = _shownMp = _shownStamina = null;
+                        _shownReserve = null;
                     }
                     return;
                 }
@@ -108,12 +110,17 @@ namespace Game.Runtime
                 }
                 if (barrier != null)
                 {
-                    int reserve = Mathf.CeilToInt(barrier.ReserveMp);
+                    float reserve = barrier.ReserveMp;
                     if (_shownReserve != (reserve, barrier.MaxReserveMp))
                     {
+                        int shown = ReserveLabel(reserve, barrier.MaxReserveMp);
+                        if (!_shownReserve.HasValue || _shownReserve.Value.maximum != barrier.MaxReserveMp
+                            || ReserveLabel(_shownReserve.Value.current, barrier.MaxReserveMp) != shown)
+                        {
+                            SetVitalText(_reserveValue, k_ReservePrefix, shown, barrier.MaxReserveMp);
+                        }
                         _shownReserve = (reserve, barrier.MaxReserveMp);
                         SetVitalFill(_reserveFill, reserve, barrier.MaxReserveMp);
-                        SetVitalText(_reserveValue, k_ReservePrefix, reserve, barrier.MaxReserveMp);
                     }
                     int? seconds = data.GetCharacterFlagsByIndex(index).IsVanished
                         ? Mathf.CeilToInt(barrier.ReturnSecondsRemaining) : null;
@@ -126,6 +133,10 @@ namespace Game.Runtime
                 }
                 _effects.Sync(GameManager.StatusEffects?.Store, actor.Hash, GameManager.StatusEffectCatalog);
             }
+
+            // 少量でも残っていれば切り上げ、薬を使える間は満タンの数値を出さない。
+            private static int ReserveLabel(float reserve, int maximum)
+                => reserve >= maximum ? maximum : Mathf.Min(Mathf.CeilToInt(reserve), maximum - 1);
 
             private static void SetVitalText(Label label, string prefix, int current, int maximum)
             {
@@ -496,7 +507,7 @@ namespace Game.Runtime
             _boss.text = $"{(streamed ? battle.name : bossName)}　{battle.CurrentPhaseName}　HP {hp}/{maxHp}";
         }
 
-        private static void SetVitalFill(VisualElement fill, int current, int maximum)
+        private static void SetVitalFill(VisualElement fill, float current, int maximum)
         {
             if (fill == null) { return; }
             float ratio = HudDataProvider.CalculateBarRatio(current, maximum);

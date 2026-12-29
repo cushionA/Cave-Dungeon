@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -54,6 +55,8 @@ namespace Game.Tests.PlayMode
             {
                 yield return LaunchJourney();
                 yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+                yield return new WaitForFixedUpdate();
+                SpendReserve(SceneManager.GetActiveScene(), shouldUseDraught: true);
                 Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_FirstReach));
                 yield return WaitFor(() => GameManager.LevelStreaming.Orchestrator.IsAvailableArea(k_FirstReach), "最初の床の開通");
                 Scene camp = SceneManager.GetActiveScene();
@@ -81,6 +84,8 @@ namespace Game.Tests.PlayMode
                 yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
 
                 Scene resumed = SceneManager.GetActiveScene();
+                yield return new WaitForFixedUpdate();
+                AssertSisterStock(160f, 2);
                 Assert.AreEqual(resumed, EventSystem.current.gameObject.scene);
                 yield return Tap(GamepadButton.Start);
                 Button resume = Find<UIDocument>(resumed, "Expedition consumable belt").rootVisualElement.Q<Button>("pause-resume");
@@ -164,22 +169,7 @@ namespace Game.Tests.PlayMode
             var use = knight.GetComponent<PlayerItemUse3D>();
             var item = use.Items.SingleOrDefault(entry => entry.ItemId == itemId);
             Assert.IsNotNull(item, "騎士の消耗品にシスターのMP薬を登録する");
-            var merchant = Find<NpcInteraction3D>(scene, "[PLACEHOLDER] Expedition mock merchant");
-            ExpeditionSavePoint3D.PlaceKnight(knight, merchant.transform.position + new Vector3(0f, .05f, -.65f), Quaternion.identity);
-            GameManager.Currency.Add(60);
-            int balance = GameManager.Currency.Balance;
-            Assert.IsTrue(merchant.TryInteract(knight));
-            var shop = Find<UIDocument>(scene, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
-            var display = shop.Q($"item-display-Consumable-{itemId}");
-            Assert.IsNotNull(display);
-            Assert.That(display.Q<Label>("item-display-details").text, Does.Contain("予備MP"));
-            var buy = display.parent.Query<Button>().ToList().Single(b => b.name?.StartsWith("shop-buy-") == true);
-            for (int i = 0; i < 3; i++) { ConfigPanelTestInput.Submit(buy); }
-            ConfigPanelTestInput.Submit(shop.Q<Button>("shop-close"));
-            Assert.AreEqual(balance - 60, GameManager.Currency.Balance);
-            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(itemId));
-            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, itemId));
-            Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+            BuySisterDraughts(scene, knight);
             var mp = sister.Mp;
             Assert.IsFalse(use.TryUseActive(), "予備が満タンなら開始しない");
             mp.ConsumeMp(40f);
@@ -213,6 +203,171 @@ namespace Game.Tests.PlayMode
             execution.Tick(1f);
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(itemId), "発動前にシスターが消滅した");
             Assert.IsFalse(use.TryUseActive());
+        }
+
+        private static void BuySisterDraughts(Scene scene, CharacterActor3D knight)
+        {
+            const int itemId = 4103;
+            NpcInteraction3D merchant = Find<NpcInteraction3D>(scene, "[PLACEHOLDER] Expedition mock merchant");
+            ExpeditionSavePoint3D.PlaceKnight(knight, merchant.transform.position + new Vector3(0f, .05f, -.65f), Quaternion.identity);
+            GameManager.Currency.Add(60);
+            int balance = GameManager.Currency.Balance;
+            Assert.IsTrue(merchant.TryInteract(knight));
+            VisualElement shop = Find<UIDocument>(scene, "Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+            VisualElement display = shop.Q($"item-display-Consumable-{itemId}");
+            Assert.IsNotNull(display);
+            Assert.That(display.Q<Label>("item-display-details").text, Does.Contain("予備MP"));
+            Button buy = display.parent.Query<Button>().ToList().Single(b => b.name?.StartsWith("shop-buy-") == true);
+            for (int i = 0; i < 3; i++) { ConfigPanelTestInput.Submit(buy); }
+            ConfigPanelTestInput.Submit(shop.Q<Button>("shop-close"));
+            Assert.AreEqual(balance - 60, GameManager.Currency.Balance);
+            Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(itemId));
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, itemId));
+            Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_FractionalDeficitMatchesGaugeAndDraughtUse()
+        {
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            Scene scene = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(scene, "[PLACEHOLDER] Knight");
+            BuySisterDraughts(scene, knight);
+            CompanionController3D sister = Sister(scene);
+            CompanionMpManager mp = sister.Mp;
+            PlayerItemUse3D use = knight.GetComponent<PlayerItemUse3D>();
+            VisualElement hud = Find<UIDocument>(scene, "[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            yield return null;
+            CheckReserve(175f, 3);
+            Assert.IsFalse(use.TryUseActive());
+            foreach (float damage in new[] { .5f, 1f })
+            {
+                mp.ApplyBarrierDamage(damage);
+                mp.Tick(1f);
+                yield return null;
+                int count = GameManager.Inventory.GetConsumableCount(4103);
+                CheckReserve(175f - damage, count);
+                Assert.IsTrue(use.TryUseActive());
+                execution.Tick(1f);
+                yield return null;
+                CheckReserve(175f, count - 1);
+            }
+
+            mp.ApplyBarrierDamage(.5f);
+            mp.Tick(1f);
+            Assert.IsTrue(use.TryUseActive());
+            GameManager.Saves.SetActiveSlot(1);
+            GameManager.Saves.SetActiveSlot(0);
+            execution.Tick(1f);
+            yield return null;
+            CheckReserve(174.5f, 1);
+            Assert.IsTrue(use.TryUseActive());
+            sister.enabled = false;
+            execution.Tick(1f);
+            Assert.AreEqual(1, GameManager.Inventory.GetConsumableCount(4103));
+
+            void CheckReserve(float reserve, int count)
+            {
+                Assert.AreEqual(count, GameManager.Inventory.GetConsumableCount(4103));
+                Assert.AreEqual(reserve, mp.ReserveMp, .0001f);
+                Assert.AreEqual($"予備 {Mathf.FloorToInt(reserve)}/175", hud.Q<Label>("hud-sister-reserve-value").text);
+                Assert.AreEqual(reserve / 175f, hud.Q("hud-sister-reserve").style.scale.value.value.x, .0001f);
+            }
+        }
+
+        private static CompanionController3D Sister(Scene scene) => scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<CompanionController3D>()).Single();
+
+        private static void SpendReserve(Scene scene, bool shouldUseDraught)
+        {
+            CharacterActor3D knight = Find<CharacterActor3D>(scene, "[PLACEHOLDER] Knight");
+            BuySisterDraughts(scene, knight);
+            CompanionMpManager mp = Sister(scene).Mp;
+            mp.ApplyBarrierDamage(40f);
+            mp.Tick(30f);
+            if (shouldUseDraught)
+            {
+                Assert.IsTrue(knight.GetComponent<PlayerItemUse3D>().TryUseActive());
+                GameManager.Actions.Execution.Tick(1f);
+            }
+            AssertSisterStock(shouldUseDraught ? 160f : 135f, shouldUseDraught ? 2 : 3);
+        }
+
+        private static void AssertSisterStock(float reserve, int count)
+        {
+            Assert.AreEqual(4103, GameManager.ConsumableBelt.ActiveItemId);
+            Assert.AreEqual(count, GameManager.Inventory.GetConsumableCount(4103));
+            Assert.AreEqual(reserve, Sister(SceneManager.GetActiveScene()).Mp.ReserveMp, .0001f);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_ResumeAfterUsingDraught_RefillsOnlyUponReturningToCamp()
+            => CheckResumeAndReturn(shouldUseDraught: true);
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_ResumeWithoutDraught_LeavesStockAndRefillsOnlyUponReturningToCamp()
+            => CheckResumeAndReturn(shouldUseDraught: false);
+
+        private IEnumerator CheckResumeAndReturn(bool shouldUseDraught)
+        {
+            float reserve = shouldUseDraught ? 160f : 135f;
+            int stock = shouldUseDraught ? 2 : 3;
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            Scene camp = SceneManager.GetActiveScene();
+            SpendReserve(camp, shouldUseDraught);
+            Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_FirstReach));
+            yield return WaitFor(() => GameManager.LevelStreaming.Orchestrator.IsAvailableArea(k_FirstReach), "最初の床の開通");
+            yield return Find<ExpeditionAutosave3D>(camp, "[PLACEHOLDER] Expedition save point").WaitForPendingSave();
+            AssertSisterStock(reserve, stock);
+            yield return UnloadJourney();
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            AssertSisterStock(reserve, stock);
+            LevelStreamingOrchestrator streaming = GameManager.LevelStreaming.Orchestrator;
+            Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_FirstReach));
+            yield return WaitFor(() => streaming.IsAvailableArea(k_FirstReach), "再開後の第一区画");
+            AssertSisterStock(reserve, stock);
+            Assert.IsTrue(GameManager.LevelStreaming.RequestAreaLoad(k_Journey));
+            Assert.AreEqual(k_Journey, GameManager.Flags.CurrentMapId);
+            AssertSisterStock(175f, stock);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_ResumeWhileVanished_PreservesFractionAndSupportsLegacySaves()
+        {
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            Scene camp = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(camp, "[PLACEHOLDER] Knight");
+            BuySisterDraughts(camp, knight);
+            CompanionMpManager mp = Sister(camp).Mp;
+            mp.ApplyBarrierDamage(mp.CurrentMp);
+            mp.Tick(1f);
+            Assert.IsTrue(mp.IsVanished);
+            float reserve = mp.ReserveMp;
+            Assert.AreEqual(172.6f, reserve, .0001f);
+            ExpeditionSavePoint3D save = Find<ExpeditionSavePoint3D>(camp, "[PLACEHOLDER] Expedition save point");
+            Assert.IsTrue(save.TryAutosaveCurrentSlot(knight.Actor));
+            yield return UnloadJourney();
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            AssertSisterStock(reserve, 3);
+            yield return UnloadJourney();
+            SaveSlotData legacy = _store.ReadFromDisk(0);
+            Assert.IsTrue(legacy.entries.Remove("ExpeditionCompanionReserve"));
+            Assert.IsTrue(_store.TryWriteToDisk(legacy));
+            yield return LaunchJourney();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return new WaitForFixedUpdate();
+            AssertSisterStock(175f, 3);
         }
 
         private IEnumerator LaunchJourney()

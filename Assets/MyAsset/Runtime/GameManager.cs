@@ -79,6 +79,7 @@ namespace Game.Runtime
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;
         public static WorldItemCollection WorldItems => Instance != null ? Instance._core.WorldItems : null;
         public static SaveManager Saves => Instance != null ? Instance._core.Saves : null;
+        internal static ExpeditionCompanionReserve CompanionReserve => Instance != null ? Instance._core.CompanionReserve : null;
         internal static ExpeditionCompanionAISettings CompanionAISettings => Instance != null ? Instance._core.CompanionAISettings : null;
         internal static LevelUpLogic PlayerLevel => Instance != null ? Instance._core.PlayerLevel : null;
         internal static FlagManager Flags => Instance != null ? Instance._core.Flags : null;
