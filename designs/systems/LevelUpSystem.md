@@ -42,6 +42,8 @@ Section: 1 — MVP
 
 直撃・周期被害とも致死を確定した時点で撃破を判定し、被弾や死亡を外部へ通知する前に経験値・通貨・拾得品を反映する。表示用の経験値、レベル、通貨の通知は死亡通知の後で、同じ騎士とセーブ枠が有効な間だけ送る。同じ敵の同じ世代については、部外者による撃破も含めて再判定しない。発見もフラグを記録してから報酬を加算し、完了後にフラグ変更を通知する。[進行管理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)・[引継ぎと通知中ロードの試験](../../Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs)
 
+[飛翔体](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)の直撃・範囲攻撃は、発射時の射手と報酬を受け取る騎士の登録世代を保持する。発射時に部隊に所属していた召喚なら、同じ登録世代のまま着弾前に死亡しても、敵の経験値、通貨、拾得品を一度だけ付与する。部隊外の個体、射手の個体番号の再利用、別の騎士への交代、保存枠の変更、同じ枠の再読込では報酬を受け取れない。反射時は反射した術者の所属で判定し直す。以前の枠の弾は反射後も報酬の対象外。[召喚の発射と撃破報酬の試験](../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs)
+
 発見地点に固有のIDと経験値を設定する。騎士と同じシーン、または同じ遠征で利用可能な区画で最初に通過したときに加算し、受け取り済みのIDを保存する。管理外の加算シーン、先読み中、解放中の接触では経験値と発見フラグを変更しない。[区画と発見地点の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs)
 
 敵の経験値は倒された個体の登録世代ごとに一度、騎士または指定した同行者・召喚の撃破に付与する。必要経験値に達したらレベルが上がり、1レベルにつき3ポイントを獲得する。経験値と配分を次周へ持ち越し、発見地点の受け取りは次周で再開する。[探索報酬](../../Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs)・[撃破報酬](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)

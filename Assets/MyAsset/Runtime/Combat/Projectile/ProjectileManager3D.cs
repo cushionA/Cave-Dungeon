@@ -88,6 +88,7 @@ namespace Game.Runtime
             public int healAmount;
             public AttackMotionData attack;
             public AttackContext context;
+            public PlayerProgression3D.ProjectileCredit reward;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
             public float? manualLaunchAngle;
@@ -365,6 +366,7 @@ namespace Game.Runtime
 
         private bool ActivateShot(Shot shot, GameObject prefab, ref GroundAttackWarning3D.Lease warning)
         {
+            shot.reward = new PlayerProgression3D.ProjectileCredit(shot.IsWaiting ? default : shot.context.Owner);
             shot.visualPool = GetVisualPool(shot.scene);
             shot.presenter = shot.visualPool.Rent(prefab, shot.position, shot.direction, shot.shape.projectileRadius);
             shot.warning = warning;
@@ -518,6 +520,7 @@ namespace Game.Runtime
                 float wait = Mathf.Min(shot.NextDelay, deltaTime - shot.stepStart);
                 shot.stepStart += wait;
                 if (!PrepareLaunch(shot, targetCenter, wait)) { return; }
+                shot.reward = shot.reward.TransferTo(shot.context.Owner);
             }
             if (!shot.visual.activeSelf) { ShowProjectile(shot); }
             if (!CanSimulate(shot)) { Retire(shot); return; }
@@ -643,6 +646,7 @@ namespace Game.Runtime
             Vector3 impact = shot.position + shot.direction * contact.distance;
             shot.reflectedFrom = shot.context.Owner;
             shot.context = shot.context.Reflect(newOwner, _data.GetFlags(newOwner.Hash).Belong);
+            shot.reward = shot.reward.TransferTo(newOwner);
             shot.shape.targetLayers = shot.shape.targetLayers.value | shot.shooterLayerMask;
             shot.assignedTarget = default;
             StopHoming(shot);
@@ -695,7 +699,7 @@ namespace Game.Runtime
             DamageData damage = CombatDataHelper.BuildDamageData(shot.context.Owner.Hash, actor.Hash,
                 shot.attack, shot.context.AttackStats, isProjectile: true);
             shot.context.ApplyTo(ref damage, actor);
-            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world, shot.attack.hitPresentation3D, incoming);
+            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world, shot.attack.hitPresentation3D, incoming, shot.reward);
         }
 
         private static ProjectileSpatialSample<PhysicsScene> SampleFlight(Shot shot)

@@ -128,7 +128,10 @@ namespace Game.Runtime
                 || !reward.TryClaim(death.Dead, out int experience)) { return null; }
 
             // 部外者の撃破・復元中の撃破も結果を確定し、別の攻撃者による再通知を防ぐ。
-            if (_saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(death.Killer) || !IsPartyKiller(death.Killer, player)) { return null; }
+            if (_saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(death.Killer)) { return null; }
+            bool partyKill = death.ProjectilePartyOwner is ActorRef recipient
+                ? recipient == player : IsPartyKiller(death.Killer, player);
+            if (!partyKill) { return null; }
             CharacterBelong killerBelong = data.GetFlags(death.Killer.Hash).OriginalBelong;
             if ((killerBelong & CharacterBelong.Ally) == 0 || !AttackTargetRules.CanAffect(death.Killer, killerBelong,
                 death.Dead, dead.OriginalBelong, AttackTargetRelation.Hostile)) { return null; }
@@ -139,6 +142,41 @@ namespace Game.Runtime
             int earnedCurrency = currency.Balance - previousBalance;
             reward.SpawnItemDrops();
             return Award(player, experience, earnedCurrency, currency.Balance);
+        }
+
+        // 弾ごとに射手と受領する騎士の世代を記録し、着弾時の生存者一覧からは選び直さない。
+        internal readonly struct ProjectileCredit
+        {
+            private readonly SaveManager _saves;
+            private readonly ulong _load;
+            private readonly ulong _selection;
+            private readonly ActorRef _player;
+            private readonly ActorRef _partySource;
+
+            internal ProjectileCredit(ActorRef source)
+            {
+                _saves = GameManager.Saves;
+                _load = _saves.LoadRevision;
+                _selection = _saves.ActiveSlotRevision;
+                _player = GameManager.Events.ProgressionOwner;
+                _partySource = default;
+                if (!source.IsValid || !_player.IsValid || _saves.IsApplyingLoad
+                    || (GameManager.Data.GetFlags(source.Hash).OriginalBelong & CharacterBelong.Ally) == 0
+                    || GameManager.Data.GetManaged(_player.Hash) is not CharacterActor3D knight || knight == null
+                    || !knight.TryGetComponent(out PlayerProgression3D progression)
+                    || !progression.TryReadPlayer(out ActorRef current) || current != _player) { return; }
+                if (progression.IsPartyKiller(source, _player)) { _partySource = source; }
+            }
+
+            private bool IsCurrent => _saves != null && _saves == GameManager.Saves
+                && _saves.LoadRevision == _load && _saves.ActiveSlotRevision == _selection
+                && GameManager.Events.ProgressionOwner == _player;
+
+            // 待機終了と反射で帰属を取り直すときも、旧スロットの弾を新しい進行に移さない。
+            internal ProjectileCredit TransferTo(ActorRef source) => IsCurrent ? new ProjectileCredit(source) : default;
+
+            internal ActorRef RecipientFor(ActorRef source) =>
+                _partySource.IsValid && _partySource == source && IsCurrent ? _player : default;
         }
 
         private bool IsPartyKiller(ActorRef killer, ActorRef player)

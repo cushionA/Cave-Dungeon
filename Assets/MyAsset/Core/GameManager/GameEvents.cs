@@ -203,9 +203,9 @@ namespace Game.Core
             }
         }
 
-        public ResolvedDeath ResolveDefeat(ActorRef dead, ActorRef killer)
+        public ResolvedDeath ResolveDefeat(ActorRef dead, ActorRef killer, ActorRef? projectilePartyOwner = null)
         {
-            ActorDeathEvent death = new ActorDeathEvent(dead, killer);
+            ActorDeathEvent death = new ActorDeathEvent(dead, killer, projectilePartyOwner);
             Action notifyRewards = ProgressionOwner.IsValid && _actors.IsCurrent(dead)
                 ? _progression[_progressionOwner](death) : null;
             return new ResolvedDeath(death, notifyRewards);

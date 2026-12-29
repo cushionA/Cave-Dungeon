@@ -112,15 +112,17 @@ namespace Game.Runtime
 
         /// <summary>射手が消えた後も、発射時の攻撃入力と物理ワールドで飛翔体の命中を処理する。</summary>
         internal DamageResult ReceiveProjectileDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
-            AttackPresentationCue presentation = default, Vector3? incoming = null)
-            => attack.isProjectile ? ResolveDamage3D(attack, origin, world, presentation, incoming) : default;
+            AttackPresentationCue presentation = default, Vector3? incoming = null,
+            in PlayerProgression3D.ProjectileCredit reward = default)
+            => attack.isProjectile ? ResolveDamage3D(attack, origin, world, presentation, incoming, reward) : default;
 
         /// <summary>爆心を攻撃の方向とし、起爆の原因になった個体の世代と陣営で爆風を解決する。</summary>
         internal DamageResult ReceiveExplosionDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
             => !attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
 
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
-            AttackPresentationCue presentation = default, Vector3? incoming = null)
+            AttackPresentationCue presentation = default, Vector3? incoming = null,
+            in PlayerProgression3D.ProjectileCredit reward = default)
         {
             CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
@@ -139,7 +141,7 @@ namespace Game.Runtime
             Vector2 horizontalAttackOffset = GuardJudgmentLogic.HorizontalAttackOffset3D(facing, toAttacker);
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
                 : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
-            DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset);
+            DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset, reward);
             if (result.defenderRef.IsValid && result.defenderRef == attack.defenderRef && presentation.IsConfigured)
             {
                 AttackPresentation3D.Play(scene, hitPosition, Quaternion.identity, presentation);
@@ -148,7 +150,7 @@ namespace Game.Runtime
         }
 
         private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default,
-            Vector2 horizontalAttackOffset = default)
+            Vector2 horizontalAttackOffset = default, in PlayerProgression3D.ProjectileCredit reward = default)
         {
             int hash = ObjectHash;
             SoACharaDataDic data = GameManager.Data;
@@ -231,7 +233,8 @@ namespace Game.Runtime
             GameEvents.ResolvedDeath death = default;
             if (result.isKill && targetRef.IsValid)
             {
-                death = events.ResolveDefeat(targetRef, result.attackerRef);
+                ActorRef? party = attack.isProjectile ? reward.RecipientFor(result.attackerRef) : null;
+                death = events.ResolveDefeat(targetRef, result.attackerRef, party);
                 if (actors.IsCurrent(targetRef)) { GameManager.StatusEffects.ClearAll(hash); }
             }
             else if (sameTarget)

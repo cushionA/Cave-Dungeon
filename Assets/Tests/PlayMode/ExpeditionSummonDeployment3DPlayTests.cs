@@ -259,7 +259,8 @@ namespace Game.Tests.PlayMode
             Assert.That(WorldItemPickup3D.TryFindInteraction(knight, ref distance, out _), Is.False);
         }
 
-        private static readonly string[] s_ShotCases = { "alive", "dead", "reused", "outsider", "reload", "reflected" };
+        private static readonly string[] s_ShotCases =
+            { "alive", "dead", "delayed", "reused", "outsider", "reload", "slot", "reflected" };
 
         [UnityTest]
         public IEnumerator SpellAllegiance_SummonProjectile_AwardsOnlyTheFiringPartyOnce(
@@ -310,17 +311,21 @@ namespace Game.Tests.PlayMode
             var target = reflected ? knight : enemy;
             var shape = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = .08f,
                 targetLayers = Physics.DefaultRaycastLayers };
-            var magic = new MagicDefinition { magicType = MagicType.Attack,
-                bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f } };
+            var magic = new MagicDefinition
+            {
+                magicType = MagicType.Attack,
+                bulletProfile = new BulletProfile { moveType = BulletMoveType.Homing, speed = 12f, lifeTime = 2f,
+                    moveStartDelay = scenario == "delayed" ? .04f : 0f },
+            };
             var attack = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
             var context = AttackContext.Capture(origin.Actor, new ElementalStatus { slash = 50 }, 1f,
                 GameManager.Data.GetFlags(origin.Actor.Hash).Belong, null);
             Vector3 direction = reflected ? Vector3.back : Vector3.forward;
             Assert.IsTrue(shots.Spawn(_room, origin.Body.bounds.center + direction * .5f, direction,
                 shape, magic, attack, context, target.Actor));
-            shots.SimulationTick(.02f);
+            shots.SimulationTick(scenario == "delayed" ? .06f : .02f);
             Assert.AreEqual(1, shots.ActiveCount);
-            if (scenario == "dead")
+            if (scenario == "dead" || scenario == "delayed")
             {
                 Assert.IsTrue(PlayerProgression3DPlayTests.Strike(enemy, shooter).isKill);
                 Assert.IsTrue(GameManager.Actors.IsCurrent(source));
@@ -338,10 +343,16 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(GameManager.Saves.Load(0));
                 Assert.AreEqual(source, shooter.Actor);
             }
+            else if (scenario == "slot")
+            {
+                int slot = GameManager.Saves.ActiveSlotIndex;
+                GameManager.Saves.SetActiveSlot(slot == 0 ? 1 : 0);
+                GameManager.Saves.SetActiveSlot(slot);
+            }
             for (int i = 0; i < 60 && shots.ActiveCount > 0; i++) { shots.SimulationTick(.02f); }
             Assert.IsFalse(enemy.IsAlive);
             CollectionAssert.AreEqual(new[] { source }, deaths);
-            bool eligible = scenario == "alive" || scenario == "dead" || reflected;
+            bool eligible = scenario is "alive" or "dead" or "delayed" or "reflected";
             CheckRewards();
             GameManager.Events.FireCharacterDeath(victim, knight.Actor);
             CheckRewards();
