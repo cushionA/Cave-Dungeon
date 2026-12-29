@@ -365,6 +365,43 @@
   {
     "feature": "InventorySystem_KeyItemCapacity",
     "path": {
+      "key": "reuse-empty-inventory-rows-without-exceeding-slot-capacity",
+      "title": "復元時に数量0の行を保持し、通常枠の上限内で再利用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Deserialize",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.AddItems",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.Refresh",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
+      ],
+      "notes": "#561。通常枠には数量が正の鍵以外の品を数える。所持中のスタックを先に埋め、空き行と新規行で同じ空き枠を使う。98枠と99枠で部分取得、再復元、一覧の個数を確認する。"
+    }
+  },
+  {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
       "key": "cooperation-starters-use-regular-inventory-capacity",
       "title": "旧セーブの初期連携付与に通常枠の空きを使う",
       "implementation_status": "implemented",
@@ -1553,6 +1590,42 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b38c7fbce69fc484f10d863086aefeea8e562a117af9abd02f4b8b1b00d9304b",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7"
       }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "invalidate-loadout-after-expedition-slot-change",
+      "title": "別スロットを経由した後の装備操作を拒否する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Open",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.CanEdit / Change",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Close",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
+      ],
+      "notes": "#564。別のスロットを経由した装備画面では武器を変更しない。新しく開いた画面では同じスロットの再選択後にも武器を変更できる。"
     }
   },
   {
@@ -8389,58 +8462,6 @@
     }
   },
   {
-    "feature": "ExpeditionCheckpoint_Retry3D",
-    "path": {
-      "key": "hand-off-ui-input-on-expedition-retry",
-      "title": "敗北後にタイトルと遠征の UI 入力を重複させず再挑戦する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/Scenes/LongExpedition3D.unity",
-          "symbol": "Expedition UI Events",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
-          "symbol": "ExpeditionDefeat3D.BeginRetry",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/Scenes/LongExpeditionTitle.unity",
-          "symbol": "transitionPresentation",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.Awake / SuspendPresentation",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.TryAcceptRetry / RetireDefeatedExpedition",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.Update / RestorePresentation",
-          "kind": "update"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.Launch / EnterLoadedWorld",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
-      ],
-      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。"
-    }
-  },
-  {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "use-streamed-expedition-area-for-interaction-and-encounters",
@@ -12037,6 +12058,54 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "retire-knight-after-next-cycle-commit",
+      "title": "次周の保存確定後は旧シーンから鍵と探索記録を持ち込ませない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Confirm",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.OnDisable",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.LoadStartScene",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs"
+      ],
+      "notes": "#553。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CycleIsolation_ で旧闘技場の探索、真鍮の鍵の長押し入力、保存失敗時の続行、保存後の読み込み再試行と復元を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "541e713e63383620a8e518b459d29c65124d7a64e8ff0572cf1eda1404063bb5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "0cbf190b87707bea808da3587e70f44ffdfa804af9002e22cdd2e1f2af7891a3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs": "3d7ceb305ed5b3c24fa1c149f70655a15e761dda445835398401ecabb7918457"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "begin-next-expedition-playthrough",
       "title": "クリア後の確認から次周を保存し、開始シーンへ移る",
       "implementation_status": "implemented",
@@ -12130,6 +12199,53 @@
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "1edc2a65c590b8153f1e0bfd8343b3e6d2b95886705eec6fc469efe6cb2073ad",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "6e83aa5594f70ffed14f0385cfa569f2ecd1f2c39e8870be8330a1fae1becafb"
       }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reject-next-playthrough-after-defeat-or-slot-change",
+      "title": "敗北またはスロット切替で次周の確認を無効にする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Open",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnCharacterDeathResolvedEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.HandleDeath / Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Confirm / SaveContext.IsCurrent / CanStartCycle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs"
+      ],
+      "notes": "#527・#564。次周開始は生存中かつ同じ枠の同じ選択世代でのみ許可する。未保存の売却後に敗北した場合は選択を破棄し、再挑戦で所持品を戻して所持金を一度だけ控除する。"
     }
   },
   {
@@ -13939,6 +14055,44 @@
   {
     "feature": "ExpeditionCheckpoint_SaveAndResume",
     "path": {
+      "key": "protect-unrestored-expedition-slot",
+      "title": "復元できなかった遠征スロットへの手動保存と自動保存を止める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.TryRestoreCurrentSlot",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TryRestoreCurrentSlot / TryWriteCheckpoint / AutosaveTicket.IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ProtectUnrestoredSlot / CanWriteCheckpoint",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs"
+      ],
+      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_SaveAndResume",
+    "path": {
       "key": "save-native-3d-expedition-at-checkpoint",
       "title": "遠征の保存地点を操作して現スロットに書き込み休息する",
       "implementation_status": "implemented",
@@ -14530,6 +14684,165 @@
         "Assets/Tests/EditMode/ExpeditionSlotInfoTests.cs": "65ad202455a9c8b63c1b885ec880da4189dab002f000232c8c60365779f8500f",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "4243aefd419aa966910e0fd749b6dbe265dcf8f517d4d269377c56eba3d9851b"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "award-discovery-only-in-available-areas",
+      "title": "利用できる区画に入った騎士だけが一度だけ調査報酬を受け取る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs",
+          "symbol": "ExplorationExperience3D.OnTriggerEnter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.CanUseExpeditionScene",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAwardExploration",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs"
+      ],
+      "notes": "#546。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。SurveyReward_ で管理外・先読み・解放中の接触と、有効化後に同じ調査地点を二度訪れた場合を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "51677b53ee938f9572d149a2a823a0be703f859482004d8a278ffa58dbb5992b",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "e234420b35f161b7d39544621bd8b7cec04b64cf9930414bc38008cb2d139157",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs": "be7c56d52c21af24eda9f6a68ef39cb97eee6441fa0b61cf2a67d5180d1a46a7"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
+      "key": "autosave-expedition-arrival-and-completion",
+      "title": "周回後も同じ騎士と枠への到着を記録し、新たな踏破時に保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.SetOrchestrator",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.BindAreaEvents",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.QueueLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnAreaQueued",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.NotifyLoadComplete / TryActivateLoadedArea",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnAreaLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.DiscoverArrival",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnSaveLoaded / CheckCompletion",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.QueueSave",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
+      ],
+      "notes": "#525、#529、#530、#545。Unity 6000.7.0f1 同梱の Roslyn で Game.Core、GameCode、Game.Tests.PlayMode をコンパイル。到着時の訪問記録、入力停止、枠変更、短名の別名解決、復元後の踏破判定を ArrivalAutosave_ で確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d699544aac4a543b2faee6214ffa7af6eadd64262e2275a7494eddfffda41212",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "f2ffd568b7aca3c4f3d4bc2333dc6f5eaaf2ee69bbbdbb4d6a499791458e1c04",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs": "ecc0db19930504c088197c3759382c0f5c5b67fde04c0b34596e789cefb80152",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "959580aef19bd1450fd6d6a4a93b415ceae6012b6b1b7baad5082d5905a52ff0"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
+      "key": "retry-expedition-completion-autosave",
+      "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CheckCompletion",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Advance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.CompleteActive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.OnCompletionSaveFailed",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.RetrySave",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.RetryCompletion",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
+      ],
+      "notes": "#544。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CompletionRetry_ で一度だけ書き込みが失敗する場合の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "14660a8cc6459e310ddfee8e40cd736c2be1a110b67b0237e724230a59f57154",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "bae8b55b6ebe38354e3abf15a700356e02072554d8483380308fcac0693ed7ee",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "708e5a66634eeb7d473b7105ebcb7ae15eb090319223f0985c39ef7d7d334213",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "43bccbe161cb91040a276b56a2813307ba6a537234470374fb014f9ae5aa712a"
       }
     }
   },
@@ -17673,6 +17986,100 @@
     }
   },
   {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "choose-a-slot-after-unreadable-expedition-retry",
+      "title": "敗北後に保存内容が読めない場合も再試行とスロット選択を受け付ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionRetry.cs",
+          "symbol": "ExpeditionRetry.TryPrepare",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.IsCurrentDefeat / TryEnterRetryTitle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.ShowSlotListing",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "#526。敗北時に本体だけが破損した場合と両世代が破損した場合に保存内容を維持して別の枠を再開できること、元の本文が再び読めたときは再挑戦できることを試験する。"
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "hand-off-ui-input-on-expedition-retry",
+      "title": "敗北後にタイトルと遠征の UI 入力を重複させず再挑戦する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition UI Events",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/LongExpeditionTitle.unity",
+          "symbol": "transitionPresentation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Awake / SuspendPresentation",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry / RetireDefeatedExpedition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Update / RestorePresentation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Launch / EnterLoadedWorld",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。"
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "reduce-title-slot-list-full-save-reads",
@@ -20293,63 +20700,6 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "d83830b532e720443eceac6866d7c7c6eaa8be3d1ca1d11dbbf3bf7dfc6df0bb",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "224872193c3b3a349faaf1c3d78164b0077aaf8f23449122443c323dcd8eef2b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3714a0c1a417102c55a9be29b69e3f0f78ce86983cd46f8b4ac09f115a24fe27"
-      }
-    }
-  },
-  {
-    "feature": "DungeonExpedition_AllyRoster",
-    "path": {
-      "key": "navigate-the-sisters-responses-in-camp",
-      "title": "野営地のシスターとの会話で回答を方向キーと決定で選び、探索に戻る",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/Scenes/LongExpedition3D.unity",
-          "symbol": "Expedition/Sister",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/Integration/DialogueSystemBridge.cs",
-          "symbol": "DialogueSystemBridge.OnConversationStarted",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
-          "symbol": "PlayerCharacterInput3D.SuspendGameplayForMenu",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/Integration/DialogueSystemBridge.cs",
-          "symbol": "DialogueSystemBridge.OnConversationResponseMenu",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/Integration/DialogueSystemBridge.cs",
-          "symbol": "DialogueSystemBridge.FocusFirstResponse",
-          "kind": "update"
-        },
-        {
-          "file": "Assets/Integration/DialogueSystemBridge.cs",
-          "symbol": "DialogueSystemBridge.EndConversation",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
-          "symbol": "PlayerCharacterInput3D.ReleaseMenuInput",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
-      ],
-      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。",
-      "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "17806f287f7f639bf13cd1797a17dc2bdae739f09da3481a447f720f3ff51138",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/Scenes/LongExpedition3D.unity": "d43cbee7db6ddc2cc366ca3e69564685c47489d9e37d9f438138f7fa3a123a7f",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs": "cca99ccd430259487f72d53d41e6ff144645ad66a83d1212960cfd49372b9e53"
       }
     }
   },
@@ -23595,51 +23945,6 @@
   {
     "feature": "UISystem_HUD",
     "path": {
-      "key": "project-long-expedition-roads-on-minimap",
-      "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "logic_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
-          "symbol": "LongExpeditionBuilder.BuildReach",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
-          "symbol": "LongExpeditionRoute.ForEachRoad",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
-          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
-          "kind": "update"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
-          "symbol": "ExpeditionWorldMap3D.RenderMinimap / DrawReach",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
-      ],
-      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
-      }
-    }
-  },
-  {
-    "feature": "UISystem_HUD",
-    "path": {
       "key": "place-map-pins-and-follow-them-on-the-expedition-minimap",
       "title": "全体マップでピンを置き、ミニマップで騎士・シスター・ピンを追う",
       "implementation_status": "implemented",
@@ -24032,6 +24337,49 @@
         "Assets/Integration/GoblinReputationTrial.cs": "e739eb50b75a8c33437cb6e3dba85ae867187fbbec5fd87155b6f41eafa0b70a",
         "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
         "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs": "fe6a9357b9acd015dce309893b26cd23f59d1bceab6d4134b183fed6e4d61ccd"
+      }
+    }
+  },
+  {
+    "feature": "Companion3D_EncounterTactics",
+    "path": {
+      "key": "sister-ward-and-sword-respect-ground",
+      "title": "坑道の壁や閉じた門がシスターの支援と剣を遮る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.CanSupport",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.CanSee",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.ConfigureCampParty",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "obstructionLayers",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
+      ],
+      "notes": "地形の裏にいる騎士に防御支援は届かない。闘技場の壁を挟んだ相手には剣が当たらない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "83a7c1f691b2db386bcf3f88315725a65e6e17d431ab86b0f3abf5b1b36d30bc",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "deccbb0b92c5ff6c0c6b20b830f7b3cd2e042949cb0d9b32f1ca7742372544aa"
       }
     }
   },
@@ -24564,6 +24912,51 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "fa28b13fc1efd2f45042f4913fbec1733177973cee89023901ab67832132c183",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5ae62bc627ba5e63d90fd339ad09a63144feef854a9e642f81c9980bdfb0fc30",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "2f26204155552b990e8eba213d7d3d73c0949417c45c740d0fccfdb9335758f9"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "project-long-expedition-roads-on-minimap",
+      "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.BuildReach",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
+          "symbol": "LongExpeditionRoute.ForEachRoad",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
+          "symbol": "ExpeditionWorldMap3D.RenderMinimap / DrawReach",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
     }
   },
@@ -25717,6 +26110,63 @@
     }
   },
   {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "navigate-the-sisters-responses-in-camp",
+      "title": "野営地のシスターとの会話で回答を方向キーと決定で選び、探索に戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition/Sister",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationStarted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.SuspendGameplayForMenu",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationResponseMenu",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.FocusFirstResponse",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.EndConversation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseMenuInput",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
+      ],
+      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。",
+      "verification_hashes": {
+        "Assets/Integration/DialogueSystemBridge.cs": "17806f287f7f639bf13cd1797a17dc2bdae739f09da3481a447f720f3ff51138",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
+        "Assets/Scenes/LongExpedition3D.unity": "d43cbee7db6ddc2cc366ca3e69564685c47489d9e37d9f438138f7fa3a123a7f",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs": "cca99ccd430259487f72d53d41e6ff144645ad66a83d1212960cfd49372b9e53"
+      }
+    }
+  },
+  {
     "feature": "PlayerCombat3D_WeaponActions",
     "path": {
       "key": "expedition-equipment-stances",
@@ -26109,43 +26559,37 @@
   {
     "feature": "LongExpedition3D",
     "path": {
-      "key": "show-reach-objective-boss-and-travel-focus",
-      "title": "仕掛けと会話を併記し、番人の状態と転移先を読み分けられるようにする",
+      "key": "sentinel-burst-approach-radius",
+      "title": "暁鐘の番人が地面攻撃の届く距離まで接近する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
-          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt",
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
+          "symbol": "LongExpeditionBuilder.AddSentinel",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
-          "symbol": "ExpeditionHud3D.LateUpdate / RefreshBoss",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "member.AttackRange",
           "kind": "output"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
-          "symbol": "ExpeditionFastTravel3D.OpenMenu / RenderMenu",
-          "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/UI/ExpeditionMenuSkin.uss",
-          "symbol": "#fast-travel-panel",
+          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
+          "symbol": "GroundAttack3D.ContainsPoint",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs"
       ],
-      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
+      "notes": "第4・12・20区画で命中半径の外側・境界・内側に静止した騎士を攻撃する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "0b9194cab6688a0f3f2a6b7ef59679f88f6fe9afaa6736b367b30a3b0dd586a5",
-        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "099cf6f159f89769be3497d162ab7cb33151539e20fb7dd116e44c8944839739",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "db492adcfcb427ec90a283186978cb84f9ab42913c2a57ac3e32a16f4ce46b62"
       }
     }
   },
@@ -26314,493 +26758,6 @@
     }
   },
   {
-    "feature": "InventorySystem_KeyItemCapacity",
-    "path": {
-      "key": "reuse-empty-inventory-rows-without-exceeding-slot-capacity",
-      "title": "復元時に数量0の行を保持し、通常枠の上限内で再利用する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager.ISaveable.Deserialize",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager.RegularSlotCount",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager.AddItems",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
-          "symbol": "ExpeditionInventoryPage3D.Refresh",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/InventorySystemTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
-      ],
-      "notes": "#561。通常枠には数量が正の鍵以外の品を数える。所持中のスタックを先に埋め、空き行と新規行で同じ空き枠を使う。98枠と99枠で部分取得、再復元、一覧の個数を確認する。"
-    }
-  },
-  {
-    "feature": "EquipmentSystem_EquipUnequip",
-    "path": {
-      "key": "invalidate-loadout-after-expedition-slot-change",
-      "title": "別スロットを経由した後の装備操作を拒否する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D.Open",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
-          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D.CanEdit / Change",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D.Close",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
-      ],
-      "notes": "#564。別のスロットを経由した装備画面では武器を変更しない。新しく開いた画面では同じスロットの再選択後にも武器を変更できる。"
-    }
-  },
-  {
-    "feature": "DungeonExpedition_AllyRoster",
-    "path": {
-      "key": "retire-knight-after-next-cycle-commit",
-      "title": "次周の保存確定後は旧シーンから鍵と探索記録を持ち込ませない",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "compiled",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.Confirm",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
-          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.OnDisable",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.LoadStartScene",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
-          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs"
-      ],
-      "notes": "#553。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CycleIsolation_ で旧闘技場の探索、真鍮の鍵の長押し入力、保存失敗時の続行、保存後の読み込み再試行と復元を検証する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "541e713e63383620a8e518b459d29c65124d7a64e8ff0572cf1eda1404063bb5",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "0cbf190b87707bea808da3587e70f44ffdfa804af9002e22cdd2e1f2af7891a3",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs": "3d7ceb305ed5b3c24fa1c149f70655a15e761dda445835398401ecabb7918457"
-      }
-    }
-  },
-  {
-    "feature": "DungeonExpedition_AllyRoster",
-    "path": {
-      "key": "reject-next-playthrough-after-defeat-or-slot-change",
-      "title": "敗北またはスロット切替で次周の確認を無効にする",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.Open",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
-          "symbol": "GameEvents.OnCharacterDeathResolvedEvent",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.HandleDeath / Refresh",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
-          "symbol": "SaveManager.ActiveSlotRevision / LoadRevision",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.Confirm / SaveContext.IsCurrent / CanStartCycle",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
-          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs"
-      ],
-      "notes": "#527・#564。次周開始は生存中かつ同じ枠の同じ選択世代でのみ許可する。未保存の売却後に敗北した場合は選択を破棄し、再挑戦で所持品を戻して所持金を一度だけ控除する。"
-    }
-  },
-  {
-    "feature": "ExpeditionCheckpoint_SaveAndResume",
-    "path": {
-      "key": "protect-unrestored-expedition-slot",
-      "title": "復元できなかった遠征スロットへの手動保存と自動保存を止める",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
-          "symbol": "ExpeditionSavePoint3D.TryRestoreCurrentSlot",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
-          "symbol": "ExpeditionCheckpoint.TryRestoreCurrentSlot / TryWriteCheckpoint / AutosaveTicket.IsCurrent",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
-          "symbol": "SaveManager.ProtectUnrestoredSlot / CanWriteCheckpoint",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
-          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs"
-      ],
-      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。",
-      "verification_hashes": {}
-    }
-  },
-  {
-    "feature": "DungeonExpedition_AllyRoster",
-    "path": {
-      "key": "award-discovery-only-in-available-areas",
-      "title": "利用できる区画に入った騎士だけが一度だけ調査報酬を受け取る",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "compiled",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs",
-          "symbol": "ExplorationExperience3D.OnTriggerEnter",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
-          "symbol": "LevelStreamingController.CanUseExpeditionScene",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
-          "symbol": "PlayerProgression3D.TryAwardExploration",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs"
-      ],
-      "notes": "#546。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。SurveyReward_ で管理外・先読み・解放中の接触と、有効化後に同じ調査地点を二度訪れた場合を検証する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "51677b53ee938f9572d149a2a823a0be703f859482004d8a278ffa58dbb5992b",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
-        "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "e234420b35f161b7d39544621bd8b7cec04b64cf9930414bc38008cb2d139157",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs": "be7c56d52c21af24eda9f6a68ef39cb97eee6441fa0b61cf2a67d5180d1a46a7"
-      }
-    }
-  },
-  {
-    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
-    "path": {
-      "key": "autosave-expedition-arrival-and-completion",
-      "title": "周回後も同じ騎士と枠への到着を記録し、新たな踏破時に保存する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "compiled",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
-          "symbol": "LevelStreamingController.SetOrchestrator",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.BindAreaEvents",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
-          "symbol": "LevelStreamingOrchestrator.QueueLoad",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.OnAreaQueued",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
-          "symbol": "LevelStreamingOrchestrator.NotifyLoadComplete / TryActivateLoadedArea",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.OnAreaLoaded",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
-          "symbol": "ExpeditionFastTravel3D.DiscoverArrival",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.OnSaveLoaded / CheckCompletion",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.QueueSave",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
-      ],
-      "notes": "#525、#529、#530、#545。Unity 6000.7.0f1 同梱の Roslyn で Game.Core、GameCode、Game.Tests.PlayMode をコンパイル。到着時の訪問記録、入力停止、枠変更、短名の別名解決、復元後の踏破判定を ArrivalAutosave_ で確認する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d699544aac4a543b2faee6214ffa7af6eadd64262e2275a7494eddfffda41212",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "f2ffd568b7aca3c4f3d4bc2333dc6f5eaaf2ee69bbbdbb4d6a499791458e1c04",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs": "ecc0db19930504c088197c3759382c0f5c5b67fde04c0b34596e789cefb80152",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "959580aef19bd1450fd6d6a4a93b415ceae6012b6b1b7baad5082d5905a52ff0"
-      }
-    }
-  },
-  {
-    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
-    "path": {
-      "key": "retry-expedition-completion-autosave",
-      "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "compiled",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.CheckCompletion",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
-          "symbol": "ExpeditionCheckpoint.PendingWrite.Advance",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.CompleteActive",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.OnCompletionSaveFailed",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.RetrySave",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.RetryCompletion",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
-      ],
-      "notes": "#544。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CompletionRetry_ で一度だけ書き込みが失敗する場合の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "14660a8cc6459e310ddfee8e40cd736c2be1a110b67b0237e724230a59f57154",
-        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "bae8b55b6ebe38354e3abf15a700356e02072554d8483380308fcac0693ed7ee",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "708e5a66634eeb7d473b7105ebcb7ae15eb090319223f0985c39ef7d7d334213",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "43bccbe161cb91040a276b56a2813307ba6a537234470374fb014f9ae5aa712a"
-      }
-    }
-  },
-  {
-    "feature": "ExpeditionCheckpoint_Retry3D",
-    "path": {
-      "key": "choose-a-slot-after-unreadable-expedition-retry",
-      "title": "敗北後に保存内容が読めない場合も再試行とスロット選択を受け付ける",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
-          "symbol": "ExpeditionDefeat3D.BeginRetry",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionRetry.cs",
-          "symbol": "ExpeditionRetry.TryPrepare",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
-          "symbol": "ExpeditionDefeat3D.IsCurrentDefeat / TryEnterRetryTitle",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.ShowSlotListing",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.DefeatRecovery.cs",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
-      ],
-      "notes": "#526。敗北時に本体だけが破損した場合と両世代が破損した場合に保存内容を維持して別の枠を再開できること、元の本文が再び読めたときは再挑戦できることを試験する。"
-    }
-  },
-  {
-    "feature": "Companion3D_EncounterTactics",
-    "path": {
-      "key": "sister-ward-and-sword-respect-ground",
-      "title": "坑道の壁や閉じた門がシスターの支援と剣を遮る",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
-          "symbol": "CompanionController3D.CanSupport",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
-          "symbol": "CompanionTactics3D.CanSee",
-          "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
-          "symbol": "LongExpeditionBuilder.ConfigureCampParty",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "obstructionLayers",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
-      ],
-      "notes": "地形の裏にいる騎士に防御支援は届かない。闘技場の壁を挟んだ相手には剣が当たらない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "83a7c1f691b2db386bcf3f88315725a65e6e17d431ab86b0f3abf5b1b36d30bc",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "67909b018c9bdab04fd51ceaf0bfe39c18e9ced54751bc90f13ed1210a84a75b",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "deccbb0b92c5ff6c0c6b20b830f7b3cd2e042949cb0d9b32f1ca7742372544aa"
-      }
-    }
-  },
-  {
-    "feature": "LongExpedition3D",
-    "path": {
-      "key": "sentinel-burst-approach-radius",
-      "title": "暁鐘の番人が地面攻撃の届く距離まで接近する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "unverified",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
-          "symbol": "LongExpeditionBuilder.AddSentinel",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "member.AttackRange",
-          "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ContainsPoint",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs"
-      ],
-      "notes": "第4・12・20区画で命中半径の外側・境界・内側に静止した騎士を攻撃する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "099cf6f159f89769be3497d162ab7cb33151539e20fb7dd116e44c8944839739",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "db492adcfcb427ec90a283186978cb84f9ab42913c2a57ac3e32a16f4ce46b62"
-      }
-    }
-  },
-  {
     "feature": "LongExpedition3D",
     "path": {
       "key": "validate-expedition-scene-registration",
@@ -26846,6 +26803,49 @@
         "tools/check_expedition_scenes.py": "301bffe829a6f405f3f7281d715ca7d05b696980b05f6ee0faa8803e7b982c41",
         "tools/test_check_expedition_scenes.py": "2e6f0135b2fa88b9594487fd6cd5a819387d6f85b88add7119b489968725c847",
         "tools/test_pre_build_validation.sh": "08fc449efa4d31e5ec9dd7dd10e3e9fdf10d5353927a79cc0f2aeec29163c216"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "show-reach-objective-boss-and-travel-focus",
+      "title": "仕掛けと会話を併記し、番人の状態と転移先を読み分けられるようにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate / RefreshBoss",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.OpenMenu / RenderMenu",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionMenuSkin.uss",
+          "symbol": "#fast-travel-panel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "0b9194cab6688a0f3f2a6b7ef59679f88f6fe9afaa6736b367b30a3b0dd586a5",
+        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
     }
   }
