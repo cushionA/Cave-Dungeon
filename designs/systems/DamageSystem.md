@@ -8,6 +8,10 @@ Section: 1 — MVP
 - 入力: DamageData（WeaponSystemが生成）、DataContainer（防御ステータス）
 - 出力: DamageResult、HP変更、状態異常蓄積、OnDamageDealtイベント
 
+## 行動アーマー破壊時の割り込み
+
+[HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) の `interruptAction` は、行動アーマーを削り切ったことによる割り込みの有無を記録する。致死時は偽になる。[DamageReceiver](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) は `result.hitReaction` で怯み・吹き飛びなどを開始する。`interruptAction` を追加の中断命令として処理すると二重に中断する。連続被弾時は最初の怯みを継続することを [3D被弾試験](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs) で確認する。
+
 ## 対象条件の共通契約（2026-10-27）
 
 `AttackInfo.targetPolicy` に対象条件を設定し、`ActionCatalog` / `CombatDataHelper` が登録時に解決して近接・弾・DamageDataへ渡す。`overrideTargets = true` のとき `targets` のビット組合せを使い、`None` は明示的な対象なし。未指定は Attack / Support が Hostile、Recover が Friendly | Self。Supportの味方バフはFriendly等を明示し、効果種別と対象条件を独立して指定できる。

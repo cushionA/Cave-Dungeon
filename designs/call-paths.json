@@ -21316,7 +21316,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
-          "symbol": "ExpeditionKeyBindings.ChangeBinding / MigrateCombatBindings",
+          "symbol": "ExpeditionKeyBindings.ReadSettings / MigrateCombatBindings / WriteSettings",
           "kind": "call"
         }
       ],
