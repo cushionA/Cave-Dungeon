@@ -2122,13 +2122,30 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts()
             => VerifyAuthoredDialogueModeSync(loseTarget: false, verifyManualPriority: true);
 
-        private IEnumerator VerifyAuthoredDialogueModeSync(bool loseTarget, bool verifyManualPriority = false)
+        [UnityTest]
+        public IEnumerator AuthoredDialogueModeSync_UnchangedGuardSaveKeepsDeploymentOrder()
+            => VerifyAuthoredDialogueModeSync(loseTarget: false, saveGuard: true);
+
+        private IEnumerator VerifyAuthoredDialogueModeSync(bool loseTarget, bool verifyManualPriority = false, bool saveGuard = false)
         {
             yield return LoadMock(makeActive: true);
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
             CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             var companion = sister.GetComponent<CompanionController3D>();
+            if (saveGuard)
+            {
+                string id = companion.GetAIConfig().modes[1].modeId;
+                var editor = Find<CompanionAISettingsController>("Expedition companion AI settings");
+                editor.OpenFor(companion);
+                yield return null;
+                var root = editor.GetComponent<UIDocument>().rootVisualElement;
+                Submit(root, "mode-edit-1");
+                SelectTacticsOption(root, "保存");
+                Submit(root, "save-button");
+                Submit(root, "back-button");
+                Assert.AreEqual(id, companion.GetAIConfig().modes[1].modeId);
+            }
             var deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
             var npc = sister.GetComponent<NpcInteraction3D>();
             System.Type dialogueActions = ExpeditionQuest3DScenePlayTests.FindIntegrationType("Game.Runtime.ExpeditionDialogueActions");
