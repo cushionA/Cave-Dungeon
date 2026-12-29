@@ -272,7 +272,7 @@ namespace Game.Runtime
             else if (sell)
             {
                 _status.text = ShopLogic.TrySell(currency, inventory, GameManager.InventoryFavorites, GameManager.ShopBuyback, _shop.BuybackKey,
-                    listing.ItemId, listing.Category, listing.BuyPrice) ? "売却しました" : "売却できる品がありません";
+                    listing.ItemId, listing.Category, listing.BuyPrice, listing.SellPriceLimit) ? "売却しました" : "売却できる品がありません";
             }
             else if (ShopLogic.IsAlreadyOwnedUniqueItem(inventory, listing.ItemId, listing.Category))
             {
@@ -385,7 +385,7 @@ namespace Game.Runtime
             foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _, Button sell) in _rows)
             {
                 if (sell == null) { continue; }
-                int price = ShopLogic.CalculateSellPrice(listing.BuyPrice);
+                int price = ShopLogic.CalculateSellPrice(listing.BuyPrice, listing.SellPriceLimit);
                 sell.text = price > room ? $"売る {room}（所持金上限）" : $"売る {price}";
             }
         }

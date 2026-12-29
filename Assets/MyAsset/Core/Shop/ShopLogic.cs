@@ -52,7 +52,7 @@ namespace Game.Core
         /// 戻り値: 売却成功か。
         /// </summary>
         public static bool TrySell(CurrencyManager currency, InventoryManager inventory,
-            int itemId, ItemCategory category, int buyPrice)
+            int itemId, ItemCategory category, int buyPrice, int sellPriceLimit = 0)
         {
             if (!InventoryManager.CanSell(category))
             {
@@ -65,17 +65,17 @@ namespace Game.Core
                 return false;
             }
 
-            int sellPrice = CalculateSellPrice(buyPrice);
+            int sellPrice = CalculateSellPrice(buyPrice, sellPriceLimit);
             currency.AddFromShop(sellPrice);
             return true;
         }
 
         /// <summary>お気に入りの品を除いて売却し、その店の買い戻しの記録に実入金額で残す。</summary>
         public static bool TrySell(CurrencyManager currency, InventoryManager inventory, InventoryFavorites favorites,
-            ShopBuyback buyback, string storeKey, int itemId, ItemCategory category, int buyPrice)
+            ShopBuyback buyback, string storeKey, int itemId, ItemCategory category, int buyPrice, int sellPriceLimit = 0)
         {
             int before = currency.Balance;
-            if (favorites.IsFavorite(category, itemId) || !TrySell(currency, inventory, itemId, category, buyPrice)) { return false; }
+            if (favorites.IsFavorite(category, itemId) || !TrySell(currency, inventory, itemId, category, buyPrice, sellPriceLimit)) { return false; }
             buyback.Record(storeKey, new ShopBuyback.Entry(itemId, category, currency.Balance - before));
             return true;
         }
@@ -100,10 +100,11 @@ namespace Game.Core
             return BuybackResult.Bought;
         }
 
-        /// <summary>売却価格計算。buyPrice * k_SellPriceRatio (切り捨て)。</summary>
-        public static int CalculateSellPrice(int buyPrice)
+        /// <summary>売値は買値の4割を切り捨て、個別の上限があれば適用する。</summary>
+        public static int CalculateSellPrice(int buyPrice, int sellPriceLimit = 0)
         {
-            return (int)(buyPrice * k_SellPriceRatio);
+            int price = (int)(buyPrice * k_SellPriceRatio);
+            return sellPriceLimit > 0 ? System.Math.Min(sellPriceLimit, price) : price;
         }
     }
 }

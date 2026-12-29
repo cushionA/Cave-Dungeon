@@ -669,6 +669,44 @@
   {
     "feature": "ExpeditionShop_BuySell3D",
     "path": {
+      "key": "trade-renewable-draughts-at-one-coin",
+      "title": "再開後も補給できる回復薬を1円で売却する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+          "symbol": "listings / sellPriceLimit",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs",
+          "symbol": "ExpeditionShopCatalog3D.Listing.SellPriceLimit",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TrySell / CalculateSellPrice",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.Trade / UpdateBalance",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
+      ],
+      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionShop_BuySell3D",
+    "path": {
       "key": "trade-at-authored-3d-mock-merchant",
       "title": "遠征モックの店員を長押しで開き購入・売却と保存を行う",
       "implementation_status": "implemented",
@@ -1064,7 +1102,7 @@
       "title": "店員の区画と進行フラグで商品を購入できるようにする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset",
@@ -1145,29 +1183,11 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 実配置の弩は未所持の試験スロットで購入し、同じ画面での再購入は「すでに所持しています」と表示して所持数と残高を維持することを確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 56件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 56件成功。",
-      "verification_hashes": {
-        "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
-        "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
-        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "a01b9d6239a8679d5c4a0c552f41f7236abee29e88c752cb0a8229e49801df89",
-        "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "0fa9d84af282ccac9ab26db686cef4bcfe54b026e4489185e2efc01b031ee2f7",
-        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "71cc7a40864096b7ce6cedc48c00ded5ce2a1478117afd3246ec1cd2c769ab0e",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "e2fd0318db9e72e933b1f48122caa3dc2baa81c4d81d5f4039a47aede1ba083d",
-        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
-        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c"
-      }
+      "notes": "店員のシーンと進行を記録する区画に応じて購入条件を照合する。#539 で旧版の弩の販売を終了し、通常遠征は測量報告と番人撃破、暁鐘は第4区画の番人撃破で重弩を販売する。現行試験は AuthoredMockMerchant_。",
+      "verification_hashes": {}
     }
   },
   {

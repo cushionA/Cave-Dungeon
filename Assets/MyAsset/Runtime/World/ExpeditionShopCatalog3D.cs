@@ -18,6 +18,12 @@ namespace Game.Runtime
             [SerializeField] private bool useConsumableDefinition;
             [SerializeField] private ConsumableDefinition consumable;
             [SerializeField] private FlagConditionSet purchaseConditions;
+            [SerializeField, Min(0), Tooltip("0なら通常の売値。正の値ならこの金額を上限とする。")]
+            private int sellPriceLimit;
+            [SerializeField, Tooltip("共通の商品に別の解禁条件を使う店のシーンパス。")]
+            private string alternateShopMap;
+            [SerializeField] private string alternateProgressMap;
+            [SerializeField] private FlagConditionSet alternateConditions;
 
             [SerializeField] private bool hasLimitedStock;
             [SerializeField, Min(0)] private int stockLimit;
@@ -33,6 +39,7 @@ namespace Game.Runtime
             public ItemCategory Category => useConsumableDefinition ? ItemCategory.Consumable : category;
             public string DisplayName => useConsumableDefinition ? Definition?.DisplayName : displayName;
             public int BuyPrice => buyPrice;
+            public int SellPriceLimit => sellPriceLimit;
             public int MaxStack => useConsumableDefinition ? Definition?.MaxStack ?? 0 : maxStack;
 
             public Listing(int itemId, ItemCategory category, string displayName, int buyPrice, int maxStack)
@@ -49,12 +56,19 @@ namespace Game.Runtime
                 useConsumableDefinition = false;
                 consumable = null;
                 this.purchaseConditions = purchaseConditions;
+                sellPriceLimit = 0;
+                alternateShopMap = null;
+                alternateProgressMap = null;
+                alternateConditions = default;
                 hasLimitedStock = false;
                 stockLimit = 0;
                 listingId = null;
             }
 
-            internal bool CanPurchase(FlagManager flags, string mapId) => purchaseConditions.IsMet(flags, mapId);
+            internal bool CanPurchase(FlagManager flags, string mapId)
+                => !string.IsNullOrEmpty(alternateShopMap) && mapId == alternateShopMap
+                    ? alternateConditions.IsMet(flags, alternateProgressMap)
+                    : purchaseConditions.IsMet(flags, mapId);
 
             internal bool IsValid => ItemId >= 0 && BuyPrice > 0 && MaxStack > 0
                 && !string.IsNullOrWhiteSpace(DisplayName) && Enum.IsDefined(typeof(ItemCategory), Category);
