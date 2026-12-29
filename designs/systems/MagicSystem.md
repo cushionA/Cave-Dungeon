@@ -37,7 +37,7 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 [ActionCatalog](../../Assets/MyAsset/Runtime/Combat/ActionCatalog.cs) は技名、倍率、属性、攻撃特性、ガードとアーマーへのダメージ、ジャストガード耐性、ノックバックを [AttackMotionData](../../Assets/MyAsset/Core/Combat/AttackMotionData.cs) にまとめる。装備元は `Entry.equipmentSource` で指定する。[MagicDefinition](../../Assets/MyAsset/Core/Combat/Magic/MagicDefinition.cs) の対応する9欄は公開のシリアライズ形式を保つため残し、登録時には設定しない。追跡中のアセットとスクリプトにこれらの旧欄を読み出す設定や反射による参照は見つからなかった。
 
-消費量は行動定義、入力受付時間は `AttackExecutionSettings`、連続命中は `repeatHits` で決める。`AttackMotionData` の `actionName`、`staminaCost`、`mpCost`、`maxHitCount`、`inputWindow` は [変換のテスト](../../Assets/Tests/EditMode/CombatDataHelperTests.cs) が保証する公開値として維持する。[破壊物への射撃判定](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.ScenePropShot.cs) は `ActionCatalog.Entry.projectile` を参照する。
+消費量は行動定義、入力受付時間は `AttackExecutionSettings`、連続命中は `repeatHits` で決める。`AttackMotionData` の `actionName`、`staminaCost`、`mpCost`、`maxHitCount`、`inputWindow` は [変換のテスト](../../Assets/Tests/EditMode/CombatDataHelperTests.cs) が保証する公開値として維持する。`ActionCatalog.Entry.projectile` も登録時の弾の有無を示す値として維持し、[登録値のテスト](../../Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs) で確認する。
 
 [追加弾の発射](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) では、基本弾と同じ魔法定義と攻撃データを読み取り専用で渡し、各弾の `BulletProfile` だけを選んで発射時に固定する。登録後の編集や別の詠唱と干渉しないよう、カタログと実行時の追加弾配列、状態付与の配列は別に複製する。
 
