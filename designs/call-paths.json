@@ -11985,6 +11985,54 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "retire-knight-after-next-cycle-commit",
+      "title": "次周の保存確定後は旧シーンから鍵と探索記録を持ち込ませない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Confirm",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.OnDisable",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.LoadStartScene",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs"
+      ],
+      "notes": "#553。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CycleIsolation_ で旧闘技場の探索、真鍮の鍵の長押し入力、保存失敗時の続行、保存後の読み込み再試行と復元を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "541e713e63383620a8e518b459d29c65124d7a64e8ff0572cf1eda1404063bb5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "0cbf190b87707bea808da3587e70f44ffdfa804af9002e22cdd2e1f2af7891a3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs": "3d7ceb305ed5b3c24fa1c149f70655a15e761dda445835398401ecabb7918457"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "begin-next-expedition-playthrough",
       "title": "クリア後の確認から次周を保存し、開始シーンへ移る",
       "implementation_status": "implemented",
