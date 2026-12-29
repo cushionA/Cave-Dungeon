@@ -101,6 +101,7 @@ namespace Game.Runtime
             public GroundAttackWarning3D.Lease warning;
             public ExplosiveContact explosiveContact;
             public EncounterCombat3D.ProjectileObstructionRecipient obstructionRecipient;
+            public BossEncounter3D.ShotOutcome bossShots;
 
             public float Speed => Mathf.Max(0f, profile.speed + profile.acceleration * elapsed);
         }
@@ -358,6 +359,10 @@ namespace Game.Runtime
                 && context.Belong == CharacterBelong.Enemy)
             {
                 shot.obstructionRecipient = EncounterCombat3D.CaptureProjectileObstructionRecipient(owner);
+            }
+            if (magic.magicType == MagicType.Attack && (context.Belong & CharacterBelong.Enemy) != 0)
+            {
+                shot.bossShots = EncounterCombat3D.CaptureBossShots(owner);
             }
             shot.canReleaseExplicitLock = shot.explicitTarget.IsValid;
             return shot;
@@ -641,6 +646,7 @@ namespace Game.Runtime
         {
             ActorRef newOwner = contact.reflector;
             Vector3 impact = shot.position + shot.direction * contact.distance;
+            shot.bossShots = null;
             shot.reflectedFrom = shot.context.Owner;
             shot.context = shot.context.Reflect(newOwner, _data.GetFlags(newOwner.Hash).Belong);
             shot.shape.targetLayers = shot.shape.targetLayers.value | shot.shooterLayerMask;

@@ -12,6 +12,7 @@ namespace Game.Runtime
         private int _objectHash;
         private SituationalBonusConfig _bonusConfig = SituationalBonusConfig.Default;
 
+        internal BossEncounter3D ArenaEncounter { get; set; }
         public int ObjectHash => _objectHash;
         public bool IsAlive => _character != null && _character.IsAlive;
 
@@ -124,7 +125,7 @@ namespace Game.Runtime
         {
             CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
-                || target == null || !target.IsAlive
+                || target == null || !target.IsAlive || (ArenaEncounter != null && !ArenaEncounter.IsRunning)
                 || target.Actor != attack.defenderRef || target.gameObject.scene.GetPhysicsScene() != world)
             {
                 return default;
