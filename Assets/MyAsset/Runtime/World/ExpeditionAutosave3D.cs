@@ -20,6 +20,8 @@ namespace Game.Runtime
         private ExpeditionFastTravel3D arrivalTravel;
         [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
         private string completionFlag;
+        [SerializeField, Tooltip("対象区画で番人を倒したときに立つローカルフラグ。")]
+        private string victoryFlag;
 
         private SaveManager _saves;
         private FlagManager _flags;
@@ -33,6 +35,7 @@ namespace Game.Runtime
             public ExpeditionEntryTiming.Trace Timing;
 
             public bool RecordsCompletion;
+            public bool RecordsVictory;
             private readonly int _cycle;
             private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
@@ -48,7 +51,8 @@ namespace Game.Runtime
             public bool IsCurrent() => World != null && World == GameManager.Instance && Point != null
                 && _cycle == GameManager.Playthrough.CycleNumber
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
-                && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
+                && ((Point.TryGetKnight(out ActorRef actor) && actor == Actor)
+                    || (RecordsVictory && GameManager.Actors.IsCurrent(Actor) && Point.IsCurrentDefeatedKnight(Actor)));
 
             public ExpeditionCheckpoint.PendingWrite Begin(bool capturePreview)
                 => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent, Timing, capturePreview) : null;
@@ -88,7 +92,11 @@ namespace Game.Runtime
             if (_controller != null) { _controller.OrchestratorChanged -= BindAreaEvents; }
             _controller = null;
             BindAreaEvents(null);
-            if (_flags != null) { _flags.Changed -= CheckCompletion; }
+            if (_flags != null)
+            {
+                _flags.Changed -= CheckCompletion;
+                _flags.LocalFlagRaised -= OnLocalFlagRaised;
+            }
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             _flags = null;
             _saves = null;
@@ -110,12 +118,14 @@ namespace Game.Runtime
 
         private void BindStreaming()
         {
-            if (_flags == null && !string.IsNullOrEmpty(completionFlag) && GameManager.Flags != null && GameManager.Saves != null)
+            if (_flags == null && (!string.IsNullOrEmpty(completionFlag) || !string.IsNullOrEmpty(victoryFlag))
+                && GameManager.Flags != null && GameManager.Saves != null)
             {
                 _flags = GameManager.Flags;
                 _saves = GameManager.Saves;
-                _completed = _flags.GetGlobalFlag(completionFlag);
-                _flags.Changed += CheckCompletion;
+                RestoreCompletion(_saves.LastLoadedSlot?.slotIndex == _saves.ActiveSlotIndex);
+                if (!string.IsNullOrEmpty(completionFlag)) { _flags.Changed += CheckCompletion; }
+                if (!string.IsNullOrEmpty(victoryFlag)) { _flags.LocalFlagRaised += OnLocalFlagRaised; }
                 _saves.Loaded += OnSaveLoaded;
             }
             if (_controller != null || areaPaths == null || areaPaths.Length == 0 || GameManager.LevelStreaming == null) { return; }
@@ -173,7 +183,20 @@ namespace Game.Runtime
         private void OnSaveLoaded(int _)
         {
             _failedCompletion = null;
-            _completed = _flags.GetGlobalFlag(completionFlag);
+            RestoreCompletion(true);
+        }
+
+        private void RestoreCompletion(bool sameSlot)
+        {
+            _completed = !string.IsNullOrEmpty(completionFlag) && _flags.GetGlobalFlag(completionFlag);
+            // 旧セーブは鐘の記録だけを持ち、次周の解禁情報がない。
+            if (sameSlot && _completed) { GameManager.NextPlaythrough?.MarkCleared(); }
+        }
+
+        private void OnLocalFlagRaised(string map, string flag)
+        {
+            if (flag != victoryFlag || areaPaths == null || Array.IndexOf(areaPaths, map) < 0) { return; }
+            QueueSave(victory: true);
         }
 
         private void CheckCompletion()
@@ -182,7 +205,9 @@ namespace Game.Runtime
             bool completed = _flags.GetGlobalFlag(completionFlag);
             bool justCompleted = completed && !_completed;
             _completed = completed;
-            if (justCompleted) { QueueSave(completion: true); }
+            if (!justCompleted) { return; }
+            GameManager.NextPlaythrough?.MarkCleared();
+            QueueSave(completion: true);
         }
 
         internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && _completed
@@ -200,7 +225,7 @@ namespace Game.Runtime
             if (state == ChallengeState.Completed) { QueueSave(); }
         }
 
-        private void QueueSave(bool completion = false)
+        private void QueueSave(bool completion = false, bool victory = false)
         {
             GameManager world = GameManager.Instance;
             SaveManager saves = GameManager.Saves;
@@ -211,10 +236,18 @@ namespace Game.Runtime
             if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent())
             {
                 _pending.RecordsCompletion |= completion;
-                return;
+                _pending.RecordsVictory |= victory;
             }
-            // 撃破・到達の同じフレームの通知を処理し終えるまで待つ。装置の無効化だけでは予約を取り消さない。
-            _pending = new PendingSave(world, saves, savePoint, actor) { RecordsCompletion = completion };
+            else
+            {
+                _pending = new PendingSave(world, saves, savePoint, actor)
+                {
+                    RecordsCompletion = completion,
+                    RecordsVictory = victory,
+                };
+            }
+            // 撃破報酬は死亡通知前に反映済み。残弾が騎士に当たる前に保存内容を確定する。
+            if (victory && _active == null) { BeginPending(); }
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
@@ -224,11 +257,11 @@ namespace Game.Runtime
 
         private IEnumerator SaveOnNextFrame(GameManager world)
         {
-            while (_pending != null && ReferenceEquals(_runnerWorld, world))
+            while ((_pending != null || _active != null) && ReferenceEquals(_runnerWorld, world))
             {
                 yield return null;
                 if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
-                BeginPending();
+                if (_active == null) { BeginPending(); }
                 while (_active != null)
                 {
                     bool writing = _active.HasStartedWriting;

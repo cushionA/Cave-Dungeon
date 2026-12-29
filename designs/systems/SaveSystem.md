@@ -214,7 +214,7 @@ public class SaveDataStore
 
 [ビルドコマンド](../../tools/build_player.py) で `--scenes long-expedition` を選ぶと、Player のコンパイル時にだけ `CAVE_LONG_EXPEDITION` を追加する。[起動シーン](../../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) は Addressables から `LongExpeditionTitle` を開く。`--scenes expedition` と既定の起動シーンは従来どおり `ExpeditionTitle` を開き、`ExpeditionMock3D` に保存する。
 
-[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。踏破フラグ `long-expedition.complete` が偽から真に変わったときも保存する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。各番人の区画フラグ `long-expedition.boss.defeated` が初めて立ったとき、撃破報酬・宝箱・仕掛けを含むスロットを保存する。復帰地点は野営地のまま。残った弾で騎士が死亡しても、撃破時に取得した内容の書き込みを続け、再挑戦には通常の所持金ペナルティを一度適用する。最後の番人を倒しただけでは次周に進めない。第24区画で鐘を鳴らすと踏破フラグ `long-expedition.complete` が立ち、現在のスロットと周回で次周を解禁して再度保存する。旧セーブでは踏破フラグから解禁状態を復元する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
 
 踏破記録の取得中に例外が発生した場合やディスクへの書き込みに失敗した場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。周回パネルの再有効化時にも同じ野営地の自動保存の状態を参照し、保存に成功したときとロード時に失敗の記録を消す。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
 
