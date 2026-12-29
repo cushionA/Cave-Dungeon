@@ -4675,6 +4675,7 @@ MonoBehaviour:
   encounters: []
   arrivalTravel: {fileID: 1606096599}
   completionFlag: long-expedition.complete
+  victoryFlag: long-expedition.boss.defeated
 --- !u!114 &751845506
 MonoBehaviour:
   m_ObjectHideFlags: 0

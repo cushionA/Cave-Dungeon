@@ -32,6 +32,8 @@ namespace Game.Core
 
         /// <summary>フラグの真偽が変わったときに通知する。スロットの復元完了はSaveManager.Loadedで通知する。</summary>
         public event Action Changed;
+        /// <summary>プレイ中に偽から真になった区画フラグだけを通知する。復元時は通知しない。</summary>
+        public event Action<string, string> LocalFlagRaised;
 
         public FlagManager()
         {
@@ -112,7 +114,9 @@ namespace Game.Core
             Dictionary<string, bool> localFlags = GetOrCreateLocalFlags(mapId);
             bool changed = (localFlags.TryGetValue(flagId, out bool previous) && previous) != value;
             localFlags[flagId] = value;
-            if (changed) { Changed?.Invoke(); }
+            if (!changed) { return; }
+            if (value) { LocalFlagRaised?.Invoke(mapId, flagId); }
+            Changed?.Invoke();
         }
 
         /// <summary>現在マップのローカルフラグを取得する。未設定またはマップ未切替時はfalse。</summary>

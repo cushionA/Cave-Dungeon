@@ -14,9 +14,9 @@ namespace Game.Core
 
             /// <summary>保存内容はこの呼び出しで固定する。画像だけを後のフレームで受け取れる。</summary>
             public PendingWrite BeginWithPreview(string scenePath, string savePointId, in CharacterVitals vitals,
-                Func<bool> canCommit, Task<byte[]> preview)
+                Func<bool> canCommit, Task<byte[]> preview, PendingWrite predecessor = null)
             {
-                if (!IsCurrent(_saves, _store) || canCommit?.Invoke() == false
+                if (!CanCapture(predecessor) || canCommit?.Invoke() == false
                     || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
                     || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
                 {
@@ -27,13 +27,13 @@ namespace Game.Core
                 try
                 {
                     SaveSlotData candidate = _saves.CaptureSlot(_slot, forWorker: true, funds: funds);
-                    if (candidate == null || !IsCurrent(_saves, _store) || canCommit?.Invoke() == false) { return null; }
+                    if (candidate == null || !CanCapture(predecessor) || canCommit?.Invoke() == false) { return null; }
                     candidate.entries[k_SaveId] = new Snapshot
                     {
                         scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
                         mp = vitals.currentMp, stamina = vitals.currentStamina, armor = vitals.currentArmor,
                     };
-                    PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds, preview);
+                    PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds, preview, predecessor);
                     funds = null;
                     return pending;
                 }
@@ -43,6 +43,16 @@ namespace Game.Core
                     return PendingWrite.CaptureFailure();
                 }
                 finally { funds?.Dispose(); }
+            }
+
+            private bool CanCapture(PendingWrite predecessor)
+            {
+                if (!MatchesSelection(_saves, _store)) { return false; }
+                ulong disk = _store.GetSlotRevision(_slot);
+                // 先行分がファイル置換済みで、反映待ちの間も内容を取得する。書き込み前に After で成功を照合する。
+                return disk == _diskRevision || (predecessor != null && predecessor.Saves == _saves
+                    && predecessor.Store == _store && predecessor.Slot == _slot
+                    && predecessor.DiskRevision == _diskRevision && disk == _diskRevision + 1);
             }
 
             internal bool PublishCommittedSlot(SaveSlotData candidate)
@@ -64,7 +74,9 @@ namespace Game.Core
 
         public sealed class PendingWrite
         {
-            private readonly AutosaveTicket _ticket;
+            private AutosaveTicket _ticket;
+            private PendingWrite _predecessor;
+            private SaveDataStore.CheckpointSource _source;
             private readonly SaveSlotData _candidate;
             private readonly CurrencyManager.Checkpoint _funds;
             private readonly Func<bool> _canCommit;
@@ -76,12 +88,12 @@ namespace Game.Core
             private Task<bool> _completion;
             private bool _finished;
             private volatile bool _abandoned;
-            private readonly object _generation;
+            private object _generation;
             private readonly SynchronizationContext _ownerContext;
 
             internal readonly SaveManager Saves;
             internal readonly SaveDataStore Store;
-            internal readonly ulong DiskRevision;
+            internal ulong DiskRevision { get; private set; }
             internal int Slot => _candidate.slotIndex;
             public bool HasStartedWriting => _prepared != null;
             public bool Succeeded { get; private set; }
@@ -98,7 +110,7 @@ namespace Game.Core
             internal static PendingWrite CaptureFailure() => new PendingWrite();
 
             internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
-                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds, Task<byte[]> preview)
+                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds, Task<byte[]> preview, PendingWrite predecessor)
             {
                 _ticket = ticket;
                 _generation = saves.AutosaveGeneration;
@@ -110,7 +122,9 @@ namespace Game.Core
                 DiskRevision = diskRevision;
                 _canCommit = canCommit;
                 _preview = preview;
-                if (preview == null || preview.IsCompleted) { StartWriting(); }
+                _source = funds.Source;
+                _predecessor = predecessor;
+                if (predecessor == null && (preview == null || preview.IsCompleted)) { StartWriting(); }
             }
 
             private void StartWriting()
@@ -125,7 +139,7 @@ namespace Game.Core
                 }
                 else if (_preview?.IsFaulted == true) { _ = _preview.Exception; }
                 _preview = null;
-                SaveDataStore.CheckpointSource source = _funds.Source;
+                SaveDataStore.CheckpointSource source = _source;
                 _prepared = Task.Run(() => Store.PrepareAutosave(_candidate, source));
             }
 
@@ -170,6 +184,24 @@ namespace Game.Core
                 if (_finished) { return true; }
                 try
                 {
+                    if (_predecessor != null)
+                    {
+                        // 撃破時の内容と通貨は取得済み。直前の書き込みが確定してから保存元を照合する。
+                        if (!_predecessor._finished)
+                        {
+                            if (!wait) { return false; }
+                            _predecessor.Finish();
+                        }
+                        if (_predecessor.Succeeded && !_ticket.IsCurrent(Saves, Store))
+                        {
+                            _ticket = _ticket.After(_predecessor);
+                            if (!_ticket.IsCurrent(Saves, Store)) { Abandon(); return true; }
+                            DiskRevision = _predecessor.DiskRevision + 1;
+                            _generation = Saves.AutosaveGeneration;
+                            _source = _predecessor._candidate.source;
+                        }
+                        _predecessor = null;
+                    }
                     if (_completion == null)
                     {
                         if (_prepared == null)
@@ -180,7 +212,7 @@ namespace Game.Core
                                 return true;
                             }
                             // 終了時にメインスレッドを待つ GPU コールバックと相互待ちにしない。
-                            if (!wait && !_preview.IsCompleted && ++_previewPolls < k_MaxPreviewPolls) { return false; }
+                            if (!wait && _preview != null && !_preview.IsCompleted && ++_previewPolls < k_MaxPreviewPolls) { return false; }
                             StartWriting();
                         }
                         if (!wait && !_prepared.IsCompleted) { return false; }

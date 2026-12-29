@@ -61,6 +61,66 @@
   {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
+      "key": "save-warden-victory-and-unlock-cycle-at-bell",
+      "title": "暁鐘の番人撃破を保存し、鐘で次周を解禁する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.MakeCamp",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "ExpeditionAutosave3D.victoryFlag / completionFlag",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
+          "symbol": "FlagManager.SetLocalFlag / LocalFlagRaised",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnLocalFlagRaised / CheckCompletion / RestoreCompletion",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.BeginAutosave",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.MatchesSelection / IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.BeginWithPreview / PendingWrite.Advance",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.MarkCleared / CanBeginNext",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
+      ],
+      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。Screenshot_VictoryDuringPreviousPromotion で取得中のファイル置換を検証する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
       "key": "load-expedition-scenes-and-assets-from-the-local-catalog",
       "title": "起動シーンからローカルカタログでタイトルと遠征を開く",
       "implementation_status": "implemented",

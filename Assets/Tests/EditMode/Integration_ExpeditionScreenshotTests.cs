@@ -137,6 +137,48 @@ namespace Game.Tests.EditMode
         private ExpeditionCheckpoint.AutosaveTicket Ticket() => new(_world.Saves, _store);
 
         [Test]
+        public void Screenshot_VictoryDuringPreviousPromotion_KeepsBothAcceptedSnapshots()
+        {
+            using var replaced = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            _store.AutosaveReplacedForTest = () =>
+            {
+                replaced.Set();
+                if (!release.Wait(TimeSpan.FromSeconds(10))) { throw new TimeoutException(); }
+            };
+            var first = Ticket().Begin(k_World, "arrival", _vitals, null, Pixels(1));
+            var next = Ticket();
+            ExpeditionCheckpoint.PendingWrite victory;
+            try
+            {
+                // 撃破の取得中に到着時のファイルだけが確定し、メインスレッドへの反映は後になる。
+                victory = next.BeginWithPreview(k_World, "victory", _vitals, () =>
+                {
+                    return SpinWait.SpinUntil(() =>
+                    {
+                        first.Poll();
+                        return replaced.IsSet;
+                    }, TimeSpan.FromSeconds(5));
+                }, Task.FromResult(Pixels(2)), first);
+            }
+            finally
+            {
+                _store.AutosaveReplacedForTest = null;
+                release.Set();
+                first.Finish();
+            }
+            Assert.IsTrue(first.Succeeded);
+            Assert.NotNull(victory);
+            victory.Finish();
+            Assert.IsTrue(victory.Succeeded);
+            Assert.AreEqual("victory", List().SavePointId);
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(2)));
+            File.Delete(_file);
+            Assert.AreEqual("arrival", List().SavePointId);
+            Assert.That(List().Screenshot, Is.EqualTo(Pixels(1)));
+        }
+
+        [Test]
         public void Screenshot_LateReadback_PreservesAcceptedStateAndOwnImage()
         {
             var image = new TaskCompletionSource<byte[]>();

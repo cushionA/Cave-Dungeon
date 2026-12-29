@@ -32,10 +32,13 @@ namespace Game.Core
                 _diskRevision = store.GetSlotRevision(_slot);
             }
 
-            public bool IsCurrent(SaveManager saves, SaveDataStore store) => _saves != null && _saves == saves
+            public bool IsCurrent(SaveManager saves, SaveDataStore store) =>
+                MatchesSelection(saves, store) && _store.GetSlotRevision(_slot) == _diskRevision;
+
+            private bool MatchesSelection(SaveManager saves, SaveDataStore store) => _saves != null && _saves == saves
                 && _store == store && !_saves.IsApplyingLoad && _saves.ActiveSlotIndex == _slot
                 && _saves.LoadRevision == _loadRevision && _saves.ActiveSlotRevision == _selectionRevision
-                && _saves.GetSlotRevision(_slot) == _slotRevision && _store.GetSlotRevision(_slot) == _diskRevision
+                && _saves.GetSlotRevision(_slot) == _slotRevision
                 && _saves.CanWriteCheckpoint(_slot);
         }
 

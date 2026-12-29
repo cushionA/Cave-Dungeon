@@ -197,6 +197,7 @@ namespace Game.Editor
             Set(travel, "unloadDepartureOnTravel", true);
             Set(autosave, "arrivalTravel", travel);
             Set(autosave, "completionFlag", k_FinaleFlag);
+            Set(autosave, "victoryFlag", k_SentinelFlag);
             Set(travel, "destinations.Array.size", count + 1);
             Set(travel, "destinations.Array.data[0].displayName", "野営地");
             Set(map, "areas.Array.size", count + 1);
