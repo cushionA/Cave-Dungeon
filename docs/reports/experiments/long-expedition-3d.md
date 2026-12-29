@@ -37,7 +37,7 @@
 
 - [共通素材](../../../Assets/MyAsset/Data/LongExpedition/)の壁は順に `Waterway`、`Kiln`、`Geode`、`Wind`、`Archives`、`Belfry`。プレハブの参照と幅20 m の衝突判定を残して見た目を替える。床は `Reach01Floor.mat` から `Reach24Floor.mat` まで独立している。
 - 敵は `PLACEHOLDER_LongBolt`、`LongBurst`、`LongCaptain`、`LongSentinel` の4種（いずれも `PLACEHOLDER_` 付き）。ルートの戦闘設定、当たり判定、参照先を保ち、`Visual/Body` の表示を差し替える。仕掛けと宝箱は `LongExpeditionRelay` と `LongExpeditionCache`、転移地点は `Waystone`。GUID を保つため .meta を維持する。
-- 区画ごとの微調整は [Reach01〜24](../../../Assets/Scenes/LongExpedition/) を直接編集する。まとめて作り直す場合は [経路](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・野営地・全24区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
+- 区画ごとの微調整は [Reach01〜24](../../../Assets/Scenes/LongExpedition/) を直接編集する。ミニマップを含めて経路を変えるときは [共有する経路データ](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) も更新する。まとめて作り直す場合は [区画の生成](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・野営地・全24区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
 
 ## 区画の登録を確認する
 

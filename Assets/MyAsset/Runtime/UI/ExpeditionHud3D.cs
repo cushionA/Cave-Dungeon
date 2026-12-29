@@ -8,6 +8,7 @@ using UnityEngine.UIElements;
 
 namespace Game.Runtime
 {
+    [DefaultExecutionOrder(110)] // ミニマップの表示切替後に、同じフレームでボス欄の余白を更新する。
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionHud3D : MonoBehaviour
     {
@@ -143,7 +144,7 @@ namespace Game.Runtime
         private PlayerCombatLoadout3D _loadout;
         private bool _showingStance;
         private VisualElement _root;
-        private VisualElement _bossPanel, _bossHp;
+        private VisualElement _bossPanel, _bossHp, _minimap;
         private PartyMember _knightRow, _sisterRow;
         private const double k_TacticNoticeSeconds = 2d;
         private const double k_CombatNoticeSeconds = 0.75d;
@@ -207,6 +208,7 @@ namespace Game.Runtime
                     _balance = null;
                     _selection = null;
                     _cooldown = null;
+                    _minimap = null;
                     _bossStatus = null;
                     _tacticNotice = null;
                 }
@@ -230,9 +232,9 @@ namespace Game.Runtime
                 _order.text = _showingStance ? $"弱 {moves.stanceLight?.attackName}　強 {moves.stanceHeavy?.attackName}"
                     : $"号令　{GroupBattleHud3D.OrderName(order)}";
             }
-            string prompt = player.GetInteractionPrompt(out bool lever);
-            SetPrompt(_interaction, lever ? prompt : null);
-            SetPrompt(_guide, lever ? null : prompt ?? NearbyLandmark());
+            string prompt = player.GetInteractionPrompt(out bool lever, out string objective);
+            SetPrompt(_interaction, lever || objective != null ? prompt : null);
+            SetPrompt(_guide, lever ? null : objective ?? prompt ?? NearbyLandmark());
             RefreshCooperation(barrier?.IsVanished == true ? default : companion);
             RefreshTacticNotice();
             RefreshBoss();
@@ -468,6 +470,13 @@ namespace Game.Runtime
             int maxHp = data.GetVitalLimits(hash).maxHp;
             int phase = battle.CurrentPhase;
             Show(_bossPanel, true);
+            if (_minimap == null || _minimap.panel != _root.panel)
+            {
+                _minimap = _root.panel?.visualTree.Q("expedition-minimap");
+            }
+            bool hasMap = _minimap != null && _minimap.style.display.value != DisplayStyle.None;
+            float inset = hasMap ? ExpeditionWorldMap3D.MinimapInset : 0f;
+            if (_bossPanel.style.marginRight.value.value != inset) { _bossPanel.style.marginRight = inset; }
             if (_bossStatus == (boss.Actor, hp, maxHp, phase)) { return; }
             if (!_bossStatus.HasValue || _bossStatus.Value.hp != hp || _bossStatus.Value.maxHp != maxHp)
             {

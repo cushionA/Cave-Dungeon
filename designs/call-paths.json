@@ -18028,6 +18028,58 @@
     }
   },
   {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "hand-off-ui-input-on-expedition-retry",
+      "title": "敗北後にタイトルと遠征の UI 入力を重複させず再挑戦する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition UI Events",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/LongExpeditionTitle.unity",
+          "symbol": "transitionPresentation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Awake / SuspendPresentation",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry / RetireDefeatedExpedition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Update / RestorePresentation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Launch / EnterLoadedWorld",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。"
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "reduce-title-slot-list-full-save-reads",
@@ -24915,6 +24967,51 @@
     }
   },
   {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "project-long-expedition-roads-on-minimap",
+      "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.BuildReach",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
+          "symbol": "LongExpeditionRoute.ForEachRoad",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
+          "symbol": "ExpeditionWorldMap3D.RenderMinimap / DrawReach",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
+      }
+    }
+  },
+  {
     "feature": "DamageSystem_StatusEffects",
     "path": {
       "key": "silence-blocks-magic-in-expedition",
@@ -26064,6 +26161,63 @@
     }
   },
   {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "navigate-the-sisters-responses-in-camp",
+      "title": "野営地のシスターとの会話で回答を方向キーと決定で選び、探索に戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition/Sister",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationStarted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.SuspendGameplayForMenu",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationResponseMenu",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.FocusFirstResponse",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.EndConversation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseMenuInput",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs"
+      ],
+      "notes": "#514。会話の回答欄が表示されたら有効な先頭の回答を強調し、台詞を送った入力では決定しない。工兵の解放前と解放後で、方向キーと決定による会話終了、移動とポーズの復帰を検証する。",
+      "verification_hashes": {
+        "Assets/Integration/DialogueSystemBridge.cs": "17806f287f7f639bf13cd1797a17dc2bdae739f09da3481a447f720f3ff51138",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
+        "Assets/Scenes/LongExpedition3D.unity": "d43cbee7db6ddc2cc366ca3e69564685c47489d9e37d9f438138f7fa3a123a7f",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.SisterConversation.cs": "cca99ccd430259487f72d53d41e6ff144645ad66a83d1212960cfd49372b9e53"
+      }
+    }
+  },
+  {
     "feature": "PlayerCombat3D_WeaponActions",
     "path": {
       "key": "expedition-equipment-stances",
@@ -26700,6 +26854,49 @@
         "tools/check_expedition_scenes.py": "301bffe829a6f405f3f7281d715ca7d05b696980b05f6ee0faa8803e7b982c41",
         "tools/test_check_expedition_scenes.py": "2e6f0135b2fa88b9594487fd6cd5a819387d6f85b88add7119b489968725c847",
         "tools/test_pre_build_validation.sh": "08fc449efa4d31e5ec9dd7dd10e3e9fdf10d5353927a79cc0f2aeec29163c216"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "show-reach-objective-boss-and-travel-focus",
+      "title": "仕掛けと会話を併記し、番人の状態と転移先を読み分けられるようにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate / RefreshBoss",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.OpenMenu / RenderMenu",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionMenuSkin.uss",
+          "symbol": "#fast-travel-panel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "#517 #519 #520 進行表示と会話操作の両立、ボス欄と周回・地図・パーティ欄の分離、転移ボタンのフォーカスとコントラストを確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "0b9194cab6688a0f3f2a6b7ef59679f88f6fe9afaa6736b367b30a3b0dd586a5",
+        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
     }
   }

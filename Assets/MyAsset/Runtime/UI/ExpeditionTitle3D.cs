@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
@@ -16,6 +17,8 @@ using UnityEngine.UIElements;
 namespace Game.Runtime
 {
     /// <summary>空きスロットで探索を始め、保存済みのスロットを対応するシーンから再開する。</summary>
+    // 再挑戦の加算ロードでは、uGUI の EventSystem (-1000) が OnEnable で登録される前に止める。
+    [DefaultExecutionOrder(-1001)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionTitle3D : MonoBehaviour
@@ -74,7 +77,18 @@ namespace Game.Runtime
 
         private VisualTreeAsset ConfigTemplate => configTemplate != null ? configTemplate : _templateOwner != null ? _loadedConfig : null;
 
-        private void Awake() => _templateOwner = GetComponent<AddressableInitializer>();
+        private void Awake()
+        {
+            _templateOwner = GetComponent<AddressableInitializer>();
+            EventSystem current = EventSystem.current;
+            if (current != null && GameManager.Instance != null && current.gameObject.scene == GameManager.Instance.OriginScene
+                && current.gameObject.scene != gameObject.scene)
+            {
+                // 引き継ぎを断った場合にも、敗北画面の入力をそのまま使えるようにする。
+                _sourceScene = gameObject.scene;
+                SuspendPresentation();
+            }
+        }
 
         private async void Start()
         {
@@ -122,6 +136,7 @@ namespace Game.Runtime
                 return;
             }
 
+            RestorePresentation();
             _busy = false;
             BuildPanel();
             if (!_cancelled && _retry != null) { Launch(_retry.Slot, newGame: false); }
@@ -613,7 +628,7 @@ namespace Game.Runtime
         {
             foreach (Behaviour behaviour in transitionPresentation)
             {
-                if (behaviour == null || behaviour == this || !behaviour.isActiveAndEnabled
+                if (behaviour == null || behaviour == this || !behaviour.enabled || !behaviour.gameObject.activeInHierarchy
                     || behaviour.gameObject.scene != _sourceScene) { continue; }
                 _suspendedPresentation.Add(behaviour);
                 behaviour.enabled = false;
