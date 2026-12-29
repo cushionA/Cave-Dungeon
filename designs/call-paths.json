@@ -65,7 +65,7 @@
       "title": "暁鐘の番人撃破を保存し、鐘で次周を解禁する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
@@ -114,8 +114,21 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
       ],
-      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。Screenshot_VictoryDuringPreviousPromotion で取得中のファイル置換を検証する。",
-      "verification_hashes": {}
+      "notes": "#540、#590。FinalReachVictory_ は撃破後の死亡と中断、FinalReach_DefeatingBoss は鐘と次周、ArrivalAutosave_LoadCompleted は旧セーブと枠の切替を確認する。先行書き込みと重なる撃破と、鐘の直後に死亡するケースも対象。Screenshot_VictoryDuringPreviousPromotion で取得中のファイル置換を検証する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第24区画の撃破時点の保存、先行保存との重複時の両記録の保持、撃破・鐘の直後の死亡、再開・再挑戦と次周の解禁を確認する試験（EditMode 1件、PlayMode 6件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "a4f701135f743d446c651a0ba670e0909fb15fc250eec6992b6c494dc956ea8f",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "23b8113bf6ef0a2922e04ffc1d5f2a15776f71fa40b2172b80afd2341fbd9448",
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "c72c5f1db06786c4cebfa8ced55dc00dfdd76967b862df68e1db7042bdd8edfb",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "14aa7499b6ddf5d51c3fcafd5c0cac0287c6e6cd67d3801b955471994f155a9d",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "16361972573c79edfc3e373acca51c8b105e1bd48300acb5f974477db847db02",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "5f27bcee602f6a65cd108fc7634773d7c6f954e1bc6a706e8fd5f15f2434a756",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "aa9f18e9d16b4b375c61e287dc661db4b0099c406dded9f713185c8f14edb344",
+        "Assets/Scenes/LongExpedition3D.unity": "c240c1ee85091e075e8092e85bc1ef29ecc2c28c30aca713cf0722171d261c2b",
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs": "226d9396333a55bb40f48f8e2344302388ed21732619a3f40576e929c61e5575",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "9c7b55f46e5014f244b7054f25e62a03ea8de1510ed1f32ccf7824f05462ca46",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs": "0997fb3e19b0a76d8a505a185ebeeea829dae4d55a0f338b52ebbf0abcf2a5d6",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
+      }
     }
   },
   {
@@ -603,7 +616,7 @@
       "title": "飛翔体の発射・反射時の所属と登録世代から撃破の報酬を決める",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
@@ -654,14 +667,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
       ],
-      "notes": "#560。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_SummonProjectile_ は射手の生死、遅延発射、個体番号再利用、部隊外、再読込、保存枠の往復、反射で経験値・通貨・拾得品と二重付与の防止を検査する。",
+      "notes": "#560。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_SummonProjectile_ は射手の生死、遅延発射、個体番号再利用、部隊外、再読込、保存枠の往復、反射で経験値・通貨・拾得品と二重付与の防止を検査する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、発射時の召喚の所属による撃破報酬、死亡、遅延発射、個体の再利用、再読込、枠変更と反射を確認する試験（PlayMode 8件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "4db6c3c4766b65c673a846e1a257175f2c017dc0004b3f8f7f558515569ab649",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "910280d5c5d2fde4157908bbae5f42a88029aa9a52a8aa33808af66d04eeabb0",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "63ac9951b2e6b64855e5f545060c838b74806e1f3fe9fc194421b36d48a3db5a",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "8653b0dc2c2f384f1149bc7034ffbe933acd0c7a3d6b23ff02746516c2fc0d4c",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "0d3130bf29eba4c5105aaa915b82ab80abe6e80158a121587f5c4158fe6ed5ad",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "4dfeb4947c5ab46b9aacab776fea235917e1fb0e7a0b60f99d0b06b2284e8619",
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "805524530c3f8dc9a7c6322dc91af7716606ad6664a1c762ebfc1fed8e1cd65f",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "3c0ecb0d8be6d1df3b10d17a9d63b3786f7ca1fd76aadbc1c6d2264ac88de901"
       }
@@ -733,7 +746,7 @@
       "title": "再開後も補給できる回復薬を1円で売却する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
@@ -760,8 +773,15 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。",
-      "verification_hashes": {}
+      "notes": "#559。AuthoredMockMerchant_ と CheckpointRecovery_SaleAtBalanceLimit で、受け取り・再開、売却・購入と所持金上限での買い戻しを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、再開後の補給、回復薬の1円での売却と購入、所持金上限時の表示と買い戻しを確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "85d1eb0df75edbb935a07603bff7abedd55c62236bd8f5a52af61f14ab0534d2",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "1357efed49ba5b6baba5e61b966c523230d2176c5107a8f9a197efd19f43f306",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "bfba6b381a58dd89486baa2b987aef3e741a76c1820b09bae89051817deae271",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7bded257e31fe9df56281e405ceb6d3b23f57e437f3173ad539e1f45e3951425"
+      }
     }
   },
   {
@@ -1162,7 +1182,7 @@
       "title": "店員の区画と進行フラグで商品を購入できるようにする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset",
@@ -1246,8 +1266,28 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "店員のシーンと進行を記録する区画に応じて購入条件を照合する。#539 で旧版の弩の販売を終了し、通常遠征は測量報告と番人撃破、暁鐘は第4区画の番人撃破で重弩を販売する。現行試験は AuthoredMockMerchant_。",
-      "verification_hashes": {}
+      "notes": "店員のシーンと進行を記録する区画に応じて購入条件を照合する。#539 で旧版の弩の販売を終了し、通常遠征は測量報告と番人撃破、暁鐘は第4区画の番人撃破で重弩を販売する。現行試験は AuthoredMockMerchant_。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、商店の進行条件、測量の報告、通常遠征と暁鐘の遠征での重弩の解禁を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
+        "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
+        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "14aa7499b6ddf5d51c3fcafd5c0cac0287c6e6cd67d3801b955471994f155a9d",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "85d1eb0df75edbb935a07603bff7abedd55c62236bd8f5a52af61f14ab0534d2",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "f96197e51fb8eaca1e339b776ee319f060697391f5b3bab08a759e0dec3d20b5",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "1357efed49ba5b6baba5e61b966c523230d2176c5107a8f9a197efd19f43f306",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "aaed5878314431e05e8f8c3e1a21aca7206ff98c19d712ac850a9bc8c8b72801",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7bded257e31fe9df56281e405ceb6d3b23f57e437f3173ad539e1f45e3951425",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "0bbc3e74bf30a6e6ea8577991e18521d94700cece0aaaebfca7744c4a029dd95",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a93a66ebbca09489b45ad897cdbef3dcc291a71d17056168511b34eb38523562"
+      }
     }
   },
   {
@@ -8739,7 +8779,7 @@
       "title": "6能力の配分上限を合計してレベルと残りポイントを制限する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -8772,8 +8812,17 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "#541。LevelCap_ で6能力の合計、配分・振り直しと保存前後を、GrowthTab_ でレベル594と配分ボタンを確認する。",
-      "verification_hashes": {}
+      "notes": "#541。LevelCap_ で6能力の合計、配分・振り直しと保存前後を、GrowthTab_ でレベル594と配分ボタンを確認する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、6能力の合計による上限、配分・振り直し、レベル594の成長画面と保存後の復元を確認する試験（EditMode 3件、PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "0ef1dfc8080b47af99702132b9188ad2a7713a99d937e504e49aec9798bdb503",
+        "Assets/MyAsset/Core/ScriptableObjects/LevelUpConfig.cs": "27d676f765631509dcaeb3b39f706c9075249b4d09e2f65aa8c56203c4b45f5f",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "910280d5c5d2fde4157908bbae5f42a88029aa9a52a8aa33808af66d04eeabb0",
+        "Assets/MyAsset/Runtime/GameManager.cs": "5f7a0c1c77eeb14122885a7fa0aeb30ba97c2e9d61806aa167067c72c8319ff8",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "cdfa7de9d79975739db402b79483b2c8d17d77338bf57e0972d6d66de15a3b88",
+        "Assets/Tests/EditMode/LevelUpRefundAndCapTests.cs": "001785cc43635a26004536082a7a35a0e5007a70a92c8299b0687cd01d16fc2b",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "188c9b26c3bb892a98ffbe94471abe75b09d74db852fadcc63c4216ba931671e",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "9f81b3e1391f41ee3d2b3c8312adc116f2d606dea61f993e94e7ad504979f2ba"
+      }
     }
   },
   {
@@ -12832,7 +12881,7 @@
       "title": "坑道の番人は闘技場に入ってからダメージを受ける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
@@ -12873,14 +12922,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs"
       ],
-      "notes": "#524。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SentinelCrossbow_ で入場前の連射と初撃が致死量の場合、通常入場後の撃破、経験値と拾得品、北門と次周の解禁を検査する。",
+      "notes": "#524。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SentinelCrossbow_ で入場前の連射と初撃が致死量の場合、通常入場後の撃破、経験値と拾得品、北門と次周の解禁を検査する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、坑道の番人への入場前の連射と致死攻撃の防止、戦闘開始後の撃破と報酬を確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "ad0392503308bebeba6081dd9bc76f60494d757299bf6edec5f0bc0c1754046d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "0d3130bf29eba4c5105aaa915b82ab80abe6e80158a121587f5c4158fe6ed5ad",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs": "c9f7771f169d0209e9b3eda556f996ba09e6146c153ac7f1be3bfd1a5e1cc20e",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "f96197e51fb8eaca1e339b776ee319f060697391f5b3bab08a759e0dec3d20b5",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "da3b8ca0fe4bd2ad70be86cfdd642ee80f61be75ee75822c1921cbcf1542cce3",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "aaed5878314431e05e8f8c3e1a21aca7206ff98c19d712ac850a9bc8c8b72801",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs": "417ac4f5f782ef622c679423dbb8843ffd351af2eda495e30d697cdee36a22b5"
       }
     }
@@ -26585,7 +26634,7 @@
       "title": "混乱した固定術者が現在の敵までの距離で詠唱を始め、その敵を主標的にする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
@@ -26616,7 +26665,7 @@
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs"
       ],
-      "notes": "#542。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_StationaryCaster_ は3 mと10 mで騎士と元の味方の位置を入れ替え、混乱前・混乱中・解除後の詠唱開始と弾のロックを検査する。",
+      "notes": "#542。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SpellAllegiance_StationaryCaster_ は3 mと10 mで騎士と元の味方の位置を入れ替え、混乱前・混乱中・解除後の詠唱開始と弾のロックを検査する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、固定術者の混乱前・混乱中・解除後の敵対相手との距離、詠唱開始と弾の標的を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4ccb657a47058f82f31c145907b490d3b9b1ce1ff144e169ebf2023b737cf681",
@@ -27917,7 +27966,7 @@
       "title": "暁鐘の番人を倒した後も騎士に当たり得る残弾をボス欄で警告する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
@@ -27958,11 +28007,11 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryProjectiles.cs"
       ],
-      "notes": "#589。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。VictoryProjectiles_ で第8・24区画の番人が放った弾の警告、命中元とHP減少、報酬、封印、敗北時の再挑戦ボタンを検査する。別の敵や騎士の弾は残っても警告を延長しない。",
+      "notes": "#589。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。VictoryProjectiles_ で第8・24区画の番人が放った弾の警告、命中元とHP減少、報酬、封印、敗北時の再挑戦ボタンを検査する。別の敵や騎士の弾は残っても警告を延長しない。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、第8・24区画の番人撃破後に残る弾の警告、命中、報酬と敗北後の再挑戦を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7368b6692dfcf73e0e32c63c3260bce1603edacaa7953df096e14a0e38c53a38",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "23bd4a2a5030a169aecdd2efa20e52f7461a6c0c34971e0b12a848d3c509fc8e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Pending.cs": "863456b9f71e7553d01128975bb34264b660ea1bd7909fd988166c3ccc3d065e",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "91d24c44575585e0f2823fb0de06d20322e51c3aeef56cbfd98d324f5e1049e6",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "4dfeb4947c5ab46b9aacab776fea235917e1fb0e7a0b60f99d0b06b2284e8619",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "03527b1c3a5f365f756859660f193bfe36ca3b7d183d8b30a2500871a3c01785",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "2f26204155552b990e8eba213d7d3d73c0949417c45c740d0fccfdb9335758f9",
@@ -28113,7 +28162,7 @@
       "title": "シスターが戦術で立ち止まって予備MPを速く移し、被弾や連携で専念を中断する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
@@ -28161,7 +28210,7 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "#550 予備切れ、満タン、時間切れでも終了する。戦術編集で旧アイテム使用を候補から外し、保存済みの行動番号は読み飛ばす。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。",
+      "notes": "#550 予備切れ、満タン、時間切れでも終了する。戦術編集で旧アイテム使用を候補から外し、保存済みの行動番号は読み飛ばす。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、戦術でのMP回復専念の設定、予備からの回復と中断、旧アイテム使用の無効化を確認する試験（EditMode 3件、PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "2637634ad5311d89af038d9d4dd22a9723cd90326dac5e8bbee99ee15bd3369d",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "c2d0c07b96bc1e843165f558eaf31f204a56594b7af2f5a7c2167ee7ff9589e6",
@@ -28181,7 +28230,7 @@
       "title": "騎士が商店で買ったMP薬をベルトから使い、同行するシスターの予備MPを補充する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
@@ -28227,15 +28276,15 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
       ],
-      "notes": "#551 消耗品4103。効果発揮時に対象やセーブ枠が異なる場合と、消滅中や予備満タンの場合は消費しない。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。",
+      "notes": "#551 消耗品4103。効果発揮時に対象やセーブ枠が異なる場合と、消滅中や予備満タンの場合は消費しない。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、両遠征でのMP薬の購入、騎士のベルトから予備MPだけを回復する効果と満タン・消滅時の不消費を確認する試験（PlayMode 2件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "2637634ad5311d89af038d9d4dd22a9723cd90326dac5e8bbee99ee15bd3369d",
         "Assets/MyAsset/Core/Inventory/ConsumableBelt.cs": "3f503035f85d45fb2d29820c9f4ead2ff714cecf72f5bfdd57bfbbe573f3588d",
-        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "83496d7c307c70ac250a165b961f6d029ecc5f0a48f8d22e33e100118d2063a2",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "4039dda40a6e60cd45cf4e71f93046bbc24fb2f2b53c42a4225dc2d5c15b41db",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a77da3863fe2eb3d9b8d2665bfc879e3f459b5583e4b161e8595c1a3372b44f0",
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "8566591722337a77a13d3239558920bcf078f130a868edfb924bb1f447056bf0",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "5a34e9d834d74199be1ce0ee987ddc6bcbff30c5d9dce76fa7e9b9761799cc77",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c46cfe6544841f49c485e401488e753d6d3859f61c375581212b0cb4714560c3",
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "7b9f64ee4b93aeabf077f521ee445a7cc1e09bbf4a567447d5c6561e37ab95c1"
       }
     }
