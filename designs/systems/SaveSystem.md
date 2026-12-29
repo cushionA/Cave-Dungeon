@@ -85,7 +85,7 @@ Section: 1 — MVP
 
 指定したクリアイベントを `ExpeditionNextPlaythroughPanel.MarkCampaignCleared` へつなぐ。遭遇を指定する場合は `Completed` でクリアを記録する。パネルで「次の周回へ」を選んで確認すると、次周回の状態を適用し、現在のスロットへディスク保存できた時点で確定してシーンを切り替える。適用または書き込みに失敗した場合は直前の周回とクリア状態に戻る。確認後にスロットやロード状態が変わった場合は、もう一度選び直す。[パネルの実装](../../Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs)
 
-騎士の敗北が確定した時点で次周の確認を閉じる。次周の選択時と決定時にも騎士の生存と死亡状態を確認し、敗北した騎士の所持品や残高を次周へ保存しない。[再挑戦の回帰試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)
+騎士の敗北が確定した時点で次周の確認を閉じる。次周の選択時と決定時にも騎士の生存と死亡状態を確認し、敗北した騎士の所持品や残高を次周へ保存しない。次周の保存が確定した後に開始シーンの読み込みだけが失敗した場合は、前の騎士を操作できなくても、同じ枠と周回の「開始シーンを開く」を選べる。[再挑戦の回帰試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)
 
 次周の確認と[装備画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)は、画面を開いたときの枠番号、ロード世代、枠の選択世代を照合する。別の枠を経由して元の枠に戻ると選択世代が変わり、以前の操作は無効になる。同じ枠を選び直しただけなら、既に開いた画面で操作を続けられる。
 

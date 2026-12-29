@@ -153,14 +153,15 @@ namespace Game.Runtime
 
         private void Open()
         {
-            if (_busy || !CanStartCycle || !TryCapture(out SaveContext context) || GameManager.NextPlaythrough == null) { return; }
+            if (_busy || !TryCapture(out SaveContext context) || GameManager.NextPlaythrough == null) { return; }
+            // 保存済みの次周を開き直すときには、前の騎士はすでに無効になっている。
             if (_resumePending && _resumeContext.IsCurrent)
             {
                 LoadStartScene(GameManager.NextPlaythrough.StartScenePath);
                 Refresh();
                 return;
             }
-            if (!GameManager.NextPlaythrough.CanBeginNext) { return; }
+            if (!CanStartCycle || !GameManager.NextPlaythrough.CanBeginNext) { return; }
 
             _confirmation = context;
             _confirming = true;
@@ -303,7 +304,7 @@ namespace Game.Runtime
                 _shownCycle = cycle;
                 _number.text = $"第{cycle}周";
             }
-            bool showOpen = alive && !_confirming && (_resumePending || (GameManager.NextPlaythrough?.CanBeginNext ?? false));
+            bool showOpen = !_confirming && (_resumePending || (alive && GameManager.NextPlaythrough?.CanBeginNext == true));
             _open.text = _resumePending ? "開始シーンを開く" : "次の周回へ";
             _open.style.display = showOpen ? DisplayStyle.Flex : DisplayStyle.None;
             _open.SetEnabled(showOpen && !_busy);
