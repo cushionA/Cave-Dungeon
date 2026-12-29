@@ -23630,10 +23630,10 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "5ad65a0fdbeefea8be90abf2ada87c5e6f2ad776e66b33bc99f6516bfe9d3acb",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "166aaabb10e543536b0c15249ecc04e5688221f162486bb81773b90405dd0c3f"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
     }
   },
@@ -26143,9 +26143,9 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "cab87ec2307d4f09aee6f7ccfe73c0c3da82028347db0de36549296a3b97ba8e",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "f1ef31ca7ab5a677de2aba70c86bf455f43c4a95098053ff3aa3e2a360952485",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "7cc6dac64f9d9840865cfd489b33296929a46d8aad4f44cc36a952a7fe430334",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "0b9194cab6688a0f3f2a6b7ef59679f88f6fe9afaa6736b367b30a3b0dd586a5",
         "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "e348e34a7841edf3f78ba1d5008e332b39e0f57cfe1f20c791e307cc1b393165",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "166aaabb10e543536b0c15249ecc04e5688221f162486bb81773b90405dd0c3f"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
       }
     }
   },

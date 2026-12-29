@@ -39,8 +39,15 @@ namespace Game.Tests.PlayMode
                     ExpeditionSavePoint3D.PlaceKnight(sister, _knight.transform.position + Vector3.back * 2f, Quaternion.identity);
                     _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
                     yield return new WaitForFixedUpdate();
-                    yield return null;
-                    yield return null;
+                    // 同じ固定更新で採取した位置と表示を比較する間に、シスターが追従して移動するのを防ぐ。
+                    float timeScale = Time.timeScale;
+                    try
+                    {
+                        Time.timeScale = 0f;
+                        yield return null;
+                        yield return null;
+                    }
+                    finally { Time.timeScale = timeScale; }
                     VisualElement floor = root.Q("minimap-floor-1");
                     Assert.IsNotNull(floor);
                     Assert.IsNull(root.Q("minimap-floor-2"));
@@ -52,10 +59,18 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(Contains(open), $"({x}, {z}) {angle}° {open}");
                     Assert.IsFalse(Contains(closed), $"({x}, {z}) {angle}° {closed}");
                     Assert.That(root.Q("minimap-knight").style.rotate.value.angle.value, Is.EqualTo(angle).Within(1f));
-                    Vector3 delta = sister.transform.position - _knight.transform.position;
+                    Assert.IsTrue(GameManager.Spatial.TryGetSampled(sister.Actor, out ActorPose3D allyPose, out _, out _));
+                    Assert.IsTrue(GameManager.Spatial.TryGetSampled(_knight.Actor, out ActorPose3D knightPose, out _, out _));
+                    Vector3 delta = allyPose.feet - knightPose.feet;
                     VisualElement mark = root.Q("minimap-sister");
                     Assert.IsTrue(mark.visible);
-                    Assert.That(Vector2.Distance(mark.worldBound.center, At(new Vector2(delta.x, delta.z))), Is.LessThan(3f));
+                    // 床の北西を原点とする投影座標と、画面上での騎士からの相対位置を両方調べる。
+                    Vector2 offset = new Vector2(delta.x, -delta.z) * (160f / 30f);
+                    Translate origin = root.Q("minimap-world").style.translate.value;
+                    Vector2 projection = new Vector2(mark.style.left.value.value + origin.x.value,
+                        mark.style.top.value.value + origin.y.value) - Vector2.one * 80f;
+                    Assert.That(Vector2.Distance(projection, offset), Is.LessThan(.02f));
+                    Assert.That(Vector2.Distance(mark.worldBound.center, center + offset), Is.LessThan(3f));
                     if (x == 0 && z == 40)
                     {
                         Assert.That(Vector2.Distance(root.Q("minimap-pin-0").worldBound.center, At(Vector2.right * 4)), Is.LessThan(3f));
@@ -111,6 +126,10 @@ namespace Game.Tests.PlayMode
             yield return Tap(GamepadButton.DpadDown);
             Assert.AreSame(close, root.focusController.focusedElement);
             Assert.Greater(close.resolvedStyle.borderLeftWidth, last.resolvedStyle.borderLeftWidth);
+            yield return Tap(GamepadButton.DpadUp);
+            Assert.AreSame(last, root.focusController.focusedElement);
+            yield return Tap(GamepadButton.DpadDown);
+            Assert.AreSame(close, root.focusController.focusedElement);
             last.SetEnabled(false);
             yield return null;
             yield return null;

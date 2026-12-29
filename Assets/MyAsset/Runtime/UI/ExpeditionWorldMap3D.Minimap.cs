@@ -248,8 +248,8 @@ namespace Game.Runtime
             style.position = Position.Absolute;
             style.width = size;
             style.height = size;
-            style.marginLeft = -size * 0.5f;
-            style.marginTop = -size * 0.5f;
+            // 実ピクセルに丸めた後の幅・高さの半分だけ動かし、異なる大きさの印も中心を揃える。
+            style.translate = new Translate(Length.Percent(-50), Length.Percent(-50), 0f);
             style.backgroundColor = fill;
             SetBorder(style, k_MinimapBorder, s_MarkEdge);
             if (isRound) { SetRadius(style, size * 0.5f); }
