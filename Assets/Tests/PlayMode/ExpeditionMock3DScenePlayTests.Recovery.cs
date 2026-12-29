@@ -287,14 +287,14 @@ namespace Game.Tests.PlayMode
             PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
             Assert.IsTrue(merchant.TryInteract(knight));
             VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
-            Assert.AreEqual("売る 8", shop.Q<Button>("shop-sell-0").text);
+            Assert.AreEqual("売る 1", shop.Q<Button>("shop-sell-0").text);
             money.Add(8);
             GameManager.Events.FireCurrencyChanged(8, money.Balance);
-            Assert.That(shop.Q<Button>("shop-sell-0").text, Does.Contain("売る 1").And.Contain("上限"));
+            Assert.AreEqual("売る 1", shop.Q<Button>("shop-sell-0").text);
             Submit(shop, "shop-sell-0");
             Assert.AreEqual(int.MaxValue, money.Balance);
             Assert.AreEqual(count - 1, bag.GetConsumableCount(4101));
-            StringAssert.Contains("売る 0", shop.Q<Button>("shop-sell-0").text);
+            Assert.That(shop.Q<Button>("shop-sell-0").text, Does.Contain("売る 0").And.Contain("上限"));
             Assert.AreEqual("買い戻す 1", shop.Q<Button>("shop-buyback-0").text);
             Submit(shop, "shop-buyback-0");
             StringAssert.Contains("売る 1", shop.Q<Button>("shop-sell-0").text);

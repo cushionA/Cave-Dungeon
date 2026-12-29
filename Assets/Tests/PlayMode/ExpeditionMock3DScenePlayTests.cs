@@ -1460,6 +1460,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredMockMerchant_FreeDraughtsCanBeSoldAgainAfterReopeningSlot()
+        {
+            SaveSlotData saved = null;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                if (attempt != 0) { yield return UnloadMock(); }
+                AddDeviceBeforeLoad<Gamepad>();
+                yield return LoadMock(makeActive: true);
+                yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+                if (saved != null)
+                {
+                    GameManager.Saves.SetSlotData(0, saved);
+                    Assert.IsTrue(GameManager.Saves.Load(0));
+                    yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+                }
+                CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+                int before = GameManager.Inventory.GetConsumableCount(4101);
+                Interact("Healing draught supplies");
+                Assert.AreEqual(before + 3, GameManager.Inventory.GetConsumableCount(4101));
+                Interact("[PLACEHOLDER] Expedition mock merchant");
+                VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
+                Assert.AreEqual("売る 1", shop.Q<Button>("shop-sell-0").text);
+                for (int i = 0; i < attempt * 2 && i < 3; i++) { Submit(shop, "shop-sell-0"); }
+                Assert.AreEqual(new[] { 0, 2, 5 }[attempt], GameManager.Currency.Balance);
+                Submit(shop, "shop-close");
+                saved = GameManager.Saves.Save(0);
+                Assert.IsNotNull(saved);
+
+                void Interact(string name)
+                {
+                    NpcInteraction3D target = Find<NpcInteraction3D>(name);
+                    PlaceKnight(knight, target.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                    Assert.IsTrue(target.TryInteract(knight), name);
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMockMerchant_WhenKnightHoldsInteract_OpensItsSampleCatalog()
         {
             Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
@@ -1503,18 +1541,19 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(potion);
                 Assert.That(shop.Q<Label>("shop-owned-0").text, Is.EqualTo($"{potion.DisplayName}　所持 {initialHealing + 3}"));
                 Assert.That(shop.Q<Button>("shop-buy-0").text, Is.EqualTo("買う 20"));
-                Assert.That(shop.Q<Label>("shop-owned-1").text, Does.Contain("坑道の弩（試験用）"));
+                Assert.That(shop.Q<Label>("shop-owned-1").text, Does.Contain("坑道の重弩"));
                 Assert.IsNotNull(shop.Q<Button>("shop-sell-0"));
                 Assert.IsNull(shop.Q<Button>("shop-sell-1"));
 
+                GameManager.Currency.Add(20);
                 int balance = GameManager.Currency.Balance;
                 Submit(shop, "shop-sell-0");
                 Submit(shop, "shop-sell-0");
                 Submit(shop, "shop-sell-0");
-                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 24));
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 3));
                 Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing));
                 Submit(shop, "shop-buy-0");
-                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 4));
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance - 17));
                 Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing + 1));
                 Submit(shop, "shop-close");
                 Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
@@ -1660,12 +1699,12 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot()
+        public IEnumerator AuthoredMockMerchant_UnlocksHeavyCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot()
         {
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
 
-            const int crossbowId = 4202;
+            const int heavyCrossbowId = 4203;
             const int price = 35;
             const string bossFlag = "expedition.mock.sentinel.defeated";
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -1680,11 +1719,10 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
             Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
             Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
-            // The mock grants a starter crossbow for other routes. Use an unowned crossbow in these shop slots.
-            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(1));
-            Assert.That(GameManager.Inventory.Remove(crossbowId, 1), Is.EqualTo(1));
-            AssertCrossbowAvailability(false);
-            int originalCount = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(4202, ItemCategory.Weapon));
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon));
+            AssertHeavyCrossbowAvailability(false);
+            int originalCount = GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon);
             int originalBalance = GameManager.Currency.Balance;
             Assert.That(saves.Save(0), Is.Not.Null);
 
@@ -1704,7 +1742,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
             Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
             Assert.That(saves.Save(1), Is.Not.Null);
-            AssertCrossbowAvailability(false);
+            AssertHeavyCrossbowAvailability(false);
 
             BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
             CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
@@ -1720,7 +1758,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(sentinel.IsAlive);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
             Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
-            AssertCrossbowAvailability(true);
+            AssertHeavyCrossbowAvailability(true);
 
             GameManager.Currency.Add(price);
             Assert.That(saves.Save(2), Is.Not.Null);
@@ -1728,10 +1766,10 @@ namespace Game.Tests.PlayMode
             VisualElement panel = root.Q<VisualElement>("expedition-shop");
             Button buy = panel.Q<Button>("shop-buy-1");
             Assert.That(buy.text, Is.EqualTo("買う 35"));
-            int count = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            int count = GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon);
             int balance = GameManager.Currency.Balance;
             Submit(panel, "shop-buy-1");
-            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance - price));
             Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("購入しました"));
 
@@ -1739,7 +1777,7 @@ namespace Game.Tests.PlayMode
             int balanceBeforeRepeat = GameManager.Currency.Balance;
             Submit(panel, "shop-buy-1");
             Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("すでに所持しています"));
-            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(balanceBeforeRepeat));
 
             Assert.IsTrue(saves.Load(0));
@@ -1750,24 +1788,24 @@ namespace Game.Tests.PlayMode
                 stale.target = buy;
                 buy.SendEvent(stale);
             }
-            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(originalCount));
+            Assert.That(GameManager.Inventory.GetCount(heavyCrossbowId, ItemCategory.Weapon), Is.EqualTo(originalCount));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(originalBalance));
             yield return null;
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
-            AssertCrossbowAvailability(false);
+            AssertHeavyCrossbowAvailability(false);
 
             Assert.IsTrue(saves.Load(1));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
             Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
-            AssertCrossbowAvailability(false);
+            AssertHeavyCrossbowAvailability(false);
 
             Assert.IsTrue(saves.Load(2));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
             Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
-            AssertCrossbowAvailability(true);
+            AssertHeavyCrossbowAvailability(true);
 
             void OpenMerchant()
             {
@@ -1775,7 +1813,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(merchant.TryInteract(knight));
             }
 
-            void AssertCrossbowAvailability(bool expected)
+            void AssertHeavyCrossbowAvailability(bool expected)
             {
                 OpenMerchant();
                 VisualElement shop = root.Q<VisualElement>("expedition-shop");

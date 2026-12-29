@@ -395,6 +395,38 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredMockMerchant_LongExpeditionUsesFirstWardenForHeavyCrossbow()
+        {
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(4202, ItemCategory.Weapon));
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(4203, ItemCategory.Weapon));
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                _knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Gamepad", pad);
+                ExpeditionShop3D merchant = All<ExpeditionShop3D>(_entrance).Single();
+                PlaceAt(merchant.transform.position.z - 0.65f, merchant.transform.position.x);
+                Assert.IsTrue(merchant.GetComponent<NpcInteraction3D>().TryInteract(_knight));
+                VisualElement panel = Root<ExpeditionShopPanel3D>().Q("expedition-shop");
+                Button buy = panel.Q<Button>("shop-buy-1");
+                Assert.AreEqual(DisplayStyle.None, buy.style.display.value);
+                GameManager.Flags.SetLocalFlag(Reach(4), "long-expedition.boss.defeated", true);
+                GameManager.Currency.Add(35);
+                yield return null;
+                Assert.AreEqual(DisplayStyle.Flex, buy.style.display.value);
+                int funds = GameManager.Currency.Balance;
+                for (int count = 0; count < 2; count++)
+                {
+                    using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = buy;
+                    buy.SendEvent(submit);
+                    Assert.AreEqual(1, GameManager.Inventory.GetCount(4203, ItemCategory.Weapon));
+                    Assert.AreEqual(funds - 35, GameManager.Currency.Balance);
+                }
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+        }
+
+        [UnityTest]
         public IEnumerator FinalReach_DefeatingBossAndRingingBell_CompletesExpedition()
         {
             const string flag = "long-expedition.boss.defeated";
