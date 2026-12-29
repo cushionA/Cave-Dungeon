@@ -22,10 +22,23 @@ namespace Game.Tests.PlayMode
             int sword = loadout.CurrentWeaponId;
             Assert.GreaterOrEqual(sword, 0);
             InventoryManager inventory = GameManager.Inventory;
+            int occupied = inventory.RegularSlotCount;
+            ISaveable save = inventory;
+            System.Collections.Generic.List<ItemEntry> old = (System.Collections.Generic.List<ItemEntry>)save.Serialize();
+            for (int i = 0; i < InventoryManager.k_MaxSlotCount; i++)
+            {
+                old.Add(new ItemEntry { itemId = 98000 + i, category = ItemCategory.Weapon, count = 0, maxStack = 1 });
+            }
+            const int restoredId = 97913;
+            old.Add(new ItemEntry { itemId = restoredId, category = ItemCategory.Material, count = 0, maxStack = 2 });
+            old.Add(new ItemEntry { itemId = restoredId, category = ItemCategory.Material, count = 1, maxStack = 2 });
+            save.Deserialize(old);
+            Assert.AreEqual(occupied + 1, inventory.RegularSlotCount);
             const int sharedId = 97912;
             const int potion = 4101;
             Assert.AreEqual(1, inventory.Add(potion, ItemCategory.Consumable, 1, 99));
             Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, potion));
+            int beforeMaterial = inventory.RegularSlotCount;
             Assert.AreEqual(5, inventory.Add(sharedId, ItemCategory.Material, 5, 2));
             Assert.AreEqual(1, inventory.Add(sharedId, ItemCategory.KeyItem, 1, 1));
 
@@ -35,6 +48,8 @@ namespace Game.Tests.PlayMode
             VisualElement page = preparation.Q("prep-page-items");
             VisualElement list = page.Q<ScrollView>("prep-items-list");
             Assert.IsNotNull(page.Q<Button>("item-display-mode"));
+            Assert.IsNull(list.Q("inventory-Weapon-98000"));
+            Assert.AreEqual(beforeMaterial + 3, inventory.RegularSlotCount);
             string material = $"inventory-Material-{sharedId}";
             Assert.AreEqual(1, list.Query(name: material).ToList().Count);
             VisualElement materialRow = list.Q(material);
@@ -59,6 +74,18 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(potion, GameManager.ConsumableBelt.GetItemId(0));
             Assert.AreSame(materialRow, list.Q(material));
             Assert.AreEqual("×2", materialRow.Q<Label>("inventory-count").text);
+
+            int filler = InventoryManager.k_MaxSlotCount - 1 - inventory.RegularSlotCount;
+            Assert.AreEqual(filler, inventory.Add(97914, ItemCategory.Material, filler, 1));
+            Assert.AreEqual(98, inventory.RegularSlotCount);
+            Assert.AreEqual(3, inventory.Add(restoredId, ItemCategory.Material, 4, 2));
+            save.Deserialize(save.Serialize());
+            Assert.AreEqual(99, inventory.RegularSlotCount);
+            Assert.AreEqual(0, inventory.Add(restoredId, ItemCategory.Material, 1, 2));
+            Label restored = list.Q($"inventory-Material-{restoredId}").Q<Label>("inventory-count");
+            deadline = Time.realtimeSinceStartup + 3f;
+            while (restored.text != "×4" && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.AreEqual("×4", restored.text);
             Assert.AreEqual(sword, loadout.CurrentWeaponId);
             Submit(preparation, "loadout-close");
         }

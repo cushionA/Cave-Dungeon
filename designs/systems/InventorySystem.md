@@ -50,6 +50,8 @@ public enum ItemCategory : byte
 
 配列を読み取れた場合は、品目IDが負、カテゴリが不明、スタック上限が0以下、または進行鍵以外で数量が負の行だけを取り除く。正常な品と旧版の進行鍵の重複・空き行を保ち、次の補給品を取得した個数だけ所持数へ加える。[復元と補給の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs)
 
+数量0の旧行は保存時の並びを維持し、一覧と通常枠の使用数から除く。進行鍵以外では、所持中のスタックの空きを先に埋める。次に同じカテゴリ・IDの数量0の行を再利用し、それでも余れば新しい行を作る。数量0の行を再利用する場合も、新しい行と同じく通常枠を1つ使う。99枠使用中は所持中のスタックに入る分だけ受け入れる。[通常枠の試験](../../Assets/Tests/EditMode/InventorySystemTests.cs)・[所持品一覧の試験](../../Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs)
+
 | カテゴリ | スタック | 売却 | 使用 | 備考 |
 |---------|---------|------|------|------|
 | Weapon | 不可(各1) | 不可 | 装備 | WeaponDataで定義 |
