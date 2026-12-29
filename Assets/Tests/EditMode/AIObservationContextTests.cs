@@ -6,6 +6,70 @@ namespace Game.Tests.EditMode
 {
     public class AIObservationContextTests
     {
+        [Test]
+        public void CharacterElements_LegacyFieldsStaySerializedAndPointAuthorsToTheActiveSettings()
+        {
+            Game.Core.CharacterInfo enemy = ScriptableObject.CreateInstance<Game.Core.CharacterInfo>();
+            try
+            {
+                using UnityEditor.SerializedObject serialized = new(enemy);
+                foreach (string field in new[] { "weakPoint", "attackElement" })
+                {
+                    Assert.IsNotNull(serialized.FindProperty(field), field);
+                    Assert.IsTrue(typeof(Game.Core.CharacterInfo).GetField(field).IsDefined(typeof(HideInInspector), false), field);
+                }
+                string Hint(string field) => ((TooltipAttribute)System.Attribute.GetCustomAttribute(
+                    typeof(Game.Core.CharacterInfo).GetField(field), typeof(TooltipAttribute)))?.tooltip;
+                Assert.That(Hint(nameof(enemy.baseDefense)), Does.Contain("弱点"));
+                Assert.That(Hint(nameof(enemy.baseAttack)), Does.Contain("AttackInfo"));
+                Assert.IsFalse(typeof(AttackInfo).GetField(nameof(AttackInfo.attackElement)).IsDefined(typeof(HideInInspector), false));
+                Assert.IsFalse(typeof(TargetFilter).GetField(nameof(TargetFilter.weakPoint)).IsDefined(typeof(HideInInspector), false));
+            }
+            finally { Object.DestroyImmediate(enemy); }
+        }
+
+        [Test]
+        public void CharacterElements_DefenseControlsAiWeaknessAndTheMoveControlsOutgoingDamage()
+        {
+            Game.Core.CharacterInfo enemy = ScriptableObject.CreateInstance<Game.Core.CharacterInfo>();
+            AttackInfo move = ScriptableObject.CreateInstance<AttackInfo>();
+            try
+            {
+                enemy.belong = CharacterBelong.Enemy;
+                enemy.baseAttack = new ElementalStatus { fire = 20, thunder = 10 };
+                enemy.weakPoint = Element.Dark;
+                enemy.attackElement = Element.Pierce;
+                move.attackElement = Element.Thunder;
+                Check(0, true, Element.Thunder);
+                enemy.baseDefense.fire = 4;
+                move.baseDamage = new ElementalStatus { fire = 3 };
+                Check(1, false, Element.Fire);
+                enemy.baseDefense.fire = -1;
+                move.baseDamage = new ElementalStatus { slash = 2, thunder = 1 };
+                Check(2, true, Element.Slash | Element.Thunder);
+
+                void Check(int tick, bool weak, Element expected)
+                {
+                    CombatStats combat = enemy.CreateRegistration().baseStats.combat;
+                    AIActorObservation target = AIActorObservation.Capture(new ActorRef(2, 2),
+                        new CharacterVitals { currentHp = 100, maxHp = 100 }, combat,
+                        CharacterFlags.Pack(enemy.belong, 0, ActState.Neutral, AbilityFlag.None));
+                    AIObservationContext observation = new();
+                    observation.BeginSnapshot(tick, 0f);
+                    observation.AddActor(Actor(1, 1, CharacterBelong.Ally, Vector2.zero));
+                    observation.AddActor(target);
+                    Assert.AreEqual(weak, observation.Matches(new TargetFilter { weakPoint = Element.Fire }, 1, target));
+                    AttackMotionData motion = CombatDataHelper.BuildMotionData(move);
+                    Assert.AreEqual(expected, CombatDataHelper.BuildDamageData(2, 1, motion, combat.attack).attackElement);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(move);
+                Object.DestroyImmediate(enemy);
+            }
+        }
+
         [TestCase(1.01f, true)]
         [TestCase(1f, false)]
         [TestCase(0.99f, false)]
