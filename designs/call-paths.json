@@ -8389,6 +8389,58 @@
     }
   },
   {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "hand-off-ui-input-on-expedition-retry",
+      "title": "敗北後にタイトルと遠征の UI 入力を重複させず再挑戦する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Expedition UI Events",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/LongExpeditionTitle.unity",
+          "symbol": "transitionPresentation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Awake / SuspendPresentation",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry / RetireDefeatedExpedition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Update / RestorePresentation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Launch / EnterLoadedWorld",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "#521。再挑戦のタイトルは旧遠征を解放するまで UI 入力と音声を止める。第一区画で敗北した後、タイトル・野営地の加算ロード時の EventSystem と入力モジュールの数、パッドでのポーズ解除と転移を検証する。"
+    }
+  },
+  {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "use-streamed-expedition-area-for-interaction-and-encounters",

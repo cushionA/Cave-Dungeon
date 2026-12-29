@@ -349,6 +349,7 @@ namespace Game.Tests.PlayMode
             _title = SceneManager.GetActiveScene();
             yield return WaitFor(() => Slot(1)?.enabledInHierarchy == true, "The original slot must be selectable.");
             Assert.AreEqual(nextCycle ? "つづきから" : "はじめから", Slot(1).text);
+            Assert.IsTrue(TitlePresentation().All(behaviour => behaviour.isActiveAndEnabled));
             Submit(Slot(1));
             yield return WaitFor(WorldStarted, "A living knight should start from the selected slot.");
             Assert.IsTrue(Find<CharacterActor3D>(SceneManager.GetActiveScene(), "[PLACEHOLDER] Knight").IsAlive);
@@ -696,6 +697,7 @@ namespace Game.Tests.PlayMode
             yield return WaitFor(() => Slot(1)?.enabledInHierarchy == true, "The enabled title should offer the pending retry.");
             Assert.That(GameManager.Instance, Is.Null);
             Assert.That(Slot(1).text, Is.EqualTo("再挑戦"));
+            Assert.IsTrue(TitlePresentation().All(behaviour => behaviour.isActiveAndEnabled));
             Submit(Slot(1));
             yield return WaitFor(WorldStarted, "The player should be able to retry after re-enabling the title.");
             Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
@@ -908,10 +910,10 @@ namespace Game.Tests.PlayMode
             return deployed;
         }
 
-        private static (ActorRef Knight, ActorRef Boss) DefeatKnight(Scene world)
+        private static (ActorRef Knight, ActorRef Boss) DefeatKnight(Scene world, CharacterActor3D boss = null)
         {
             CharacterActor3D knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
-            CharacterActor3D boss = Find<CharacterActor3D>(world, "[PLACEHOLDER] Cave Sentinel");
+            if (boss == null) { boss = Find<CharacterActor3D>(world, "[PLACEHOLDER] Cave Sentinel"); }
             ActorRef fallen = knight.Actor;
             ActorRef attacker = boss.Actor;
             AttackMotionData motion = new AttackMotionData { motionValue = 1000f, attackElement = Element.Slash };
