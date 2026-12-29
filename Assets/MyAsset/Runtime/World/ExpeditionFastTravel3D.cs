@@ -170,20 +170,25 @@ namespace Game.Runtime
             return nearest != null;
         }
 
-        internal void DiscoverArrival(string path)
+        internal bool DiscoverArrival(string path, ActorRef actor)
         {
-            if (!isActiveAndEnabled || !CanUseKnight() || GameManager.Saves?.IsApplyingLoad != false) { return; }
+            // イベントなどによる入力停止は、到着済みの区画を記録する妨げにならない。
+            if (!isActiveAndEnabled || !HasLivingKnight() || _knight.Actor != actor || GameManager.Saves?.IsApplyingLoad != false) { return false; }
+            bool discovered = false;
             foreach (Destination destination in destinations)
             {
                 if (!string.IsNullOrEmpty(destination.areaScenePath) && destination.areaScenePath != path) { continue; }
                 ExpeditionFastTravelPoint3D point = ExpeditionFastTravelPoint3D.FindUnique(GetDestinationScene(destination), destination.pointId);
-                if (point != null) { RecordVisit(point); }
+                if (point != null && RecordVisit(point) && destination.areaScenePath == path) { discovered = true; }
             }
+            return discovered;
         }
 
-        internal void RecordVisit(ExpeditionFastTravelPoint3D point)
+        private bool RecordVisit(ExpeditionFastTravelPoint3D point)
         {
-            if (TryGetVisitKey(point, out string key)) { GameManager.Flags?.SetGlobalFlag(key, true); }
+            if (!TryGetVisitKey(point, out string key) || GameManager.Flags == null) { return false; }
+            GameManager.Flags.SetGlobalFlag(key, true);
+            return true;
         }
 
         internal bool TryGetVisitKey(ExpeditionFastTravelPoint3D point, out string key)
@@ -271,9 +276,10 @@ namespace Game.Runtime
             && _saves.ActiveSlotRevision == _selectionRevision && !_saves.IsApplyingLoad
             && ReferenceEquals(_input.currentActionMap, _menuMap) && _overlay.panel != null && TryReadSource(_source);
 
-        private bool CanUseKnight() => _knight != null && _knight.isActiveAndEnabled && _knight.IsAlive
-            && _knight.Body != null && _knight.Body.enabled && _knight.Motor.isActiveAndEnabled
-            && _input != null && _input.isActiveAndEnabled && _input.inputIsActive
+        private bool HasLivingKnight() => _knight != null && _knight.isActiveAndEnabled && _knight.IsAlive
+            && _knight.Body != null && _knight.Body.enabled && _knight.Motor != null && _knight.Motor.isActiveAndEnabled;
+
+        private bool CanUseKnight() => HasLivingKnight() && _input != null && _input.isActiveAndEnabled && _input.inputIsActive
             && !GameManager.Data.GetStatusEffects(_knight.Actor.Hash).BlocksActions;
 
         private bool TryReadSource(ExpeditionFastTravelPoint3D source) => OwnsPoint(source)

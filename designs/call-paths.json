@@ -14484,6 +14484,76 @@
   {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
+      "key": "autosave-expedition-arrival-and-completion",
+      "title": "周回後も同じ騎士と枠への到着を記録し、新たな踏破時に保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.SetOrchestrator",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.BindAreaEvents",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.QueueLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnAreaQueued",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.NotifyLoadComplete / TryActivateLoadedArea",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnAreaLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.DiscoverArrival",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.OnSaveLoaded / CheckCompletion",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.QueueSave",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs"
+      ],
+      "notes": "#525、#529、#530、#545。Unity 6000.7.0f1 同梱の Roslyn で Game.Core、GameCode、Game.Tests.PlayMode をコンパイル。到着時の訪問記録、入力停止、枠変更、短名の別名解決、復元後の踏破判定を ArrivalAutosave_ で確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d699544aac4a543b2faee6214ffa7af6eadd64262e2275a7494eddfffda41212",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "f2ffd568b7aca3c4f3d4bc2333dc6f5eaaf2ee69bbbdbb4d6a499791458e1c04",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ArrivalAutosave.cs": "ecc0db19930504c088197c3759382c0f5c5b67fde04c0b34596e789cefb80152",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs": "959580aef19bd1450fd6d6a4a93b415ceae6012b6b1b7baad5082d5905a52ff0"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
       "key": "autosave-expedition-after-streaming-or-victory",
       "title": "指定区画への移動と指定遭遇の勝利でオートセーブする",
       "implementation_status": "implemented",
