@@ -184,6 +184,7 @@ namespace Game.Editor
             ExpeditionFastTravel3D travel = Find<ExpeditionFastTravel3D>(scene);
             ExpeditionWorldMap3D map = Find<ExpeditionWorldMap3D>(scene);
             ExpeditionNextPlaythroughPanel next = Find<ExpeditionNextPlaythroughPanel>(scene);
+            Set(next, "completionAutosave", autosave);
             Set(next, "saveFolder", "LongExpedition3D");
             Set(next, "startScenePath", k_Hub);
             Set(Find<ExpeditionDefeat3D>(scene), "titleScenePath", k_Title);

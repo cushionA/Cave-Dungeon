@@ -727,7 +727,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator DecisionTable_OnlyCurrentConfiguredVanguardReportCanStartRally()
             => CheckOpeningRallyReport(true);
 
-        private IEnumerator CheckOpeningRallyReport(bool decisionTable)
+        [UnityTest]
+        public IEnumerator DecisionTable_ExpiredFirstValidVanguardReportDoesNotIssueRally()
+            => CheckOpeningRallyReport(true, expireReport: true);
+
+        private IEnumerator CheckOpeningRallyReport(bool decisionTable, bool expireReport = false)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -740,6 +744,8 @@ namespace Game.Tests.PlayMode
             CharacterActor3D reporter = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
             CharacterActor3D other = Find("Enemy vanguard B").GetComponent<CharacterActor3D>();
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            bool expired = false;
+            long clock = 0;
             if (decisionTable)
             {
                 SerializedObject settings = new SerializedObject(encounter);
@@ -747,6 +753,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(engine);
                 engine.boolValue = true;
                 settings.ApplyModifiedPropertiesWithoutUndo();
+                encounter.SetCommandClockForTest(() => expired ? clock += System.Diagnostics.Stopwatch.Frequency : clock);
             }
             EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
             for (int i = 0; i < 30 && !objective.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
@@ -775,6 +782,21 @@ namespace Game.Tests.PlayMode
 
             var receipts = new List<FieldOrderReceipt>();
             using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            static string Id(ActorRef actor) => $"{actor.Hash}/{actor.Generation}";
+            string Diagnostic()
+            {
+                CommandDecisionInput? input = encounter.LastCommandInput;
+                string details = input is CommandDecisionInput value
+                    ? $"tick={value.ObservationTick}, attempt={value.Attempt}, commander={Id(value.Commander)}, "
+                        + $"reporter={Id(value.Reporter)}, pending={value.IsPending}, report={value.HasRequiredReport}, "
+                        + $"members={value.MemberCount}/{value.MinimumMembers}" : "none";
+                string all = string.Join("\n", receipts.Select(item =>
+                    $"#{item.OrderId} tick={item.ObservationTick} {item.Issuer} {item.Action} {item.Status} "
+                    + $"{Id(item.Source)} → {Id(item.Recipient)}"));
+                return $"CommandDecisionTimedOut={encounter.CommandDecisionTimedOut}, LastCommandInput=({details})\n"
+                    + $"commander={Id(commander.Actor)}, reporter={Id(reporter.Actor)}, oldReporter={Id(oldReporter)}, "
+                    + $"recipient={Id(other.Actor)}, target={Id(knight.Actor)}\nreceipts ({receipts.Count})\n{all}";
+            }
             Freeze(commander);
             Freeze(other);
             Assert.IsTrue(objective.TryStartEncounter());
@@ -808,13 +830,23 @@ namespace Game.Tests.PlayMode
             DamageResult result = reporter.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, knight.Body.bounds.center);
             Assert.That(result.totalDamage, Is.Positive);
             Assert.IsFalse(result.isKill);
+            expired = expireReport;
             yield return new WaitForFixedUpdate();
-            Assert.IsTrue(observation.HasCurrentReport(commander.Actor, reporter.Actor));
-            Assert.IsTrue(observation.KnowsTarget(commander.Actor, knight.Actor));
-            Assert.IsFalse(observation.CanSee(reporter.Actor, knight.Actor));
-            Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor));
-            FieldOrderReceipt waiting = receipts.Single(r => r.Issuer == FieldOrderIssuer.EnemyCommander
-                && r.Recipient == other.Actor && r.Status == FieldOrderReceiptStatus.Pending);
+            Assert.IsTrue(observation.HasCurrentReport(commander.Actor, reporter.Actor), Diagnostic());
+            Assert.IsTrue(observation.KnowsTarget(commander.Actor, knight.Actor), Diagnostic());
+            Assert.IsFalse(observation.CanSee(reporter.Actor, knight.Actor), Diagnostic());
+            Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor), Diagnostic());
+            Assert.AreEqual(expireReport, encounter.CommandDecisionTimedOut, Diagnostic());
+            if (expireReport)
+            {
+                Assert.IsTrue(encounter.LastCommandInput.HasValue && encounter.LastCommandInput.Value.TryReplay(out _), Diagnostic());
+                Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander), Diagnostic());
+                yield break;
+            }
+            FieldOrderReceipt[] pending = receipts.Where(r => r.Issuer == FieldOrderIssuer.EnemyCommander
+                && r.Recipient == other.Actor && r.Status == FieldOrderReceiptStatus.Pending).ToArray();
+            Assert.That(pending, Has.Length.EqualTo(1), Diagnostic());
+            FieldOrderReceipt waiting = pending[0];
             Assert.That(waiting.Source, Is.EqualTo(commander.Actor));
             Assert.That(waiting.ObservationTick, Is.EqualTo(observation.Tick));
             if (decisionTable)

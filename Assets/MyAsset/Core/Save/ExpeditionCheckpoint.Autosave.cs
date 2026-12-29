@@ -40,7 +40,7 @@ namespace Game.Core
                 catch (Exception ex)
                 {
                     Debug.LogError($"[ExpeditionCheckpoint] オートセーブの取得に失敗しました: {ex.Message}");
-                    return null;
+                    return PendingWrite.CaptureFailure();
                 }
                 finally { funds?.Dispose(); }
             }
@@ -85,8 +85,17 @@ namespace Game.Core
             internal int Slot => _candidate.slotIndex;
             public bool HasStartedWriting => _prepared != null;
             public bool Succeeded { get; private set; }
-            /// <summary>保存先の変更や予約の取り消しではなく、保存処理で例外が発生した。</summary>
+            /// <summary>保存先の変更や予約の取り消しではなく、保存データの取得または書き込みで例外が発生した。</summary>
             public bool WriteFailed { get; private set; }
+
+            // 取り消しは null、取得例外は完了済みの失敗として待機側へ返す。
+            private PendingWrite()
+            {
+                _finished = true;
+                WriteFailed = true;
+            }
+
+            internal static PendingWrite CaptureFailure() => new PendingWrite();
 
             internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
                 SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit, CurrencyManager.Checkpoint funds, Task<byte[]> preview)

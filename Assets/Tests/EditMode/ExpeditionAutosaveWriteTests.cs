@@ -193,7 +193,11 @@ namespace Game.Tests.EditMode
 
             extension.Live = new WriteOnlyValue(42);
             LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(extension.SaveId)));
-            Assert.IsNull(Ticket().Begin("World", "New", s_Vitals));
+            var failed = Ticket().Begin("World", "New", s_Vitals);
+            Assert.NotNull(failed);
+            Assert.IsTrue(failed.Poll());
+            Assert.IsTrue(failed.WriteFailed);
+            Assert.IsFalse(failed.Succeeded);
             Assert.AreSame(previous, _saves.GetSlotData(0));
             CollectionAssert.AreEqual(previousFile, File.ReadAllBytes(path));
             Assert.IsFalse(File.Exists(path + SaveDataStore.k_BackupExtension));

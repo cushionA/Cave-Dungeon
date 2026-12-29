@@ -6,6 +6,8 @@ Section: 1 — MVP
 
 ### 野営地を直接起動したときの復元失敗
 
+[野営地の保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) は、起動時に野営地がアクティブなら直ちに、加算ロード中ならアクティブになった時点で復元を試す。加算ロードでは待機を始める時点と有効化した時点で、起動時の枠に本体かバックアップがあれば保護する。騎士の身体などが一時的に無効なときは、準備が整ったら一度だけ復元を再試行する。待機中に枠を選び直した場合（元の枠に戻した場合を含む）、周回やセーブ管理が変わった場合、野営地を離れた場合は古い復元を取り消す。[起動と到着保存の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs)
+
 起動時のスロットを復元できず、本体またはバックアップが残っている場合は、その枠への手動保存、自動保存、次周の開始を保留する。保護は別の枠を選んで戻っても残る。復元に成功した場合、または明示的な削除で両ファイルがなくなった場合に解除する。最初から両方がない枠には初回保存できる。
 
 ## 依存
@@ -214,7 +216,7 @@ public class SaveDataStore
 
 [長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。踏破フラグ `long-expedition.complete` が偽から真に変わったときも保存する。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
 
-踏破記録をディスクに書き込めなかった場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。空き容量を確保した後で再保存できる。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
+踏破記録の取得中に例外が発生した場合やディスクへの書き込みに失敗した場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。周回パネルの再有効化時にも同じ野営地の自動保存の状態を参照し、保存に成功したときとロード時に失敗の記録を消す。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
 
 レバーのフラグと宝箱の識別子には区画番号を含め、隊長と番人の撃破は区画ごとに記録する。
 

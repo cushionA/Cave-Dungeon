@@ -139,6 +139,7 @@ namespace Game.Runtime
                     }
                     _captured = op.selectedControl;
                     op.AddCandidate(_captured, float.MaxValue);
+                    InputSystem.onDeviceChange += OnCapturedDeviceChange;
                     InputSystem.onAfterUpdate += CompleteAfterRelease;
                 })
                 .OnApplyBinding((_, path) => message = ChangeBinding(action, index, gamepad, path))
@@ -150,6 +151,17 @@ namespace Game.Runtime
             }
             _operation.Start();
             return true;
+        }
+
+        // 状態の初期化で押下が消えても、利用者がボタンを離したことにはならない。
+        private void OnCapturedDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (device != _captured?.device) { return; }
+            if (change is InputDeviceChange.SoftReset or InputDeviceChange.HardReset
+                or InputDeviceChange.Disabled or InputDeviceChange.Disconnected or InputDeviceChange.Removed)
+            {
+                Cancel();
+            }
         }
 
         // Applying a held control to a Value action can replay it when PlayerInput re-enables the map.
@@ -169,6 +181,7 @@ namespace Game.Runtime
 
         private void Finish(string message)
         {
+            InputSystem.onDeviceChange -= OnCapturedDeviceChange;
             InputSystem.onAfterUpdate -= CompleteAfterRelease;
             _captured = null;
             Action<string> finished = _finished;

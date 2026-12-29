@@ -6343,6 +6343,49 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "track-observed-companion-damage-scores",
+      "title": "シスターの被弾履歴を観測した攻撃者の条件と選定に渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.RecordIncomingHit / Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
+          "symbol": "DamageScoreTracker.AddDamage / GetScore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetDamageScoresAvailable / RecordDamageScore",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TrySortValue / TryConditionValue",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3206b8685a51ee19cf560d50fe87d679c49ca53103d4714bf2d81d8129c6342e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
+        "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs": "047d6ae3c7f896c2f277f1e5a5d23d44386a26402d2b9612d9ddcf2f78f3f83e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5d4f28cbbcb844370993c887f4579f616d31f980f23109ccafa4a0509b2647ca",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "b5612068e2decd3f7f33a40e174eddeab451c0b31c135e4281db699cfafb1e09"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "select-observed-last-attacker-for-companion-tactics-3d",
       "title": "3Dでシスターに成立した命中を最終攻撃者の選択へ渡す",
       "implementation_status": "implemented",
@@ -14195,12 +14238,12 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
-          "symbol": "ExpeditionSavePoint3D.TryRestoreCurrentSlot",
+          "symbol": "ExpeditionSavePoint3D.RestoreAtStartup / RestoreWhenKnightReady / TryRestoreCurrentSlot",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
-          "symbol": "ExpeditionCheckpoint.TryRestoreCurrentSlot / TryWriteCheckpoint / AutosaveTicket.IsCurrent",
+          "symbol": "ExpeditionCheckpoint.ProtectUnrestoredSlot / TryRestoreCurrentSlot / TryWriteCheckpoint / AutosaveTicket.IsCurrent",
           "kind": "read"
         },
         {
@@ -14218,7 +14261,7 @@
         "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.SaveProtection.cs"
       ],
-      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。",
+      "notes": "#522 本体かバックアップが残っていて直接起動時に復元できなかった枠を保護する。空き枠への初回保存、削除後の再利用、将来版と旧版の保持を確認する。#591 野営地の有効化待ちと騎士の準備待ちの両方で起動枠を保護し、準備後に復元を再試行する。枠の再選択または周回変更で再試行を取り消し、手動保存と連続する区画到着から本体とバックアップを守る。",
       "verification_hashes": {}
     }
   },
@@ -14933,7 +14976,7 @@
       "title": "踏破した周回の保存失敗を知らせ、元の枠だけに再保存する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "compiled",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
@@ -14942,7 +14985,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
-          "symbol": "ExpeditionCheckpoint.PendingWrite.Advance",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.Begin / PendingWrite.CaptureFailure / Advance",
           "kind": "call"
         },
         {
@@ -14952,7 +14995,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
-          "symbol": "ExpeditionNextPlaythroughPanel.OnCompletionSaveFailed",
+          "symbol": "ExpeditionNextPlaythroughPanel.OnEnable / Refresh",
           "kind": "event"
         },
         {
@@ -14969,13 +15012,7 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs"
       ],
-      "notes": "#544。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。CompletionRetry_ で一度だけ書き込みが失敗する場合の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "14660a8cc6459e310ddfee8e40cd736c2be1a110b67b0237e724230a59f57154",
-        "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "bae8b55b6ebe38354e3abf15a700356e02072554d8483380308fcac0693ed7ee",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "708e5a66634eeb7d473b7105ebcb7ae15eb090319223f0985c39ef7d7d334213",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "43bccbe161cb91040a276b56a2813307ba6a537234470374fb014f9ae5aa712a"
-      }
+      "notes": "#544、#592。CompletionRetry_ で取得時の例外・書き込み失敗とパネル再有効化時の表示、再試行と復元、枠または周回の変更、正常な取り消しを検証する。"
     }
   },
   {
@@ -22030,7 +22067,7 @@
       "title": "キーコンフィグの操作説明を読み、割り当てを変更・初期化して騎士の操作に反映する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
@@ -22049,7 +22086,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
-          "symbol": "ExpeditionKeyBindings.BeginRebind / CompleteAfterRelease",
+          "symbol": "ExpeditionKeyBindings.BeginRebind / OnCapturedDeviceChange / CompleteAfterRelease",
           "kind": "event"
         },
         {
@@ -22090,21 +22127,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
-      "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
-        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "10cd18cad76aff6de489159dbf82619403a424ce88f66555335801d1833d7d13",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
-        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "b8f8f33a11c0b73679a3a97188aaf6aba193f28aeec86bf5edb874cc4bb3b29a",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "331ea15c588023f55f8a8d66e7dc39665d8b5703116b6f3b67a98185357e4c77",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c588fdd0db0be0b55ece1f823689ea4c6123078babaa33ee3a14e5e1d2053e44"
-      }
+      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。"
     }
   },
   {
@@ -26137,6 +26160,45 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Confusion.cs": "78aa767d3c96f0a94f173a90539242964a2b6a1d31a0cab885d53d9a860b09ee",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Confusion.cs": "4297a9486549554f5f84939d5a7278bcc73f929fbfa0b62e07ae60f65c1e04a7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "59ecf7b628942653f71ad542389f283dcbea97110285e0187dc61ef02843f73e"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "verify-opening-rally-with-controlled-clock",
+      "title": "集合判断と時間切れを別々の条件で検証する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.SetCommandClockForTest / LastCommandInput / CommandDecisionTimedOut",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionBudget.cs",
+          "symbol": "DecisionBudget.Begin / Expired",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs",
+          "symbol": "DecisionTableCommandDecider.Decide / CommandDecisionInput.TryReplay",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DecisionTableTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "#552 旧世代の報告を退け、指定した前衛の報告で集合する。最初の有効な提案が期限切れなら発令しない。過去の全件実行での欠落原因は当時の記録不足のため未確定。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/DecisionBudget.cs": "026d50c0af527fbc223933734829c2c8faf3d2f0f26c6b9772105f964fbd896d",
+        "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs": "916c6956ecee520b74ff2811548f589f5bae4bfa27a942d79ccff870f3103fff",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs": "ad31584b28e0cd0d4a7889cf2f2a9836f338b8c2964bea7033b1a75d60c5eeb3",
+        "Assets/Tests/EditMode/DecisionTableTests.cs": "ca73a63fce78b99ca595710b007ae85bbab149c8255b4577201edc3022d19b36",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6519d31e5e9bef015ae861abb180cb10e5af3611fb17df8480b8c65a98afe264"
       }
     }
   },

@@ -55,8 +55,11 @@ namespace Game.Runtime
         private EncounterCombat3D _encounter;
         private ActionCommandKind _motion;
         private ActorRef _motionTarget;
+        private const int k_MaxScoredAttackers = 8;
+        private readonly DamageScoreTracker _damageScores = new(k_MaxScoredAttackers);
+        private readonly List<ActorRef> _scoredAttackers = new(k_MaxScoredAttackers);
         private ActorRef _lastAttacker;
-        private ulong _lastAttackerLoadRevision;
+        private ulong _hitLoadRevision;
         private float _motionEnd;
         private long _explosiveObservationTick;
         private int _explosiveTargetHash;
@@ -432,9 +435,14 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
-            if (_lastAttacker.IsValid && _lastAttackerLoadRevision == _saves.LoadRevision)
+            _observation.SetDamageScoresAvailable();
+            if (_lastAttacker.IsValid && _hitLoadRevision == _saves.LoadRevision)
             {
                 _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
+                foreach (ActorRef attacker in _scoredAttackers)
+                {
+                    _observation.RecordDamageScore(_ownerRef, attacker, _damageScores.GetScore(attacker.Hash, _observation.Time));
+                }
             }
             PublishEventLog();
             if (scanActors) { _observation.DeferCandidateSight(_ownerRef, _checkSight); }
@@ -507,10 +515,42 @@ namespace Game.Runtime
         private void RecordIncomingHit(DamageResult hit, int _, int __)
         {
             if (hit.defenderRef != _ownerRef || hit.totalDamage <= 0 || !hit.attackerRef.IsValid
-                || _saves.IsApplyingLoad) { return; }
+                || _saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(hit.attackerRef)) { return; }
 
+            if (_hitLoadRevision != _saves.LoadRevision)
+            {
+                _damageScores.Clear();
+                _scoredAttackers.Clear();
+                _hitLoadRevision = _saves.LoadRevision;
+            }
             _lastAttacker = hit.attackerRef;
-            _lastAttackerLoadRevision = _saves.LoadRevision;
+            float now = Time.fixedTime;
+            if (!_scoredAttackers.Contains(_lastAttacker))
+            {
+                // スコアは番号で集計するため、再登録された攻撃者の旧世代を加算前に除く。
+                for (int i = _scoredAttackers.Count - 1; i >= 0; i--)
+                {
+                    if (!GameManager.Actors.IsCurrent(_scoredAttackers[i])) { ForgetAttacker(i); }
+                }
+                if (_scoredAttackers.Count == k_MaxScoredAttackers)
+                {
+                    int weakest = 0;
+                    for (int i = 1; i < _scoredAttackers.Count; i++)
+                    {
+                        if (_damageScores.GetScore(_scoredAttackers[i].Hash, now)
+                            < _damageScores.GetScore(_scoredAttackers[weakest].Hash, now)) { weakest = i; }
+                    }
+                    ForgetAttacker(weakest);
+                }
+                _scoredAttackers.Add(_lastAttacker);
+            }
+            _damageScores.AddDamage(_lastAttacker.Hash, hit.totalDamage, now);
+        }
+
+        private void ForgetAttacker(int index)
+        {
+            _damageScores.RemoveAttacker(_scoredAttackers[index].Hash);
+            _scoredAttackers.RemoveAt(index);
         }
 
 #if UNITY_INCLUDE_TESTS
@@ -730,6 +770,7 @@ namespace Game.Runtime
         public void Dispose()
         {
             _events.OnDamageDealtEvent -= RecordIncomingHit;
+            _damageScores.Dispose();
             DisposeEvents();
             try
             {
