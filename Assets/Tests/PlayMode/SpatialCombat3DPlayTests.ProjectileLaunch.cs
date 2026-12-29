@@ -72,6 +72,7 @@ namespace Game.Tests.PlayMode
             AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
             attack.category = AttackCategory.Magic;
             attack.mpCost = 7;
+            attack.statusEffects = new[] { BuildUp(StatusEffectId.Poison, 40f) };
             attack.projectileInfo.moveStartDelay = 0.3f;
             attack.projectileInfo.additionalShots = new[]
             {
@@ -95,6 +96,7 @@ namespace Game.Tests.PlayMode
                 "中断しても連射の待機中には次の射撃を重ねられない");
             GameManager.Projectiles3D.SimulationTick(0.2f);
             AssertSingleHit(caster, target, cast);
+            Assert.AreEqual(40f, GameManager.StatusEffects.Store.GetAccumulation(target.Actor.Hash, StatusEffectId.Poison));
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
             Assert.AreEqual(mp - attack.mpCost, GameManager.Data.GetVitals(hash).currentMp);
             Assert.IsTrue(GameManager.Actions.Execute3D(caster, attack, target.Actor, out _),

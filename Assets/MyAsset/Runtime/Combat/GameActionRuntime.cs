@@ -17,7 +17,6 @@ namespace Game.Runtime
             public AttackEquipmentSource? authoredEquipmentDamageSource;
             public AttackAttributeScaling authoredAttributeScaling;
             public MagicDefinition magic;
-            public bool projectile;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
             public Dictionary<ActorRef, (PhysicsScene world, Vector3 center)> fallenMarks;
