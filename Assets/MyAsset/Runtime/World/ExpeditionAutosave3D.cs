@@ -21,8 +21,6 @@ namespace Game.Runtime
         [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
         private string completionFlag;
 
-        internal static event Action<ExpeditionAutosave3D> CompletionSaveFailed;
-
         private SaveManager _saves;
         private FlagManager _flags;
         private bool _completed;
@@ -171,7 +169,11 @@ namespace Game.Runtime
             }
         }
 
-        private void OnSaveLoaded(int _) => _completed = _flags.GetGlobalFlag(completionFlag);
+        private void OnSaveLoaded(int _)
+        {
+            _failedCompletion = null;
+            _completed = _flags.GetGlobalFlag(completionFlag);
+        }
 
         private void CheckCompletion()
         {
@@ -244,7 +246,7 @@ namespace Game.Runtime
             _activeTiming = request?.Timing;
             _activeTiming?.Mark("save-begin");
             _active = request?.Begin();
-            if (_active != null) { _activeTiming?.Mark("save-writing"); }
+            if (_active?.WriteFailed == false) { _activeTiming?.Mark("save-writing"); }
         }
 
         private void CompleteActive()
@@ -256,10 +258,10 @@ namespace Game.Runtime
                 _activeTiming = null;
             }
             if (_active != null) { _pending?.AdvanceAfter(_active); }
+            if (_active?.Succeeded == true) { _failedCompletion = null; }
             if (_active?.WriteFailed == true && _activeCompletion != null && _activeCompletion.IsCurrent())
             {
                 _failedCompletion = _activeCompletion;
-                CompletionSaveFailed?.Invoke(this);
             }
             _activeCompletion = null;
             _active = null;

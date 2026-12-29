@@ -23,6 +23,43 @@ namespace Game.Tests.PlayMode
         {
             int slot = GameManager.Saves.ActiveSlotIndex;
             yield return FailCompletionOnce();
+            yield return RetryAndRestore(slot);
+        }
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_CaptureThrowsOnce_ShowsRetryAndRestoresTheCompletedSlot()
+        {
+            var broken = new BrokenCompletionEntry();
+            GameManager.Saves.Register(broken);
+            try
+            {
+                LogAssert.Expect(LogType.Error, "[ExpeditionCheckpoint] オートセーブの取得に失敗しました: 保存項目 'BrokenCompletionEntry' を取得できませんでした: 取得失敗");
+                GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true);
+                yield return ArrivalSave.WaitForPendingSave();
+                yield return null;
+                Assert.IsFalse(CompletionPoint.Store.HasSlotFile(0));
+                AssertRetryVisible();
+            }
+            finally { GameManager.Saves.Unregister(broken); }
+            yield return RetryAndRestore(GameManager.Saves.ActiveSlotIndex);
+        }
+
+        private sealed class BrokenCompletionEntry : ISaveable
+        {
+            public string SaveId => nameof(BrokenCompletionEntry);
+            public object Serialize() => throw new IOException("取得失敗");
+            public void Deserialize(object data) { }
+        }
+
+        [UnityTest]
+        public IEnumerator CompletionRetry_PanelReenabledAfterFailure_RetriesAndRestoresTheCompletedSlot()
+        {
+            yield return FailCompletionOnce(disablePanel: true);
+            yield return RetryAndRestore(GameManager.Saves.ActiveSlotIndex);
+        }
+
+        private IEnumerator RetryAndRestore(int slot)
+        {
             SubmitRetry();
             yield return ArrivalSave.WaitForPendingSave();
             yield return null;
@@ -71,8 +108,10 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(CompletionPoint.Store.HasSlotFile(1));
         }
 
-        private IEnumerator FailCompletionOnce()
+        private IEnumerator FailCompletionOnce(bool disablePanel = false)
         {
+            var panel = All<ExpeditionNextPlaythroughPanel>(_entrance).Single();
+            if (disablePanel) { panel.enabled = false; }
             SaveDataStore store = CompletionPoint.Store;
             store.AutosavePreparedForTest = () =>
             {
@@ -84,6 +123,18 @@ namespace Game.Tests.PlayMode
             yield return ArrivalSave.WaitForPendingSave();
             yield return null;
             Assert.IsFalse(store.HasSlotFile(0));
+            if (disablePanel)
+            {
+                Assert.IsTrue(ArrivalSave.CanRetryCompletion);
+                panel.enabled = true;
+                yield return null;
+            }
+            AssertRetryVisible();
+        }
+
+        private void AssertRetryVisible()
+        {
+            Assert.IsTrue(ArrivalSave.CanRetryCompletion);
             Assert.That(CyclePanel.Q<Label>("next-cycle-status").text, Does.Contain("未保存"));
             Button retry = CyclePanel.Q<Button>("completion-save-retry");
             Assert.IsNotNull(retry);
