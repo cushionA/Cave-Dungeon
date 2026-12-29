@@ -365,6 +365,43 @@
   {
     "feature": "InventorySystem_KeyItemCapacity",
     "path": {
+      "key": "reuse-empty-inventory-rows-without-exceeding-slot-capacity",
+      "title": "復元時に数量0の行を保持し、通常枠の上限内で再利用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Deserialize",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.AddItems",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.Refresh",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
+      ],
+      "notes": "#561。通常枠には数量が正の鍵以外の品を数える。所持中のスタックを先に埋め、空き行と新規行で同じ空き枠を使う。98枠と99枠で部分取得、再復元、一覧の個数を確認する。"
+    }
+  },
+  {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
       "key": "cooperation-starters-use-regular-inventory-capacity",
       "title": "旧セーブの初期連携付与に通常枠の空きを使う",
       "implementation_status": "implemented",

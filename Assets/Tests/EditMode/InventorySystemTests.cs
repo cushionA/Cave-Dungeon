@@ -79,6 +79,59 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void InventoryRestore_EmptyWeaponsDoNotUseSlotsAndRefillWithoutDuplicatingRows()
+        {
+            System.Collections.Generic.List<ItemEntry> entries = new();
+            for (int id = 0; id < InventoryManager.k_MaxSlotCount; id++)
+            {
+                entries.Add(new ItemEntry { itemId = id, category = ItemCategory.Weapon, count = 0, maxStack = 1 });
+            }
+            ((ISaveable)_inventory).Deserialize(entries);
+            Assert.AreEqual(0, _inventory.RegularSlotCount);
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, _inventory.ItemCount);
+            Assert.AreEqual(1, _inventory.Add(4101, ItemCategory.Consumable, 1, 10));
+            Assert.AreEqual(1, _inventory.Add(0, ItemCategory.Weapon, 2, 1));
+            Assert.AreEqual(0, _inventory.Add(0, ItemCategory.Weapon, 1, 1));
+            Assert.AreEqual(1, _inventory.GetEntry(0).count);
+            Assert.AreEqual(2, _inventory.RegularSlotCount);
+            Assert.AreEqual(entries.Count + 1, _inventory.ItemCount);
+        }
+
+        [TestCase(98, 12)]
+        [TestCase(99, 2)]
+        public void InventoryRestore_FillsOwnedStacksBeforeEmptyRowsAndNeverExceedsCapacity(int occupied, int accepted)
+        {
+            const int potion = 4101;
+            System.Collections.Generic.List<ItemEntry> rows = new()
+            {
+                new() { itemId = potion, category = ItemCategory.Consumable, count = 0, maxStack = 10 },
+                new() { itemId = potion, category = ItemCategory.Consumable, count = 0, maxStack = 10 },
+                new() { itemId = potion, category = ItemCategory.Consumable, count = 8, maxStack = 10 },
+                new() { itemId = 1, category = ItemCategory.KeyItem, count = -1, maxStack = 1 },
+                new() { itemId = 999, category = ItemCategory.Weapon, count = 0, maxStack = 1 },
+            };
+            for (int id = 1; id < occupied; id++)
+            {
+                rows.Add(new ItemEntry { itemId = id, category = ItemCategory.Weapon, count = 1, maxStack = 1 });
+            }
+            ISaveable save = _inventory;
+            save.Deserialize(Newtonsoft.Json.Linq.JArray.FromObject(rows));
+            Assert.AreEqual(occupied, _inventory.RegularSlotCount);
+            Assert.AreEqual(accepted, _inventory.Add(potion, ItemCategory.Consumable, 25, 10));
+            Assert.AreEqual(10, _inventory.GetEntry(2).count);
+            Assert.AreEqual(0, _inventory.Add(999, ItemCategory.Weapon, 1, 1));
+            Assert.AreEqual(0, _inventory.Add(potion, ItemCategory.Consumable, 1, 10));
+            Assert.AreEqual(1, _inventory.Add(1, ItemCategory.KeyItem, 1, 1));
+            save.Deserialize(Newtonsoft.Json.Linq.JArray.FromObject(save.Serialize()));
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, _inventory.RegularSlotCount);
+            Assert.AreEqual(rows.Count, _inventory.ItemCount);
+            Assert.AreEqual(1, _inventory.GetCount(1, ItemCategory.KeyItem));
+            Assert.AreEqual(1, _inventory.GetCount(1, ItemCategory.Weapon));
+            Assert.AreEqual(8 + accepted, _inventory.GetConsumableCount(potion));
+            Assert.AreEqual(0, _inventory.Add(999, ItemCategory.Weapon, 1, 1));
+        }
+
+        [Test]
         public void InventoryManager_Add_IncreasesItemCount()
         {
             int added = _inventory.Add(1, ItemCategory.Consumable, 3, 10);
