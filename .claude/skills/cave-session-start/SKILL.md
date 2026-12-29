@@ -21,7 +21,7 @@ description: Cave-Dungeon のクラウドセッション開始時に使用する
    bash .claude/skills/cave-session-start/scripts/check-main.sh --github-main "$GITHUB_MAIN_SHA"
    ```
 
-5. 確認した版の AGENTS.md と該当するスキルを読み直す。Unity を使うときだけ対象のプロジェクトで以下を実行する。ProjectSettings/ProjectVersion.txt の版と実際の Editor、Unity の接続先、作業パスを確認する。依存関係の検査は Git 同期の代わりにはならない。
+5. 確認した版の AGENTS.md と該当するスキルを読み直す。認証と版の確認後、作業開始時に対象のプロジェクト直下で `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。失敗したら原因を伝え、旧版のまま Unity を起動しない。Unity を使うときは次の手順で検査する。ProjectSettings/ProjectVersion.txt の版と実際の Editor、Unity の接続先、作業パスを確認する。依存関係の検査は Git 同期の代わりにはならない。
 
    ```bash
    source scripts/unity-session.sh

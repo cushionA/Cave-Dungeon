@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -106,6 +107,9 @@ def build(args):
     if report == output:
         raise ValueError("The build output and report must have different paths.")
 
+    pin = ROOT / "tools/ensure_pixel_crushers.py"
+    if Path(os.getenv("CAVE_PRIVATE_ASSETS_DIR", "/workspace/.cave-dungeon/private-assets")).is_dir() and pin.is_file():
+        subprocess.run([sys.executable, "-B", pin, "--download"], cwd=ROOT, check=True)
     validation = ["bash", str(ROOT / ".claude/hooks/pre-build-validate.sh"),
                   "--release" if args.mode == "release" else "--dev"]
     for path in explicit:

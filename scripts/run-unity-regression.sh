@@ -32,6 +32,10 @@ for candidate in python3 python; do
 done
 [[ -n "$py" ]] || { printf 'Python 3 is required.\n' >&2; exit 2; }
 
+if [[ -d "${CAVE_PRIVATE_ASSETS_DIR:-/workspace/.cave-dungeon/private-assets}" && -f "$project_root/tools/ensure_pixel_crushers.py" ]]; then
+    "$py" -B "$project_root/tools/ensure_pixel_crushers.py" --download --project "$project_root"
+fi
+
 kill_tree() {
     local pid="$1"
     if [[ -r "/proc/$pid/winpid" ]]; then
