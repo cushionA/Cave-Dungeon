@@ -113,9 +113,9 @@ namespace Game.Runtime
                     float reserve = barrier.ReserveMp;
                     if (_shownReserve != (reserve, barrier.MaxReserveMp))
                     {
-                        int shown = Mathf.FloorToInt(reserve);
-                        if (!_shownReserve.HasValue || Mathf.FloorToInt(_shownReserve.Value.current) != shown
-                            || _shownReserve.Value.maximum != barrier.MaxReserveMp)
+                        int shown = ReserveLabel(reserve, barrier.MaxReserveMp);
+                        if (!_shownReserve.HasValue || _shownReserve.Value.maximum != barrier.MaxReserveMp
+                            || ReserveLabel(_shownReserve.Value.current, barrier.MaxReserveMp) != shown)
                         {
                             SetVitalText(_reserveValue, k_ReservePrefix, shown, barrier.MaxReserveMp);
                         }
@@ -133,6 +133,10 @@ namespace Game.Runtime
                 }
                 _effects.Sync(GameManager.StatusEffects?.Store, actor.Hash, GameManager.StatusEffectCatalog);
             }
+
+            // 少量でも残っていれば切り上げ、薬を使える間は満タンの数値を出さない。
+            private static int ReserveLabel(float reserve, int maximum)
+                => reserve >= maximum ? maximum : Mathf.Min(Mathf.CeilToInt(reserve), maximum - 1);
 
             private static void SetVitalText(Label label, string prefix, int current, int maximum)
             {

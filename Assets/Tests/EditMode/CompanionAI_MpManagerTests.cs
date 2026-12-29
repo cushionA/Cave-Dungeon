@@ -37,8 +37,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void MpManager_ReserveFollowsSlotThroughFullEmptyAndLegacyLoads()
         {
-            using var core = new GameManagerCore();
-            using var mp = new CompanionMpManager(_world, k_Owner, 100, DefaultSettings(), core.CompanionReserve);
+            using GameManagerCore core = new();
+            using CompanionMpManager mp = new(_world, k_Owner, 100, DefaultSettings(), core.CompanionReserve);
             Assert.IsNotNull(core.Saves.Save(0));
             mp.ConsumeMp(100f);
             mp.Tick(30f);

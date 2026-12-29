@@ -552,7 +552,7 @@ namespace Game.Runtime
             SynchronizeSavedAIConfig();
             _owner = actor;
             _actions = GameManager.Actions;
-            var reserve = persistentAiId == "expedition.sister" ? GameManager.CompanionReserve : null;
+            ExpeditionCompanionReserve reserve = persistentAiId == "expedition.sister" ? GameManager.CompanionReserve : null;
             _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings, reserve);
             if (reserve != null) { _areaTransition = GameManager.Events.OnAreaTransition.Subscribe(OnAreaTransition); }
             _mp.OnVanish += OnVanish;
@@ -571,7 +571,7 @@ namespace Game.Runtime
         private void OnAreaTransition((string fromAreaId, string toAreaId) change)
         {
             // タイトルからの復元では補給しない。探索区画から野営地へ戻った時だけ満たす。
-            var streaming = GameManager.LevelStreaming?.Orchestrator;
+            LevelStreamingOrchestrator streaming = GameManager.LevelStreaming?.Orchestrator;
             if (streaming != null && change.toAreaId == streaming.PersistentScene
                 && !string.IsNullOrEmpty(change.fromAreaId) && change.fromAreaId != change.toAreaId)
             {

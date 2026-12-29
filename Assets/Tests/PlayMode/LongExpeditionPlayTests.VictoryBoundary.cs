@@ -31,43 +31,43 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlowPriorWriteAndLethalHit_StillRetainsVictory()
-            => VerifyFinalReachRecovery(retry: true, overlap: true);
+            => VerifyFinalReachRecovery(retry: true, hasOverlap: true);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_RingBellThenLethalHit_StillUnlocksNextCycle()
-            => VerifyFinalReachRecovery(retry: true, bell: true);
+            => VerifyFinalReachRecovery(retry: true, shouldRing: true);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlowArrivalThenBell_PreservesCompletion()
-            => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true);
+            => VerifyFinalReachRecovery(retry: true, hasOverlap: true, shouldRing: true);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlowArrivalThenBellWhileAlive_CommitsAllThreeInOrder()
-            => VerifyFinalReachRecovery(retry: false, overlap: true, bell: true);
+            => VerifyFinalReachRecovery(retry: false, hasOverlap: true, shouldRing: true);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlowArrivalThenBrokenBellCapture_PreservesVictory()
-            => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true, failure: BellFailure.Capture);
+            => VerifyFinalReachRecovery(retry: true, hasOverlap: true, shouldRing: true, failure: BellFailure.Capture);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlowArrivalThenBrokenBellWrite_PreservesVictory()
-            => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true, failure: BellFailure.Write);
+            => VerifyFinalReachRecovery(retry: true, hasOverlap: true, shouldRing: true, failure: BellFailure.Write);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SavedVictoryThenBrokenBellCapture_PreservesVictory()
-            => VerifyFinalReachRecovery(retry: true, bell: true, failure: BellFailure.Capture);
+            => VerifyFinalReachRecovery(retry: true, shouldRing: true, failure: BellFailure.Capture);
 
         [UnityTest]
         public IEnumerator FinalReachVictory_SlotRoundTripInvalidatesAllThreeRequests()
-            => VerifyFinalReachRecovery(retry: true, overlap: true, bell: true, failure: BellFailure.ChangeSlot);
+            => VerifyFinalReachRecovery(retry: true, hasOverlap: true, shouldRing: true, failure: BellFailure.ChangeSlot);
 
-        private enum BellFailure { None, Capture, Write, ChangeSlot }
+        private enum BellFailure : byte { None, Capture, Write, ChangeSlot }
 
-        private IEnumerator VerifyFinalReachRecovery(bool retry, bool overlap = false, bool bell = false,
+        private IEnumerator VerifyFinalReachRecovery(bool retry, bool hasOverlap = false, bool shouldRing = false,
             BellFailure failure = BellFailure.None)
         {
-            using var release = new System.Threading.ManualResetEventSlim();
-            using var entered = new System.Threading.ManualResetEventSlim();
+            using System.Threading.ManualResetEventSlim release = new();
+            using System.Threading.ManualResetEventSlim entered = new();
             void DelayWrite()
             {
                 CompletionPoint.Store.AutosavePreparedForTest = () =>
@@ -84,7 +84,7 @@ namespace Game.Tests.PlayMode
                 CompletionPoint.Store.AutosavePreparedForTest = null;
             }
 
-            if (overlap && bell)
+            if (hasOverlap && shouldRing)
             {
                 yield return LoadReach(k_Count - 1);
                 yield return ArrivalSave.WaitForPendingSave();
@@ -92,7 +92,7 @@ namespace Game.Tests.PlayMode
                 DelayWrite();
             }
             yield return LoadReach(k_Count);
-            if (overlap && bell) { yield return WaitUntilWriting(); }
+            if (hasOverlap && shouldRing) { yield return WaitUntilWriting(); }
             else { yield return ArrivalSave.WaitForPendingSave(); }
             int slot = GameManager.Saves.ActiveSlotIndex;
             string camp = CompletionPoint.SavePointId;
@@ -123,7 +123,7 @@ namespace Game.Tests.PlayMode
             Vector3 origin = boss.transform.position;
             DamageData shot = retry ? CaptureLastShot(boss) : default;
             var before = Rewards(GameManager.PlayerLevel, GameManager.Inventory, GameManager.Currency);
-            if (overlap && !bell)
+            if (hasOverlap && !shouldRing)
             {
                 DelayWrite();
                 GameManager.Flags.SetLocalFlag(Reach(8), k_FinalBoss, true);
@@ -143,8 +143,8 @@ namespace Game.Tests.PlayMode
 
             if (retry)
             {
-                if (failure == BellFailure.Capture && !overlap) { yield return ArrivalSave.WaitForPendingSave(); }
-                if (bell) { RingWithFailure(levers[2], failure); }
+                if (failure == BellFailure.Capture && !hasOverlap) { yield return ArrivalSave.WaitForPendingSave(); }
+                if (shouldRing) { RingWithFailure(levers[2], failure); }
                 if (failure == BellFailure.ChangeSlot)
                 {
                     GameManager.Saves.SetActiveSlot(1);
@@ -167,13 +167,13 @@ namespace Game.Tests.PlayMode
                 resumed.Saves.SetActiveSlot(slot);
                 Assert.IsTrue(request.TryRestoreCheckpoint(resumed.Saves, k_Entrance, camp, out _, _ => true));
                 victory.balance -= victory.balance / 5;
-                bool completed = bell && failure == BellFailure.None;
-                AssertFinalRecord(resumed, victory, completed);
-                CheckResume(completed);
+                bool isCompleted = shouldRing && failure == BellFailure.None;
+                AssertFinalRecord(resumed, victory, isCompleted);
+                CheckResume(isCompleted);
                 yield break;
             }
 
-            if (overlap)
+            if (hasOverlap)
             {
                 ulong revision = GameManager.Saves.ActiveSlotContentRevision;
                 Pull(levers[2]);
@@ -210,7 +210,7 @@ namespace Game.Tests.PlayMode
         {
             if (failure == BellFailure.Capture)
             {
-                var broken = new BrokenCompletionEntry();
+                BrokenCompletionEntry broken = new();
                 GameManager.Saves.Register(broken);
                 LogAssert.Expect(LogType.Error, "[ExpeditionCheckpoint] オートセーブの取得に失敗しました: 保存項目 'BrokenCompletionEntry' を取得できませんでした: 取得失敗");
                 try { Pull(bell); }
