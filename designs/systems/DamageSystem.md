@@ -108,6 +108,13 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 
 通常ガードでは[属性別カット計算](../../Assets/MyAsset/Core/Damage/DamageCalculator.cs)で防御力を反映した各属性のダメージに `1 - カット率` を掛け、小数点以下を切り捨ててから合計する。カット率の範囲は0〜1。鉄盾の物理60%カットで斬撃10なら4、斬撃11でも4、斬・打・刺各10なら計12になる。[鉄盾と致死判定](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs)。合計の下限は1で、その後に被ダメージ倍率と行動中の軽減が掛かる。ジャストガードのHPダメージは0。[スタミナ削りとジャストガードの回復](ParryGuardSystem.md) はこのHP計算とは独立している。
 
+### 敵の弱点と攻撃属性の設定（#549）
+
+- **AIが見る弱点**は [CharacterInfo](../../Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs) の「属性防御力」で調整する。装備などを反映した各属性の防御力が0以下なら、[ActorCombatSummary](../../Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs) はその属性を弱点に含める。たとえば炎の防御力が0なら炎が弱点になり、1に上げると外れる。AIが狙う相手の条件は [TargetFilter.weakPoint](../../Assets/MyAsset/Core/AI/Core/TargetFilter.cs) で指定する。
+- **技の攻撃属性**は [AttackInfo](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) の「ダメージ」にある `baseDamage` の各属性に正の値を入れて指定する。全属性0の技では「属性」の `attackElement` を使う。`CharacterInfo.baseAttack` は素体の攻撃力を設定する欄。
+
+`CharacterInfo.weakPoint` と `CharacterInfo.attackElement` は旧データの保持用に残し、インスペクターから隠す。どちらも本編の判定には使われていない。`14f5a3e7` で追跡中の CharacterInfo アセット14件はいずれも両欄が0で、移行対象はない。[設定と判定の試験](../../Assets/Tests/EditMode/AIObservationContextTests.cs)
+
 ### 3D技の設定属性
 
 通常の3D技では、正の `baseDamage` が一つでも設定された場合に技が使用する属性を明示したものとして扱う。各設定属性について、発動時の装備・成長反映後の攻撃力から素体の攻撃力を差し引いた補正を、技の設定値に一度だけ加える。明示した技の未設定属性は0とする。全属性が0の既存技は、全属性で従来の導出済み攻撃力を使う。固有技とその入力派生の例外は次項に示す。

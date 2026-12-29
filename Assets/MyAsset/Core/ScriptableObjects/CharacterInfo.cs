@@ -110,21 +110,19 @@ namespace Game.Core
         // ─────────────────────────────────────────────
         //  属性攻撃力・防御力（7属性）
         // ─────────────────────────────────────────────
-        [TitleGroup("属性攻撃力")]
+        [TitleGroup("属性攻撃力（技の属性は AttackInfo で設定）")]
+        [Tooltip("キャラクターの基礎攻撃力。技の攻撃属性は AttackInfo の Base Damage で指定する。全属性0の技は Attack Element を使う。")]
         public ElementalStatus baseAttack;
 
-        [TitleGroup("属性防御力")]
+        [TitleGroup("属性防御力（AIの弱点判定）")]
+        [Tooltip("キャラクターの基礎防御力。AIは装備などを反映した防御力が0以下の属性を弱点とみなす。")]
         public ElementalStatus baseDefense;
 
-        // ─────────────────────────────────────────────
-        //  弱点・攻撃属性
-        // ─────────────────────────────────────────────
-        [TitleGroup("弱点・属性")]
-        [EnumToggleButtons]
+        // 旧アセットの保存値を維持する。弱点判定と技の攻撃属性には使わない。
+        [HideInInspector]
         public Element weakPoint;
 
-        [TitleGroup("弱点・属性")]
-        [EnumToggleButtons]
+        [HideInInspector]
         public Element attackElement;
 
         // ─────────────────────────────────────────────

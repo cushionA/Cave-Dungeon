@@ -22310,6 +22310,57 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "author-enemy-weaknesses-and-skill-elements",
+      "title": "敵の弱点と攻撃属性を実際に使う欄で指定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs",
+          "symbol": "ActorCombatSummary.GetWeakPoints",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.Matches",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/TargetFilter.cs",
+          "symbol": "TargetFilter.MatchesWeaknesses",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.ResolveAttackElement",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildMotionData",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildDamageData",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs"
+      ],
+      "notes": "#549。CharacterInfo の旧2欄を非表示のまま保持する。防御力0以下の属性を AI が弱点として扱い、技の攻撃属性には正の基礎値か全属性0の技の手動指定を使う。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "arbitrate-native-3d-companion-mode",
       "title": "探索シスターのモード提案を調停して行動評価前に適用する",
       "implementation_status": "implemented",
