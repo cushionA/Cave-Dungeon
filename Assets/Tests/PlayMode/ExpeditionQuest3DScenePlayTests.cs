@@ -7,6 +7,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -533,6 +534,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes()
         {
             // バッチ実行ではEditorが入力デバイスを持たない。読み込み前に加え、PlayerInputが有効化時にユーザーを作れるようにする。
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new();
             Gamepad pad = _padBeforeLoad = InputSystem.AddDevice<Gamepad>();
             yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
@@ -540,8 +542,22 @@ namespace Game.Tests.PlayMode
             NpcInteraction3D foreman = _scene.GetRootGameObjects().SelectMany(root =>
                 root.GetComponentsInChildren<NpcInteraction3D>(true)).Single(npc => npc.name == "[PLACEHOLDER] Mine foreman");
             PlayerInput input = knight.GetComponent<PlayerInput>();
+            bool previous = input.neverAutoSwitchControlSchemes;
+            InputAction attack = input.actions.FindAction("Player/Attack", throwIfNotFound: true);
+            int presses = 0;
+            int starts = 0;
+            void Observe(InputAction.CallbackContext context)
+            {
+                if (context.control == pad.rightShoulder) { presses++; }
+            }
+            using IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
+            {
+                if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == knight.Actor) { starts++; }
+            });
+            attack.performed += Observe;
             try
             {
+                input.neverAutoSwitchControlSchemes = true;
                 input.SwitchCurrentControlScheme("Gamepad", pad);
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive());
@@ -552,9 +568,11 @@ namespace Game.Tests.PlayMode
                 {
                     InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
                     InputSystem.Update();
+                    Assert.IsTrue(pad[button].isPressed);
                     yield return null;
                     InputSystem.QueueStateEvent(pad, new GamepadState());
                     InputSystem.Update();
+                    Assert.IsFalse(pad[button].isPressed);
                     yield return null;
                 }
                 Assert.IsTrue(IsConversationActive());
@@ -565,12 +583,21 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual("Player", input.currentActionMap.name);
                 Assert.IsFalse(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));
+                Assert.Zero(presses, "会話中の入力を復帰後に持ち越さない。");
+                Assert.Zero(starts);
                 InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightShoulder));
                 InputSystem.Update();
+                Assert.AreEqual(1, presses, "復帰後の攻撃ボタンをゲーム側で1度だけ受け取る。");
                 yield return new WaitForFixedUpdate();
+                Assert.AreEqual(1, starts);
                 Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));
             }
-            finally { InputSystem.RemoveDevice(pad); }
+            finally
+            {
+                attack.performed -= Observe;
+                input.neverAutoSwitchControlSchemes = previous;
+                InputSystem.RemoveDevice(pad);
+            }
         }
 
         [UnityTest]

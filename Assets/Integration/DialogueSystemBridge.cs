@@ -67,6 +67,23 @@ namespace Game.Runtime
             }
         }
 
+        private void Start()
+        {
+            // この野営地のコントローラーが Awake で生成した2個だけを、その寿命に結び付ける。
+            // 別オブジェクトの DialogueManager や、コピーなしで使う共有アセットは所有しない。
+            DialogueSystemController local = GetComponent<DialogueSystemController>();
+            if (local == null || local.dontDestroyOnLoad || local.databaseManager == null) { return; }
+            bool cloned = local.instantiateDatabase
+                || local.warmUpConversationController != DialogueSystemController.WarmUpMode.Off;
+            DialogueDatabase initial = cloned ? local.databaseManager.defaultDatabase : null;
+            DialogueDatabase master = local.databaseManager.masterDatabase;
+            local.destroyCancellationToken.Register(() =>
+            {
+                if (master != null) { Destroy(master); }
+                if (initial != null && initial != master) { Destroy(initial); }
+            });
+        }
+
         private void OnDisable()
         {
             if (player3D != null)

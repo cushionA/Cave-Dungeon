@@ -56,9 +56,12 @@ namespace Game.Tests.PlayMode
                 report.AppendLine($"[CampMemory] {action} seconds={seconds} unity={Application.unityVersion} "
                     + $"graphics={SystemInfo.graphicsDeviceName} screen={Screen.width}x{Screen.height}");
                 report.AppendLine("pass,rssMiB,deltaMiB,allocatedMiB,reservedMiB,monoUsedMiB,monoHeapMiB,driverMiB,"
-                    + "scenes,actors,bundles,stageHandles,cachedOps,cachedRefs");
+                    + "scenes,actors,bundles,stageHandles,cachedOps,cachedRefs,visorCount,dbCount,initialId,masterId,oldInitial,oldMaster");
                 CampView baseline = default;
-                for (int pass = 0; pass <= 4; pass++)
+                (EntityId initial, EntityId master) previous = default;
+                bool stale = false;
+                int initialVisors = 0;
+                for (int pass = 0; pass <= 5; pass++)
                 {
                     if (pass > 0)
                     {
@@ -86,7 +89,20 @@ namespace Game.Tests.PlayMode
                     Assert.IsFalse(SceneManager.GetSceneByPath(k_FirstReach).isLoaded);
                     Assert.IsFalse(GameManager.LevelStreaming.GetComponent<AddressableInitializer>().TryGetStageMaterial("reach-01", out _));
                     samples.Append(report, pass);
+                    (EntityId initial, EntityId master) currentIds = DialogueIds(camp);
+                    EntityId[] databases = Resources.FindObjectsOfTypeAll<ScriptableObject>()
+                        .Where(db => db.GetType().Name == "DialogueDatabase").Select(db => db.GetEntityId()).ToArray();
+                    int visors = Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name == "Knight visor");
+                    bool oldInitial = databases.Contains(previous.initial);
+                    bool oldMaster = databases.Contains(previous.master);
+                    report.AppendLine($",{visors},{databases.Length},{currentIds.initial},{currentIds.master},{oldInitial},{oldMaster}");
+                    if (pass == 0) { initialVisors = visors; }
+                    else { Assert.LessOrEqual(visors, initialVisors, "非表示のバイザーのマテリアルが増えています。"); }
+                    if (pass > 0 && action == CampAction.Retry) { stale |= oldInitial || oldMaster; }
+                    if (pass > 0 && action == CampAction.Revisit) { Assert.AreEqual(previous, currentIds); }
+                    previous = currentIds;
                 }
+                Assert.IsFalse(stale, "再挑戦前の会話データベースが残っています。");
             }
             finally
             {
@@ -100,6 +116,20 @@ namespace Game.Tests.PlayMode
             {
                 if (ExpeditionSceneLoading.CanonicalPath(scene.path) == k_JourneyTitle) { _title = scene; }
             }
+        }
+
+        // テストアセンブリから直接参照できない Dialogue System の実行時コピーだけを識別する。
+        private static (EntityId initial, EntityId master) DialogueIds(Scene camp)
+        {
+            MonoBehaviour controller = camp.GetRootGameObjects().Single(root => root.name == "Dialogue Manager")
+                .GetComponents<MonoBehaviour>().Single(c => c.GetType().Name == "DialogueSystemController");
+            Type type = controller.GetType();
+            ScriptableObject initial = (ScriptableObject)type.GetField("initialDatabase").GetValue(controller);
+            ScriptableObject master = (ScriptableObject)type.GetProperty("masterDatabase").GetValue(controller);
+            Assert.IsTrue(initial != null && master != null && initial != master);
+            Assert.IsFalse(UnityEditor.EditorUtility.IsPersistent(initial));
+            Assert.IsFalse(UnityEditor.EditorUtility.IsPersistent(master));
+            return (initial.GetEntityId(), master.GetEntityId());
         }
 
         // 計測間に古いシーンやコンポーネントを保持しない。
@@ -245,7 +275,7 @@ namespace Game.Tests.PlayMode
                 report.Append(FormattableString.Invariant($"{MiB(allocated):F2},{MiB(Median(_reserved)):F2},"));
                 report.Append(FormattableString.Invariant($"{MiB(Median(_used)):F2},{MiB(Median(_heap)):F2},{MiB(Median(_graphics)):F2},"));
                 report.Append($"{SceneManager.loadedSceneCount},{GameManager.Data.Count},{AssetBundle.GetAllLoadedAssetBundles().Count()},");
-                report.AppendLine($"{handles.Count},{cache.Count},{references}");
+                report.Append($"{handles.Count},{cache.Count},{references}");
                 _previous = rss;
             }
 
