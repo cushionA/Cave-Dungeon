@@ -115,6 +115,10 @@ namespace Game.Tests.PlayMode
             AttackInfo enemyStrike = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
                 "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset");
             AttackInfo knightStrike = _loadout.ResolveWeaponAttack();
+            CharacterActor3D sister = _mock.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<CompanionController3D>(true)).Single().GetComponent<CharacterActor3D>();
+            AttackInfo sisterStrike = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(
+                "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset");
             int hits = 0;
 
             void CountContact(DamageResult result, int source, int target)
@@ -133,6 +137,14 @@ namespace Game.Tests.PlayMode
                     Physics.SyncTransforms();
                     Check(_knight, enemy, knightStrike, blocked);
                     Check(enemy, _knight, enemyStrike, blocked);
+                }
+                ExpeditionSavePoint3D.PlaceKnight(_knight, new Vector3(3f, 0f, 19.8f), Quaternion.identity);
+                ExpeditionSavePoint3D.PlaceKnight(sister, new Vector3(6f, 0f, 19.8f), Quaternion.LookRotation(Vector3.right));
+                foreach (bool blocked in new[] { true, false })
+                {
+                    wall.enabled = blocked;
+                    Physics.SyncTransforms();
+                    Check(sister, enemy, sisterStrike, blocked);
                 }
             }
             finally
@@ -1148,6 +1160,40 @@ namespace Game.Tests.PlayMode
                 Assert.IsFalse(actor.AnimationController.HasMotion(instance));
                 Assert.That(Quaternion.Angle(idle, body.localRotation), Is.LessThan(k_PoseTolerance));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Cooperation_WestPassageWallBlocksWardButClearGroundAllowsIt()
+            => CheckWard("West passage wall", 0f);
+
+        [UnityTest]
+        public IEnumerator Cooperation_LockedDoorBlocksWardButOpenDoorAllowsItAcrossStep()
+            => CheckWard("Locked door", 0.35f);
+
+        private IEnumerator CheckWard(string obstacle, float step)
+        {
+            CompanionController3D companion = _mock.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<CompanionController3D>(true)).Single();
+            CharacterActor3D sister = companion.GetComponent<CharacterActor3D>();
+            BoxCollider wall = _mock.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<BoxCollider>()).Single(item => item.name == obstacle);
+            Bounds bounds = wall.bounds;
+            Vector3 direction = bounds.size.x < bounds.size.z ? Vector3.right : Vector3.forward;
+            Vector3 feet = bounds.center - Vector3.up * bounds.extents.y;
+            ExpeditionSavePoint3D.PlaceKnight(sister, feet - direction, Quaternion.identity);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, feet + direction + Vector3.up * step, Quaternion.identity);
+            Physics.SyncTransforms();
+            Assert.IsTrue(wall.Raycast(new Ray(sister.Body.bounds.center,
+                _knight.Body.bounds.center - sister.Body.bounds.center), out _, 2.1f));
+            Assert.IsFalse(companion.TryCooperate(_knight));
+            _execution.Tick(1f);
+            Assert.AreEqual(1f, GameManager.Data.GetStatusEffects(_knight.Actor.Hash).DefenseMultiplier);
+            wall.enabled = false;
+            Physics.SyncTransforms();
+            Assert.IsTrue(companion.TryCooperate(_knight));
+            _execution.Tick(1f);
+            Assert.Greater(GameManager.Data.GetStatusEffects(_knight.Actor.Hash).DefenseMultiplier, 1f);
+            yield break;
         }
 
         [UnityTest]
