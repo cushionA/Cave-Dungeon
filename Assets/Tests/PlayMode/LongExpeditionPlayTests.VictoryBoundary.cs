@@ -28,7 +28,15 @@ namespace Game.Tests.PlayMode
         public IEnumerator FinalReachVictory_InterruptBeforeAndAfterBell_KeepsVictoryAndUnlocksCycleOnlyAtBell()
             => VerifyFinalReachRecovery(retry: false);
 
-        private IEnumerator VerifyFinalReachRecovery(bool retry)
+        [UnityTest]
+        public IEnumerator FinalReachVictory_SlowPriorWriteAndLethalHit_StillRetainsVictory()
+            => VerifyFinalReachRecovery(retry: true, overlap: true);
+
+        [UnityTest]
+        public IEnumerator FinalReachVictory_RingBellThenLethalHit_StillUnlocksNextCycle()
+            => VerifyFinalReachRecovery(retry: true, bell: true);
+
+        private IEnumerator VerifyFinalReachRecovery(bool retry, bool overlap = false, bool bell = false)
         {
             yield return LoadReach(k_Count);
             yield return ArrivalSave.WaitForPendingSave();
@@ -61,6 +69,19 @@ namespace Game.Tests.PlayMode
             Vector3 origin = boss.transform.position;
             DamageData shot = retry ? CaptureLastShot(boss) : default;
             var before = Rewards(GameManager.PlayerLevel, GameManager.Inventory, GameManager.Currency);
+            using var release = new System.Threading.ManualResetEventSlim();
+            using var entered = new System.Threading.ManualResetEventSlim();
+            if (overlap)
+            {
+                CompletionPoint.Store.AutosavePreparedForTest = () =>
+                {
+                    entered.Set();
+                    if (!release.Wait(System.TimeSpan.FromSeconds(10))) { throw new System.TimeoutException(); }
+                };
+                GameManager.Flags.SetLocalFlag(Reach(8), k_FinalBoss, true);
+                yield return new WaitUntil(() => entered.IsSet, System.TimeSpan.FromSeconds(8),
+                    () => Assert.Fail("先行保存が準備されませんでした。"));
+            }
             Defeat(boss);
             yield return null;
             Assert.AreEqual(ChallengeState.Completed, encounter.Result.state);
@@ -75,10 +96,13 @@ namespace Game.Tests.PlayMode
 
             if (retry)
             {
+                if (bell) { Pull(levers[2]); }
                 // 撃破前に発射した弾を、番人の死亡後に命中させる。
                 Assert.IsTrue(_knight.GetComponent<DamageReceiver>()
                     .ReceiveProjectileDamage3D(shot, origin, last.GetPhysicsScene()).isKill);
                 CurrencyManager.DefeatBalance funds = GameManager.Currency.CaptureDefeatBalance();
+                CompletionPoint.Store.AutosavePreparedForTest = null;
+                release.Set();
                 yield return ArrivalSave.WaitForPendingSave();
                 Assert.IsTrue(ExpeditionRetry.TryPrepare(CompletionPoint.Store, slot, funds,
                     path => path == k_Entrance, out ExpeditionRetry request, out _));
@@ -86,7 +110,7 @@ namespace Game.Tests.PlayMode
                 resumed.Saves.SetActiveSlot(slot);
                 Assert.IsTrue(request.TryRestoreCheckpoint(resumed.Saves, k_Entrance, camp, out _, _ => true));
                 victory.balance -= victory.balance / 5;
-                AssertFinalRecord(resumed, victory, completed: false);
+                AssertFinalRecord(resumed, victory, completed: bell);
                 yield break;
             }
 
