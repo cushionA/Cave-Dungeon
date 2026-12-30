@@ -144,7 +144,7 @@
 
 ## 機能DBに登録する経路
 
-機能名は `DungeonExpedition_AllyRoster`。遠征、召喚編成、3Dの集団戦とボス戦、マルチロック、攻撃予告の実行経路を追跡する。登録内容は `python tools/feature-db.py call-paths DungeonExpedition_AllyRoster` で確認できる。[登録マニフェスト](call-paths.json)・[ローカルDBの復元と3経路のハンズオン](../docs/reports/handoffs/2026-11-24_multilock-and-attack-warnings.md)
+主な登録先は `DungeonExpedition_AllyRoster`。号令・飛翔体・攻撃予告の一部は `AICore_CommandCoordination3D`、`AICore_SharedDecision3D`、`ActionSystem_SharedExecution` にもある。遠征、召喚編成、3Dの集団戦とボス戦、マルチロック、攻撃予告の実行経路を追跡する。`python tools/feature-db.py call-paths DungeonExpedition_AllyRoster` の末尾を各機能名に替えて確認できる。[登録マニフェスト](call-paths.json)・[ローカルDBの復元と3経路のハンズオン](../docs/reports/handoffs/2026-11-24_multilock-and-attack-warnings.md)
 
 | 優先 | 経路 | 実装時に通す対照ケース | DBキー |
 |---|---|---|---|
@@ -153,14 +153,16 @@
 | 最初の探索 | シスターの召喚と各個体の出撃 | 同種の味方に別々の個体IDと標的を与える。配置先が塞がって呼べない場合に、実体や使用枠だけが残らない。 | `deploy-sister-summons` |
 | 最初の探索 | 解放・編成・周回の保存と復元 | 再起動して同種の体数まで復元する。新項目のない旧セーブも開ける。探索再開時に、以前の部屋の臨時枠を持ち込まない。 | `restore-expedition-progress` |
 | 集団戦 | 指定遭遇で増援枠を開閉 | 人数とコストを設定した集団戦で増援できる。集団戦フラグはボス戦と組み合わせられ、勝利・撤退・再挑戦の境界で枠が重ならない。 | `expand-designated-encounter` |
-| 指揮の試作 | 操作と敵AIから共通の号令を発行 | 同じ集合で両軍がそれぞれの発令者へ向かう。敵専用の挑発は騎士の装備候補・発令の両方で拒否する。 | `dispatch-faction-field-order` |
+| 指揮の試作 | 操作と敵AIから共通の号令を発行 | 同じ集合で両軍がそれぞれの発令者へ向かう。敵専用の挑発は騎士の装備候補・発令の両方で拒否する。 | `dispatch-native-3d-field-orders`・`route-authored-enemy-opening-rally` |
 | プレイヤー操作 | 対応攻撃を押している間、画面の8方向でマルチロック | 最初は有効なロック対象か騎士に近い敵を選ぶ。最後の印から右上にいる敵を一体追加し、候補がない方向を入力しても印は変わらない。 | `select-player-eight-way-multilock` |
-| 飛翔体の試作 | 敵・味方AIが一回の攻撃で各弾に対象を割り当てる | 主標的を維持したまま三体を選び、発射前に一体が失効したら残る二体へ一発ずつ出す。中断された攻撃のロックは残らない。 | `assign-ai-cast-projectile-targets` |
-| 集団戦の予告 | 敵の範囲攻撃と騎士へのロックを伝える | 敵がシスターを狙った爆発弾は着弾点に円が出て、騎士をロックした弾には画面端に方向も出る。味方の範囲攻撃と通常の流れ矢は危険表示を出さず、危険な敵近接は警告音で判別する。 | `show-lock-and-area-warnings` |
+| 飛翔体の試作 | 敵・味方AIが一回の攻撃で各弾に対象を割り当てる | 主標的を維持したまま三体を選び、発射前に一体が失効したら残る二体へ一発ずつ出す。中断された攻撃のロックは残らない。 | `release-native-3d-projectiles`・`suppress-interrupted-native-3d-projectile-lock-warnings` |
+| 集団戦の予告 | 敵の範囲攻撃と騎士へのロックを伝える | 敵がシスターを狙った爆発弾は着弾点に円が出て、騎士をロックした弾には画面端に方向も出る。味方の範囲攻撃と通常の流れ矢は危険表示を出さず、危険な敵近接は警告音で判別する。 | `impact-native-3d-ground-projectile`・`show-native-3d-lock-warnings`・`play-native-3d-danger-melee-warning` |
 | 魔物溜まり | 3Dの集団戦と目標達成 | 騎士の簡易指揮を受けて担当が分かれ、無効な指示が別の敵や階へ流れない。任務後は種ごとの行動へ戻り、騎士自身が目標に到達できる。 | `coordinate-3d-group-battle` |
 | ボス戦 | 3Dボス戦の開始、フェーズ遷移、撃破 | 配置ボスがフェーズを移行し、対象個体の撃破でクリアする。集団戦を兼ねる場合は臨時増援を解除する。 | `complete-native-3d-boss-encounter` |
 | 二周目 | クリア後に次の周回を開始 | プレイヤーが確認してから同じスロットに次周を保存し、開始シーンへ移る。保存に失敗した場合は同じ周回で再試行できる。 | `begin-next-expedition-playthrough` |
 | 二周目 | 対象ボスの召喚解放 | 初周の撃破、二周目の対象外ボス、条件を満たした対象ボスを区別し、解放したボスを実際の編成・召喚へ渡す。 | `unlock-ng-plus-boss-aid` |
+
+旧資料の `dispatch-faction-field-order`、`assign-ai-cast-projectile-targets`、`show-lock-and-area-warnings` は、それぞれ上表の「指揮の試作」「飛翔体の試作」「集団戦の予告」に対応する。
 
 別のローカルDBへ取り込む場合、この親機能の初回登録は `python tools/feature-db.py add DungeonExpedition_AllyRoster --category system`。その後、取り込む経路を含むJSONを `import-call-paths --file` に渡す。全体マニフェストを使う場合は、そこに登場する他の親機能も先に登録しておく。
 
