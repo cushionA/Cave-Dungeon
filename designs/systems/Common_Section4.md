@@ -1,5 +1,7 @@
 # Common Design: Section 4 — エンドコンテンツ
 
+やり込みの初期計画。現在は [工兵訓練の突破戦](ChallengeMode.md) と [自己記録](Leaderboard.md) を参照する。ボス連戦やテンプレートの推薦は案として残す。以下は初期の型と接続例。
+
 ## 共通Enum（Enums.cs に追加）
 
 ```csharp

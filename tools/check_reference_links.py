@@ -21,8 +21,13 @@ GUIDES = (
     *(Path("docs/wiki") / f"{name}.md" for name in
       ("アセット管理", "開発ワークフロー", "ツール一覧", "探索と成長", "テスト戦略")),
     *API_TABLES,
+    Path("designs/game-design.md"), Path("designs/dependency-graph.md"),
+    Path("Architect/00_アーキテクチャ概要.md"), Path("Architect/02_ベースキャラクターとアクションシステム.md"),
     *(Path("designs/systems") / f"{name}.md" for name in
-      ("AssetBinding", "MapSystem", "PlayerMovement", "WeaponSystem", "SaveSystem", "Common_Section1")),
+      ("AICore", "AIRuleBuilder", "AdvancedAITemplates", "AssetBinding", "BacktrackReward", "BossSystem",
+       "Common_Section1", "Common_Section2", "Common_Section3", "Common_Section4", "CooldownReward",
+       "CoopAction", "ElementalGate", "EnemySystem", "GameManager", "GateSystem", "LevelStreaming",
+       "MapSystem", "PlayerMovement", "SaveSystem", "SummonSystem", "UISystem_Basic", "WeaponSystem")),
 )
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")

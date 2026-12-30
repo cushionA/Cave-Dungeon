@@ -1,6 +1,8 @@
 # System: AIRuleBuilder
 Section: 2 — AI・仲間・連携
 
+3D遠征では [シスターの戦術画面](../ui/CompanionAISettings.md) で条件と優先順位を編集する。画面の項目と保存した設定の反映は [設定の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) で確認する。下の概念図には初期の操作案を含む。
+
 ## 責務
 プレイヤーがシスターの行動条件と優先順位をカスタマイズするシステム。召喚魔物は種ごとの行動と戦場の簡易指揮で運用する。
 複数モードの作成、モード内ルール編集、モード間の自動切替条件設定、手動切替ショートカットを提供する。

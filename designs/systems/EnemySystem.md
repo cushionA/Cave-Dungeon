@@ -1,19 +1,23 @@
 # System: EnemySystem
 Section: 2 — AI・仲間・連携
 
+3Dでは [観測から行動まで](AIDataFlow3D.md#観測から提案受理まで) と [通常敵の出現・再利用](../../Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs) を使う。下の `AIBrain` による判定例は初期設計。敵を倒すと経験値・通貨・品物を得る流れは [撃破時の処理](#撃破時の処理) に引き継いだ。
+
 ## 責務
 雑魚敵の配置、スポーン、AI行動、ドロップ管理。AICore基盤の3層判定の上で敵固有のロジックを実装。
 
-## 依存
+## 履歴｜初期の出現制御と行動判定
+
+### 依存
 - 入力: AICore（AIBrain基盤・3層判定）、DataContainer、DamageSystem
 - 出力: 敵の行動実行、撃破時のドロップ・経験値・通貨配布
 
-## アーキテクチャ準拠
+### アーキテクチャ準拠
 - AICore の3層判定ループ上で動作
 - 敵の行動パターンはAIInfo（ScriptableObject）のAIMode配列で定義
 - DamageScoreTrackerにより「最もダメージを与えてくる相手」をターゲットに選択
 
-## コンポーネント構成
+### コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | EnemyController | 敵固有AI補助（巡回ルート等） | Yes |
@@ -22,7 +26,7 @@ Section: 2 — AI・仲間・連携
 | LootDropper | ドロップアイテムのワールド生成 | Yes |
 | EnemyPool | 敵オブジェクトのプーリング | No |
 
-## スポーンシステム
+### スポーンシステム
 ```
 EnemySpawner (シーン配置)
     ├── spawnPoints[]       : スポーン位置
@@ -35,7 +39,7 @@ EnemySpawner (シーン配置)
 - プレイヤーがactivateRange外の場合は非アクティブ（処理節約）
 - エリア再入場時にリスポーン（SavePoint休息でリセット）
 
-## 敵AIの3層判定例
+### 敵AIの3層判定例
 ```
 AIMode "通常":
   targetRules:

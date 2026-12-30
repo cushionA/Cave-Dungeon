@@ -91,6 +91,17 @@ class ReferenceLinkTests(unittest.TestCase):
         self.assertEqual(1, len(issues))
         self.assertIn("MapSystem.md:7:", issues[0])
 
+    def test_design_guides_check_current_routes_alongside_versioned_2d_sources(self):
+        guides = ("designs/game-design.md", "designs/dependency-graph.md",
+                  "designs/systems/AICore.md", "designs/systems/CoopAction.md",
+                  "Architect/02_ベースキャラクターとアクションシステム.md")
+        for guide in guides:
+            self.write(guide, "[2D試作](https://example.org/old/blob/1234/Order.cs)\n"
+                       "[3Dの実装](missing.cs)\n")
+        issues = list(checker.link_diagnostics(self.root))
+        self.assertCountEqual([(guide, 2, "LINK_PATH") for guide in guides],
+                              [(issue.file, issue.line, issue.rule) for issue in issues])
+
     def test_exceptions_require_rule_target_and_reason_on_same_line(self):
         self.write("README.md",
                    "[A](old.md) [B](other.md) <!-- ref:ignore LINK_PATH old.md 移行待ち #640 -->\n"

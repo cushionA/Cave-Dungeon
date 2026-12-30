@@ -1,10 +1,14 @@
 # System: BossSystem
 Section: 3 — 世界の広がり
 
+3Dでは、ボスの行動が戦況に応じて変わる仕組みを [BossControllerLogic](../../Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs) で引き継ぐ。配置は [3D遭遇での設定](#3d遭遇での設定)、動作例は [番人のフェーズ遷移と撃破](../../Assets/Tests/PlayMode/BossArena3DScenePlayTests.cs) を参照。下の初期案にある `Collider2D` の封鎖例は旧試作用。
+
 ## 責務
 ボス戦の制御全般。フェーズ遷移付きボスAI、アリーナロック、専用演出トリガーを管理する。
 
-## 依存
+## 履歴｜初期の依存関係
+
+### 依存
 - 入力: AICore（AIBrain, AIMode, ActionSlot）、DamageSystem（HP監視、ダメージ処理）、GameManager.Events
 - 出力: OnBossPhaseChanged, OnBossDefeated, OnBossEncounterStart イベント → GateSystem（ClearGate開放）、UISystem（ボスHPバー）
 
@@ -24,7 +28,9 @@ Section: 3 — 世界の広がり
 
 周回の召喚解放を付ける場合は、ボスID、召喚する種ID、最低周回と任意の前提フラグを `aidRules` に設定する。試行の開始から撃破までの周回を照合して解放する。[召喚解放の条件](../../Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.Bosses.cs)
 
-## コンポーネント構成
+## 履歴｜ボスとアリーナの初期設計
+
+### コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
@@ -33,9 +39,9 @@ Section: 3 — 世界の広がり
 | BossArenaManager | アリーナロック/解除、出入口コライダー管理 | Yes |
 | BossDefinition | ボスのフェーズ構成・遷移条件・ドロップをデータ定義 | No (ScriptableObject) |
 
-## インタフェース
+### インタフェース
 
-### BossController → GameManager.Events
+#### BossController → GameManager.Events
 ```csharp
 // ボスエリアのトリガーに入ったら戦闘開始
 GameManager.Events.OnBossEncounterStart?.Invoke(bossHash);
@@ -47,14 +53,14 @@ GameManager.Events.OnBossPhaseChanged?.Invoke(bossHash, oldPhase, newPhase);
 GameManager.Events.OnBossDefeated?.Invoke(bossHash);
 ```
 
-### BossArenaManager → MapSystem
+#### BossArenaManager → MapSystem
 - 戦闘開始: 出入口コライダーを有効化（アリーナロック）
 - 戦闘終了: コライダー無効化 + 永続ClearGateをOpen状態に
 
-### BossController → UISystem
+#### BossController → UISystem
 - ボスHPバー表示開始/フェーズ表示更新/非表示（既存UISystemのイベント経由）
 
-## データフロー
+### データフロー
 
 ```
 プレイヤーがアリーナトリガーに侵入
@@ -78,9 +84,9 @@ GameManager.Events.OnBossDefeated?.Invoke(bossHash);
     → ClearGate 永続開放
 ```
 
-## データ構造
+### データ構造
 
-### BossDefinition (ScriptableObject)
+#### BossDefinition (ScriptableObject)
 ```csharp
 [CreateAssetMenu(menuName = "Game/Boss/BossDefinition")]
 public class BossDefinition : ScriptableObject
@@ -103,7 +109,7 @@ public class BossDefinition : ScriptableObject
 }
 ```
 
-### BossPhaseData (Serializable)
+#### BossPhaseData (Serializable)
 ```csharp
 [System.Serializable]
 public struct BossPhaseData
@@ -117,7 +123,7 @@ public struct BossPhaseData
 }
 ```
 
-### BossPhaseManager (Pure Logic)
+#### BossPhaseManager (Pure Logic)
 ```csharp
 public class BossPhaseManager
 {
@@ -138,7 +144,7 @@ public class BossPhaseManager
 }
 ```
 
-### BossController (MonoBehaviour, extends AIBrain)
+#### BossController (MonoBehaviour, extends AIBrain)
 ```csharp
 public class BossController : MonoBehaviour
 {
@@ -164,7 +170,7 @@ public class BossController : MonoBehaviour
 }
 ```
 
-### BossArenaManager (MonoBehaviour)
+#### BossArenaManager (MonoBehaviour)
 ```csharp
 public class BossArenaManager : MonoBehaviour
 {
@@ -178,7 +184,7 @@ public class BossArenaManager : MonoBehaviour
 }
 ```
 
-## 機能分解
+### 機能分解
 
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
@@ -188,7 +194,7 @@ public class BossArenaManager : MonoBehaviour
 | BossSystem_AddSpawn | フェーズ遷移時の雑魚召喚トリガー | EditMode | Medium |
 | BossSystem_Rewards | 撃破報酬（DropTable/EXP/通貨）配布 | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - BossControllerはAIBrainを**継承ではなくコンポジション**で使用する。AIBrainをSerializeFieldで保持し、フェーズ遷移時にAIBrainのモード配列を差し替える方式。これにより既存AIBrainコードを変更せずにボス固有ロジックを追加できる
 - フェーズ遷移中の無敵時間はDamageSystemのinvincibleフラグで実現（既存機能）
 - 雑魚召喚はEnemySpawnerのActivate()を直接呼ぶ（新システム不要）

@@ -1,6 +1,23 @@
 # System Dependency Graph
 
-各Sectionの依存関係と2D試作時の設計を記録する。現行のソース境界は [現行のアセンブリ](#現行のアセンブリ) を参照する。
+## 3D遠征の設計案内
+
+[GDDで引き継ぐ遊び](game-design.md#引き継ぐメカニクス) ごとに、仕様と検証の参照先をまとめた。例えば、能力を手に入れて同じ通路へ戻る場面では、装備で得た能力と恒久能力の両方を調べ、再訪したときに通れるかを確認する。地図に未回収報酬を自動表示する案は、通路開放と分けて扱う。
+
+| 調べたいこと | 3Dで使う設計 | 旧設計との対応・検証 |
+|---|---|---|
+| 入力から橋の上での移動まで | [入力](systems/InputSystem.md) → [移動・回避・跳躍](systems/PlayerMovement.md) → [区画の出入り](systems/LevelStreaming.md#3dの区画境界) | [地図](systems/MapSystem.md#3d遠征の全体マップ) は区画のXZ範囲、移動は高さと接地面も扱う。 |
+| 装備を替えて攻撃を当てる | [装備](systems/EquipmentSystem.md) → [武器と連撃](systems/WeaponSystem.md)・[魔法](systems/MagicSystem.md) → [命中と被弾](systems/DamageSystem.md)・[防御](systems/ParryGuardSystem.md) | [2Dからの移行調査](systems/ExpeditionCustomizationAudit.md) と [東橋での確認手順](systems/ExpeditionCombatVerification.md)・[測定条件](systems/ExpeditionCombatMeasurements.md) を区別する。 |
+| シスターの戦術と支援 | [行動条件](systems/AIRuleBuilder.md) → [戦術の編集](ui/CompanionAISettings.md) → [追従とMP](systems/CompanionAI_Basic.md) → [連携](systems/CoopAction.md) | [無料発動の条件](systems/CooldownReward.md) を引き継ぐ。[テンプレート推薦](systems/AdvancedAITemplates.md) は検討対象。 |
+| 魔物を呼び、号令を出す | [編成と出撃](systems/SummonSystem.md) → [3Dの観測・指揮・行動](systems/AIDataFlow3D.md) → [敵と報酬](systems/EnemySystem.md)・[ボス](systems/BossSystem.md#3d遭遇での設定) | [共通ルール](systems/AICore.md) と [行動の設定](systems/DecisionAuthoring.md) を参照。[混乱による一時的な陣営変更](systems/ConfusionMagic.md) と召喚解放を区別する。 |
+| 新しい力で以前の道を開く | [成長](systems/LevelUpSystem.md) → [能力ゲート](systems/GateSystem.md#3d遠征の一時能力ゲート) → [保存と復元](systems/SaveSystem.md) | [属性ゲート](systems/ElementalGate.md)・[再訪報酬](systems/BacktrackReward.md) には共通の判定と3Dへの接続案がある。 |
+| 拾得・購入・装備・再挑戦 | [品目の識別](systems/ItemIdentity3D.md) → [所持品](systems/InventorySystem.md)・[店](systems/ShopSystem.md)・[通貨](systems/CurrencySystem.md) → [再挑戦](systems/SaveSystem.md#3d遠征の敗北からの再挑戦) | [基本画面](systems/UISystem_Basic.md) と [遠征メニューの外観](ui/ExpeditionMenuSkin.md) から表示を確認する。 |
+| 同じ課題で腕試しする | [工兵訓練](systems/ChallengeMode.md) → [自己記録](systems/Leaderboard.md) | [旧クラスの利用調査](systems/ExpeditionClassAudit.md) は調査時点の記録。ボス連戦・耐久戦の案も残す。 |
+| データや素材を変更する | [管理と初期化](systems/GameManager.md)・[共通データ](systems/DataContainer.md)・[素材交換](systems/AssetBinding.md) | [3Dへのデータ移行](systems/AIDataRefactor3D.md) と [現行のアセンブリ](#現行のアセンブリ) を照合する。 |
+
+### 初期設計を読み返すとき
+
+下の Section 1〜4 は2D試作時の実装順を記録している。[戦闘と探索](systems/Common_Section1.md)、[仲間と連携](systems/Common_Section2.md)、[世界の広がり](systems/Common_Section3.md)、[やり込み](systems/Common_Section4.md) は当時の共通型や判断理由を調べる資料。番号は [GDDの4段階](game-design.md#セクション一覧) と対応しない。現在の接続を調べるときは [実装とテストの経路](call-paths.json) から対象シーンと呼び出し元までたどる。
 
 ## Section 1: MVP — 戦闘と探索の基盤
 

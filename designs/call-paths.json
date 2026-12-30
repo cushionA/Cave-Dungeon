@@ -28749,8 +28749,8 @@
       ],
       "notes": "Pythonの再現テストで旧署名・旧フィールド・リンク切れ・検証後の差分と例外を照合。現行資料の検査は確定エラーなし。コード例や提案・履歴は適用外。",
       "verification_hashes": {
-        "tools/check_reference_links.py": "dbff98c07c27c74b21b25868ec901cf3ce91aff44fdf172209d218c3b0b4a590",
-        "tools/test_check_reference_links.py": "d17bb76304ff24c9fa3c7a95f79cc44416fd8b9cd83e730f0ae9d35631e2e112"
+        "tools/check_reference_links.py": "54744056b3811253e265532ba551b3accbfb00e0896e562e75e693051bd2a898",
+        "tools/test_check_reference_links.py": "a1ef4b21a03733c4f3634d15d9bb3d0143c73825fe911d38d72e16ed9e5e2bac"
       }
     }
   }

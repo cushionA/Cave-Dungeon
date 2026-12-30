@@ -1,21 +1,31 @@
 # System: LevelStreaming
 Section: 1 — MVP
 
-## 責務
+## 3Dの区画境界
+
+隣接区画を加算ロードし、通り過ぎた区画を解放する考え方を引き継ぐ。騎士と同行者が境界を行き来できるよう、読み込みが終わるまでの通行と、引き返したときの扱いを分ける。
+
+1. [AreaBoundaryTrigger3D](../../Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs) の `BoxCollider` で騎士の `CharacterController` を検出する。進入方向を指定する場合、2成分は地面のXとZを表す。
+2. [LevelStreamingController](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) に到着先の読込と離脱元の解放を要求する。通行を止める `passageBarrier` を指定した境界では、到着先が利用可能になってから開く。
+3. 先読み中の区画と実際に立ち入った区画を区別する。[地図の訪問記録](MapSystem.md#3d遠征の全体マップ) は床に着いた時点で付く。[境界内で引き返す試験](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs) と [会話・依頼・遭遇](#3d遠征の会話依頼遭遇) も参照。
+
+## 履歴｜旧2Dの境界と先読みの設計
+
+### 責務
 エリア境界のトリガーによるAdditive Scene Loadingでシームレスなエリア遷移を実現する。
 
-## 依存
+### 依存
 - 入力: MapSystem（AreaBoundary）、プレイヤー位置
 - 出力: シーンのロード/アンロード、OnAreaTransitionイベント
 
-## コンポーネント構成
+### コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | LevelStreamingManager | シーンロード/アンロードの統括 | No (GameManager保持) |
 | AreaTrigger | エリア境界のTrigger検知 | Yes |
 | SceneRegistry | エリアID→シーン名のマッピング | No (ScriptableObject) |
 
-## シームレス遷移フロー
+### シームレス遷移フロー
 ```
 1. プレイヤーがAreaTrigger (Collider2D, IsTrigger=true) に進入
 2. AreaTrigger → LevelStreamingManager.RequestLoad(nextAreaId)
@@ -26,7 +36,7 @@ Section: 1 — MVP
 7. OnAreaTransition発火
 ```
 
-## エリア配置
+### エリア配置
 ```
 [エリアA (Scene)] ─── [AreaTrigger] ─── [エリアB (Scene)]
                        ↕ overlap zone
@@ -36,7 +46,7 @@ Section: 1 — MVP
 - オーバーラップゾーン: 境界前後のチャンクが両方表示される
 - アンロード条件: プレイヤーがオーバーラップゾーンを完全に抜けたら
 
-## SceneRegistry
+### SceneRegistry
 ```csharp
 [CreateAssetMenu]
 public class SceneRegistry : ScriptableObject
@@ -53,7 +63,7 @@ public class SceneRegistry : ScriptableObject
 }
 ```
 
-## 機能分解
+### 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | Additiveシーンロード | 非同期シーンロード | PlayMode | High |
@@ -62,7 +72,7 @@ public class SceneRegistry : ScriptableObject
 | オーバーラップ管理 | 両エリア同時存在の制御 | PlayMode | Medium |
 | 先行ロード | 隣接エリアのバックグラウンドプリロード | PlayMode | Low |
 
-## 設計メモ
+### 設計メモ
 - 各エリアは独立したUnityシーン（.unity）
 - GameScene（永続シーン）+ エリアシーン（Additive）の構成
 - プレイヤー・仲間・UIは永続シーンに属する（DontDestroyOnLoad不要）
