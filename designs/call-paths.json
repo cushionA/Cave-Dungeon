@@ -6550,7 +6550,7 @@
         "Assets/MyAsset/Core/DataContainer/CharacterVitals.cs": "a8e2b9fc4d4b9e069dce7a7a54409dd36bedcc46e1d9a174cfaddbc54dbbaf35",
         "Assets/MyAsset/Core/DataContainer/CombatStats.cs": "3b33545482d00f683c3cbd5ed3e7f298615780f82595b788713589aedf11abc9",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "c9d960b515323f920b9a78deef341c551b8b405e03a3f3448f98bf244cd0f5ae",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e9db5398c5662f2278fb2855fd6be4f53f29644cd723fd2ee0ade3f397feef0b",
         "Assets/Tests/EditMode/CharacterRegistrationValidationTests.cs": "629c3f29c003627bdfc161356d9d23d1735d70b30c85b257add021036138c118",
         "Assets/Tests/EditMode/Integration_CharacterRefsTests.cs": "296c0658f437c036f779a130bf2657b53044d5b559195c47030ef229ba78c2ff"
       }

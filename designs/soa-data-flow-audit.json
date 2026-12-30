@@ -1334,7 +1334,7 @@
       "coverage": "Assets/Tests/EditMode/NativeObservationLeaseTests.cs。現在値の読み取り専用列と観測のコピーを BurstCompile 付きのジョブで検証する。実ゲームの判断は同期のまま。IL2CPP は検証対象外。"
     },
     "remaining_package_boundaries": [
-      "外部パッケージの生成型自体は公開され、直接 ref/view/ByHash API に解放後の保護はない。ゲーム側の借用と参照制限を経由する。",
+      "生成型は破棄後のハッシュ検索を拒否し、エントリと列を切り離す。取得済みの ref やビューは失効させられないため、ゲーム側の借用と参照制限を経由する。",
       "ActorRegistry世代枯渇時の全登録transactionは今回追加しない。"
     ]
   },
