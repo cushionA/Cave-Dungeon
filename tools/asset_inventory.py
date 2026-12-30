@@ -16,6 +16,30 @@ INVENTORY = "designs/asset-inventory.json"
 EXCLUDED = {".cs", ".asmdef", ".asmref", ".md"}
 
 
+def ignored_inclusions(root, folders):
+    """Unity の初回インポート前には .meta がなくても収録されるファイルがある。"""
+    raw = subprocess.check_output(["git", "ls-files", "-oi", "--exclude-standard", "-z", "--", "Assets"], cwd=root)
+    resources = []
+    for name in raw.decode().split("\0"):
+        if not name or name.endswith(".meta") or "/." in name:
+            continue
+        if name.startswith(tuple(folders)):
+            yield name, "収録フォルダー"
+        elif "/Resources/" in name and "/Editor/" not in name:
+            resources.append(Path(name))
+    if resources:
+        # フォルダー全体を Git 管理から外した私有プラグインは対象外。
+        dirs = {p.parent.as_posix() for p in resources}
+        result = subprocess.run(["git", "check-ignore", "--stdin", "-z"], cwd=root,
+                                input=("\0".join(sorted(dirs)) + "\0").encode(), stdout=subprocess.PIPE)
+        if result.returncode not in (0, 1):
+            result.check_returncode()
+        excluded = set(result.stdout.decode().split("\0"))
+        for path in resources:
+            if path.parent.as_posix() not in excluded:
+                yield path.as_posix(), "Resources"
+
+
 def sources(root, index, paths, scenes):
     """シーン、アドレスの有無を問わない収録グループ、Unity が常に含める素材を起点にする。"""
     selected = [(root / scene).resolve().relative_to(root) for scene in scenes]
@@ -48,7 +72,8 @@ def sources(root, index, paths, scenes):
             else:
                 yield path, via
     folders["Assets/StreamingAssets/"] = "StreamingAssets"
-    # 規定で除外される音源・モデルは .meta だけが Git に残る場合がある。
+    yield from ignored_inclusions(root, folders)
+    # 既定で除外される音源・モデルは .meta だけが Git に残る場合がある。
     bodies = {path for path in paths if path.suffix != ".meta"}
     missing = set(index.missing.values())
     bodies.update(Path(name) for name in index.guid.keys() | missing)
@@ -73,9 +98,13 @@ def dependencies(root, index, seeds, candidates):
     for name in index.guid:
         meta = (root / (name + ".meta")).read_bytes()
         for match in build.REFERENCE.finditer(meta):
-            target = index.paths.get(match[1].decode().lower())
+            guid = match[1].decode().lower()
+            target = index.paths.get(guid) or index.missing.get(guid) or index.previous.get(guid)
             if target and target != name:
-                links[name].setdefault(target, name + ".meta")
+                if guid in index.paths:
+                    links[name].setdefault(target, name + ".meta")
+                else:
+                    index.unresolved[name].append(("meta", f"{target} (GUID {guid})"))
 
     via = {}
 
@@ -98,9 +127,7 @@ def dependencies(root, index, seeds, candidates):
         if name not in index.guid or Path(name).name.startswith(build.PLACEHOLDER_FILE_PREFIX):
             raise ValueError(f"候補と .meta を確認してください。{name}")
     visit((name, "交換候補") for name in extra)
-    for name in extra:
-        del via[name]
-    return via
+    return via, set(extra)
 
 
 def inventory(data):
@@ -138,20 +165,28 @@ def inspect(root, scenes, candidates=(), write=False):
     owned = {row.get("placeholder" if row["status"] == "pending" else "path") for row in rows}
     try:
         paths = git_assets(root)
+        index = AssetIndex(root, (p for p in paths if p.suffix == ".meta"), saved=saved)
+        via, extra = dependencies(root, index, sources(root, index, paths, scenes), candidates)
     except subprocess.CalledProcessError as exc:
         raise ValueError("Git の対象ファイルを取得できません。") from exc
-    index = AssetIndex(root, (p for p in paths if p.suffix == ".meta"))
-    via = dependencies(root, index, sources(root, index, paths, scenes), candidates)
     shared = {p.as_posix() for p in paths}
     files, errors, audio = {}, [], {}
     for name in sorted(via):
         for line, missing in index.unresolved.get(name, []):
-            errors.append(f"参照先が見つかりません。{missing} ← {name}:{line}")
+            source = name + ".meta" if line == "meta" else f"{name}:{line}"
+            errors.append(f"参照先が見つかりません。{missing} ← {source}")
+        if name in extra:
+            continue
         if name not in shared or name not in index.guid:
             errors.append(f"本体と .meta の有無、Git の除外設定を確認してください。{name} ← {via[name]}")
             continue
-        if Path(name).suffix.lower() in AUDIO:
+        is_audio = Path(name).suffix.lower() in AUDIO
+        if is_audio:
             audio[name] = index.guid[name]
+        for ref in index.refs.get(name, ()):
+            local = ref["localId"]
+            if local and ref["file"] in via and (local == "8300000") != is_audio:
+                errors.append(f"AudioClip の種類か fileID {local} が不正です。{name} ← {ref['file']}:{ref['line']}")
         if name in owned or Path(name).suffix.lower() in EXCLUDED or name.endswith(".unity"):
             continue
         if Path(name).name.startswith(build.PLACEHOLDER_FILE_PREFIX):

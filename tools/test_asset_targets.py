@@ -145,6 +145,29 @@ MonoBehaviour:
             scene.write_text(original.replace("fileID: 11400000", "fileID: " + value))
             self.assertIn("bridge-melee", "\n".join(self.check()))
 
+    def test_native_reference_must_identify_the_right_type_in_the_same_file(self):
+        # URP の AssetVersion や AnimatorState の ID でも GUID と fileID 自体は解決できる。
+        for suffix, kind, class_id, local, other_class, other_kind in [
+            (".mat", "Material", 21, 2100000, 114, "MonoBehaviour"),
+            (".anim", "AnimationClip", 74, 7400000, 114, "MonoBehaviour"),
+            (".controller", "AnimatorController", 91, 9100000, 1102, "AnimatorState"),
+        ]:
+            with self.subTest(kind=kind):
+                asset = "Assets/Visual" + suffix
+                guid = f"{class_id:032x}"
+                wrong = "-9008826003428203091"
+                self.save(asset, guid, f"--- !u!{other_class} &{wrong}\n{other_kind}:\n  m_Name: Extra\n"
+                          f"--- !u!{class_id} &{local}\n{kind}:\n  m_Name: Visual\n")
+                target = dict(file="Assets/Settings.asset", object="Settings", component="Settings", property="visual")
+                row = dict(self.row, placeholder=asset, target=target)
+                settings = ("--- !u!114 &11400000\nMonoBehaviour:\n  m_Name: Settings\n"
+                            "  m_EditorClassIdentifier: GameCode::Game.Runtime.Settings\n"
+                            f"  visual: {{fileID: {local}, guid: {guid}, type: 2}}\n")
+                self.save(target["file"], "d" * 32, settings)
+                self.assertEqual([], self.check(row))
+                self.save(target["file"], "d" * 32, settings.replace(f"fileID: {local}", f"fileID: {wrong}"))
+                self.assertIn("fileID " + wrong, "\n".join(self.check(row)))
+
     def test_markers_and_unassigned_assets_do_not_need_an_editable_slot(self):
         marker = dict(id="guard", status="pending", target=dict(file=self.scene, object="Bridge/A"))
         pending = dict(id="future", status="pending", placeholder=self.asset)

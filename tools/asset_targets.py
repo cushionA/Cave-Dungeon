@@ -11,6 +11,7 @@ from check_combat_assets import actor_components, links_removed
 
 
 ARRAY = re.compile(r"\.Array\.data\[\d+\]")
+NATIVE_TYPES = {".mat": "Material", ".anim": "AnimationClip", ".controller": "AnimatorController"}
 # CI では復元しない固定版 Dialogue Manager のルートと DialogueSystemController。
 DIALOGUE = "58ac37417e60e534f91138088a3e6f70"
 
@@ -106,6 +107,9 @@ def check(index, rows):
     @cache
     def local_ids(path):
         if path in index.yaml:
+            expected = NATIVE_TYPES.get(Path(path).suffix.lower())
+            if expected:
+                return {doc.id for doc in documents(path) if doc.kind == expected}
             ids = {doc.id for doc in documents(path) if doc.kind != "PrefabInstance"}
             if path.endswith(".prefab"):
                 # 派生 Prefab の本体を指すシーンでは Actor の fileID が元の文書に直接現れない。
@@ -187,7 +191,8 @@ def check(index, rows):
             owners[slot] = row["id"]
             ids = local_ids(path) if path else None
             if ids is not None and local not in ids:
-                raise ValueError(f"{field} の fileID {local} が {path} にありません。")
+                expected = NATIVE_TYPES.get(Path(path).suffix.lower(), "参照先")
+                raise ValueError(f"{field} の fileID {local} に一致する {expected} が {path} にありません。")
         except (OSError, ValueError) as exc:
             errors.append(f"{row['id']} {file} / {name} / {kind}.{prop} {exc}")
     return errors

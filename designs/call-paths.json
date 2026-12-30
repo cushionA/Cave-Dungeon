@@ -29010,13 +29010,13 @@
       "verification_hashes": {
         "designs/asset-inventory.json": "454f47a6810ab5c0b251deea5a95d5f0a49998bc519d0714129ee91ea8616b31",
         "designs/asset-manifest.json": "eafe0f2a46b0b1fb10e1359db8b69dea231cb717003b52634c530bb38c00aca7",
-        "tools/asset_impact.py": "8379165f717bdd24e30dd26a00177e2000aef00841beada0a01f7a372fb96ca2",
-        "tools/asset_inventory.py": "7e12bc1b75502bc6f9e9a8a35a5bbbc0d2f7df7bf1fe48fef48f16716d1c698f",
-        "tools/asset_targets.py": "79f607b4a2ec9c5e714faded1a6c6c2e551038cc3b0ed1beab2faab47bbf1d68",
+        "tools/asset_impact.py": "189b2dfc2ad5a1bf3eead45ee1c113685533c6139a6b1612fb78aefad3b88d6f",
+        "tools/asset_inventory.py": "313b79d990817d288ad0167cf56d2364792a6719bced68789466a5ec70248df3",
+        "tools/asset_targets.py": "348785708539ebfbaf65331b8afdaead4b7b694548fc07bfc5bb0c80afe16843",
         "tools/cave.py": "2800c68ab778fdab5615f066a15881bc6f177006030b1813bd3c63cc1ca570f8",
         "tools/check_build_placeholders.py": "f1c3dcedb1f3db379b94541889205da9b77beec9722d42b93634ea6b664ed114",
-        "tools/test_asset_inventory.py": "5afcbaf85f4ba72caa9a4f1534abda9e3ef7a14aeb23f7529ea80cd6963eb0c9",
-        "tools/test_asset_targets.py": "40f2bfe131f49f0a0f239ee0003634fc5be15ed1a34cac295feee802e47ae12d",
+        "tools/test_asset_inventory.py": "d111ddf0d737185991b3416787be26f8d5bdfd6a00d57872f778feac3bfb6d2d",
+        "tools/test_asset_targets.py": "2f6da0f5a5d1f6104f6880e2670f78fe5b78da1c272420c4a2c58e1d61129ca8",
         "tools/test_cave.py": "20d4b889cd31e9161237b11807d97c7e91c894f6e3b8299f04fae104ac0f5900",
         "tools/test_pre_build_validation.sh": "8abd3a804877bb1a70b2c24bf20469692da696da55f1265cd5db3850c85278e6"
       }
@@ -29236,11 +29236,11 @@
       "notes": "実素材三件を同時に試験。中断・外部編集・ロールバックの衝突は一時ディレクトリで確認。",
       "verification_hashes": {
         "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "75df47c544e1775499314ccf4c7d82f55caff2c50cddbf6ed599336846a16781",
-        "tools/asset_promote.py": "50e6dda187a38aa026de550dacee1189cb14beb66010cbe62ac16ede195afdb8",
+        "tools/asset_promote.py": "c5d59cf9adfb1b7069b1fbc41d4d0de960fbea819ffe686f81e7f768cc132b2b",
         "tools/cave.py": "2800c68ab778fdab5615f066a15881bc6f177006030b1813bd3c63cc1ca570f8",
         "tools/rehearse_assets.py": "c2dd57734db312ac1a1270f1f30a4f6c6a051505038218a4e9f45aa306f78cfb",
-        "tools/test_asset_promote.py": "f4552e01f76e9763a265c026ec4470392eb85bfa857ccf4c1f37df2f411fcfad",
-        "tools/test_asset_targets.py": "40f2bfe131f49f0a0f239ee0003634fc5be15ed1a34cac295feee802e47ae12d",
+        "tools/test_asset_promote.py": "fa481b17fbe6ed803907a603b814713af4c02e394cc646c06e346416e103bd03",
+        "tools/test_asset_targets.py": "2f6da0f5a5d1f6104f6880e2670f78fe5b78da1c272420c4a2c58e1d61129ca8",
         "tools/test_rehearse_assets.py": "7cbf74bacef1c345c06b6007af4838c8e8a68efbbb1d15774f34f398c798ecb8"
       }
     }

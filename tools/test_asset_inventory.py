@@ -73,6 +73,28 @@ class InventoryTests(unittest.TestCase):
         self.schema.write_text("  m_IncludeInBuild: 1\n")
         self.assertIn("Assets/MyAsset/UI/My Icon.png", self.run_check(code=1)["changed"])
 
+    def test_old_guid_in_a_live_reference_cannot_be_pruned_as_unused(self):
+        self.run_check("--write")
+        before = self.listing.read_bytes()
+        meta = Path(str(self.mesh) + ".meta")
+        meta.write_text("guid: " + "8"*32)
+        for missing in (False, True):
+            if missing:
+                self.mesh.unlink()
+                meta.unlink()
+            report = self.run_check("--write", code=1)
+            self.assertIn("Hero.fbx", str(report["errors"]))
+            self.assertIn("Hero.prefab", str(report["errors"]))
+            self.assertEqual(before, self.listing.read_bytes())
+
+    def test_old_guid_referenced_only_by_an_importer_is_also_protected(self):
+        self.prefab.write_text("%YAML 1.1\n")
+        meta = Path(str(self.prefab) + ".meta")
+        meta.write_text(meta.read_text() + "  external: " + self.ref("c"))
+        self.run_check("--write")
+        Path(str(self.mesh) + ".meta").unlink()
+        self.assertIn("Hero.prefab.meta", str(self.run_check("--write", code=1)["errors"]))
+
     def test_addressable_folder_and_meta_remaps_including_cycles(self):
         self.group.write_text(self.group.read_text().replace("1"*32, "5"*32))
         self.put("Assets/Drafts.meta", "guid: " + "5"*32)
@@ -196,6 +218,46 @@ class InventoryTests(unittest.TestCase):
         self.prefab.write_text("%YAML 1.1\n  m_AssetGUID: " + "7"*32 + "\n")
         audio.unlink()
         self.assertIn("Voice.ogg", str(self.run_check("--write", code=1)["errors"]))
+
+    def test_candidate_with_unresolved_audio_cannot_be_pre_registered(self):
+        self.put("Assets/New.prefab", self.ref("9").replace("11400000", "8300000"), "8")
+        report = self.run_check("--candidate", "Assets/New.prefab", "--write", code=1)
+        self.assertIn("9"*32, str(report["errors"]))
+        self.assertEqual("{}", self.listing.read_text())
+
+    def test_ordinary_audio_requires_consistent_file_id_and_type(self):
+        self.audio()
+        self.run_check("--write")
+        source = self.prefab.read_text()
+        for bad in (source.replace("8300000", "8800000"), source.replace("7"*32, "1"*32)):
+            self.prefab.write_text(bad)
+            self.assertIn("AudioClip", str(self.run_check("--write", code=1)["errors"]))
+
+    def test_ignored_music_without_meta_in_always_included_folders_is_detected(self):
+        self.put(".gitignore", "*.mp3\nAssets/Private/\n")
+        self.put("Assets/Private/Resources/Demo.mp3", "")
+        self.run_check("--write")
+        for path in ("Assets/StreamingAssets/Voice.mp3", "Assets/Game/Resources/BGM.mp3"):
+            with self.subTest(path=path):
+                asset = self.put(path, "")
+                errors = inventory.release_errors(self.root, [Path(self.scene)])
+                self.assertIn(path, str(errors))
+                self.assertNotIn("Demo.mp3", str(errors))
+                self.assertIn(path, str(self.run_check("--write", code=1)["errors"]))
+                asset.unlink()
+
+    def test_commented_out_style_and_uxml_links_are_not_uses(self):
+        self.view.write_text('/*\n url("My%20Icon.png") */\n')
+        self.assertNotIn("Assets/MyAsset/UI/My Icon.png", self.run_check(code=1)["added"])
+        self.view.write_text('<!-- <Style src="My%20Icon.png" /> -->\n')
+        self.assertNotIn("Assets/MyAsset/UI/My Icon.png", self.run_check(code=1)["added"])
+
+    def test_registered_image_used_by_path_cannot_disappear_without_an_error(self):
+        self.run_check("--write")
+        before = self.listing.read_bytes()
+        (self.root / "Assets/MyAsset/UI/My Icon.png.meta").unlink()
+        self.assertIn("My Icon.png", str(self.run_check("--write", code=1)["errors"]))
+        self.assertEqual(before, self.listing.read_bytes())
 
     def test_invalid_inventory_is_never_overwritten(self):
         original = '{"Assets/B.mat":"bad","Assets/B.mat":"other"}'

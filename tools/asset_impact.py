@@ -13,11 +13,17 @@ from check_build_placeholders import GUID, REFERENCE, ADDRESSABLE_ENTRY, ADDRESS
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = {".wav", ".mp3", ".ogg", ".aif", ".aiff", ".flac", ".xm", ".mod", ".it", ".s3m"}
-TEXT = {".unity", ".prefab", ".asset", ".controller", ".overrideController", ".anim",
-        ".mat", ".playable", ".mask", ".signal", ".spriteatlas", ".renderTexture"}
 LOCAL_ID = re.compile(rb"fileID: *(-?\d+), *$")
 VISUAL_FIELD = re.compile(rb"(?m)^ +visualPrefabReference: *\r?\n +\Z")
 STYLES = re.compile(r"""(?:src\s*=\s*|url\(\s*|@import\s+(?!url\())["']?(?:project://database/)?([^"'?#)<>]+)""")
+
+
+def yaml_bytes(path):
+    with path.open("rb") as stream:
+        prefix = stream.read(8)
+        if not prefix.removeprefix(b"\xef\xbb\xbf").startswith(b"%YAML"):
+            return b""
+        return prefix + stream.read()
 
 
 def git_assets(root):
@@ -30,12 +36,13 @@ def project_files(root=None):
 
 
 class AssetIndex:
-    def __init__(self, root, metas):
+    def __init__(self, root, metas, *, saved=None):
         self.root = root
         self.guid = {}
         self.paths = {}
         self.refs = defaultdict(list)
         self.missing = {}
+        self.previous = {guid: name for name, guid in (saved or {}).items()}
         self.unresolved = defaultdict(list)
         self.visual_uses = defaultdict(int)
         self.addresses = defaultdict(list)
@@ -59,13 +66,18 @@ class AssetIndex:
         for path in self.guid:
             ext = Path(path).suffix
             if ext in (".uxml", ".uss", ".tss"):
-                for i, line in enumerate((root / path).read_text(encoding="utf-8-sig").splitlines(), 1):
+                text = (root / path).read_text(encoding="utf-8-sig")
+                text = re.sub(r"/\*.*?\*/|<!--.*?-->", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
+                for i, line in enumerate(text.splitlines(), 1):
                     for url in STYLES.findall(line):
                         url = unquote(url.strip())
                         target = Path(url) if url.startswith("Assets/") else Path(path).parent / url
                         target = (root / target).resolve()
                         if target.is_relative_to(root):
-                            self.add(target.relative_to(root).as_posix(), path, i, None)
+                            name = target.relative_to(root).as_posix()
+                            if name not in self.guid and (name in (saved or {}) or name in self.missing.values()):
+                                self.unresolved[path].append((i, name))
+                            self.add(name, path, i, None)
             else:
                 self.scan_yaml(path)
 
@@ -74,10 +86,9 @@ class AssetIndex:
             self.refs[target].append(dict(file=path, line=line, localId=local_id))
 
     def scan_yaml(self, path):
-        with (self.root / path).open("rb") as stream:
-            if stream.read(5) != b"%YAML":
-                return
-            data = b"%YAML" + stream.read()
+        data = yaml_bytes(self.root / path)
+        if not data:
+            return
         self.yaml.add(path)
         if path.startswith("Assets/AddressableAssetsData/AssetGroups/"):
             entries = list(ADDRESSABLE_ENTRY.finditer(data))
@@ -102,8 +113,10 @@ class AssetIndex:
             guid = match[1].decode().lower()
             target = self.paths.get(guid)
             local = LOCAL_ID.search(data[max(0, previous - 56):previous])
-            if not target and (guid in self.missing or local and local[1] == b"8300000"):
-                self.unresolved[path].append((line, self.missing.get(guid, "AudioClip " + guid)))
+            if not target:
+                missing = self.missing.get(guid) or self.previous.get(guid)
+                if missing or local and local[1] == b"8300000":
+                    self.unresolved[path].append((line, f"{missing or 'AudioClip'} (GUID {guid})"))
             if target:
                 self.add(target, path, line, local[1].decode() if local else None)
                 if (target != path and target.endswith(".prefab") and path.endswith((".unity", ".prefab"))
