@@ -1,6 +1,6 @@
 # Event Scene 指示フォーマット（3D）
 
-3Dのイベント（ムービー）の設計書を書くためのフォーマット。AI が `/create-event` でこの形式の設計書を書き、人間が Unity で専用シーンと Timeline を組み立てる。シーンや Timeline の自動構築はしない。
+3Dのイベント（ムービー）の設計書を書くためのフォーマット。AI が `/create-event` でこの形式の設計書を書き、人間が Unity で専用シーンと Timeline を組み立てる。Timeline の新規作成・照合には [JSON 指示を使う制作手順](../docs/wiki/演出制作.md) がある。シーンへの配役や接続は Unity で行う。
 
 ## 現行のイベントの仕組み
 
@@ -184,7 +184,7 @@
 
 ## 記入例
 
-[封印の門が開く](../designs/events/mock-mine-seal-opens.md)（`ExpeditionEvent3DScene`）を書き起こしたもの。キャラクターと台詞のないイベントの例になる。
+[封印の門が開く](../designs/events/mock-mine-seal-opens.md)（`ExpeditionEvent3DScene`）を書き起こしたもの。騎士が祈る台詞なしのイベントで、[Timeline の指示例](../designs/events/mock-mine-seal-opens.timeline.json) がある。
 
 ## 注意事項
 

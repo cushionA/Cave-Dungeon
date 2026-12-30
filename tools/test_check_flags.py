@@ -88,6 +88,35 @@ class ScanAssetTests(unittest.TestCase):
         self.assertEqual(check_flags.scan_asset(EVENT), [(10, "room.guard.defeated", "local")])
         self.assertEqual(check_flags.scan_asset(OVERRIDE), [(8, "story.seal-opend", None)])
 
+    def test_prefab_event_groups_by_instance_target_and_call_even_if_reordered(self):
+        def edit(target, index, key, value):
+            return (f"    - target: {{fileID: {target}, guid: {'a'*32}, type: 3}}\n"
+                    f"      propertyPath: 'onPulled.m_PersistentCalls.m_Calls.Array.data[{index}].{key}'\n"
+                    f"      value: {value}\n"
+                    "      objectReference: {fileID: 0}\n")
+
+        arg = "m_Arguments.m_StringArgument"
+        text = ("--- !u!1001 &1\n" + edit(8, 0, arg, "story.seal-opened")
+                + edit(8, 1, "m_MethodName", "SetActive") + edit(9, 0, "m_MethodName", "MarkLocalFlag")
+                + edit(8, 0, "m_MethodName", "MarkGlobalFlag") + edit(9, 0, arg, "room.guard.defeated")
+                + edit(8, 1, arg, "not-a-flag") + "--- !u!1001 &2\n" + edit(8, 0, arg, "also-not-a-flag"))
+        self.assertEqual(check_flags.scan_asset(text), [(4, "story.seal-opened", "global"),
+                                                       (20, "room.guard.defeated", "local")])
+
+    def test_prefab_global_flag_array_overrides_exclude_size_and_other_fields(self):
+        data = ("  propertyPath: 'save.milestoneFlags.Array.data[12]'\n  value: 'story.new'\n"
+                "  propertyPath: carryGlobalFlags.Array.data[0]\n  value: story.keep\n"
+                "  propertyPath: milestoneFlags.Array.size\n  value: 13\n"
+                "  propertyPath: unrelated.Array.data[0]\n  value: another\n")
+        self.assertEqual(check_flags.scan_asset(data), [(2, "story.new", "global"), (4, "story.keep", "global")])
+
+    def test_autosave_and_carry_over(self):
+        text = ("  milestoneFlags:\n  - story.a\n  - 'story.b'\n  victoryFlag: mine.victory\n"
+                "  carryGlobalFlags:\n  - story.c\n  somethingElse:\n  - not.a.flag\n")
+        self.assertEqual(check_flags.scan_asset(text), [
+            (2, "story.a", "global"), (3, "story.b", "global"), (4, "mine.victory", "local"),
+            (6, "story.c", "global")])
+
     def test_empty_and_quoted_values(self):
         text = "  completionFlag: \n  requiredGlobalFlag: 'story.seal-opened'\n"
         self.assertEqual(check_flags.scan_asset(text), [(2, "story.seal-opened", "global")])

@@ -1,0 +1,21 @@
+{
+  "duration": 2.8,
+  "motions": [
+    {
+      "role": "knight",
+      "catalog": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset",
+      "name": "pray_loop",
+      "start": 0,
+      "duration": 2.65
+    }
+  ],
+  "props": [
+    {
+      "target": "Gate mechanism",
+      "path": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable",
+      "localId": "9170103787758352902",
+      "start": 0
+    }
+  ],
+  "finish": 2.65
+}

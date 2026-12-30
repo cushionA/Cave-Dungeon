@@ -19,12 +19,15 @@ SCOPES = ("global", "local")
 # FlagConditionScope の値（Global = 0、MapLocal = 1）
 CONDITION_SCOPES = {"0": "global", "1": "local"}
 # フラグ ID を持つフィールドと、そのフラグの範囲（None は範囲を決めない）
-FIELD_SCOPES = {"completionFlag": "global", "requiredGlobalFlag": "global", "requiredClearFlag": None}
+FIELD_SCOPES = {"completionFlag": "global", "requiredGlobalFlag": "global", "requiredClearFlag": None,
+                "victoryFlag": "local"}
+GLOBAL_ARRAYS = ("milestoneFlags", "carryGlobalFlags")
 # UnityEvent から呼ぶ ExpeditionFlagState3D のメソッド
 EVENT_SCOPES = {"MarkGlobalFlag": "global", "MarkLocalFlag": "local"}
 
 KEY_LINE = re.compile(r"^(?P<indent>\s*(?:- )?)(?P<key>\w+):(?: (?P<value>.*))?$")
 FLAG_FIELDS = ("flagId", *FIELD_SCOPES)
+OVERRIDE_ARRAY = re.compile(r"(?:^|\.)(?P<field>" + "|".join(GLOBAL_ARRAYS) + r")\.Array\.data\[\d+\]$")
 OVERRIDE_PATH = re.compile(r"(?:^|\.)(?P<field>" + "|".join(FLAG_FIELDS) + r")$")
 
 
@@ -43,43 +46,111 @@ def yaml_value(raw: str | None) -> str:
     return value.strip()
 
 
-def scan_asset(text: str) -> list[tuple[int, str, str | None]]:
-    """シリアライズされたアセットから（行番号, フラグ ID, 範囲）を集める. 空の値は除く."""
-    found: list[tuple[int, str, str | None]] = []
-    previous: tuple[int, str, str] | None = None  # 直前の行の（キーの列, キー, 値）
-    pending_event: str | None = None
-    pending_override: str | None = None
-    for number, line in enumerate(text.splitlines(), 1):
+@dataclass
+class Call:
+    event: str = ""
+    method: str = ""
+    line: int = 0
+    argument: str = ""
+    argument_line: int = 0
+    target: str = ""
+    enabled: bool = True
+
+
+OVERRIDE_CALL = re.compile(
+    r"(.+?)\.m_PersistentCalls\.m_Calls\.Array\.data\[(\d+)]\.(?:m_Arguments\.)?"
+    r"(m_MethodName|m_StringArgument|m_Target|m_CallState)$"
+)
+
+
+def scan(text: str) -> tuple[list[tuple[int, str, str | None, str]], list[Call]]:
+    """フラグの使用行・ID・範囲・欄名と、直接配置および Prefab で指定した UnityEvent を読む。"""
+    found = []
+    calls = []
+    previous = None
+    pending = None
+    target = ""
+    field = ""
+    overrides = {}
+    direct = None
+    lines = text.splitlines()
+    for number, line in enumerate(lines, 1):
+        if line.startswith("--- "):
+            # 同じ Prefab の別インスタンスが同じ宛先・配列番号を使っても混ぜない。
+            overrides.clear()
+            direct = previous = pending = None
+            target = field = ""
+            continue
         match = KEY_LINE.match(line)
         if not match:
             previous = None
             continue
-        column, key, value = len(match["indent"]), match["key"], yaml_value(match["value"])
-        flag: tuple[str, str | None] | None = None
-        if key == "flagId":
-            scope = None
-            if previous and previous[0] == column and previous[1] == "scope":
-                scope = CONDITION_SCOPES.get(previous[2])
-            flag = (value, scope)
-        elif key in FIELD_SCOPES:
-            flag = (value, FIELD_SCOPES[key])
+        column, key = len(match["indent"]), match["key"]
+        if key in GLOBAL_ARRAYS:
+            index = number
+            while index < len(lines) and lines[index].startswith(" " * column + "- "):
+                value = yaml_value(lines[index][column + 2:])
+                if value:
+                    found.append((index + 1, value, "global", key))
+                index += 1
+        elif key == "m_PersistentCalls":
+            field = lines[number - 2].strip().rstrip(":") if number > 1 else ""
         elif key == "m_Target":
-            pending_event = None
-        elif key == "m_MethodName":
-            pending_event = EVENT_SCOPES.get(value)
-        elif key == "m_StringArgument" and pending_event:
-            flag = (value, pending_event)
-            pending_event = None
+            direct = Call(event=field, target=yaml_value(match["value"]))
+            calls.append(direct)
+        elif direct and key == "m_MethodName":
+            direct.method, direct.line = yaml_value(match["value"]), number
+        elif direct and key == "m_StringArgument":
+            direct.argument, direct.argument_line = yaml_value(match["value"]), number
+        elif direct and key == "m_CallState":
+            direct.enabled = yaml_value(match["value"]) != "0"
+            direct = None
+        elif key == "target":
+            target = yaml_value(match["value"])
         elif key == "propertyPath":
-            override = OVERRIDE_PATH.search(value)
-            pending_override = override["field"] if override else None
-        elif key == "value" and pending_override:
-            flag = (value, FIELD_SCOPES.get(pending_override))
-            pending_override = None
-        if flag and flag[0]:
-            found.append((number, flag[0], flag[1]))
-        previous = (column, key, value)
-    return found
+            pending = yaml_value(match["value"])
+        elif key == "value" and pending:
+            prop = OVERRIDE_PATH.search(pending)
+            array = OVERRIDE_ARRAY.search(pending)
+            listener = OVERRIDE_CALL.fullmatch(pending)
+            value = yaml_value(match["value"])
+            if prop and value:
+                found.append((number, value, FIELD_SCOPES.get(prop["field"]), prop["field"]))
+            if array and value:
+                found.append((number, value, "global", array["field"]))
+            if listener and target:
+                event, index, name = listener.groups()
+                identity = (target, event, index)
+                if identity not in overrides:
+                    overrides[identity] = Call(event=event)
+                    calls.append(overrides[identity])
+                call = overrides[identity]
+                if name == "m_MethodName":
+                    call.method, call.line = value, number
+                elif name == "m_StringArgument":
+                    call.argument, call.argument_line = value, number
+                elif name == "m_CallState":
+                    call.enabled = value != "0"
+                elif number < len(lines) and lines[number].lstrip().startswith("objectReference:"):
+                    call.target = lines[number].partition(":")[2].strip()
+            pending = None
+        elif key in FLAG_FIELDS:
+            value = yaml_value(match["value"])
+            scope = FIELD_SCOPES.get(key)
+            if key == "flagId" and previous and previous[:2] == (column, "scope"):
+                scope = CONDITION_SCOPES.get(previous[2])
+            if value:
+                found.append((number, value, scope, key))
+        previous = (column, key, yaml_value(match["value"])) if key == "scope" else None
+    for call in calls:
+        if call.method in EVENT_SCOPES and call.argument:
+            found.append((call.argument_line, call.argument, EVENT_SCOPES[call.method], call.method))
+    return sorted(found), sorted((c for c in calls if c.method), key=lambda c: c.line)
+
+
+def scan_asset(text: str) -> list[tuple[int, str, str | None]]:
+    """シリアライズされたアセットから（行番号, フラグ ID, 範囲）を集める。"""
+    return [(number, flag_id, scope) for number, flag_id, scope, field in scan(text)[0]]
 
 
 def registry_errors(data: object, root: Path) -> list[str]:
@@ -154,7 +225,7 @@ def files_under(root: Path, scan_roots: list[str], suffixes: tuple[str, ...]) ->
 def collect_uses(root: Path, scan_roots: list[str]) -> list[Use]:
     uses: list[Use] = []
     for path in files_under(root, scan_roots, ASSET_SUFFIXES):
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
         if not text.startswith("%YAML"):
             continue
         rel = path.relative_to(root).as_posix()
@@ -162,12 +233,14 @@ def collect_uses(root: Path, scan_roots: list[str]) -> list[Use]:
     return uses
 
 
-def check(root: Path, data: dict) -> list[str]:
+def check(root: Path, data: dict, uses: list[Use] | None = None) -> list[str]:
     flags = {entry["id"]: entry for entry in data["flags"]}
     families = data["families"]
     problems: list[str] = []
     used: set[str] = set()
-    for use in collect_uses(root, data["scanRoots"]):
+    if uses is None:
+        uses = collect_uses(root, data["scanRoots"])
+    for use in uses:
         entry = flags.get(use.flag_id) or find_family(use.flag_id, families)
         where = f"{use.path}:{use.line}"
         if entry is None:

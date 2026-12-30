@@ -4,7 +4,9 @@
     "references": [
         "GameCode",
         "Game.Core",
+        "Unity.Timeline",
         "Unity.InputSystem",
+        "Unity.Pipeline.Attributes",
         "Unity.Addressables.Editor"
     ],
     "includePlatforms": [

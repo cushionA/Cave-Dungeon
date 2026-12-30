@@ -2023,7 +2023,7 @@
     "priority": "low",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "3D combatants/[PLACEHOLDER] Enemy caster"
+      "object": "East bridge/3D combatants/[PLACEHOLDER] Enemy caster"
     },
     "status": "pending"
   },
@@ -3320,7 +3320,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Binding"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Binding"
     },
     "status": "pending"
   },
@@ -3332,7 +3332,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Pages"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Pages"
     },
     "status": "pending"
   },
@@ -3344,7 +3344,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Gold band"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Gold band"
     },
     "status": "pending"
   },
@@ -3356,7 +3356,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Spine"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Spine"
     },
     "status": "pending"
   },
@@ -3368,7 +3368,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Grimoire"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire"
     },
     "status": "pending"
   },
@@ -3381,7 +3381,7 @@
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Leather.mat",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Grimoire",
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Binding",
       "component": "MeshRenderer",
       "property": "m_Materials"
     },
@@ -3396,7 +3396,7 @@
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Pages.mat",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Grimoire",
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Pages",
       "component": "MeshRenderer",
       "property": "m_Materials"
     },
@@ -3410,7 +3410,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Right Binding"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Binding"
     },
     "status": "pending"
   },
@@ -3422,7 +3422,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Right Pages"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Pages"
     },
     "status": "pending"
   },
@@ -3434,7 +3434,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "[PLACEHOLDER] Right Gold band"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Gold band"
     },
     "status": "pending"
   },
@@ -3542,7 +3542,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Binding"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Binding"
     },
     "status": "pending"
   },
@@ -3554,7 +3554,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Pages"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Pages"
     },
     "status": "pending"
   },
@@ -3566,7 +3566,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Gold band"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Gold band"
     },
     "status": "pending"
   },
@@ -3578,7 +3578,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Spine"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Spine"
     },
     "status": "pending"
   },
@@ -3590,7 +3590,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Grimoire"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire"
     },
     "status": "pending"
   },
@@ -3602,7 +3602,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Right Binding"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Binding"
     },
     "status": "pending"
   },
@@ -3614,7 +3614,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Right Pages"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Pages"
     },
     "status": "pending"
   },
@@ -3626,7 +3626,7 @@
     "priority": "medium",
     "target": {
       "file": "Assets/Scenes/LongExpedition3D.unity",
-      "object": "[PLACEHOLDER] Right Gold band"
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Right Gold band"
     },
     "status": "pending"
   },

@@ -1,13 +1,13 @@
 ---
 name: create-event
-description: Write a 3D event (cutscene) design document from dialog and staging notes, with a checklist for a human to assemble the event scene and Timeline in Unity. Does not build scenes or Timelines.
+description: 3Dイベントの設計、Timeline の JSON 指示・作成・照合、専用シーンの接続項目を整理する。
 user-invocable: true
 argument-hint: <event_id or description>
 ---
 
 # Create Event: $ARGUMENTS
 
-台詞と演出のメモから、3Dのイベント（ムービー）の設計書を書く。設計書には、人間が Unity で専用シーンと Timeline を組み立てるための作業一覧を添える。シーンや Timeline の自動構築はしない（CLAUDE.md のパイプラインの範囲外）。
+台詞と演出のメモから、3Dのイベント（ムービー）の設計書を書く。設計書には、専用シーンと Timeline の接続項目を添える。制作を依頼されたときは、指示を照合して新しい Timeline を作る。専用シーンの自動配置はしない。
 
 ## 前提
 - 書式は `instruction-formats/event-scene.md` に従う。現行の仕組み・規約・未実装の部品もそこにまとめてある。
@@ -39,6 +39,7 @@ argument-hint: <event_id or description>
 
 5. **組み立ての作業一覧を書く**
    - `Build Checklist` に、人間が Unity で行う作業を確認できる単位で並べる（フォーマットの「Build Checklist」の必須項目を含める）
+   - Timeline の制作も依頼された場合は、[制作手順](../../../docs/wiki/演出制作.md) の JSON 指示を添え、Preview でモーション名・時間・参照を照合する。専用シーンの接続は作業一覧に残す。
    - 新しい部品が必要なら、作業一覧に書いたうえでイシューを起票する（`.claude/rules/issue-workflow.md`）
 
 6. **ユーザーに確認する**

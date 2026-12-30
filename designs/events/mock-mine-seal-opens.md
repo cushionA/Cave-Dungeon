@@ -1,6 +1,6 @@
 # Event: mock-mine-seal-opens
 
-遠征モックの「封印の門が開く」イベントを、[イベントの指示フォーマット](../../instruction-formats/event-scene.md)で書き起こしたもの。組み立て済みのシーンから読み取った内容で、キャラクターと台詞のないイベントの例になる。
+遠征モックの「封印の門が開く」イベントを、[イベントの指示フォーマット](../../instruction-formats/event-scene.md)で書き起こしたもの。組み立て済みのシーンから読み取った内容で、騎士が祈り、台詞はない。[新規 Timeline 用の指示](mock-mine-seal-opens.timeline.json) と [制作手順](../../docs/wiki/演出制作.md) も参照。
 
 ## Meta
 - name: 封印の門が開く
@@ -23,7 +23,12 @@
 
 ## Cast
 
-なし。
+- knight:
+  - source: exploration
+  - mark: Knight prayer mark
+  - end_mark: none
+  - absent: continue
+  - note: 探索中の騎士を立ち位置に移し、終了時に元の位置へ戻す。
 
 ## Props
 - Gate mechanism: 門の一式の親。`Animator` を持ち、Timeline の Animation トラックのバインド先になる
@@ -48,6 +53,7 @@ Timeline アセットは `Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.play
 | トラック | 種類 | 対象 | 内容 |
 |---|---|---|---|
 | Open the mine seal | animation | Gate mechanism（Animator） | 「Mine seal opens」で門と封印を動かす（0〜2.35秒） |
+| Prayer at the seal | motion | knight | 0〜2.65秒まで `pray_loop` を再生する |
 | Markers | signal | Expedition event playback（SignalReceiver） | 2.65秒の「Return to exploration」で `ExpeditionEventPlayback3D.Finish` を呼ぶ |
 
 ## Dialogue
@@ -57,6 +63,7 @@ Timeline アセットは `Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.play
 - [x] `ExpeditionEvent3DScene` を作り、遠征のシーンカタログ（`s_CatalogPaths` と Addressables の `Expedition_Scenes` グループ）に登録する
 - [x] ルートに `Expedition event playback` を置き、`ExpeditionEventPlayback3D`・`PlayableDirector`・`UIDocument`（スキップボタン）・`SignalReceiver` を付ける。探索の範囲と重ならないよう高さ 150 に置く
 - [x] 子に `Gate mechanism`・`Expedition event camera`（無効の状態）・`Seal light` を置き、`ExpeditionEventPlayback3D` の `director` と `eventCamera` を割り当てる
+- [x] 騎士を `knight` に割り当て、立ち位置 `Knight prayer mark` と `pray_loop` を設定する
 - [x] Timeline を作り、Animation トラックを `Gate mechanism` の Animator にバインドする。シグナル「Return to exploration」を 2.65 秒に置き、`SignalReceiver` から `Finish` を呼ぶ
 - [x] 遠征モックに `Expedition event entrance` を置き、`NpcInteraction3D`（表示「坑道の記憶を見る」、半径 1.8、`onInteracted` → `ExpeditionEventEntry3D.Play`）、`ExpeditionEventEntry3D`（`eventScenePath` と `completionFlag`）、`ExpeditionFlagState3D`（フラグが立つ前だけ `Interaction sign` を出す）を付ける
 - [x] 動作確認: 最後まで再生して探索に戻る、スキップで戻って再生し直さない、読み込み中の中断・読み込み失敗で操作が戻る（[イベントの PlayMode テスト](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)）

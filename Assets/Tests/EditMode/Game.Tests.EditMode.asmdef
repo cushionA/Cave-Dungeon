@@ -3,6 +3,7 @@
     "rootNamespace": "Game.Tests.EditMode",
     "references": [
         "Game.Core",
+        "Unity.Timeline",
         "GameCode",
         "GameCode.Editor",
         "Unity.Addressables.Editor",

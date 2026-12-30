@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 source scripts/unity-session.sh
 official=(unity-cli unity-pipeline unity-package-management create-ui fix-3d-physics-collisions
           generate-editor-search-query light-scene urp-postprocessing project-auditor-fixes)
-project=(cave-session-start run-tests validate-scene playtest build-game)
+project=(cave-session-start run-tests validate-scene playtest build-game bind-assets manage-flags create-event)
 names=$(IFS=,; echo "${official[*]}")
 case "${1:-}" in
     --check) check_only=1 ;;

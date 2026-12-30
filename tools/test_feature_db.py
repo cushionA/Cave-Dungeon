@@ -474,7 +474,9 @@ class AssetManifestTests(unittest.TestCase):
             """).fetchall()
 
     def run_cli(self, *args):
-        with patch.object(feature_db.sys, "argv", ["feature-db.py", *args]):
+        scripts = str(Path(feature_db.__file__).parent)
+        with patch.object(feature_db.sys, "argv", ["feature-db.py", *args]), \
+                patch.object(feature_db.sys, "path", [scripts, *feature_db.sys.path]):
             return self.capture(feature_db.main)
 
     def test_asset_registration_and_binding_update_the_shared_manifest(self):
@@ -614,6 +616,152 @@ class AssetManifestTests(unittest.TestCase):
     def bound_entry(self, local_id):
         return {**self.entry, "status": "placed",
                 "binding": {"guid": "a" * 32, "localId": local_id, "assetHash": "b" * 64, "targetHash": "c" * 64}}
+
+    def shared_reference(self):
+        target = dict(self.entry["target"], object="Title/Credits")
+        return dict(self.bound_entry(-8041038728435681692), id="title-theme-ref-1", target=target,
+                    description="共有参照 Assets/Scenes/Title.unity / Title/Credits / AudioSource.m_audioClip "
+                                "(8300000) （Assets/Audio/PLACEHOLDER_Title.ogg）")
+
+    def test_auto_sync_does_not_overwrite_local_reference_with_reused_id(self):
+        child = self.shared_reference()
+        self.write_manifest([child])
+        self.run_cli("resync-asset", child["id"], "--insert-only")
+        before = self.database_rows()
+        self.run_cli("resync-asset", child["id"], "--insert-only")
+        self.assertEqual(before, self.database_rows())
+        self.write_manifest([dict(child, description="別の内容", target=dict(child["target"], object="Title/Different"))])
+        with self.assertRaisesRegex(ValueError, "title-theme-ref-1"):
+            self.run_cli("resync-asset", child["id"], "--insert-only")
+        self.assertEqual(before, self.database_rows())
+        self.run_cli("resync-asset", child["id"])
+        self.assertNotEqual(before, self.database_rows())
+
+    def reverted_target(self, child):
+        path = self.root / child["target"]["file"]
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"%YAML 1.1\n--- !u!1 &1\nGameObject: {}\n")
+        Path(str(path) + ".meta").write_bytes(b"meta")
+
+    def test_explicit_revert_removes_only_the_named_additional_binding(self):
+        child = self.shared_reference()
+        self.reverted_target(child)
+        other = dict(self.minimal, feature="Audio", status="placed")
+        self.capture(feature_db.import_assets, [self.entry, child, other])
+        self.write_manifest([self.entry])
+        before = self.manifest.read_bytes()
+        with self.assertRaises(ValueError):
+            self.run_cli("resync-asset", child["id"])
+        self.assertEqual(len(self.database_rows()), 3)
+        output = self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertIn(child["id"], output)
+        self.assertEqual(before, self.manifest.read_bytes())
+        for _ in range(2):
+            self.run_cli("export-assets")
+            self.assertEqual([self.entry, other], self.manifest_entries())
+            self.run_cli("import-assets", "--file", str(self.manifest))
+
+    def test_revert_requires_absent_child_and_pending_matching_parent(self):
+        child = self.shared_reference()
+        self.capture(feature_db.import_assets, [child])
+        for entries in ([], [self.entry, child], [dict(self.entry, status="placed")],
+                        [dict(self.entry, placeholder="Assets/Audio/PLACEHOLDER_other.ogg")],
+                        [dict(self.entry, target=child["target"])], [dict(self.entry, target=None)],
+                        [dict(self.entry, feature="Other")], [dict(self.entry, type="Video")]):
+            with self.subTest(entries=entries):
+                self.write_manifest(entries)
+                with self.assertRaises(ValueError):
+                    self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+                self.assertEqual(entries, self.manifest_entries())
+                self.assertEqual(len(self.database_rows()), 1)
+
+    def test_cannot_remove_an_ordinary_record_or_invalid_binding(self):
+        child = self.shared_reference()
+        self.write_manifest([self.entry])
+        invalid = [dict(child, id=key) for key in ("other", "title-theme-ref-0", "title-theme-ref-01",
+                                                    "title-theme-ref-1-ref-2", "title-theme-ref-1x")]
+        for entry in [*invalid, dict(child, description="local notes"),
+                      dict(child, path=child["placeholder"]), {k: v for k, v in child.items() if k != "binding"}]:
+            with self.subTest(entry=entry):
+                self.capture(feature_db.import_assets, [entry])
+                before = self.database_rows()
+                with self.assertRaises(ValueError):
+                    self.run_cli("resync-asset", entry["id"], "--remove-reverted-ref")
+                self.assertEqual(before, self.database_rows())
+        self.capture(feature_db.import_assets, [child])
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as conn:
+            with conn:
+                conn.execute("UPDATE pending_assets SET binding_json='{}' WHERE asset_id=?", (child["id"],))
+        with self.assertRaises(ValueError):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertEqual(before, self.database_rows())
+
+    def test_cannot_remove_before_target_reverted(self):
+        child = self.shared_reference()
+        path = self.root / child["target"]["file"]
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"saved")
+        Path(str(path) + ".meta").write_bytes(b"meta")
+        child["binding"]["targetHash"] = hashlib.sha256(
+            hashlib.sha256(b"saved").digest() + hashlib.sha256(b"meta").digest()).hexdigest()
+        self.capture(feature_db.import_assets, [child])
+        self.write_manifest([self.entry])
+        with self.assertRaisesRegex(ValueError, "target"):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertEqual(1, len(self.database_rows()))
+        path.write_bytes(b"%YAML 1.1\n--- !u!1 &1\nGameObject: {}\n")
+        self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertEqual([], self.database_rows())
+
+    def test_removal_requires_readable_target(self):
+        child = self.shared_reference()
+        self.capture(feature_db.import_assets, [child])
+        self.write_manifest([self.entry])
+        with self.assertRaisesRegex(ValueError, "target"):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.reverted_target(child)
+        (self.root / child["target"]["file"]).write_bytes(b"binary")
+        with self.assertRaisesRegex(ValueError, "target"):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertEqual(1, len(self.database_rows()))
+
+    def test_cannot_remove_shared_ref_after_unrelated_change(self):
+        child = self.shared_reference()
+        path = self.root / child["target"]["file"]
+        path.parent.mkdir(parents=True)
+        meta = Path(str(path) + ".meta")
+        data = ("%YAML 1.1\n  m_audioClip: {fileID: -8041038728435681692, guid: "
+                + child["binding"]["guid"] + ", type: 3}\n").encode()
+        path.write_bytes(data)
+        meta.write_bytes(b"meta")
+        child["binding"]["targetHash"] = hashlib.sha256(
+            hashlib.sha256(data).digest() + hashlib.sha256(meta.read_bytes()).digest()).hexdigest()
+        self.capture(feature_db.import_assets, [child])
+        self.write_manifest([self.entry])
+        for suffix, meta_value in [(b"", b"changed"), (b"  volume: 0\n", b"meta")]:
+            path.write_bytes(data + suffix)
+            meta.write_bytes(meta_value)
+            with self.assertRaisesRegex(ValueError, "target"):
+                self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+            self.assertEqual(1, len(self.database_rows()))
+
+    def test_reverted_binding_transaction_aborts_when_manifest_changes(self):
+        child = self.shared_reference()
+        self.reverted_target(child)
+        self.capture(feature_db.import_assets, [child])
+        original = feature_db._database_rows
+        for later in ([self.entry, child], [dict(self.entry, status="placed")]):
+            self.write_manifest([self.entry])
+
+            def restore_during_read(conn, ids):
+                self.write_manifest(later)
+                return original(conn, ids)
+
+            with patch.object(feature_db, "_database_rows", side_effect=restore_during_read):
+                with self.assertRaises(ValueError):
+                    self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+            self.assertEqual(later, self.manifest_entries())
+            self.assertEqual(1, len(self.database_rows()))
 
     def test_resync_after_git_revert_clears_only_selected_binding_and_omitted_path(self):
         original = dict(self.entry)

@@ -22,6 +22,10 @@
 4. 切り替え後は作業パスと版を再確認し、その版の AGENTS.md を読み直します。Unity の接続先と実行した版を記録し、別の作業ツリーの結果を流用しません。
 5. Unity 認証と版の確認が済んだら、このクラウド環境では作業開始時にプロジェクト直下で `python3 -B tools/ensure_pixel_crushers.py --download` を実行します。新しい作業ツリーでは他の非公開アセットを復元してから同じ手順を実行します。固定版と一致すれば何も変更しません。取得できないときやローカル変更があるときは理由を報告し、旧版での Unity 起動や検証を避けます。[固定版の復元](README.md#pixel-crushers-の固定版)
 
+## 3D制作の入口
+
+[制作ガイド](docs/wiki/3D制作.md) の `python3 -B tools/cave.py check` で、保存したシーン・Prefab、技・AI、イベント、UI、素材を一度に検査できます。素材交換の前は `python3 -B tools/cave.py assets <ID> --json` で共有先・連動するID・Addressablesを調べ、[差し替え手順](docs/wiki/アセット管理.md) に従います。Editor が利用できるときは同じプロジェクトの `unity command cave` を使えます。個別の検査と実行時テストの役割は制作ガイドを参照します。
+
 ## 作業別の参照先
 
 | 作業 | 最初に読む資料 | 実装・検証の入口 |

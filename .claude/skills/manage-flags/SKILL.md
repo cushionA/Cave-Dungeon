@@ -9,6 +9,8 @@ argument-hint: <list|plan|add|check> [args]
 
 ゲームのフラグ（グローバルとマップローカル）を一覧・計画・登録・検査する。フラグ ID の正本は [designs/flags.json](../../../designs/flags.json)。
 
+[区画とフラグ](../../../docs/wiki/区画とフラグ.md) の `python3 -B tools/cave.py world <地名またはID> --json` で先に配置箇所とイベント、書き込み元を照合する。コードで組み立てる ID は定義元も確認する。
+
 ## フラグの仕組み
 
 フラグは文字列の ID で区別し、真偽値を持つ。ID の書き方は `領域.対象.状態`（小文字、単語はハイフン区切り。例: `expedition.mock.mine-seal-opened`）。

@@ -16,10 +16,14 @@ namespace Game.Editor
         private JObject[] _rows = Array.Empty<JObject>();
         private JObject _selected;
         private Object _replacement;
+        private bool _compare;
+        private GameObject _before, _after;
         private string _query = "";
         private bool _placedOnly;
         private bool _rebind;
         private PlaceholderBinding.Plan _plan;
+        private PlaceholderBinding.SharedUse[] _uses;
+        private PlaceholderBinding.SharedUse _extra;
         private Vector2 _detailScroll;
         private bool _running;
         private string _message;
@@ -39,6 +43,8 @@ namespace Game.Editor
         private void Reload()
         {
             _selected = null;
+            _uses = null;
+            _extra = null;
             _replacement = null;
             _plan = null;
             _message = null;
@@ -75,6 +81,31 @@ namespace Game.Editor
                     _query = EditorGUILayout.TextField(_query, EditorStyles.toolbarSearchField);
                     _placedOnly = GUILayout.Toggle(_placedOnly, "配置済みのみ", EditorStyles.toolbarButton);
                 }
+                _compare = EditorGUILayout.Foldout(_compare, "モデルを比較（Prefab・FBX。保存なし）", true);
+                if (_compare)
+                {
+                    _before = (GameObject)EditorGUILayout.ObjectField("基準", _before, typeof(GameObject), false);
+                    string source = _before != null ? AssetDatabase.GetAssetPath(_before)
+                        : (string)_selected?["type"] == "Model" ? (string)_selected["id"] : null;
+                    if (_before == null)
+                        EditorGUILayout.LabelField("台帳の配置物を基準にする", source ?? "一覧の Model を選択してください");
+                    _after = (GameObject)EditorGUILayout.ObjectField("候補", _after, typeof(GameObject), false);
+                    using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(source) || _after == null))
+                    {
+                        if (GUILayout.Button("足元・大きさ・発射点を比較"))
+                        {
+                            _message = null;
+                            _report = null;
+                            try
+                            {
+                                JObject result = ModelComparison.Compare(source, AssetDatabase.GetAssetPath(_after));
+                                _report = $"概算差（候補 − 基準） {result["delta"]?.ToString(Newtonsoft.Json.Formatting.None)}\n"
+                                    + string.Join("\n", result["warnings"].Values<string>()) + "\n" + result;
+                            }
+                            catch (Exception error) { _message = error.Message; }
+                        }
+                    }
+                }
                 EditorGUILayout.LabelField($"{(_rebind ? "差し替え済み" : "差し替え待ち")} {_rows.Length} 件　うち本番ファイルあり {_rows.Count(HasFile)} 件",
                     EditorStyles.boldLabel);
                 _listScroll = EditorGUILayout.BeginScrollView(_listScroll, GUILayout.MinHeight(55));
@@ -87,6 +118,8 @@ namespace Game.Editor
                     if (GUILayout.Toggle(row == _selected, label, EditorStyles.miniButton) && row != _selected)
                     {
                         _selected = row;
+                        _uses = null;
+                        _extra = null;
                         _replacement = null;
                         _plan = null;
                         _message = null;
@@ -124,6 +157,7 @@ namespace Game.Editor
             EditorGUILayout.LabelField($"現在　{current}\n交換先　{destination}", EditorStyles.wordWrappedLabel);
             EditorGUILayout.LabelField($"差し替え先　{target?["file"]}\n{target?["object"]}　{target?["component"]}.{target?["property"]}",
                 EditorStyles.wordWrappedLabel);
+            DrawUses();
             EditorGUI.BeginChangeCheck();
             _replacement = EditorGUILayout.ObjectField("本番素材・サブアセット", _replacement, typeof(Object), false);
             if (EditorGUI.EndChangeCheck())
@@ -136,10 +170,20 @@ namespace Game.Editor
             {
                 _plan = null;
                 _message = null;
-                try { _plan = PlaceholderBinding.Preview(PlaceholderBinding.Manifest, (string)_selected["id"], _replacement, _selected); }
+                try
+                {
+                    string id = (string)_selected["id"];
+                    _plan = _extra == null ? PlaceholderBinding.Preview(PlaceholderBinding.Manifest, id, _replacement, _selected)
+                        : PlaceholderBinding.PreviewAdditional(PlaceholderBinding.Manifest, id, _extra, _replacement);
+                }
                 catch (Exception error) { _message = error.Message; }
             }
             if (_plan == null) return;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                DrawPreview("交換前", _plan.Previous);
+                DrawPreview("交換後", _plan.Next);
+            }
             EditorGUILayout.HelpBox(_plan.Description, MessageType.Info);
             if (!GUILayout.Button(_rebind ? "この欄を再差し替えして保存・検査" : "この欄に差し替えて保存・検査")) return;
             try
@@ -156,6 +200,68 @@ namespace Game.Editor
             }
         }
 
+        private void DrawUses()
+        {
+            string id = (string)_selected["id"];
+            if (_rebind)
+            {
+                if (GUILayout.Button("保存済みの参照を照合"))
+                {
+                    try { _report = PlaceholderBinding.Verify(PlaceholderBinding.Manifest, id); _message = null; }
+                    catch (Exception error) { _message = error.Message; _report = null; }
+                }
+                return;
+            }
+            if (_selected["placeholder"] == null) return;
+            if (GUILayout.Button("共有先を調べる（対象シーンは保存して閉じてください）"))
+            {
+                _uses = null;
+                _extra = null;
+                _plan = null;
+                _message = null;
+                try { _uses = PlaceholderBinding.Uses(PlaceholderBinding.Manifest, id, _selected); }
+                catch (Exception error) { _message = error.Message; }
+            }
+            if (_uses == null) return;
+            EditorGUILayout.LabelField($"直接の参照 {_uses.Length} 欄。追加の欄を先に交換し、最後に一覧の代表欄を選びます。",
+                EditorStyles.wordWrappedLabel);
+            if (GUILayout.Toggle(_extra == null, "一覧の代表欄（最後に退避）", EditorStyles.miniButton) && _extra != null)
+            {
+                _extra = null;
+                _plan = null;
+                _message = null;
+            }
+            foreach (var use in _uses)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (GUILayout.Toggle(_extra == use, "追加", EditorStyles.miniButton, GUILayout.Width(50)) && _extra != use)
+                    {
+                        _extra = use;
+                        _plan = null;
+                        _message = null;
+                    }
+                    EditorGUILayout.LabelField(use.ToString(), EditorStyles.wordWrappedLabel);
+                }
+            }
+        }
+
+        private void DrawPreview(string title, PlaceholderBinding.Reference reference)
+        {
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(position.width * 0.44f)))
+            {
+                EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+                if (reference == null) { EditorGUILayout.LabelField("空欄"); return; }
+                Object asset = reference.Value;
+                if (asset == null) { EditorGUILayout.LabelField("再確認が必要です"); return; }
+                Texture preview = AssetPreview.GetAssetPreview(asset);
+                if (preview != null)
+                    GUILayout.Label(preview, GUILayout.Width(96), GUILayout.Height(96));
+                else if (AssetPreview.IsLoadingAssetPreviews()) Repaint();
+                EditorGUILayout.LabelField(CaveAgent.Summary(asset), EditorStyles.wordWrappedLabel);
+            }
+        }
+
         private async void Check(PlaceholderBinding.Plan applied = null)
         {
             _running = true;
@@ -166,25 +272,7 @@ namespace Game.Editor
             {
                 _report = await Task.Run(() =>
                 {
-                    string message = "";
-                    if (applied != null)
-                    {
-                        message = "参照と共有一覧を保存しました。\n" + applied.Description + "\n";
-                        foreach (string id in applied.UpdatedIds)
-                        {
-                            try
-                            {
-                                if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[\w.-]+\z"))
-                                    throw new InvalidOperationException("特殊文字を含む ID は手動で同期してください。");
-                                Run(python, root, "tools/feature-db.py init");
-                                message += Run(python, root, "tools/feature-db.py resync-asset " + id);
-                            }
-                            catch (Exception error)
-                            {
-                                message += $"ローカル DB の同期を確認できません。交換を繰り返さず、原因を解消して python3 tools/feature-db.py resync-asset {id} を実行してください。{error.Message}\n";
-                            }
-                        }
-                    }
+                    string message = Sync(applied, python, root);
                     try { return message + Run(python, root, "tools/check_build_placeholders.py --mode release", release: true); }
                     catch (Exception error) { return message + "リリース検査を完了できませんでした。" + error.Message; }
                 });
@@ -195,6 +283,31 @@ namespace Game.Editor
                 _reportScroll = Vector2.zero;
                 if (this != null) Repaint();
             }
+        }
+
+        internal static string Sync(PlaceholderBinding.Plan applied, string python, string root)
+        {
+            string message = "";
+            if (applied != null)
+            {
+                message = "参照と共有一覧を保存しました。\n" + applied.Description + "\n";
+                string option = applied.Additional != null ? " --insert-only" : "";
+                foreach (string id in applied.UpdatedIds)
+                {
+                    try
+                    {
+                        if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[\w.-]+\z"))
+                            throw new InvalidOperationException("特殊文字を含む ID は手動で同期してください。");
+                        Run(python, root, "tools/feature-db.py init");
+                        message += Run(python, root, "tools/feature-db.py resync-asset " + id + option);
+                    }
+                    catch (Exception error)
+                    {
+                        message += $"ローカル DB の同期を確認できません。交換を繰り返さず、同名の行があれば内容を照合し、原因を解消して python3 tools/feature-db.py resync-asset {id}{option} を実行してください。{error.Message}\n";
+                    }
+                }
+            }
+            return message;
         }
 
         private static string Run(string python, string root, string arguments, bool release = false)
