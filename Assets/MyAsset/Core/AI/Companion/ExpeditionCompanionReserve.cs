@@ -9,7 +9,7 @@ namespace Game.Core
         [Serializable]
         private sealed class Snapshot
         {
-            public double? remaining;
+            public double? remaining { get; set; }
         }
 
         public string SaveId => nameof(ExpeditionCompanionReserve);

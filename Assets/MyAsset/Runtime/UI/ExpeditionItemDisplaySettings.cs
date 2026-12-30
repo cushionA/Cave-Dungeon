@@ -1,13 +1,15 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
 {
     public enum ExpeditionItemDisplayMode { Details, IconAndFlavor }
 
-    public static class ExpeditionItemDisplaySettings
+    public static partial class ExpeditionItemDisplaySettings
     {
         private const string k_Preference = "CaveDungeon.Items.DisplayMode";
+        [AutoStaticsCleanup]
         public static event Action<ExpeditionItemDisplayMode> Changed;
 
         public static ExpeditionItemDisplayMode Mode
@@ -26,8 +28,5 @@ namespace Game.Runtime
                 Changed?.Invoke(value);
             }
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearSubscribers() => Changed = null;
     }
 }

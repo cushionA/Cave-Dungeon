@@ -1,5 +1,6 @@
 // 旧ツール/テスト用SoA互換入口。Runtimeの判断は確定AIObservationContextを使用する。
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Core
@@ -16,6 +17,7 @@ namespace Game.Core
         /// </summary>
         // ホットパスでの毎回アロケーション回避用の再利用バッファ
         // NOTE: メインスレッド専用。Job System等から呼ばないこと
+        [AutoStaticsCleanup]
         private static readonly List<int> s_FilterBuffer = new List<int>(32);
 
         public static int SelectTarget(AITargetSelect select, int ownerHash,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -8,7 +9,7 @@ namespace Game.Runtime
     /// <summary>配置した敵一体の世代ごとに、撃破報酬を一度だけ確定する。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterActor3D))]
-    public sealed class DefeatExperience3D : MonoBehaviour
+    public sealed partial class DefeatExperience3D : MonoBehaviour
     {
         [Serializable]
         private struct ItemDrop
@@ -18,7 +19,8 @@ namespace Game.Runtime
             [Min(1)] public int maxStack;
         }
 
-        private static readonly System.Random s_LootRandom = new();
+        [AutoStaticsCleanup]
+        private static System.Random s_LootRandom = new();
 
         [SerializeField, Min(0)] private int experience;
         [SerializeField, Min(0)] private int currencyMin;

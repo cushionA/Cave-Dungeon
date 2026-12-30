@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
@@ -10,9 +11,10 @@ namespace Game.Runtime
     /// <summary>床置き・宝箱・敵ドロップを騎士の操作から所持品へ移す。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcInteraction3D))]
-    public sealed class WorldItemPickup3D : MonoBehaviour
+    public sealed partial class WorldItemPickup3D : MonoBehaviour
     {
         private const float k_DropMarkerSize = 0.35f;
+        [AutoStaticsCleanup]
         private static readonly List<WorldItemPickup3D> s_Active = new List<WorldItemPickup3D>();
 
         [Serializable]
@@ -62,9 +64,6 @@ namespace Game.Runtime
         private SaveManager _saves;
         private ulong _loadRevision;
         private ulong _slotRevision;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_Active.Clear();
 
         /// <summary>敵ドロップを現在の区画に置く。取得するまで、または区画・スロットの再読込まで残る。</summary>
         public static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry item) =>

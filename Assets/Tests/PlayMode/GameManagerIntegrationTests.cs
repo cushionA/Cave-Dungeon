@@ -10,6 +10,9 @@ namespace Game.Tests.PlayMode
 {
     public class GameManagerIntegrationTests
     {
+        private CharacterActor3D _actor;
+        private CharacterInfo _info;
+
         [UnitySetUp]
         public IEnumerator Setup()
         {
@@ -20,8 +23,17 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            if (_actor != null) { Object.Destroy(_actor.gameObject); }
+            Object.Destroy(_info);
             TestSceneHelper.Cleanup();
             yield return null;
+        }
+
+        private int RegisterActor(int maxHp = 100)
+        {
+            _info = TestSceneHelper.CreateTestCharacterInfo(maxHp: maxHp);
+            _actor = TestSceneHelper.CreateActor3D(_info, Vector3.zero);
+            return _actor.ObjectHash;
         }
 
         [UnityTest]
@@ -36,13 +48,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator GameManager_RegisterCharacter_DataAccessible()
         {
-            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(maxHp: 200);
-            int hash = 12345;
-
-            // テスト専用オーバーロードのためObsolete警告を抑制
-#pragma warning disable CS0618
-            GameManager.Instance.RegisterCharacter(hash, info);
-#pragma warning restore CS0618
+            int hash = RegisterActor(maxHp: 200);
             yield return null;
 
             Assert.IsTrue(GameManager.Data.TryGetValue(hash, out int _));
@@ -55,12 +61,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator GameManager_UnregisterCharacter_DataRemoved()
         {
-            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo();
-            int hash = 99999;
+            int hash = RegisterActor();
+            yield return null;
+            Assert.IsTrue(GameManager.Data.TryGetValue(hash, out _));
 
-#pragma warning disable CS0618
-            GameManager.Instance.RegisterCharacter(hash, info);
-#pragma warning restore CS0618
             GameManager.Instance.UnregisterCharacter(hash);
             yield return null;
 

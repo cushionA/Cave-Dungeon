@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -7,17 +8,15 @@ namespace Game.Runtime
     /// <summary>遠征の区画に置く、同じ遠征内のファストトラベル地点。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcInteraction3D))]
-    public sealed class ExpeditionFastTravelPoint3D : MonoBehaviour
+    public sealed partial class ExpeditionFastTravelPoint3D : MonoBehaviour
     {
         [SerializeField] private string pointId;
         [SerializeField] private Transform arrivalAnchor;
 
+        [AutoStaticsCleanup]
         private static readonly Dictionary<string, List<ExpeditionFastTravelPoint3D>> s_ById = new();
 
         private string _registeredId;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetRegistry() => s_ById.Clear();
 
         private void OnEnable()
         {

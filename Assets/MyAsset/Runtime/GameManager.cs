@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
@@ -13,7 +14,7 @@ namespace Game.Runtime
     /// Singleton。static Data/Eventsでゲーム全体からアクセスする。
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public class GameManager : MonoBehaviour, ISimulationTickWorld
+    public partial class GameManager : MonoBehaviour, ISimulationTickWorld
     {
         /// <summary>
         /// SoAコンテナ初期容量。同時登録キャラクター数（プレイヤー+仲間+敵+召喚+混乱+その他）を包含する。
@@ -38,6 +39,7 @@ namespace Game.Runtime
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<Collider, ActorRef> _characterBodyRefs3D = new();
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
+        [NoAutoStaticsCleanup]
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
             DamageReceiver.GetPeriodicDamageBarrier3D;
         [SerializeField] private StatusEffectCatalog _statusEffectCatalog;
@@ -50,6 +52,7 @@ namespace Game.Runtime
         /// </summary>
         private readonly Dictionary<Type, IGameSubManager> _subManagers = new Dictionary<Type, IGameSubManager>();
 
+        [AutoStaticsCleanup]
         public static GameManager Instance { get; private set; }
         internal Scene OriginScene { get; private set; }
         internal OrdinaryEnemySpawner3D.WorldState OrdinaryEnemySpawns { get; private set; }
@@ -475,11 +478,9 @@ namespace Game.Runtime
         /// 自動生成コンテナは固定容量で、超過すると InvalidOperationException を投げるため、
         /// 超過前にチューニング機会を与える目的。
         /// </summary>
-        [System.Diagnostics.Conditional("UNITY_EDITOR")]
-        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         private void WarnIfCapacityUsageHigh()
         {
-            if (_capacityWarningFired || _core == null || _core.Data == null)
+            if (!Debug.isDebugBuild || _capacityWarningFired || _core == null || _core.Data == null)
             {
                 return;
             }

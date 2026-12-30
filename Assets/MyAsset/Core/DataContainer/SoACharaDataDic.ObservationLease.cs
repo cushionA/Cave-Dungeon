@@ -13,66 +13,89 @@ namespace Game.Core
 
     public partial class SoACharaDataDic
     {
-        private ObservedActors _borrowedActors;
+        private NativeList<AIActorObservation> _observationRows;
+        private JobHandle _lastReader;
+        private ulong _observationVersion;
+        private bool _observationsBorrowed;
 
         /// <summary>同じ固定更新で借用・返却する。行順に依存する処理が終わるまで登録・詰め替えを禁止。</summary>
         internal ObservedActors BorrowObservedActors(AIObservationContext source, ActorRegistry actors)
-            => new ObservedActors(this, source, actors);
+        {
+            EnsureCanChangeStructure();
+            if (source == null) { throw new ArgumentNullException(nameof(source)); }
+            if (actors == null) { throw new ArgumentNullException(nameof(actors)); }
+
+            if (!_observationRows.IsCreated)
+            {
+                _observationRows = new NativeList<AIActorObservation>(Math.Max(1, Count), Allocator.Persistent);
+            }
+            // 返却時に長さを 0 に戻す。今回未観測の行に前回の個体を残さない。
+            _observationRows.Resize(Count, NativeArrayOptions.ClearMemory);
+            _observationVersion = checked(_observationVersion + 1);
+            _observationsBorrowed = true;
+            try
+            {
+                IReadOnlyList<int> hashes = source.ActorHashes;
+                for (int i = 0; i < hashes.Count; i++)
+                {
+                    int hash = hashes[i];
+                    if (source.TryGetActor(hash, out AIActorObservation row) && actors.IsCurrent(row.actor)
+                        && TryGetValue(hash, out int index))
+                    {
+                        _observationRows[index] = row;
+                    }
+                }
+                return new ObservedActors(this, actors, _observationVersion);
+            }
+            catch
+            {
+                ReturnObservedActors();
+                throw;
+            }
+        }
+
+        private void ReturnObservedActors()
+        {
+            if (!_observationsBorrowed) { return; }
+            _lastReader.Complete();
+            _lastReader = default;
+            _observationRows.Clear();
+            _observationsBorrowed = false;
+        }
 
         /// <summary>解除時は登録表・コライダーなど他の対応表に触る前にも検査する。</summary>
         public void EnsureCanChangeStructure()
         {
             ThrowIfDisposed();
-            if (_borrowedActors != null)
+            if (_observationsBorrowed)
             {
                 throw new InvalidOperationException("Return the borrowed actor rows before changing character registration.");
             }
         }
 
-        /// <summary>観測外と失効した世代の行は既定値のままにし、現在の個体を見せない。</summary>
-        internal sealed class ObservedActors : IDisposable
+        /// <summary>コピーされた借用でも、返却とジョブの依存関係は所有者の側で一元管理する。</summary>
+        internal readonly struct ObservedActors : IDisposable
         {
             private readonly SoACharaDataDic _data;
             private readonly ActorRegistry _actors;
-            private NativeArray<AIActorObservation> _rows;
-            private JobHandle _lastReader;
+            private readonly ulong _version;
 
-            internal ObservedActors(SoACharaDataDic data, AIObservationContext source, ActorRegistry actors)
+            internal ObservedActors(SoACharaDataDic data, ActorRegistry actors, ulong version)
             {
-                data.EnsureCanChangeStructure();
-                if (source == null) { throw new ArgumentNullException(nameof(source)); }
-                if (actors == null) { throw new ArgumentNullException(nameof(actors)); }
                 _data = data;
                 _actors = actors;
-                _rows = new NativeArray<AIActorObservation>(data.Count, Allocator.TempJob);
-                data._borrowedActors = this;
-                try
-                {
-                    IReadOnlyList<int> hashes = source.ActorHashes;
-                    for (int i = 0; i < hashes.Count; i++)
-                    {
-                        int hash = hashes[i];
-                        if (source.TryGetActor(hash, out AIActorObservation row) && actors.IsCurrent(row.actor)
-                            && data.TryGetValue(hash, out int index))
-                        {
-                            _rows[index] = row;
-                        }
-                    }
-                }
-                catch
-                {
-                    Dispose();
-                    throw;
-                }
+                _version = version;
             }
+
+            private bool IsCurrent => _data != null && _data._observationsBorrowed && _data._observationVersion == _version;
 
             internal bool TryGetByHash(int hash, out AIActorObservation row)
             {
                 RequireCurrent();
-                if (_data.TryGetValue(hash, out int index) && _actors.IsCurrent(_rows[index].actor))
+                if (_data.TryGetValue(hash, out int index))
                 {
-                    row = _rows[index];
-                    return true;
+                    row = _data._observationRows[index];
+                    if (_actors.IsCurrent(row.actor)) { return true; }
                 }
                 row = default;
                 return false;
@@ -81,25 +104,18 @@ namespace Game.Core
             internal void Schedule<T>(T job) where T : struct, IObservedActorJob
             {
                 RequireCurrent();
-                job.Actors = _rows.AsReadOnly();
-                _lastReader = job.Schedule(_lastReader);
+                job.Actors = _data._observationRows.AsArray().AsReadOnly();
+                _data._lastReader = job.Schedule(_data._lastReader);
             }
 
             private void RequireCurrent()
             {
-                // 同じ行番号やハッシュが再利用されても過去の借用は再有効化しない。
-                if (!ReferenceEquals(_data._borrowedActors, this))
-                {
-                    throw new ObjectDisposedException(nameof(ObservedActors));
-                }
+                if (!IsCurrent) { throw new ObjectDisposedException(nameof(ObservedActors)); }
             }
 
             public void Dispose()
             {
-                if (!ReferenceEquals(_data._borrowedActors, this)) { return; }
-                _lastReader.Complete();
-                _rows.Dispose();
-                _data._borrowedActors = null;
+                if (IsCurrent) { _data.ReturnObservedActors(); }
             }
         }
     }

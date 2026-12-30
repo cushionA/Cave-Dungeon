@@ -1,6 +1,7 @@
 using System;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
@@ -61,7 +62,7 @@ namespace Game.Core
     /// Handles experience accumulation, level-up judgment, stat point allocation,
     /// and vitals recalculation.
     /// </summary>
-    public class LevelUpLogic : ISaveableWithMissingEntry, ISaveableLoadPreflight
+    public partial class LevelUpLogic : ISaveableWithMissingEntry, ISaveableLoadPreflight
     {
         public const int k_PointsPerLevel = 3;
         public const int k_HpPerVit = 10;
@@ -71,6 +72,7 @@ namespace Game.Core
         public const int k_DefaultMaxLevel = 99;
         public const int k_MaxLevel = k_DefaultMaxLevel;
 
+        [AutoStaticsCleanup]
         private static LevelUpConfig s_defaultConfig;
 
         private int _currentExp;

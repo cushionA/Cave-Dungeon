@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -17,6 +18,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed class ExpeditionEncounterBudget3DPlayTests
     {
+        [NoAutoStaticsCleanup]
         private static readonly ExpeditionSquad.Selection[] s_ExtraScouts = { new ExpeditionSquad.Selection("scout", 2) };
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _room;

@@ -10,7 +10,7 @@ namespace Game.Core
     [Serializable]
     public struct MagicDefinition
     {
-        public AttackContext attackContext;
+        [NonSerialized] public AttackContext attackContext;
         public AttackTargetPolicy targetPolicy;
         public long actionInstanceId;
         public string magicName;
@@ -36,7 +36,7 @@ namespace Game.Core
         public AttackFeature feature;
         public Vector2 knockbackForce;
         public StatusEffectApplicationData[] statusEffects;
-        public IReadOnlyList<StatusEffectApplicationData> equipmentStatusEffects;
+        [NonSerialized] public IReadOnlyList<StatusEffectApplicationData> equipmentStatusEffects;
         public AttackEquipmentSource equipmentSource;
         public int healAmount;
         public ChildBulletConfig childBullet;

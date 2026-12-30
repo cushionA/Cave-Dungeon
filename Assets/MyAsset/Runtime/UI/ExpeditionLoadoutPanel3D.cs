@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using R3;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -15,12 +16,10 @@ namespace Game.Runtime
         bool TryReadQuestJournal(List<(string title, bool completed)> quests);
     }
 
-    public static class ExpeditionQuestJournalSources
+    public static partial class ExpeditionQuestJournalSources
     {
+        [AutoStaticsCleanup]
         private static readonly List<IExpeditionQuestJournalSource> s_Sources = new();
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetRegistry() => s_Sources.Clear();
 
         public static void Register(IExpeditionQuestJournalSource source)
         {
@@ -52,12 +51,14 @@ namespace Game.Runtime
 
         private enum Section { Weapons, Cores, Growth, Cooperation, Shields, Journal, FieldOrders }
 
+        [NoAutoStaticsCleanup]
         private static readonly (string id, string title)[] s_Sections =
         {
             ("weapons", "武器"), ("cores", "コア"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
             ("journal", "依頼"), ("field-orders", "号令"),
         };
 
+        [NoAutoStaticsCleanup]
         private static readonly (StatType stat, string title)[] s_Attributes =
         {
             (StatType.Str, "筋力"), (StatType.Dex, "技量"), (StatType.Intel, "知力"),

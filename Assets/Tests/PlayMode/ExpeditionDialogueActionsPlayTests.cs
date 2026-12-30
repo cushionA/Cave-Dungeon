@@ -6,6 +6,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Assemblies;
 using UnityEngine.Events;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -145,7 +146,7 @@ namespace Game.Tests.PlayMode
 
         private static Type FindType(string name)
         {
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (Assembly assembly in CurrentAssemblies.GetLoadedAssemblies())
             {
                 Type type = assembly.GetType(name);
                 if (type != null) { return type; }

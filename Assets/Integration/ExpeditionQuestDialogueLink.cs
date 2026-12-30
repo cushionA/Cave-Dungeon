@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PixelCrushers.DialogueSystem;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -7,11 +8,12 @@ namespace Game.Runtime
 {
     /// <summary>Dialogue System の会話相手と依頼を結びつける。</summary>
     [DisallowMultipleComponent]
-    public sealed class ExpeditionQuestDialogueLink : MonoBehaviour
+    public sealed partial class ExpeditionQuestDialogueLink : MonoBehaviour
     {
         [SerializeField] private ExpeditionQuestGiver questGiver;
         [SerializeField] private Transform questConversant;
 
+        [AutoStaticsCleanup]
         private static readonly List<ExpeditionQuestDialogueLink> s_activeLinks = new List<ExpeditionQuestDialogueLink>();
 
         private void OnEnable()

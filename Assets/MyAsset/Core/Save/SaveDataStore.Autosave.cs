@@ -5,12 +5,15 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
     public partial class SaveDataStore
     {
         // Main-thread revision reads never wait for a worker's disk operation.
+        // 書き込み中のタスクと同じロックを使い続ける。
+        [NoAutoStaticsCleanup]
         private static readonly Dictionary<string, object> s_WriteGates = new(
             Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 

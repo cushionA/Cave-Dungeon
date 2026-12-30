@@ -6545,12 +6545,12 @@
         "Assets/Tests/EditMode/CharacterRegistrationValidationTests.cs",
         "Assets/Tests/EditMode/Integration_CharacterRefsTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData、SoACharaDataDic_AddWithManaged_StoresReference。\n以前の記録。pinned generator 2991db197cfdfbbe8eb2d4f20ee55a30cc18c7fdのbefore/after生成物80456字/SHA一致、診断/例外0。入力のMonoBehaviour未解決/partial Dispose診断は従来どおり残し、Unity API型解決・Native登録実行・Unityインポート成功とは数えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 11件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。更新した生成器で CharacterRegistrationValidationTests と Integration_CharacterRefsTests を再実行し、登録前の検査と参照型の取得を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterVitals.cs": "a8e2b9fc4d4b9e069dce7a7a54409dd36bedcc46e1d9a174cfaddbc54dbbaf35",
         "Assets/MyAsset/Core/DataContainer/CombatStats.cs": "3b33545482d00f683c3cbd5ed3e7f298615780f82595b788713589aedf11abc9",
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "b7b99461b5e9041302510018526f0b73a9df79797274fa31f3ae4f065e75591b",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "c9d960b515323f920b9a78deef341c551b8b405e03a3f3448f98bf244cd0f5ae",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e9db5398c5662f2278fb2855fd6be4f53f29644cd723fd2ee0ade3f397feef0b",
         "Assets/Tests/EditMode/CharacterRegistrationValidationTests.cs": "629c3f29c003627bdfc161356d9d23d1735d70b30c85b257add021036138c118",
         "Assets/Tests/EditMode/Integration_CharacterRefsTests.cs": "296c0658f437c036f779a130bf2657b53044d5b559195c47030ef229ba78c2ff"
       }
@@ -26923,27 +26923,108 @@
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
-          "symbol": "ObservedActors.TryGetByHash",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
           "symbol": "SoACharaDataDic.EnsureCanChangeStructure",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "ObservedActors.TryGetByHash",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "ObservedActors.Schedule",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
           "symbol": "ObservedActors.Dispose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "SoACharaDataDic.ReturnObservedActors",
           "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/NativeObservationLeaseTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。世代、構造変更、依存するジョブの完了と返却順を確認。ゲーム内のAIは同期実行。",
+      "notes": "Unity 6000.7.0f1、Linux。観測バッファの再利用と未観測行の消去、64回の借用と返却での GC 割り当てゼロ、借用のコピーの世代検査、依存ジョブの完了と解放順を EditMode で確認。ゲーム内の AI は同期実行。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs": "454bf3ec2571227f5862ffff148b3bf10f633e78a93fadadf679efd20811ce16",
-        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs": "b288ef8afbe667e46d886fe5c4cdaff84ed62e3b8e1ce07358afe074c06a7590"
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs": "4137e9dce5da55ccc4ec602db625cfedbe52c5e2a4f32547b71bcd9e42408e0d",
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs": "9cbe74b04af7fc3f1d8f7925303191ad4731bc789027d140fb938ad558ac49dd"
+      }
+    }
+  },
+  {
+    "feature": "SoA_DataFlowAudit",
+    "path": {
+      "key": "initial-soa-allocation",
+      "title": "構造体列と索引の初期確保量を算出し、設定した上限を超えたら確保前に拒否する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.Initialize",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataDic",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataStorage",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。GetRequiredBytes と同じ配置計算で判定。16,384行、上限ちょうどと1バイト超過、既定上限の境界、非正数と int.MaxValue を EditMode で確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "c9d960b515323f920b9a78deef341c551b8b405e03a3f3448f98bf244cd0f5ae",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e9db5398c5662f2278fb2855fd6be4f53f29644cd723fd2ee0ade3f397feef0b",
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs": "9cbe74b04af7fc3f1d8f7925303191ad4731bc789027d140fb938ad558ac49dd"
+      }
+    }
+  },
+  {
+    "feature": "SoA_DataFlowAudit",
+    "path": {
+      "key": "read-current-resources-job",
+      "title": "登録済みの現在値列を読み取り専用で並列ジョブに渡し、完了後に行移動を許可する",
+      "implementation_status": "implemented",
+      "connection_status": "unconnected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataDic.RunResourceJob",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataStorage.RunResourceJob",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "ICharacterResourceJob.Resources",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。EditMode の ResourceJob_ReadsOnlyLiveRowsAndCompletesBeforeCompaction で行の詰め替え前後、空と解放後を確認。ゲーム本体の判断は同期実行で、この一括処理はテストからのみ呼び出す。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "c9d960b515323f920b9a78deef341c551b8b405e03a3f3448f98bf244cd0f5ae",
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs": "9cbe74b04af7fc3f1d8f7925303191ad4731bc789027d140fb938ad558ac49dd"
       }
     }
   },

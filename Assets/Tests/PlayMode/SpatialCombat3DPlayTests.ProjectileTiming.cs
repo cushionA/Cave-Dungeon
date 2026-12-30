@@ -3,6 +3,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -10,6 +11,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
+        [NoAutoStaticsCleanup]
         private static readonly (float distance, float step, string condition, bool follow)[] s_FlightWindows =
         {
             (4.7f, .01f, "", true), (4.8f, .01f, "", true), (4.95f, .01f, "", false),
@@ -260,6 +262,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
         }
 
+        [NoAutoStaticsCleanup]
         private static readonly (float step, string guard)[] s_ShotGuardCases =
         {
             (.02f, "manual"), (.03f, "manual"), (.04f, "manual"), (.05f, "manual"),

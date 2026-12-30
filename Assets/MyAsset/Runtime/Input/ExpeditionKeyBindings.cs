@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -8,7 +9,7 @@ using RebindingOperation = UnityEngine.InputSystem.InputActionRebindingExtension
 
 namespace Game.Runtime
 {
-    public sealed class ExpeditionKeyBindings : IDisposable
+    public sealed partial class ExpeditionKeyBindings : IDisposable
     {
         internal const string k_Preference = "Expedition.PlayerBindings.v1";
         private const string k_CorruptPreference = k_Preference + ".corrupt";
@@ -16,6 +17,7 @@ namespace Game.Runtime
         private const string k_GamepadGroup = "Gamepad";
         private const string k_Canceled = "入力の変更を取り消しました。";
 
+        [NoAutoStaticsCleanup]
         private static readonly HashSet<string> MouseButtons = new(StringComparer.OrdinalIgnoreCase)
         {
             nameof(Mouse.leftButton), nameof(Mouse.rightButton), nameof(Mouse.middleButton), nameof(Mouse.forwardButton), nameof(Mouse.backButton)
@@ -77,7 +79,10 @@ namespace Game.Runtime
         }
 
         // PlayerInput may be disabled during a reset. Keep its original override without retaining the asset.
+        // 同じ入力アセットを再利用するときに前回の上書きを元に戻すため、弱い参照で保持する。
+        [NoAutoStaticsCleanup]
         private static readonly ConditionalWeakTable<InputActionAsset, Dictionary<Guid, (string previous, string applied)>> Owned = new();
+        [AutoStaticsCleanup]
         private static readonly HashSet<string> ReportedWarnings = new();
 
         private readonly InputActionAsset _asset;

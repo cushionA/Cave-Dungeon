@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -17,8 +18,9 @@ namespace Game.Runtime
 
     /// <summary>3D遭遇の試行を開始・終了し、集団戦とボス戦の設定を保持する。</summary>
     [DisallowMultipleComponent]
-    public class EncounterSession3D : MonoBehaviour
+    public partial class EncounterSession3D : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         private static readonly HashSet<EncounterSession3D> s_Running = new HashSet<EncounterSession3D>();
 
         [SerializeField] private CharacterActor3D knight;
@@ -101,6 +103,7 @@ namespace Game.Runtime
         }
 
         /// <summary>どこかの遭遇が始まった。会話中の部屋で戦闘が始まったら会話を終えるために使う。</summary>
+        [AutoStaticsCleanup]
         public static event Action<EncounterSession3D> AnyStarted;
 
         public event Action Started;
@@ -219,13 +222,6 @@ namespace Game.Runtime
         {
             AbortEncounter();
             _waitingForAutomaticStart = startAutomatically && startGround != null;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearRunning()
-        {
-            s_Running.Clear();
-            AnyStarted = null;
         }
 
         private CharacterActor3D ResolveKnight()

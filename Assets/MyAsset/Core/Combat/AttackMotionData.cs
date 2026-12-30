@@ -42,7 +42,7 @@ namespace Game.Core
 
         [FoldoutGroup("状態異常")]
         public StatusEffectApplicationData[] statusEffects;
-        public IReadOnlyList<StatusEffectApplicationData> equipmentStatusEffects;
+        [NonSerialized] public IReadOnlyList<StatusEffectApplicationData> equipmentStatusEffects;
 
         [FoldoutGroup("コンボ")]
         [MinValue(0)] public float inputWindow;

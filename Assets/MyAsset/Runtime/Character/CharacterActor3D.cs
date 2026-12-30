@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using CharacterInfo = Game.Core.CharacterInfo;
 
@@ -10,6 +11,7 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterMotor3D), typeof(DamageReceiver))]
     public sealed partial class CharacterActor3D : ManagedCharacter
     {
+        [AutoStaticsCleanup]
         private static readonly Dictionary<Transform, CharacterActor3D> s_ColliderOwners = new();
 
         [SerializeField] private CharacterInfo characterInfo;
@@ -140,9 +142,6 @@ namespace Game.Runtime
             if (!ReferenceEquals(_colliderOwnerTransform, null)) { s_ColliderOwners.Remove(_colliderOwnerTransform); }
             ActorObjectKeys.Release(_objectId);
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearColliderOwners() => s_ColliderOwners.Clear();
 
         internal static bool TryGetColliderOwner(Transform contact, out CharacterActor3D owner)
         {

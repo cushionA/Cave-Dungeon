@@ -11,6 +11,7 @@ using NUnit.Framework;
 using R3;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Assemblies;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -525,7 +526,7 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private static Type VendorType(string name) => AppDomain.CurrentDomain.GetAssemblies()
+        private static Type VendorType(string name) => CurrentAssemblies.GetLoadedAssemblies()
             .Select(assembly => assembly.GetType(name)).First(type => type != null);
 
         private static void Submit(Button button)

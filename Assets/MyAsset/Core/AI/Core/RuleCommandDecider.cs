@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
     public sealed class RuleCommandDecider : ICommandDecider
     {
+        [NoAutoStaticsCleanup]
         public static RuleCommandDecider Instance { get; } = new RuleCommandDecider();
 
         private RuleCommandDecider() { }

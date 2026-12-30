@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -8,6 +9,8 @@ namespace Game.Runtime
     public sealed class ExpeditionCameraEffects3D : MonoBehaviour
     {
         private const string k_LayerName = "ExpeditionPostEffects";
+        // ResetLayerCache でプレイ開始時とテスト時の両方を扱う。
+        [NoAutoStaticsCleanup]
         private static int? s_EffectsLayer;
 
         private UniversalAdditionalCameraData _cameraData;

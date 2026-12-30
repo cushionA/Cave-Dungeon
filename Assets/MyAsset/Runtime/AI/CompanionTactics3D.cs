@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Unity.Collections;
 using Unity.Profiling;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -580,6 +581,7 @@ namespace Game.Runtime
         }
 
 #if UNITY_INCLUDE_TESTS
+        [AutoStaticsCleanup]
         internal static long SightRaycastCount { get; private set; }
         internal int ScannedActorCount => _hashes.Count;
         internal IReadOnlyList<ActorRef> CapturedActors => _previous;

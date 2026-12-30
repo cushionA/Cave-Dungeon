@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Core
@@ -31,6 +32,8 @@ namespace Game.Core
         public const string k_BackupExtension = ".bak";
         public const string k_TempExtension = ".tmp";
 
+        // 別スレッドの書き込みと同じパスのリビジョンを共有し続ける。
+        [NoAutoStaticsCleanup]
         private static readonly Dictionary<string, ulong> s_SlotRevisions = new Dictionary<string, ulong>(
             Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
@@ -521,7 +524,7 @@ namespace Game.Core
             public int version;
             public int slotIndex;
             public string timestamp;
-            public Dictionary<string, SaveEntryData> entries;
+            public Dictionary<string, SaveEntryData> entries { get; set; }
         }
 
         [Serializable]
