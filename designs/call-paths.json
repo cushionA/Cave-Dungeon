@@ -4462,7 +4462,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。\n発射待ちを含めた更新内の接触時刻順で処理し、同時だけ発射登録順。射手死亡と発射・寿命と被弾の前後も切り分ける。回避無敵への貫通は残数を維持し、命中派生は自然終了と同じ更新まで受け付ける。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。\n発射待ちを含めた更新内の接触時刻順で処理し、同時だけ発射登録順。射手死亡と発射・寿命と被弾の前後も切り分ける。回避無敵への貫通は残数を維持し、命中派生は自然終了と同じ更新まで受け付ける。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n追加試験 MultiLockProjectile3D_AiLosesOneOfThreeMarksBeforeRelease_FiresOncePerSurvivor では、AIが印を付けた3体のうち発射前に失効した1体を除き、残り2体だけに1発ずつ命中した（a47b4c90、Unity 6000.7.0f1、Linux）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
@@ -4475,7 +4475,7 @@
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "c5e6b2bd53e5847249cc661a2cef65ff5791bb592238fcd3f4df39bfd598def0",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "3b2604ca11ded034801d6cff45299f04a8cb36c9f28ae7597c20e6e1e1ef41d3",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "400d08899db75a1adfe67932a1d400b8262998492a346a3f2f0ae3441ce27a87",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "aa78df9791427a35dfbf3794e5cc83140a70db361db8bc1f42ca4700e60172d4",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "586096aff5ab4a8ffb83d8d87b9e62b4ae9d48cc9d146dc833c514496a688cf2",
@@ -8102,7 +8102,8 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
       "notes": "公開APIで発令した集合は、同室の指揮官の権限と発令者の登録世代を固定更新ごとに確認する。指揮官を観測・攻撃対象や移動担当に追加せず、登録済み召喚の移動、再登録・身体無効化・別室移動による旧号令の失効と、騎士の集合を検証した。配布シーンのAI自動発令と個体別応答は別経路。2026-12-01、Unity 6000.6.8f1 Play Mode。562e51e では発令成功後も召喚が動かず新規回帰が失敗。33a3066 では遭遇、号令入力、集団戦シーン、遠征モックの26件すべて成功、失敗・スキップ0。実行ID: goal-feature-db-sol-rally-commander-red/PlayMode.LnFVzBV1、goal-feature-db-sol-rally-commander-green/PlayMode.spMIT69D。 実シーンの開始集合を統合後、既存回帰も再実行。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはRally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはAuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally、Rally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはRally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 cde515b（PlayMode.XPF1H3hS）の同じ試験本体と観測・接近処理の証跡を参照する。統合後の遭遇試験差分は直進弾とガード結果の照合のみ。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 80件成功。",
       "verification_hashes": {
@@ -8111,7 +8112,8 @@
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "d952c39a3fb1d619236b86e41d54341ef33ec081906ea4a36f4ac4d719b1831b",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6519d31e5e9bef015ae861abb180cb10e5af3611fb17df8480b8c65a98afe264"
       }
     }
   },
@@ -13911,7 +13913,8 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
       "notes": "V／十字キー右で発動し、同一シーンの騎士とシスターを照合する。初回とクールタイム明けは無料、待機中の再使用はMPを消費する。発動中の重複と古い入力を拒否し、終了後は追従へ戻る。 Unity 6000.6.8f1でCompanionController3DPlayTests 2件、PlayerCooperationInput3DPlayTests 2件が成功。 遠征の戦闘準備で所持している支援を選び、支援別のクールタイムと共用MPを使う経路はequip-and-cast-native-3d-cooperationで検証した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 51件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 51件成功。",
       "verification_hashes": {
@@ -13925,7 +13928,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "660264cd80405fa9271f9a6c3f2ea542bd9f1584bba6f298abe21cc22263445a"
       }
     }
   },
@@ -13986,7 +13990,8 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
       "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 60件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 60件成功。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR でシスターの戦術実行を確認。編集試験6件では、標的と行動の判定間隔の大小、入力順、負値の補正を変え、保存前の表示・適用・再編集が一致した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。",
       "verification_hashes": {
@@ -13999,7 +14004,8 @@
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "3449e0b6fb44a02dcb85ba33d681448d47ae0cc60c2443ec37a2a8ab99450601",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "49d894b78094915dbb49dc8824459af249a2164eb1fb3bafe3966acfa3e0fdca",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "ec03a4847def7326895ff7e292c9b033d8f130a108f09f6ae1c1ffbc075fa0d7",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "660264cd80405fa9271f9a6c3f2ea542bd9f1584bba6f298abe21cc22263445a"
       }
     }
   },

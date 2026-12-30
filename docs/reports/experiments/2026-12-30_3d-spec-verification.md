@@ -106,7 +106,9 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 
 - 54機能、442経路。登録上は接続済みが441件（実行時の検証389件、ロジックの検証52件）。未接続の `read-current-resources-job` はEditModeで検証する集計用ジョブ。実際の判断処理は同期実行のまま。
 - 試験ファイルで分類すると、PlayModeを含む経路378件、EditModeだけの経路50件、ツールだけの経路14件。補助用C#ファイル2本は同じ経路の試験と合わせて扱った。複数の経路が同じ試験を参照するため、試験ファイルの実行から個々の経路の全分岐通過までは判定できない。
+- 132経路で、備考に含まれる英数字とアンダースコアの連なりが、参照ファイルのテストメソッド名に一致した。ファイルにあるクラス名・メソッド名で結果XMLを照合した。延べ313組、重複を除くと257メソッド、277ケースが成功した。号令、シスターの同行、戦術の3経路で備考の試験が参照一覧から抜けていたため、該当ファイルを補った。残る310経路は上記のファイル単位の集計に含めた。
 - 文書と実装の参照検査は確定エラー0、未判定0。前回記録との差は `SaveManager`（35経路）と `AttackMotionData`（4経路）に残る。未復元スロットの保護や攻撃情報の変更を含む状態で関連試験を実行した。過去の検証ハッシュは保持した。
+
 ## マルチロックと地図の追加試験
 
 `386f5eeb` での全件実行後、発射前の1体失効の条件を直接試すケースを[追加した](https://github.com/cushionA/Cave-Dungeon/commit/53d3f506)。AIの候補が3体ある状態から、発射前に1体を退場・再登録した。主標的を維持し、旧世代を追わず、残った2体に別の弾で一度ずつダメージを与えた。再登録した個体は無傷だった。
@@ -122,9 +124,28 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 
 ## 画面試験で見つかった問題と追試
 
-- Linux Playerの通常遠征で、全体マップの「未探索」が重なっていた。各ラベルの表示範囲を比較する試験を足すと、通常遠征で区画2と1、暁鐘遠征で区画1と野営地がそれぞれ重なった。区画の図形とピンの座標を保ち、地名の行を北から並べて間隔を確保した。修正後は[通常の6区画](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs)と[野営地を含む73区画](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)の両方で、全ラベルの組み合わせについて重なりが消えた。
+- Linux Playerの通常遠征で、全体マップの「未探索」が重なっていた。各ラベルの表示範囲を比較する試験を足すと、通常遠征で区画2と1、暁鐘遠征で区画1と野営地がそれぞれ重なった。区画の図形とピンの座標を保ち、地名だけに間隔を設けた。修正後は[通常の6区画](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs)と[野営地を含む73区画](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)の両方で、全ラベルの組み合わせについて重なりが消えた。
 - [戦術切替](../../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)では、Wを入れたままFを0.42秒押して離す操作を割当の有無それぞれで実行した。移動と号令の組み合わせでモードが切り替わり、未割当では切り替わらないことを確認した。[レバーと射撃の候補](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)は、非表示と無効表示を個別に確認した。
-- 修正前の4件で地図の2件が失敗し、戦術・仕掛けの2件は成功した。修正後は77件成功。フィルターの `WorldMap_` に個別計測も該当し、計測時間未指定で1件が除外されたため、下記の条件で再試験した。
+- 修正前の4件で地図の2件が失敗し、戦術・仕掛けの2件は成功した。修正後は77件成功。フィルターの `WorldMap_` に個別計測も該当し、計測時間未指定で1件が除外されたため、`2a623820` で `CAVE_MEMORY_SECONDS=10` を指定して再試験し、戦術と入力の関連分を含めた83件すべてが成功した。
+- レビューで地名と床の位置ずれを指摘された。各地名の中心が対応する床の縦範囲にあることを確認すると、通常遠征では区画1、暁鐘遠征では野営地で失敗した。北側と南側からそれぞれ地名の間隔を確保した上で2通りの位置の中点に表示するようにした。`16b09245` の [地図](../../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs) と試験で、PlayMode 13件、EditMode 4件がすべて成功した。通常6区画・暁鐘73区画で、地名が重ならず、対応する床の範囲に中心が入った。
+- 全件実行後に行った個別計測と追加のUnity試験は再実行を含め288件。完全修飾テスト名でまとめると126件あり、いずれも最後の実行で成功した。
+
+## Linux Playerでの確認
+
+`16b09245` の通常遠征を `StandaloneLinux64` の `mock` モードでビルドした。仮素材を使い、Development Buildをオフにした。Xvfbとllvmpipe、1280×720、OpenGL Coreで、新規保存先と仮想キーボードを使った。
+
+- 通常遠征のタイトルで「はじめから」を選び、Mで全体マップを開いた。「坑道入口 現在地」と5行の「未探索」が重ならず、進行度は1/6。右と決定でピンが0/10から1/10に増え、もう一度決定して0/10に戻った。Escで閉じてWで移動し、Eで工兵長と話した。決定すると操作画面に戻った。
+- 地図は既存のUI Toolkitの地名列を調整した。[通常遠征](../../../Assets/Scenes/ExpeditionMock3DScene.unity)と[暁鐘遠征](../../../Assets/Scenes/LongExpedition3D.unity)のシーンファイル、パッケージ構成は維持した。
+
+## 制作画面での差し替え
+
+`16b09245` のコピーで [仮素材の差し替え](../../../Assets/MyAsset/Editor/PlaceholderBindingWindow.cs) を開き、試験用の `MotionDefinition.info.activeClip` を操作した。ゲームと共有する元の一覧や素材には手を加えていない。
+
+1. 試験用の素材にある3クリップのうち、`Active` を選択欄に設定した。変更予定の画面で対象の欄、交換前後のクリップとGUID、64ビットのローカルIDを確認して保存した。
+2. 画面を閉じて開き直すと、再差し替えの一覧で同じIDを確認できた。次に同じ素材の `Recovery` に変更した。GUIDは同一で、ローカルIDが `8041038728435681692` から `8490900661977469451` に変わった。
+3. それぞれの保存後に、非同期の検査が終わるのを待ち、Unityが参照するクリップ、保存先のファイル、共有一覧、SQLiteの登録が一致することを確認した。2回目も再表示でIDが維持された。
+
+Unity Pipelineで実際のウィンドウにマウスイベントを送り、クリップの割り当てのみ試験用スクリプトで指定した。オブジェクト選択ダイアログから探す手順は未確認。操作前からPackage Managerのオンライン検索に認証エラーが1件あり、操作による追加のコンソールエラーは0件だった。起動ログには外部DLLの更新時に `UnityEngine.CoreModule` の解決失敗があり、終了時にOdinのオブジェクト解放に関する警告が出た。コンパイルは成功し、終了コードは0だった。
 
 ## 確認範囲の境界
 
@@ -141,6 +162,7 @@ UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_FILTER=Capture_16Vs32_MeasuresCellCou
 CAVE_MEMORY_SECONDS=10 UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_FILTER='AuthoredGroupBattle_CompareFixedStepPolicies;CampMemory_' bash scripts/run-unity-tests.sh PlayMode
 UNITY_TEST_FILTER='MultiLockProjectile3D_;ProjectileLockWarning3DPlayTests;GamepadCooperation_DpadRight;Gamepad_SelectionWraps;GamepadFieldOrder_MapChange;PlayerMultiLockInput3DPlayTests;AuthoredScene_RegularAndDangerousMelee' bash scripts/run-unity-tests.sh PlayMode
 CAVE_MEMORY_SECONDS=10 UNITY_TEST_FILTER='AuthoredMap_;WorldMap_;PauseMenu_Map;PlayerCooperationInput3DPlayTests;PlayerFieldOrderInput3DPlayTests;AuthoredTactics_GuardAndDpadChangeTheSisterPresetAndHudWithoutMovingTheBelt;CompanionAISettings3DPlayTests;PlayerCharacterInput3DPlayTests;FirstReach_Minimap_;FourthReach_BossHud_;FinalReach_BossHud_' bash scripts/run-unity-tests.sh PlayMode
+UNITY_TEST_FILTER='AuthoredMap_;WorldMap_OpeningAtSouthernCamp;WorldMap_DistantPin;PauseMenu_Map;PlayerCharacterInput3DPlayTests;FirstReach_Minimap_;FourthReach_BossHud_;FinalReach_BossHud_' bash scripts/run-unity-tests.sh PlayMode
 UNITY_TEST_FILTER=MapSystemMinimapTests bash scripts/run-unity-tests.sh EditMode
 python3 -B -m unittest discover -s tools -p 'test_*.py'
 bash tools/test_pre_build_validation.sh
