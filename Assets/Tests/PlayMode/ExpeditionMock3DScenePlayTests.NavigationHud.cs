@@ -493,6 +493,9 @@ namespace Game.Tests.PlayMode
             {
                 bounds[i] = root.Q<Label>($"map-area-{i}").worldBound;
                 Assert.That(bounds[i].height, Is.GreaterThan(0f));
+                Rect floor = root.Q($"map-floor-{i}").worldBound;
+                Assert.That(bounds[i].center.y, Is.InRange(floor.yMin, floor.yMax),
+                    $"map-area-{i} {bounds[i]} is outside its floor {floor}");
                 for (int j = 0; j < i; j++)
                 {
                     Assert.IsFalse(bounds[i].Overlaps(bounds[j]),

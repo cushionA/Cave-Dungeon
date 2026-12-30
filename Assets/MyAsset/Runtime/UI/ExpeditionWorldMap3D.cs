@@ -44,6 +44,7 @@ namespace Game.Runtime
         private Vector2 _shownPosition;
         private Rect _world;
         private string[] _visitKeys;
+        private float[] _labelCenters;
         private VisualElement _marker;
         private Action _closedToPause;
 
@@ -52,6 +53,7 @@ namespace Game.Runtime
             _document = GetComponent<UIDocument>();
             _input = knight != null ? knight.GetComponent<PlayerInput>() : null;
             _visitKeys = new string[areas.Length];
+            _labelCenters = new float[areas.Length];
             for (int i = 0; i < areas.Length; i++)
             {
                 AreaDefinition shape = areas[i].shape;
@@ -283,23 +285,29 @@ namespace Game.Runtime
             _overlay.Q<Label>("map-progress").text = $"探索した区画 {visited}/{areas.Length}";
         }
 
-        private static void SpaceAreaLabels(VisualElement labels)
+        private void SpaceAreaLabels(VisualElement labels)
         {
-            // 東西に並ぶ区画は南北の中心が近い。床とピンは動かさず、地名だけ北から順にずらす。
+            // 南北の中心が近い区画では地名だけを動かす。北からと南からの配置を平均し、片側へのずれを抑える。
             int count = labels.childCount;
             labels.Sort((a, b) => a.style.top.value.value.CompareTo(b.style.top.value.value));
             float pitch = count > k_CompactAreaLimit
                 ? 100f * k_LabelPitch / (count * k_ScrollRowHeight)
                 : 100f / k_CompactAreaLimit;
-            float next = pitch * 0.5f;
+            float next = 0f;
             for (int i = 0; i < count; i++)
             {
+                float last = 100f - (count - i - 1) * pitch;
+                _labelCenters[i] = Mathf.Clamp(labels[i].style.top.value.value, next, last);
+                next = _labelCenters[i] + pitch;
+            }
+
+            next = 100f;
+            for (int i = count - 1; i >= 0; i--)
+            {
                 VisualElement label = labels[i];
-                // 残りの地名と上下の半行分を表示範囲に収める。
-                float last = 100f - (count - i - 0.5f) * pitch;
-                float center = Mathf.Clamp(label.style.top.value.value, next, last);
-                label.style.top = Length.Percent(center);
-                next = center + pitch;
+                float center = Mathf.Clamp(label.style.top.value.value, i * pitch, next);
+                label.style.top = Length.Percent((_labelCenters[i] + center) * 0.5f);
+                next = center - pitch;
             }
         }
 
