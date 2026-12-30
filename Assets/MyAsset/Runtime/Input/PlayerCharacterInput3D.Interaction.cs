@@ -51,6 +51,8 @@ namespace Game.Runtime
             _heldInteractionOwner = owner;
         }
 
+        internal string TrainingHint { get; set; }
+
         private string _lastPrompt, _lastBinding, _guideText;
 
         internal bool HasQueuedAttack => _pendingAttack != null || _multiLockReleasePending
@@ -65,6 +67,8 @@ namespace Game.Runtime
         {
             objective = null;
             isLever = false;
+            // 訓練場の床を待つ間だけ、操作を止めたまま読み込み案内を出す。
+            if (!enabled) { return TrainingHint; }
             if (!CanShowFieldGuide) { return null; }
             // 長押し中に隣の台へ近づいても、確定先は押し始めた時の対象。
             NpcInteraction3D target;
@@ -74,7 +78,7 @@ namespace Game.Runtime
                 target = _heldInteractionTarget;
             }
             else { target = FindInteractionTarget(); }
-            if (target == null) { return ExpeditionFlagState3D.NearbyHint(_actor); }
+            if (target == null) { return TrainingHint ?? ExpeditionFlagState3D.NearbyHint(_actor); }
             if (target.LockedHint is string reason) { return reason; }
             if (target.InteractionType == InteractionType.NpcDialog)
             {
@@ -111,6 +115,12 @@ namespace Game.Runtime
         {
             NpcInteraction3D nearest = null;
             float nearestDistance = float.PositiveInfinity;
+            // 合流したシスターが案内や出発用レバーを隠さないよう、稽古中はレバーだけを候補にする。
+            if (TrainingHint != null)
+            {
+                Lever3D.TryFindInteraction(_actor, ref nearestDistance, out NpcInteraction3D training);
+                return training;
+            }
             NpcInteraction3D door = null;
             float doorDistance = float.PositiveInfinity;
             foreach (NpcInteraction3D target in interactionTargets ?? Array.Empty<NpcInteraction3D>())

@@ -12,6 +12,8 @@ CATALOG = "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs"
 ADDRESSABLES = "Assets/AddressableAssetsData"
 GROUP = f"{ADDRESSABLES}/AssetGroups/Stage_LongExpedition.asset"
 HUB = "Assets/Scenes/LongExpedition3D.unity"
+TUTORIAL = "Assets/Scenes/LongExpeditionTutorial.unity"
+TRAINING_STAGE = f"  - scenePath: {TUTORIAL}\n    stageId: training\n"
 FIRST = "Assets/Scenes/LongExpedition/Reach01.unity"
 SECOND = "Assets/Scenes/LongExpedition/Reach02.unity"
 
@@ -91,6 +93,42 @@ class ExpeditionSceneTests(unittest.TestCase):
 
     def test_matching_project_is_unchanged(self):
         self.check()
+
+    def add_tutorial(self):
+        self.write(TUTORIAL, "GameObject:\n  m_Name: Training\n")
+        self.write(TUTORIAL + ".meta", f"guid: {'4'*32}\n")
+        self.replace(CATALOG, "Hub,", f'Hub, "{TUTORIAL}",')
+        self.replace(GROUP, "  m_SchemaSet:",
+                     f"  - m_GUID: {'4'*32}\n    m_Address: {TUTORIAL}\n  m_SchemaSet:")
+        self.replace(HUB, "  stageAssets:\n", "  stageAssets:\n" + TRAINING_STAGE)
+
+    def test_tutorial_is_a_stage_without_a_waystone(self):
+        self.add_tutorial()
+        self.check()
+
+    def test_tutorial_stage_requires_catalog_entry(self):
+        self.replace(HUB, "  stageAssets:\n", "  stageAssets:\n" + TRAINING_STAGE)
+        self.check(HUB, "stageAssets", TUTORIAL, "training")
+
+    def test_tutorial_requires_exactly_one_matching_stage(self):
+        self.add_tutorial()
+        original = (self.root / HUB).read_text(encoding="utf-8")
+        for row in ("", TRAINING_STAGE * 2, TRAINING_STAGE.replace("training", "tutorial"),
+                    TRAINING_STAGE.replace(TUTORIAL, SECOND)):
+            with self.subTest(row=row):
+                self.write(HUB, original.replace(TRAINING_STAGE, row))
+                self.check(HUB, "stageAssets", TUTORIAL, "training")
+
+    def test_tutorial_is_excluded_from_autosave_travel_and_map(self):
+        self.add_tutorial()
+        original = (self.root / HUB).read_text(encoding="utf-8")
+        for table, row in (
+                ("areaPaths", f"  - {TUTORIAL}\n"),
+                ("destinations", f"  - pointId: training\n    areaScenePath: {TUTORIAL}\n"),
+                ("areas", f"  - scenePath: {TUTORIAL}\n    shape:\n      areaId: training\n")):
+            with self.subTest(table=table):
+                self.write(HUB, original.replace(f"  {table}:\n", f"  {table}:\n{row}"))
+                self.check(HUB, table, TUTORIAL)
 
     def test_missing_only_from_runtime(self):
         self.replace(CATALOG, f'"{SECOND}",', "")

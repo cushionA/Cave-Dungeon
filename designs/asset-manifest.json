@@ -3665,5 +3665,17 @@
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongSentinel.prefab",
     "status": "pending"
+  },
+  {
+    "id": "ph-long-expedition-stall-merchant",
+    "feature": "LongExpedition3D",
+    "type": "Model",
+    "description": "潮灯諸島と星渡り高原の行商人。店ごとの在庫と操作を保ったまま外観を差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/MyAsset/Data/LongExpedition/LongExpeditionStall.prefab",
+      "object": "LongExpeditionStall/[PLACEHOLDER] Travelling merchant"
+    },
+    "status": "pending"
   }
 ]

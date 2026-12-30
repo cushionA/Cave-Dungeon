@@ -22,6 +22,13 @@ MonoBehaviour:
     - stage-reach-22
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 0347885ef9c4b089d8ecf96d4377f9ee
+    m_Address: material/stage/reach-69-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-69
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 074ce30734c9d9c0db54d35039b912de
     m_Address: Assets/Scenes/LongExpedition/Reach17.unity
     m_ReadOnly: 0
@@ -34,6 +41,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 08ca65a70b3b7a509a306f002df2af82
+    m_Address: Assets/Scenes/LongExpedition/Reach51.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 0951895e4f8088438aac6a33176e7cf1
     m_Address: material/stage/reach-01-floor
     m_ReadOnly: 0
@@ -41,8 +54,47 @@ MonoBehaviour:
     - stage-reach-01
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 0b09e11c22b62cd2e9fef6b96d6e16f1
+    m_Address: material/stage/reach-30-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-30
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0c0b39d5863f960d79e59b4fbab0f656
+    m_Address: Assets/Scenes/LongExpedition/Reach37.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0db59545d6ec96961b0b84ec99a4e6f6
+    m_Address: material/stage/reach-33-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-33
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0dd9b6536611e19f48401f36458c54a9
+    m_Address: material/stage/reach-52-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-52
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0eabab5b9fde2496e99d43d97d588a6c
+    m_Address: Assets/Scenes/LongExpedition/Reach36.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 0f06a490f67d4e6cfbf024fb82572b90
     m_Address: Assets/Scenes/LongExpedition/Reach02.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0f282cfe25aa565d287d0c36e9e7e9af
+    m_Address: Assets/Scenes/LongExpedition/Reach45.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -65,8 +117,40 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 12d0b873e59ab033b9ca1081ccd68f03
+    m_Address: material/stage/reach-32-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-32
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 13cad508c181f1064814c74aff120b6c
+    m_Address: material/stage/reach-31-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-31
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 148f931291b5dd623a930371af51e680
+    m_Address: Assets/Scenes/LongExpedition/Reach66.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 14d60d0f7406835329cf2531d8cb751c
     m_Address: Assets/Scenes/LongExpedition/Reach21.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 158a317560490b7f6956733079c5c99d
+    m_Address: Assets/Scenes/LongExpedition/Reach30.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 160b1429c4fa35b9bbf1e3576a2c759c
+    m_Address: Assets/Scenes/LongExpedition/Reach65.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -75,6 +159,39 @@ MonoBehaviour:
     m_Address: Assets/Scenes/LongExpedition/Reach24.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 18db779af075ca3599cf9ec05a175b14
+    m_Address: Assets/Scenes/LongExpedition/Reach27.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 19bd5f9c7f9fd8c40be51f519b888589
+    m_Address: material/stage/reach-63-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-63
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 1c8bbb4f8f66b301483939ddf49e9e65
+    m_Address: material/stage/reach-71-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-71
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 1df212ef10b904bcaa6699923f8574ea
+    m_Address: Assets/Scenes/LongExpedition/Reach42.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 1ebc258de1829645fa4f4a9c43792a72
+    m_Address: material/stage/reach-55-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-55
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: 1ec683a8306e3046dbd462bb6a94fea6
@@ -90,6 +207,32 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 2407f3c2a3986f2c2bcfc329ecb68bb0
+    m_Address: material/stage/reach-70-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-70
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 248903217e0bfddecb386ef6556f18d2
+    m_Address: Assets/Scenes/LongExpedition/Reach35.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 25fe330131936dc83bd7e3744edd50f8
+    m_Address: Assets/Scenes/LongExpedition/Reach25.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 2635f1360e4a81177adbd8cfa6d15acd
+    m_Address: material/stage/reach-53-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-53
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 26e4498cf8adb97e7bee8af67db235d9
     m_Address: Assets/Scenes/LongExpedition/Reach13.unity
     m_ReadOnly: 0
@@ -103,8 +246,59 @@ MonoBehaviour:
     - stage-reach-06
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 27bac2b52674881b5a44453b7ef59a75
+    m_Address: Assets/Scenes/LongExpedition/Reach48.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 2918d5bd9e00956ed8b21759e3523682
+    m_Address: material/stage/reach-61-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-61
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 2cc90d81634615c299f0315ec916ab99
+    m_Address: material/stage/reach-41-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-41
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 2ff43e320042052778147ad8f06117ae
+    m_Address: material/stage/reach-67-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-67
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 32259e4842d608339999d0262efccfa1
+    m_Address: Assets/Scenes/LongExpedition/Reach38.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 3474b0a9fa972a84684c04ce9014208d
+    m_Address: Assets/Scenes/LongExpedition/Reach34.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 354c22a93862cdf0895a63e5c4a2d3b2
     m_Address: Assets/Scenes/LongExpedition/Reach08.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 3592462027ae6c6e2a640d4d08d67ddd
+    m_Address: Assets/Scenes/LongExpedition/Reach54.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 381ced51699a06388aa339df6781ef2e
+    m_Address: Assets/Scenes/LongExpedition/Reach41.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -127,11 +321,38 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 44724e5b0eccd17f99299d3603498a6a
+    m_Address: material/stage/reach-57-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-57
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 48637494d7779290798a2682a9acab73
+    m_Address: Assets/Scenes/LongExpedition/Reach71.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 534987b2fe15e2017bcf42c09e2cef8b
+    m_Address: material/stage/reach-29-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-29
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 53ee8abfc5ed85aadbad6f1193e4e8b8
     m_Address: material/stage/reach-13-floor
     m_ReadOnly: 0
     m_SerializedLabels:
     - stage-reach-13
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 598c7904bc314f9e49dc3bb678f137df
+    m_Address: material/stage/reach-72-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-72
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: 5c3ad2fd10db852f790796daceaf5189
@@ -167,6 +388,24 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 60b571e188a8f0e8c8b600ab28ba48fe
+    m_Address: Assets/Scenes/LongExpedition/Reach49.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 61052770ef5e1105e98f79aa94d46478
+    m_Address: Assets/Scenes/LongExpedition/Reach58.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 61e4146761ccbecb5938f29eb6009ca3
+    m_Address: Assets/Scenes/LongExpedition/Reach46.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 626f37bc500190af4ba1180173778c29
     m_Address: material/stage/reach-05-floor
     m_ReadOnly: 0
@@ -174,8 +413,79 @@ MonoBehaviour:
     - stage-reach-05
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 636e64f45b22ce2e3b377cc4646a1b6d
+    m_Address: Assets/Scenes/LongExpedition/Reach28.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 63b9f1032cde0c593bd1ed2d505d36ee
+    m_Address: Assets/Scenes/LongExpedition/Reach55.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 6403cc625d3251fb4830730d6b07c60e
+    m_Address: material/stage/training-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-training
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 64857ba4b3b3aba56b00a265e4a86895
+    m_Address: Assets/Scenes/LongExpedition/Reach39.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 66bb0cdd4b5988ad2982a0e4ba0182d2
+    m_Address: Assets/Scenes/LongExpedition/Reach62.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 687e01fd9535d87caad4ead30614ca6a
     m_Address: Assets/Scenes/LongExpedition/Reach10.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 6ef1e7426bce13de18d2822f5380b36a
+    m_Address: material/stage/reach-35-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-35
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 6f7386548219ae2369fc6cc19aeae640
+    m_Address: Assets/Scenes/LongExpedition/Reach50.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 71f041412e364f331a2e0b240317ca2c
+    m_Address: material/stage/reach-36-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-36
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 72338cd7bdc134fbf8eb5470e53c79d0
+    m_Address: material/stage/reach-56-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-56
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 739c95c99640310859d6531fe7ec8233
+    m_Address: material/stage/reach-42-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-42
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 740e4eac688de1774af7e7f72a5fe338
+    m_Address: Assets/Scenes/LongExpedition/Reach69.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -193,11 +503,90 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 7a148ad03ebe7c91487ce315aa1d49cf
+    m_Address: material/stage/reach-28-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-28
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7a70a3ac7130dbcc283cca718c061bb2
+    m_Address: Assets/Scenes/LongExpedition/Reach63.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7b410c1f84ca715e390ec2fd8b25f2f8
+    m_Address: material/stage/reach-38-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-38
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7e6e5c00ecb7fb6bebc89b5cd076931a
+    m_Address: Assets/Scenes/LongExpedition/Reach57.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7f4e0b485e872b2e09e4a75e9b35acd6
+    m_Address: material/stage/reach-48-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-48
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 8070ddf1ba2ee357289bac7ee70fe4b2
+    m_Address: material/stage/reach-65-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-65
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 816033e5f673e1a6db42c893b15a7434
+    m_Address: material/stage/reach-49-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-49
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 84fbdff63d15a56b989dc2dccd343389
+    m_Address: Assets/Scenes/LongExpedition/Reach53.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 86543ecb77509b5ec907f7a82f71370c
+    m_Address: Assets/Scenes/LongExpedition/Reach44.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 8b08a107ff99eb6fa8b7f42af47e1066
+    m_Address: Assets/Scenes/LongExpedition/Reach52.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 8bd8990d00929a6518907c827d72260d
     m_Address: material/stage/reach-12-floor
     m_ReadOnly: 0
     m_SerializedLabels:
     - stage-reach-12
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 8c6c90389b5ed12aeb37e65fc746d68c
+    m_Address: material/stage/reach-54-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-54
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 8c6e993148940dc71b236003bf43b71d
+    m_Address: material/stage/reach-59-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-59
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: 8dd50e257b24599abb70262959c46982
@@ -211,6 +600,13 @@ MonoBehaviour:
     m_Address: Assets/Scenes/LongExpedition/Reach19.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 90cb36b6b8f67f2ada0c6cf4c9e0bc52
+    m_Address: material/stage/reach-47-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-47
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: 927d4f7ff362d28c88b6692ed7391782
@@ -227,10 +623,30 @@ MonoBehaviour:
     - stage-reach-08
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 961dd75aa65e8d937a440e3acf4763da
+    m_Address: Assets/Scenes/LongExpedition/Reach47.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 962cac8628af0e064b498b7bf3abe98d
+    m_Address: material/stage/reach-40-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-40
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: 9643d3c4aafdb20c1a667c0072826f9c
     m_Address: Assets/Scenes/LongExpedition/Reach14.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9828059363ea9ff31b255592be9a48d4
+    m_Address: material/stage/reach-43-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-43
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: 99dbde1fbed3acee0811de9f4428b644
@@ -240,10 +656,49 @@ MonoBehaviour:
     - stage-reach-03
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: 9a6948d7f1c1d3b96a059bd08d8ba554
+    m_Address: Assets/Scenes/LongExpedition/Reach40.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9d19bc48a30d3a97fa953f8d8a02aa2a
+    m_Address: material/stage/reach-25-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-25
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9d92a50358026a0ffb55f4742fa07750
+    m_Address: Assets/Scenes/LongExpedition/Reach26.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: a1ec70142c4637090a2144c788705c87
+    m_Address: material/stage/reach-60-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-60
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: a4c357adba0c6dfb9ad2f946f9fa3652
     m_Address: Assets/Scenes/LongExpedition/Reach05.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: a92170aa586671b9885a3add132cb3a4
+    m_Address: Assets/Scenes/LongExpedition/Reach43.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: aa37fe6d90750a3cabd38a9693af009e
+    m_Address: material/stage/reach-64-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-64
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: aae44825a262254a597cef380ab477a0
@@ -253,11 +708,43 @@ MonoBehaviour:
     - stage-reach-18
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: aae74fd34d9c1f8378645ff6b4a51229
+    m_Address: material/stage/reach-34-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-34
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ab2cfd90f9493e7c49a545df707b55d9
+    m_Address: Assets/Scenes/LongExpedition/Reach29.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ae680a5c98adfb929b333156356ae6ab
+    m_Address: Assets/Scenes/LongExpedition/Reach72.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: aed55e04ea4c321319fffe49f77a27e2
+    m_Address: material/stage/reach-68-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-68
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: af1642938e13abdd2a48dd0c04c587d4
     m_Address: material/stage/reach-20-floor
     m_ReadOnly: 0
     m_SerializedLabels:
     - stage-reach-20
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b4d7098066e7f03b3b1c2a0324831975
+    m_Address: Assets/Scenes/LongExpedition/Reach32.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: b56798390c7bbe6ce8f0c1017100993d
@@ -273,6 +760,25 @@ MonoBehaviour:
     - stage-reach-14
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: b6678df2c87312584af2b3026599c86c
+    m_Address: material/stage/reach-51-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-51
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b84e5cc8bbd4bd55c823b1587ce9311c
+    m_Address: Assets/Scenes/LongExpedition/Reach33.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b87005bd3acd41bbea7c25771c026aec
+    m_Address: Assets/Scenes/LongExpedition/Reach60.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: b9d1bce97b1746c568e72c5f5e2e81f1
     m_Address: material/stage/reach-09-floor
     m_ReadOnly: 0
@@ -280,8 +786,41 @@ MonoBehaviour:
     - stage-reach-09
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: ba02bcd1fadec9341a1ba95ca8c1afcf
+    m_Address: Assets/Scenes/LongExpedition/Reach67.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: ba2744d6e6fe70517a3621122f44a28d
     m_Address: Assets/Scenes/LongExpedition/Reach23.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: baa415e88601fad7f9c8adfe321f3536
+    m_Address: material/stage/reach-39-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-39
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: bb50ce9009b8b5670a0f437477c7693d
+    m_Address: material/stage/reach-46-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-46
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: bc341a0c8d9a5d844a6ae8bdfe7adfa4
+    m_Address: material/stage/reach-62-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-62
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: be1a5d81e3e145ffbb00ab0b52f64873
+    m_Address: Assets/Scenes/LongExpedition/Reach70.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -299,8 +838,40 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: c78b878b3f8e763698b71da5a472e78a
+    m_Address: material/stage/reach-45-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-45
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: cb8ae7eb783714dbf9e8c353916eb8c5
+    m_Address: material/stage/reach-37-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-37
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ccb3c810987ddc0a8bb9d17d30a3b54c
+    m_Address: Assets/Scenes/LongExpedition/Reach68.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: cf657235a3034c3d1aefd2d688f77b36
     m_Address: Assets/Scenes/LongExpedition/Reach15.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d0c4a946093596b49bb1df6c2eeefdf4
+    m_Address: Assets/Scenes/LongExpedition/Reach56.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d10559435f6595400b57c0eb840d0f67
+    m_Address: Assets/Scenes/LongExpedition/Reach61.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -311,11 +882,64 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
+  - m_GUID: d253f4eab60d1792595864f37892b958
+    m_Address: material/stage/reach-27-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-27
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d4e119513127067929fb5b2a44ea646e
+    m_Address: Assets/Scenes/LongExpedition/Reach59.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
   - m_GUID: d61e352f48f1f830dbd4814df5ee9885
     m_Address: material/stage/reach-21-floor
     m_ReadOnly: 0
     m_SerializedLabels:
     - stage-reach-21
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d6c1bd6e3288e61f4a9077a9a0a9346b
+    m_Address: material/stage/reach-44-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-44
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d91a4bd73ef97e98eb088b27d8726edc
+    m_Address: material/stage/reach-26-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-26
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: decb78a484bf3e896a7e3b1b5c671cbf
+    m_Address: material/stage/reach-50-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-50
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: df00d02bb6ed4ab8dadd2fd99cb66b17
+    m_Address: Assets/Scenes/LongExpeditionTutorial.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: e104e33411182b14f9a662a15b790a9f
+    m_Address: material/stage/reach-58-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-58
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: eaeaa59d7d8757db4a53f82a79c0c9bc
+    m_Address: Assets/Scenes/LongExpedition/Reach31.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: f00ce00bd397b5918b0ba06bcea173c3
@@ -330,6 +954,19 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - stage-reach-10
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f332c9cecd909f85cb629e09d726eb20
+    m_Address: material/stage/reach-66-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-reach-66
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f91d4640c1f2fb5deb1ce9bb685e8096
+    m_Address: Assets/Scenes/LongExpedition/Reach64.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid:
   - m_GUID: ff35e7e426ff7e98bb1b37d1ca2a3505

@@ -1,5 +1,7 @@
 # 暁鐘遠征を試遊する
 
+現在は[続く二章](long-expedition-chapters.md)まで歩ける。以下の24区画の説明・旧計測は第一章が対象。
+
 行方の分からない鐘守親子を追い、六つの地域で仕掛けを動かして、最奥の暁鐘を鳴らす。システム試験と素材差し替えのために、野営地と24区画を Unity のシーンとして保存してある。再構築せずに遊べる。
 
 ## 始め方と再開
@@ -27,7 +29,7 @@ python3 tools/build_player.py --target StandaloneLinux64 --mode mock --scenes lo
 | 項目の選択・決定 | 矢印キー・Enter | 十字キー・下ボタン（A／×） |
 | 消耗品を使う | R | 左ボタン（X／□） |
 
-1. タイトルで空きスロットを選び、野営地で開始する。出発位置の左前に近づき「回復薬を拾う」と出たら **E またはパッドの右ボタンを1回押す**。回復薬を3個拾ってもベルトの枠は「空き」のまま。
+1. タイトルで空きスロットを選ぶ。[出発前の稽古](long-expedition-chapters.md#出発前の稽古)で移動や戦闘を試し、北のレバーで野営地へ向かう。入口左手のレバーからも省略して出発できる。野営地では、出発位置の左前に近づき「回復薬を拾う」と出たら **E またはパッドの右ボタンを1回押す**。回復薬を3個拾ってもベルトの枠は「空き」のまま。
 2. ポーズ画面の「消耗品ベルト」を開く。空き枠を選んで決定し、「選択中の枠に登録」の下にある「回復薬 ×3」を決定する。「登録しました」と枠の薬名を確認し、「閉じる」→「再開」で探索に戻る。HP が減ったら、登録した枠で **R またはパッドの左ボタン** を押して使う。
 3. 青緑の床矢印に沿って北へ進み、取水堰で金の矢印をたどる。菱形の下で「E　取水門を上げる」（パッド表示例「B　取水門を上げる」）が出たら調べるボタンを1回押す。灯りが青緑に変わると操作済み。各地域の最初の区画は左右どちらか一つ、ほかは二つとも必要。入口と門の近くに条件が出る。赤い矢印の先で探索経験値と回復薬または火炎瓶を入手できる。
 4. 門の先で金の角の隊長を倒す。4の倍数の区画では代わりに番人と戦う。番人の残りHPが半分になると増援が来る。第24区画の柵を抜け、鐘の下で最後のレバーを操作すると踏破。
@@ -62,7 +64,7 @@ python3 tools/build_player.py --target StandaloneLinux64 --mode mock --scenes lo
 
 - [共通素材](../../../Assets/MyAsset/Data/LongExpedition/)の壁は順に `Waterway`、`Kiln`、`Geode`、`Wind`、`Archives`、`Belfry`。プレハブの参照と幅20 m の衝突判定を残して見た目を替える。床は `Reach01Floor.mat` から `Reach24Floor.mat` まで独立している。
 - 敵は `PLACEHOLDER_LongBolt`、`LongBurst`、`LongCaptain`、`LongSentinel` の4種（いずれも `PLACEHOLDER_` 付き）。ルートの戦闘設定、当たり判定、参照先を保ち、`Visual/Body` の表示を差し替える。仕掛けと宝箱は `LongExpeditionRelay` と `LongExpeditionCache`、転移地点は `Waystone`。GUID を保つため .meta を維持する。
-- 区画ごとの微調整は [Reach01〜24](../../../Assets/Scenes/LongExpedition/) を直接編集する。ミニマップを含めて経路を変えるときは [共有する経路データ](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) も更新する。まとめて作り直す場合は [区画の生成](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・野営地・全24区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
+- 区画ごとの微調整は [Reach01〜72](../../../Assets/Scenes/LongExpedition/) を直接編集する。ミニマップを含めて経路を変えるときは [共有する経路データ](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) も更新する。まとめて作り直す場合は [区画の生成](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・訓練場・野営地・全72区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
 
 ## 区画の登録を確認する
 
@@ -70,11 +72,11 @@ python3 tools/build_player.py --target StandaloneLinux64 --mode mock --scenes lo
 
 ## ストリーミングを試す
 
-[Addressables の専用グループ](../../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) はシーン26件と床材24件を個別にパックする。野営地と騎士を常駐させ、区画間では境界の18 m 手前から次の区画を加算読み込みする。床の準備中は進路を止め、越えて約18.5 m で後ろの区画を解放する。野営地との境界はこれより短い。転移は移動先の足場を確認してから出発区画を解放する。
+[Addressables の専用グループ](../../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) はシーン75件（タイトル・訓練場・野営地・72区画）と床材73件（訓練場・72区画）を個別にパックする。野営地と騎士を常駐させ、区画間では境界の18 m 手前（第24・48区画の北側は8 m 手前）から次の区画を加算読み込みする。床の準備中は進路を止め、越えて約18.5 m で後ろの区画を解放する。野営地との境界はこれより短い。転移は移動先の足場を確認してから出発区画を解放する。
 
 ### 敵モデルの共有を確認する
 
-[共通バンドル](../../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) には、[Galleries.minekit](../../../Assets/MyAsset/Data/FieldRoute/Galleries.minekit) と敵プレハブ4種を登録してある。シーンの参照 GUID を数えると Bolt と Burst は各24区画、Captain は18区画、Sentinel は6区画から参照される。増援の Warden は番人戦のシーンからメッシュを直接参照する。素材を差し替えたら、同じ設定で Player をビルドし、Build Layout で Invoker、Seer、Captain、Colossus、Warden の5メッシュが共通バンドルに各1件あり、各区画に複製されていないことを確認する。配布サイズは変更前後の同じ範囲の圧縮済みバンドルで比較する。
+[共通バンドル](../../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) には、[Galleries.minekit](../../../Assets/MyAsset/Data/FieldRoute/Galleries.minekit) と敵プレハブ4種を登録してある。第一章のシーンの参照 GUID を数えると Bolt と Burst は各24区画、Captain は18区画、Sentinel は6区画から参照される。増援の Warden は番人戦のシーンからメッシュを直接参照する。素材を差し替えたら、同じ設定で Player をビルドし、Build Layout で Invoker、Seer、Captain、Colossus、Warden の5メッシュが共通バンドルに各1件あり、各区画に複製されていないことを確認する。配布サイズは変更前後の同じ範囲の圧縮済みバンドルで比較する。
 
 [往復時の表示確認](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第3区画 → 第4区画 → 第3区画と進み、前の区画を解放した後に敵のメッシュとマテリアルの参照が保たれることを検査する。実際のバンドルの再読み込みは、ビルドした Player で同じ区間を往復し、Profiler で共有バンドルのロードと解放を確認する。
 
@@ -87,7 +89,7 @@ UNITY_TEST_FILTER='Integration_LongExpedition;LevelStreaming' bash scripts/run-u
 UNITY_TEST_FILTER='LongExpedition' bash scripts/run-unity-tests.sh PlayMode
 ```
 
-[往復試験](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)は実際の区画を 01 → 24 → 01 の順に計47回読み込み、前の区画と床材の解放、フラグ保持、野営地帰還時のキャラクター登録数を検査する。全域の切り替えには読み込み要求を直接使う。歩行による確認は野営地と第1区画、第1区画と第2区画の境界で行う。素材差し替え後は Addressables の Analyze にある Check Duplicate Bundle Dependencies と Build Layout で、各区画に含まれる共通プレハブや素材の重複を確認する。同じ往復で Unity Profiler のメインスレッドとメモリ使用量を比較できる。Editor での機能検査だけでは、ビルドした Player のフレーム時間や常駐メモリの上限は分からない。
+[往復試験](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)は実際の区画を 01 → 72 → 01 の順に計143回読み込み、前の区画と床材の解放、フラグ保持、野営地帰還時のキャラクター登録数を検査する。全域の切り替えには読み込み要求を直接使う。歩行による確認は野営地と第1区画、第1区画と第2区画、第24区画と第25区画、第48区画と第49区画の境界で行う。素材差し替え後は Addressables の Analyze にある Check Duplicate Bundle Dependencies と Build Layout で、各区画に含まれる共通プレハブや素材の重複を確認する。同じ往復で Unity Profiler のメインスレッドとメモリ使用量を比較できる。Editor での機能検査だけでは、ビルドした Player のフレーム時間や常駐メモリの上限は分からない。
 
 ### 第1区画の初回入場と再入場（#518）
 

@@ -267,6 +267,516 @@
       "description": "暁鐘遠征の暁鐘の祭壇で「鉄の鎖を解く」を実行した"
     },
     {
+      "id": "long-expedition.25.first",
+      "scope": "global",
+      "description": "潮灯諸島・漂着浜で「流木の鐘を打つ」を実行した"
+    },
+    {
+      "id": "long-expedition.25.second",
+      "scope": "global",
+      "description": "潮灯諸島・漂着浜で「漂着旗を揚げる」を実行した"
+    },
+    {
+      "id": "long-expedition.26.first",
+      "scope": "global",
+      "description": "潮灯諸島の干潮の砂州で「潮位計を引き上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.26.second",
+      "scope": "global",
+      "description": "潮灯諸島の干潮の砂州で「砂州の杭を立てる」を実行した"
+    },
+    {
+      "id": "long-expedition.27.first",
+      "scope": "global",
+      "description": "潮灯諸島の割れた救命艇で「救命艇を起こす」を実行した"
+    },
+    {
+      "id": "long-expedition.27.second",
+      "scope": "global",
+      "description": "潮灯諸島の割れた救命艇で「舳先の綱を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.28.first",
+      "scope": "global",
+      "description": "潮灯諸島の満ち潮の水門で「水門の重りを落とす」を実行した"
+    },
+    {
+      "id": "long-expedition.28.second",
+      "scope": "global",
+      "description": "潮灯諸島の満ち潮の水門で「排水弁を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.29.errand.accepted",
+      "scope": "global",
+      "description": "海藻の養殖棚で光藻の種の配達依頼を読んだ"
+    },
+    {
+      "id": "long-expedition.29.errand.delivered",
+      "scope": "global",
+      "description": "網干し砦の入口で光藻の種を届けた"
+    },
+    {
+      "id": "long-expedition.29.errand.found",
+      "scope": "global",
+      "description": "刈り取り小屋で光藻の種を預かった"
+    },
+    {
+      "id": "long-expedition.29.first",
+      "scope": "global",
+      "description": "潮灯諸島の海藻の養殖棚で「藻棚を引き寄せる」を実行した"
+    },
+    {
+      "id": "long-expedition.29.second",
+      "scope": "global",
+      "description": "潮灯諸島の海藻の養殖棚で「浮き輪を巻き取る」を実行した"
+    },
+    {
+      "id": "long-expedition.30.first",
+      "scope": "global",
+      "description": "潮灯諸島の浮き樽の渡りで「手前の樽をつなぐ」を実行した"
+    },
+    {
+      "id": "long-expedition.30.second",
+      "scope": "global",
+      "description": "潮灯諸島の浮き樽の渡りで「沖側の樽を寄せる」を実行した"
+    },
+    {
+      "id": "long-expedition.31.first",
+      "scope": "global",
+      "description": "潮灯諸島の刈り取り小屋で「刈り刃を下ろす」を実行した"
+    },
+    {
+      "id": "long-expedition.31.second",
+      "scope": "global",
+      "description": "潮灯諸島の刈り取り小屋で「圧搾機を回す」を実行した"
+    },
+    {
+      "id": "long-expedition.32.first",
+      "scope": "global",
+      "description": "潮灯諸島の網干し砦で「干し網を巻く」を実行した"
+    },
+    {
+      "id": "long-expedition.32.second",
+      "scope": "global",
+      "description": "潮灯諸島の網干し砦で「出荷台を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.33.first",
+      "scope": "global",
+      "description": "潮灯諸島の沈都の屋根道で「屋根橋を渡す」を実行した"
+    },
+    {
+      "id": "long-expedition.33.second",
+      "scope": "global",
+      "description": "潮灯諸島の沈都の屋根道で「雨戸を開ける」を実行した"
+    },
+    {
+      "id": "long-expedition.34.first",
+      "scope": "global",
+      "description": "潮灯諸島の魚市場の水路で「競り場の水を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.34.second",
+      "scope": "global",
+      "description": "潮灯諸島の魚市場の水路で「魚籠をつり上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.35.first",
+      "scope": "global",
+      "description": "潮灯諸島の半鐘の広場で「広場の半鐘を鳴らす」を実行した"
+    },
+    {
+      "id": "long-expedition.35.second",
+      "scope": "global",
+      "description": "潮灯諸島の半鐘の広場で「鐘綱を手繰る」を実行した"
+    },
+    {
+      "id": "long-expedition.36.first",
+      "scope": "global",
+      "description": "潮灯諸島の沈んだ市庁舎で「市長室の錠を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.36.second",
+      "scope": "global",
+      "description": "潮灯諸島の沈んだ市庁舎で「公用の帳簿を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.37.first",
+      "scope": "global",
+      "description": "潮灯諸島の帆船の墓場で「錨を巻き上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.37.second",
+      "scope": "global",
+      "description": "潮灯諸島の帆船の墓場で「絡まる帆を落とす」を実行した"
+    },
+    {
+      "id": "long-expedition.38.first",
+      "scope": "global",
+      "description": "潮灯諸島の竜骨の抜け道で「竜骨の支柱を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.38.second",
+      "scope": "global",
+      "description": "潮灯諸島の竜骨の抜け道で「船底の戸を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.39.first",
+      "scope": "global",
+      "description": "潮灯諸島の船長の海図室で「海図を広げる」を実行した"
+    },
+    {
+      "id": "long-expedition.39.second",
+      "scope": "global",
+      "description": "潮灯諸島の船長の海図室で「羅針盤の留め具を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.40.first",
+      "scope": "global",
+      "description": "潮灯諸島の旗艦の甲板で「船倉の蓋を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.40.second",
+      "scope": "global",
+      "description": "潮灯諸島の旗艦の甲板で「揚貨機を動かす」を実行した"
+    },
+    {
+      "id": "long-expedition.41.first",
+      "scope": "global",
+      "description": "潮灯諸島の白い塩田で「塩田に海水を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.41.second",
+      "scope": "global",
+      "description": "潮灯諸島の白い塩田で「畦の板を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.42.first",
+      "scope": "global",
+      "description": "潮灯諸島の風さらしの畦で「風よけを畳む」を実行した"
+    },
+    {
+      "id": "long-expedition.42.second",
+      "scope": "global",
+      "description": "潮灯諸島の風さらしの畦で「塩をかき寄せる」を実行した"
+    },
+    {
+      "id": "long-expedition.43.first",
+      "scope": "global",
+      "description": "潮灯諸島の結晶の倉庫で「倉庫の鎧戸を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.43.second",
+      "scope": "global",
+      "description": "潮灯諸島の結晶の倉庫で「細目のふるいを揺らす」を実行した"
+    },
+    {
+      "id": "long-expedition.44.first",
+      "scope": "global",
+      "description": "潮灯諸島の塩焼き窯で「塩焼き窯をたく」を実行した"
+    },
+    {
+      "id": "long-expedition.44.second",
+      "scope": "global",
+      "description": "潮灯諸島の塩焼き窯で「焼き塩を砕く」を実行した"
+    },
+    {
+      "id": "long-expedition.45.first",
+      "scope": "global",
+      "description": "潮灯諸島の岬の大灯台・麓で「灯台の鎖を巻く」を実行した"
+    },
+    {
+      "id": "long-expedition.45.second",
+      "scope": "global",
+      "description": "潮灯諸島の岬の大灯台・麓で「荷車を引き上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.46.first",
+      "scope": "global",
+      "description": "潮灯諸島の油差しの階で「光藻油を注ぐ」を実行した"
+    },
+    {
+      "id": "long-expedition.46.second",
+      "scope": "global",
+      "description": "潮灯諸島の油差しの階で「油管の栓を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.47.first",
+      "scope": "global",
+      "description": "潮灯諸島の割れた集光鏡で「砕けた鏡を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.47.second",
+      "scope": "global",
+      "description": "潮灯諸島の割れた集光鏡で「旗艦の鏡をはめる」を実行した"
+    },
+    {
+      "id": "long-expedition.48.first",
+      "scope": "global",
+      "description": "潮灯諸島の潮灯の火室で「灯室の扉を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.48.second",
+      "scope": "global",
+      "description": "潮灯諸島の潮灯の火室で「反射台を海へ向ける」を実行した"
+    },
+    {
+      "id": "long-expedition.49.first",
+      "scope": "global",
+      "description": "星渡り高原・雲の牧場で「牧場の柵を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.49.second",
+      "scope": "global",
+      "description": "星渡り高原・雲の牧場で「羊の鈴を鳴らす」を実行した"
+    },
+    {
+      "id": "long-expedition.50.first",
+      "scope": "global",
+      "description": "星渡り高原の迷い羊の柵で「迷い羊の囲いを開く」を実行した"
+    },
+    {
+      "id": "long-expedition.50.second",
+      "scope": "global",
+      "description": "星渡り高原の迷い羊の柵で「壊れた柵を戻す」を実行した"
+    },
+    {
+      "id": "long-expedition.51.first",
+      "scope": "global",
+      "description": "星渡り高原の風見の丘で「風見鶏を回す」を実行した"
+    },
+    {
+      "id": "long-expedition.51.second",
+      "scope": "global",
+      "description": "星渡り高原の風見の丘で「吹き流しを揚げる」を実行した"
+    },
+    {
+      "id": "long-expedition.52.first",
+      "scope": "global",
+      "description": "星渡り高原の牧笛の関所で「牧笛に風を通す」を実行した"
+    },
+    {
+      "id": "long-expedition.52.second",
+      "scope": "global",
+      "description": "星渡り高原の牧笛の関所で「関所の角笛を吹く」を実行した"
+    },
+    {
+      "id": "long-expedition.53.first",
+      "scope": "global",
+      "description": "星渡り高原の空中水路で「導水板を傾ける」を実行した"
+    },
+    {
+      "id": "long-expedition.53.second",
+      "scope": "global",
+      "description": "星渡り高原の空中水路で「水路の霜を落とす」を実行した"
+    },
+    {
+      "id": "long-expedition.54.first",
+      "scope": "global",
+      "description": "星渡り高原の雨受けの庭で「雨受けの幕を広げる」を実行した"
+    },
+    {
+      "id": "long-expedition.54.second",
+      "scope": "global",
+      "description": "星渡り高原の雨受けの庭で「庭の貯水槽を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.55.first",
+      "scope": "global",
+      "description": "星渡り高原の逆流の樋で「樋の向きを戻す」を実行した"
+    },
+    {
+      "id": "long-expedition.55.second",
+      "scope": "global",
+      "description": "星渡り高原の逆流の樋で「逆止弁を下ろす」を実行した"
+    },
+    {
+      "id": "long-expedition.56.first",
+      "scope": "global",
+      "description": "星渡り高原の雲上の貯水塔で「水圧を上げる」を実行した"
+    },
+    {
+      "id": "long-expedition.56.second",
+      "scope": "global",
+      "description": "星渡り高原の雲上の貯水塔で「橋の留め金を抜く」を実行した"
+    },
+    {
+      "id": "long-expedition.57.first",
+      "scope": "global",
+      "description": "星渡り高原の風車の尾根で「尾根の風車を解放する」を実行した"
+    },
+    {
+      "id": "long-expedition.57.second",
+      "scope": "global",
+      "description": "星渡り高原の風車の尾根で「補助翼を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.58.first",
+      "scope": "global",
+      "description": "星渡り高原の帆布の干し場で「帆布を切り出す」を実行した"
+    },
+    {
+      "id": "long-expedition.58.second",
+      "scope": "global",
+      "description": "星渡り高原の帆布の干し場で「縫い機を踏む」を実行した"
+    },
+    {
+      "id": "long-expedition.59.first",
+      "scope": "global",
+      "description": "星渡り高原の歯車小屋で「歯車の砂を落とす」を実行した"
+    },
+    {
+      "id": "long-expedition.59.second",
+      "scope": "global",
+      "description": "星渡り高原の歯車小屋で「駆動軸をつなぐ」を実行した"
+    },
+    {
+      "id": "long-expedition.60.first",
+      "scope": "global",
+      "description": "星渡り高原の四つ羽の大風車で「替え帆を張る」を実行した"
+    },
+    {
+      "id": "long-expedition.60.second",
+      "scope": "global",
+      "description": "星渡り高原の四つ羽の大風車で「暖房線をつなぐ」を実行した"
+    },
+    {
+      "id": "long-expedition.61.errand.accepted",
+      "scope": "global",
+      "description": "凍った峠で救難笛の配達依頼を読んだ"
+    },
+    {
+      "id": "long-expedition.61.errand.delivered",
+      "scope": "global",
+      "description": "霜の砦の入口で救難笛を届けた"
+    },
+    {
+      "id": "long-expedition.61.errand.found",
+      "scope": "global",
+      "description": "吹雪の避難所で救難笛を預かった"
+    },
+    {
+      "id": "long-expedition.61.first",
+      "scope": "global",
+      "description": "星渡り高原の凍った峠で「雪よけの幕を下ろす」を実行した"
+    },
+    {
+      "id": "long-expedition.61.second",
+      "scope": "global",
+      "description": "星渡り高原の凍った峠で「道標の雪を払う」を実行した"
+    },
+    {
+      "id": "long-expedition.62.first",
+      "scope": "global",
+      "description": "星渡り高原の吹雪の避難所で「避難所の炉を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.62.second",
+      "scope": "global",
+      "description": "星渡り高原の吹雪の避難所で「凍った帳面を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.63.first",
+      "scope": "global",
+      "description": "星渡り高原の氷柱の渡りで「氷柱を切り離す」を実行した"
+    },
+    {
+      "id": "long-expedition.63.second",
+      "scope": "global",
+      "description": "星渡り高原の氷柱の渡りで「渡り綱を張る」を実行した"
+    },
+    {
+      "id": "long-expedition.64.first",
+      "scope": "global",
+      "description": "星渡り高原の霜の砦で「霜門を温める」を実行した"
+    },
+    {
+      "id": "long-expedition.64.second",
+      "scope": "global",
+      "description": "星渡り高原の霜の砦で「警鐘を止める」を実行した"
+    },
+    {
+      "id": "long-expedition.65.first",
+      "scope": "global",
+      "description": "星渡り高原の天文台の外輪で「外輪の雪を落とす」を実行した"
+    },
+    {
+      "id": "long-expedition.65.second",
+      "scope": "global",
+      "description": "星渡り高原の天文台の外輪で「観測窓を開く」を実行した"
+    },
+    {
+      "id": "long-expedition.66.first",
+      "scope": "global",
+      "description": "星渡り高原の日時計の庭で「日時計の針を立てる」を実行した"
+    },
+    {
+      "id": "long-expedition.66.second",
+      "scope": "global",
+      "description": "星渡り高原の日時計の庭で「時刻盤を合わせる」を実行した"
+    },
+    {
+      "id": "long-expedition.67.first",
+      "scope": "global",
+      "description": "星渡り高原の子午線の回廊で「子午線を照らす」を実行した"
+    },
+    {
+      "id": "long-expedition.67.second",
+      "scope": "global",
+      "description": "星渡り高原の子午線の回廊で「南北の軸を合わせる」を実行した"
+    },
+    {
+      "id": "long-expedition.68.first",
+      "scope": "global",
+      "description": "星渡り高原の天球儀の間で「天球儀を回す」を実行した"
+    },
+    {
+      "id": "long-expedition.68.second",
+      "scope": "global",
+      "description": "星渡り高原の天球儀の間で「星図の筒を外す」を実行した"
+    },
+    {
+      "id": "long-expedition.69.first",
+      "scope": "global",
+      "description": "星渡り高原の星図の頂・登り口で「登り口の鎖を引く」を実行した"
+    },
+    {
+      "id": "long-expedition.69.second",
+      "scope": "global",
+      "description": "星渡り高原の星図の頂・登り口で「頂の覆いを開ける」を実行した"
+    },
+    {
+      "id": "long-expedition.70.first",
+      "scope": "global",
+      "description": "星渡り高原の流星の観測台で「流星の軌跡を追う」を実行した"
+    },
+    {
+      "id": "long-expedition.70.second",
+      "scope": "global",
+      "description": "星渡り高原の流星の観測台で「観測台を谷へ向ける」を実行した"
+    },
+    {
+      "id": "long-expedition.71.first",
+      "scope": "global",
+      "description": "星渡り高原の北極星の鏡で「北極星を捉える」を実行した"
+    },
+    {
+      "id": "long-expedition.71.second",
+      "scope": "global",
+      "description": "星渡り高原の北極星の鏡で「鏡を下へ傾ける」を実行した"
+    },
+    {
+      "id": "long-expedition.72.first",
+      "scope": "global",
+      "description": "星渡り高原の星渡りの投影台で「帰路の星図を広げる」を実行した"
+    },
+    {
+      "id": "long-expedition.72.second",
+      "scope": "global",
+      "description": "星渡り高原の星渡りの投影台で「投影台の焦点を結ぶ」を実行した"
+    },
+    {
       "id": "long-expedition.boss.defeated",
       "scope": "local",
       "description": "暁鐘遠征でこの地域の封印の番人を倒した"
@@ -275,6 +785,16 @@
       "id": "long-expedition.complete",
       "scope": "global",
       "description": "暁鐘遠征の祭壇で暁鐘を鳴らし、遠征を完了した"
+    },
+    {
+      "id": "long-expedition.stars.complete",
+      "scope": "global",
+      "description": "星渡り高原の投影台で帰路の星図を映し、水先人トワを導いた"
+    },
+    {
+      "id": "long-expedition.tide.complete",
+      "scope": "global",
+      "description": "潮灯諸島の大灯台で潮灯をともして、六隻の船を港に帰した"
     },
     {
       "id": "test.streaming.optional-chest-ready",

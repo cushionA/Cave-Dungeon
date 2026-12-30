@@ -20,12 +20,15 @@ namespace Game.Runtime
         private ExpeditionFastTravel3D arrivalTravel;
         [SerializeField, Tooltip("指定した全体フラグが立った時も保存する。")]
         private string completionFlag;
+        [SerializeField, Tooltip("次周解禁後も、後続の各章を踏破するたびに保存する。")]
+        private string[] milestoneFlags = Array.Empty<string>();
         [SerializeField, Tooltip("対象区画で番人を倒したときに立つローカルフラグ。")]
         private string victoryFlag;
 
         private SaveManager _saves;
         private FlagManager _flags;
         private bool _completed;
+        private int _milestones;
 
         private sealed class PendingSave
         {
@@ -205,6 +208,7 @@ namespace Game.Runtime
         private void RestoreCompletion(bool sameSlot)
         {
             _completed = !string.IsNullOrEmpty(completionFlag) && _flags.GetGlobalFlag(completionFlag);
+            _milestones = CountMilestones();
             // 旧セーブは鐘の記録だけを持ち、次周の解禁情報がない。
             if (sameSlot && _completed) { GameManager.NextPlaythrough?.MarkCleared(); }
         }
@@ -215,14 +219,27 @@ namespace Game.Runtime
             QueueSave(victory: true);
         }
 
+        private int CountMilestones()
+        {
+            int count = 0;
+            foreach (string flag in milestoneFlags)
+            {
+                if (!string.IsNullOrEmpty(flag) && _flags.GetGlobalFlag(flag)) { count++; }
+            }
+            return count;
+        }
+
         private void CheckCompletion()
         {
             if (_saves.IsApplyingLoad) { return; }
             bool completed = _flags.GetGlobalFlag(completionFlag);
             bool justCompleted = completed && !_completed;
             _completed = completed;
-            if (!justCompleted) { return; }
-            GameManager.NextPlaythrough?.MarkCleared();
+            int milestones = CountMilestones();
+            bool newMilestone = milestones > _milestones;
+            _milestones = milestones;
+            if (!justCompleted && !newMilestone) { return; }
+            if (justCompleted) { GameManager.NextPlaythrough?.MarkCleared(); }
             QueueSave(completion: true);
         }
 
@@ -233,11 +250,11 @@ namespace Game.Runtime
         private void Update()
         {
             if (_failedVictory == null || _runnerWorld != null) { return; }
-            if (_completed || !HasUnsavedVictory) { _failedVictory = null; return; }
+            if (!HasUnsavedVictory) { _failedVictory = null; return; }
             if (Time.unscaledTime >= _retryVictoryAt) { QueueSave(victory: true); }
         }
 
-        internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && _completed
+        internal bool CanRetryCompletion => _failedCompletion != null && isActiveAndEnabled && (_completed || _milestones > 0)
             && _failedCompletion.Point == savePoint && _failedCompletion.IsCurrent();
 
         internal void RetryCompletion()
@@ -251,6 +268,8 @@ namespace Game.Runtime
         {
             if (state == ChallengeState.Completed) { QueueSave(); }
         }
+
+        internal void SaveTrainingExit() => QueueSave();
 
         private void QueueSave(bool completion = false, bool victory = false)
         {
@@ -330,7 +349,7 @@ namespace Game.Runtime
             else if (_active?.WriteFailed == true && _activeRequest.IsCurrent())
             {
                 if (_activeRequest.RecordsCompletion) { _failedCompletion = _activeRequest; }
-                else if (_activeRequest.RecordsVictory && !_completed)
+                else if (_activeRequest.RecordsVictory)
                 {
                     _failedVictory = _activeRequest;
                     _retryVictoryAt = Time.unscaledTime + 3f;

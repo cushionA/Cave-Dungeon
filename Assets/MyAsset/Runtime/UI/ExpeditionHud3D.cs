@@ -155,7 +155,7 @@ namespace Game.Runtime
         private PlayerCombatLoadout3D _loadout;
         private bool _showingStance;
         private VisualElement _root;
-        private VisualElement _bossPanel, _bossHp, _minimap;
+        private VisualElement _bossPanel, _bossHp, _minimap, _cyclePanel;
         private PartyMember _knightRow, _sisterRow;
         private const double k_TacticNoticeSeconds = 2d;
         private const double k_CombatNoticeSeconds = 0.75d;
@@ -219,7 +219,7 @@ namespace Game.Runtime
                     _balance = null;
                     _selection = null;
                     _cooldown = null;
-                    _minimap = null;
+                    _minimap = _cyclePanel = null;
                     _bossStatus = null;
                     _tacticNotice = null;
                 }
@@ -483,6 +483,18 @@ namespace Game.Runtime
             {
                 _minimap = _root.panel?.visualTree.Q("expedition-minimap");
             }
+            if (_cyclePanel == null || _cyclePanel.panel != _root.panel)
+            {
+                _cyclePanel = _root.panel?.visualTree.Q("next-cycle-panel");
+            }
+            // 暁鐘を鳴らした後は次周ボタンや保存状態の表示で周回欄の高さが変わる。
+            float top = 80f;
+            if (_cyclePanel != null && _cyclePanel.style.display.value != DisplayStyle.None)
+            {
+                float belowCycle = _cyclePanel.worldBound.yMax + 12f - _bossPanel.parent.worldBound.yMin;
+                if (belowCycle > top) { top = belowCycle; }
+            }
+            if (_bossPanel.style.marginTop.value.value != top) { _bossPanel.style.marginTop = top; }
             bool hasMap = _minimap != null && _minimap.style.display.value != DisplayStyle.None;
             float inset = hasMap ? ExpeditionWorldMap3D.MinimapInset : 0f;
             if (_bossPanel.style.marginRight.value.value != inset) { _bossPanel.style.marginRight = inset; }

@@ -14,7 +14,7 @@ import pixel_packages as pixel
 
 
 CLOUD = Path("/workspace/.cave-dungeon")
-PRIVATE = Path(os.getenv("CAVE_PRIVATE_ASSETS_DIR", CLOUD / "private-assets")) / "pixel-2026-12-29"
+PRIVATE = Path(os.getenv("CAVE_PRIVATE_ASSETS_DIR", CLOUD / "private-assets")) / "pixel-2026-12-30"
 EDITOR = "6000.7.0f1"
 
 
@@ -165,7 +165,7 @@ def main():
                check=args.check, download=args.download)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"[pixel] {error}\n")
-    print("[pixel] Dialogue System 2.4.1 (配布ヘッダー 2.4.0) / Quest Machine 1.2.79 / Love/Hate 1.10.78 / Common 照合済み")
+    print("[pixel] Dialogue System 2.4.2 / Quest Machine 1.2.80 / Love/Hate 1.10.79 / Common 照合済み")
 
 
 if __name__ == "__main__":

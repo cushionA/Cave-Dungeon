@@ -13,7 +13,7 @@
 
 ### 長距離のテストシーン
 
-[暁鐘遠征のタイトル](Assets/Scenes/LongExpeditionTitle.unity) を Unity で開き、Play で開始する。野営地から6地域24区画をつないだ約2時間想定の試験用コース。専用セーブ、転移、素材の差し替え、47回の連続読み込み試験は[試遊ガイド](docs/reports/experiments/long-expedition-3d.md)を参照。
+[暁鐘遠征のタイトル](Assets/Scenes/LongExpeditionTitle.unity) を Unity で開き、Play で開始する。空きスロットでは訓練場で操作を試せる。左手の金のレバーから省略でき、再開は野営地から。野営地から暁鐘遠征・潮灯諸島・星渡り高原の18地域72区画を歩いて巡る。第24区画で暁鐘を鳴らしたら、同じ周回のまま北へ進める。[通し試遊と調整の手引き](docs/reports/experiments/long-expedition-chapters.md)に各地域の経路、補給、番人、素材の差し替え方をまとめた。
 
 ### コアループ
 
@@ -167,11 +167,11 @@ Start skill には [cave-session-start](.claude/skills/cave-session-start/SKILL.
 
 #### Pixel Crushers の固定版
 
-Unity 6000.7.0f1 で検証した Dialogue System（同梱 README とストア表示は 2.4.1、配布ヘッダーは 2.4.0）、Quest Machine 1.2.79、Love/Hate 1.10.78 と同梱の Common を使う。[照合値](tools/pixel_packages.py) には配布物と配置後の SHA-256 を記録する。Unity が更新する画像の `.meta` はインポート前後の両方を許可し、実行日時を含む `Common/checked.txt` とその `.meta` は照合から除く。
+Unity 6000.7.0f1 で検証した Dialogue System 2.4.2、Quest Machine 1.2.80、Love/Hate 1.10.79 と同梱の Common を使う。[照合値](tools/pixel_packages.py) には配布物と配置後の SHA-256 を記録する。Unity が更新する画像の `.meta` はインポート前後の両方を許可し、実行日時を含む `Common/checked.txt` とその `.meta` は照合から除く。
 
-Codex Cloud では認証と最新 main の確認後、作業開始時に `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。テストと Player ビルドの前にも自動実行する。`--check` は読み取り専用。既に一致していれば取得も書き込みもしない。置換対象は旧環境の既知の2状態と未導入の作業ツリーだけ。未知の変更がある場合や対象の Editor が開いている場合は差し替えを中止する。
+Codex Cloud では認証と最新 main の確認後、作業開始時に `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。テストと Player ビルドの前にも自動実行する。`--check` は読み取り専用。既に一致していれば取得も書き込みもしない。置換対象は旧環境の既知の4状態と未導入の作業ツリーだけ。未知の変更がある場合や対象の Editor が開いている場合は差し替えを中止する。
 
-1. クラウドの非公開領域 `/workspace/.cave-dungeon/private-assets/pixel-2026-12-29/` に検証済みの `private-assets.tar.gz` または取得済みの `packages/` があれば使う。環境側で照合する旧アーカイブは保持する。別の非公開領域を使う場合は `CAVE_PRIVATE_ASSETS_DIR` で `pixel-2026-12-29` の親ディレクトリを指定できる。
+1. クラウドの非公開領域 `/workspace/.cave-dungeon/private-assets/pixel-2026-12-30/` に検証済みの `private-assets.tar.gz` または取得済みの `packages/` があれば使う。環境側で照合する旧アーカイブは保持する。別の非公開領域を使う場合は `CAVE_PRIVATE_ASSETS_DIR` で `pixel-2026-12-30` の親ディレクトリを指定できる。
 2. 次に Unity のローカルキャッシュを照合する。使用できる原本がなく `--download` が指定された場合、認証済みの専用一時プロジェクトで Package Manager の My Assets から購入済みの3製品を取得する。購入・インポートは行わない。
 3. 配布版や内容が変われば適用を止める。再配布が終了した場合は上記の非公開領域に検証済みアーカイブを配置して再実行する。版を変更するときは Unity の動作検証後に照合値を更新する。アセットや認証情報は Git に入れない。
 

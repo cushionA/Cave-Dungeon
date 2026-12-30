@@ -55,7 +55,7 @@ namespace Game.Editor
                 {
                     if (pair.Value.Contains(p + delta)) { continue; }
                     Vector3 outwards = new Vector3(delta.x, 0, delta.y);
-                    Place(s_Walls[region], Cell(p.x, p.y) + outwards * 10, -outwards);
+                    PlaceReachWall(index, p, delta, Cell(p.x, p.y) + outwards * 10);
                 }
             }
 
@@ -65,8 +65,8 @@ namespace Game.Editor
                 Block("Court entry", At(9.5f * side, 375) + Vector3.up * 3, new Vector3(1, 6, 10), Stone);
                 Block("Flank", At(11 * side, 380) + Vector3.up * 3, new Vector3(4, 6, 1), Stone);
                 Block("Flank", At(11 * side, 420) + Vector3.up * 3, new Vector3(4, 6, 1), Stone);
-                Place(s_Walls[region], At(side * 12, 390), Vector3.left * side);
-                Place(s_Walls[region], At(side * 12, 410), Vector3.left * side);
+                PlaceCourtWall(index, side, 390, At(side * 12, 390));
+                PlaceCourtWall(index, side, 410, At(side * 12, 410));
                 Block("Exit rail", At(side * 9.5f, 434) + Vector3.up * 3, new Vector3(1, 6, 28), Stone);
             }
             Place(s_Arrows[0], At(0, 371), Vector3.forward);
@@ -83,19 +83,31 @@ namespace Game.Editor
             };
             AddCombat(index, packs, At(0, 400), boss ? arena : null, seal);
             Waypoint(index, At(-5, 30));
+            AddTrade(index, At(5, 28));
+            AddErrand(index, At(0, 28), Cell(r.Cache, 7));
 
             string current = PathOf(index);
             string previous = index == 1 ? k_Hub : PathOf(index - 1);
             Boundary(z + 9, 18, -1, previous, "", index == 1 ? null : z + .3f);
             if (index > 1) { Boundary(z + 21, 5, 1, current, previous); }
+            bool chapterEnd = index % LongExpeditionRoute.ChapterLength == 0;
+            if (chapterEnd) { AddFinale(index, At(0, 436)); }
             if (index < LongExpeditionRoute.Count)
             {
-                Boundary(z + k_Length - 9, 18, 1, PathOf(index + 1), "", z + k_Length - .3f);
+                // 章末は仕掛けより先でのみ次の章の到着・転移先を記録する。旧セーブの鐘の位置は維持。
+                if (chapterEnd)
+                {
+                    FlagConditionSet cleared = new(FlagConditionMode.All,
+                        new FlagCondition(FlagConditionScope.Global, LongExpeditionRoute.CompletionFlag(index)));
+                    GameObject passage = Gate("Chapter gate", At(0, 439), Teal);
+                    EventState("Chapter passage", At(0, 439), cleared, 0, "", "", passage);
+                }
+                float depth = chapterEnd ? 8 : 18;
+                Boundary(z + k_Length - depth / 2, depth, 1, PathOf(index + 1), "", z + k_Length - .3f);
                 Boundary(z + k_Length - 21, 5, -1, current, PathOf(index + 1));
             }
             else
             {
-                AddFinale(At(0, 436));
                 Place(s_Walls[region], At(0, k_Length), Vector3.back);
             }
         }

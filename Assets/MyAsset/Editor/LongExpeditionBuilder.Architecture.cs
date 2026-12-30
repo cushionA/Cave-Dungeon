@@ -8,23 +8,51 @@ namespace Game.Editor
 {
     internal static partial class LongExpeditionBuilder
     {
-        private static readonly GameObject[] s_Walls = new GameObject[6];
+        // 4区画ごとに床と沿道の様式を替える。仕上げ3は石畳、4は板張り。
+        private static readonly (string name, string floor, int finish, Action<GameObject, bool> sculpt)[] s_Regions =
+        {
+            ("Waterway",   "447280", 3, null),
+            ("Kiln",       "895849", 3, null),
+            ("Geode",      "586E89", 3, null),
+            ("Wind",       "716D82", 3, null),
+            ("Archives",   "765741", 3, null),
+            ("Belfry",     "7D735D", 3, null),
+
+            ("Strand",     "B7956A", 3, Strand),
+            ("Kelp",       "8EC9AC", 4, Kelp),
+            ("Drowned",    "41788D", 3, Drowned),
+            ("Shipwreck",  "D39872", 4, Shipwreck),
+            ("Saltpan",    "B4BEC8", 3, Saltpan),
+            ("Lighthouse", "536481", 3, Lighthouse),
+
+            ("Upland",     "749355", 3, Upland),
+            ("Aqueduct",   "579B9D", 3, Aqueduct),
+            ("Windmill",   "ECC582", 4, Windmill),
+            ("Icefall",    "8AB9D6", 3, Icefall),
+            ("Orrery",     "8F6D81", 3, Orrery),
+            ("Starpath",   "454878", 3, Starpath),
+        };
+        private static readonly GameObject[] s_Walls = new GameObject[s_Regions.Length];
+        private static readonly GameObject[] s_Vistas = new GameObject[s_Regions.Length];
         private static readonly GameObject[] s_Arrows = new GameObject[3];
         private static GameObject s_Post;
-        private static readonly string[] s_FloorColors = { "447280", "895849", "586E89", "716D82", "765741", "7D735D" };
+        private static Material s_Enamel, s_Cloth, s_Timber;
 
-        private static void RegisterFloor(int index, int region)
+        private static void RegisterFloor(int index, int region) =>
+            RegisterFloor(Id(index), $"Reach{index:00}Floor", region);
+
+        private static void RegisterFloor(string id, string name, int region)
         {
-            string path = $"{k_Kit}Reach{index:00}Floor.mat";
+            string path = $"{k_Kit}{name}.mat";
             if (AssetDatabase.LoadAssetAtPath<Material>(path) == null)
             {
                 Material floor = new Material(Stone);
-                ColorUtility.TryParseHtmlString("#" + s_FloorColors[region], out Color color);
+                ColorUtility.TryParseHtmlString("#" + s_Regions[region].floor, out Color color);
                 floor.SetVector("_Pigment", color);
-                floor.SetFloat("_Finish", 3);
+                floor.SetFloat("_Finish", s_Regions[region].finish);
                 AssetDatabase.CreateAsset(floor, path);
             }
-            Register(path, $"material/stage/{Id(index)}-floor").SetLabel("stage-" + Id(index), true, true);
+            Register(path, $"material/stage/{id}-floor").SetLabel("stage-" + id, true, true);
         }
 
         private static GameObject Block(string name, Vector3 center, Vector3 size, Material material, bool solid = true)
@@ -78,26 +106,43 @@ namespace Game.Editor
             return instance;
         }
 
-        private static GameObject Module(string name, Action<GameObject> construct)
+        private static GameObject Module(string name, Action<GameObject> construct, GameObject basis = null)
         {
             string path = k_Kit + name + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab != null) { return prefab; }
-            GameObject root = new GameObject(name);
+            GameObject root = basis == null ? new GameObject(name) : (GameObject)PrefabUtility.InstantiatePrefab(basis);
             try
             {
+                if (basis != null)
+                {
+                    root.name = name;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(root);
+                }
                 construct(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
-        private static void PrepareArchitecture()
+        private static void PrepareArchitecture(Material enamel, Material cloth, Material timber)
         {
-            string[] names = { "Waterway", "Kiln", "Geode", "Wind", "Archives", "Belfry" };
-            for (int i = 0; i < names.Length; i++)
+            s_Enamel = enamel;
+            s_Cloth = cloth;
+            s_Timber = timber;
+            GameObject bank = Module("Esplanade", Esplanade);
+            for (int i = 0; i < s_Regions.Length; i++)
             {
-                s_Walls[i] = Module(names[i], root => Wall(root, i));
+                string name = s_Regions[i].name;
+                Action<GameObject, bool> sculpt = s_Regions[i].sculpt;
+                if (sculpt == null)
+                {
+                    s_Walls[i] = Module(name, root => Wall(root, i));
+                    s_Vistas[i] = s_Walls[i];
+                    continue;
+                }
+                s_Walls[i] = Module(name, root => sculpt(root, false), bank);
+                s_Vistas[i] = Module(name + "Vista", root => sculpt(root, true), bank);
             }
             Material[] pigments = { Teal, Gold, Red };
             for (int i = 0; i < pigments.Length; i++)
@@ -129,12 +174,53 @@ namespace Game.Editor
             });
         }
 
-        private static void Wall(GameObject root, int region)
+        private static void PlaceReachWall(int index, Vector2Int cell, Vector2Int delta, Vector3 center)
+        {
+            int region = (index - 1) / 4;
+            LongExpeditionRoute r = LongExpeditionRoute.Get(index);
+            // 枝道の突き当たりと入口を目印にする。直線部は区画ごとに飾りの並びをずらす。
+            bool endpoint = delta.x != 0 && ((cell.x == r.First && cell.y == 4)
+                || (cell.x == r.Cache && cell.y == 7) || (cell.x == r.Second && cell.y == 11));
+            bool approach = cell.x == 0 && cell.y == 2 && delta.y == 1;
+            int bay = delta.x == 0 ? cell.x : cell.y;
+            bool accent = endpoint || approach || (bay + index + delta.x + delta.y) % 5 == 0;
+            Place(accent ? s_Vistas[region] : s_Walls[region], center, new Vector3(-delta.x, 0, -delta.y));
+        }
+
+        private static void PlaceCourtWall(int index, int side, int depth, Vector3 center)
+        {
+            int region = (index - 1) / 4;
+            // 通常の広場では対角に置き、ボスの広場では出口の両脇を飾る。
+            int farSide = index % 2 == 0 ? 1 : -1;
+            int vistaDepth = index % 4 == 0 || side == farSide ? 410 : 390;
+            Place(depth == vistaDepth ? s_Vistas[region] : s_Walls[region], center, Vector3.left * side);
+        }
+
+        private static void WallCollider(GameObject root)
         {
             root.layer = 6;
             BoxCollider box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(0, 3, .65f);
             box.size = new Vector3(20, 6, 1.3f);
+        }
+
+        private static void Esplanade(GameObject root)
+        {
+            WallCollider(root);
+            Part(root, "Base", new Vector3(0, .44f, .65f), new Vector3(20, .88f, 1.3f), s_Slate);
+            Part(root, "Coping", new Vector3(0, .96f, .65f), new Vector3(20, .16f, 1.3f), Stone);
+            // 反対側の道の敵と矢印が欄干越しに見えると、直接進めるように見えてしまう。
+            Part(root, "Screen", new Vector3(0, 1.81f, .09f), new Vector3(20, 1.54f, .08f), s_Slate);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part(root, "Bollard", new Vector3(9.56f * side, 1.3f, .65f), new Vector3(.8f, 2.6f, 1.25f), Stone);
+                Part(root, "Cap", new Vector3(9.56f * side, 2.6f, .65f), new Vector3(.88f, .23f, 1.3f), s_Brass);
+            }
+        }
+
+        private static void Wall(GameObject root, int region)
+        {
+            WallCollider(root);
             Material light = region % 2 == 0 ? Teal : Gold;
             Part(root, "Dado", new Vector3(0, .55f, .5f), new Vector3(20, 1.1f, 1), Stone);
             Part(root, "Frieze", new Vector3(0, 1.14f, .5f), new Vector3(20, .13f, 1.04f), s_Brass);

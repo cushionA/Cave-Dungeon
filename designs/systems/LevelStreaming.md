@@ -96,7 +96,9 @@ public class SceneRegistry : ScriptableObject
 
 ## 暁鐘遠征の連続試験
 
-[暁鐘遠征](../../docs/reports/experiments/long-expedition-3d.md) では `LongExpedition3D` に騎士・シスター・HUD を常駐させ、北へ448 m ごとに `Reach01` から `Reach24` を接続する。各区画の床材は `stage-reach-NN` のラベルで取得し、離脱するとシーンと一緒に解放する。地域の壁と敵は共通プレハブを使用する。番人戦の間だけ、常駐側の HUD は騎士が参加中の加算区画の遭遇と戦闘床を参照する。
+[暁鐘遠征](../../docs/reports/experiments/long-expedition-3d.md) では `LongExpedition3D` に騎士・シスター・HUD を常駐させ、北へ448 m ごとに `Reach01` から `Reach72` を接続する。暁鐘遠征・潮灯諸島・星渡り高原の各章に24区画ずつある。第24・48区画は章末の仕掛けを使って門を開き、境界手前の8 mに入ると次章を読み込む。通常区画では境界手前18 mから読み込む。各区画の床材は `stage-reach-NN` のラベルで取得し、離脱するとシーンと一緒に解放する。地域の壁と敵は共通プレハブを使用する。番人戦の間だけ、常駐側の HUD は騎士が参加中の加算区画の遭遇と戦闘床を参照する。
+
+[訓練場](../../Assets/Scenes/LongExpeditionTutorial.unity) は野営地を永続シーンとする `training` 区画。タイトルで空き枠を選ぶと、[出発処理](../../Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs) が通常の加算ロードを要求する。床の準備中は騎士の操作を止め、準備が整ってから騎士を配置する。訓練中は実際の入力割り当てを示し、通常攻撃で破壊できる的と、出発・省略用のレバーを置く。どちらのレバーでも野営地を活動中に戻し、騎士を元の位置に配置してから訓練場を解放する。訓練場を読み込めない場合は野営地で操作を再開する。訓練場を経由しても通常の72区画の訪問数、転移先、地図の範囲は変わらない。
 
 [共有グループ](../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) は `Galleries.minekit` と4種類の敵プレハブをまとめてパックする。5種類の敵メッシュは同じファイルのサブアセットで、増援の Warden には区画シーンからも参照がある。共有素材の取得と解放は Addressables の依存関係に任せる。各区画のシーンと床材は [Stage_LongExpedition](../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) で個別にパックする。[区画の再構築](../../Assets/MyAsset/Editor/LongExpeditionBuilder.cs) でもこの分け方を維持する。
 
@@ -106,7 +108,7 @@ public class SceneRegistry : ScriptableObject
 
 遠征のシーン一覧の各パスには、ビルド対象の Addressables に同名のアドレスが1件あり、対応するシーンの `.meta` と GUID が一致する。暁鐘の区画 `ReachNN.unity` は、野営地の自動保存対象に1件だけ登録し、地図の区画 ID、転移先と現地の地点 ID、ステージ ID を `reach-NN` に揃える。PR の [登録検査](../../tools/check_expedition_scenes.py) でこれらの対応を確認する。
 
-[経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第24区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
+[経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) では壁、床、門と枝道の実配置を確認する。[連続試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs) は第1区画から第72区画まで往復して野営地に戻り、不要な区画と床材が残らず、騎士の個体、進行フラグ、帰還時の登録数が保たれることを確認する。
 
 ### 暁鐘遠征の入場時間を調べる（#518）
 

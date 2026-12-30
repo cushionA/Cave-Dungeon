@@ -26,6 +26,46 @@ namespace Game.Editor
         private static Mesh[] s_Figures;
         private static MotionDefinition s_CastMotion;
 
+        private enum Patrol { Seer, Twins, Mixed, Crossfire, Wedge, Volley, Net, Rest }
+        private enum Guard { Blade, Flank, Archer }
+
+        // 潮灯諸島は前列の隙間を抜けて術者に届く配置、星渡り高原は左右の射線を切る配置が中心。
+        // 4区画ごとに通常の隊列、仕掛けの護衛、集中戦の隊列を選ぶ。
+        private static readonly (Patrol line, Patrol relay, Patrol clash)[] s_PatrolPlans =
+        {
+            (Patrol.Twins,     Patrol.Mixed,     Patrol.Wedge),
+            (Patrol.Mixed,     Patrol.Twins,     Patrol.Net),
+            (Patrol.Twins,     Patrol.Crossfire, Patrol.Net),
+            (Patrol.Mixed,     Patrol.Mixed,     Patrol.Volley),
+            (Patrol.Crossfire, Patrol.Twins,     Patrol.Wedge),
+            (Patrol.Mixed,     Patrol.Wedge,     Patrol.Net),
+
+            (Patrol.Crossfire, Patrol.Mixed,     Patrol.Wedge),
+            (Patrol.Mixed,     Patrol.Crossfire, Patrol.Volley),
+            (Patrol.Crossfire, Patrol.Twins,     Patrol.Volley),
+            (Patrol.Twins,     Patrol.Mixed,     Patrol.Volley),
+            (Patrol.Crossfire, Patrol.Mixed,     Patrol.Net),
+            (Patrol.Mixed,     Patrol.Crossfire, Patrol.Net),
+        };
+
+        // split は最初の援軍の人数。0 なら全員が半分で到着し、正なら残りは終盤まで待つ。
+        private static readonly (string name, bool sniper, int split, Guard[] guards)[] s_SentinelPlans =
+        {
+            ("干潟の網守",   false, 0, new[] { Guard.Blade, Guard.Flank }),
+            ("藻棚の番兵",   true,  1, new[] { Guard.Blade, Guard.Flank }),
+            ("水底の衛士",   false, 0, new[] { Guard.Archer, Guard.Blade }),
+            ("幽帆の船長",   true,  0, new[] { Guard.Flank, Guard.Flank, Guard.Blade }),
+            ("塩田の鏡守",   false, 1, new[] { Guard.Archer, Guard.Flank, Guard.Flank }),
+            ("岬の灯守",     true,  2, new[] { Guard.Blade, Guard.Blade, Guard.Flank }),
+
+            ("雲野の角笛",   true,  0, new[] { Guard.Flank, Guard.Flank }),
+            ("水路の橋守",   false, 1, new[] { Guard.Flank, Guard.Archer }),
+            ("風車の鉄騎",   false, 0, new[] { Guard.Flank, Guard.Archer, Guard.Flank }),
+            ("凍嶺の槍兵",   true,  1, new[] { Guard.Flank, Guard.Blade, Guard.Blade }),
+            ("外輪の門番",   true,  2, new[] { Guard.Blade, Guard.Flank, Guard.Flank }),
+            ("星図の守護者", false, 1, new[] { Guard.Archer, Guard.Flank, Guard.Blade }),
+        };
+
         private static void PrepareCombat(Scene mock, Scene grotto)
         {
             CharacterActor3D guard = grotto.GetRootGameObjects()
@@ -125,6 +165,27 @@ namespace Game.Editor
             return variant;
         }
 
+        private static Patrol[] RoutePatrols(int index)
+        {
+            if (index <= LongExpeditionRoute.ChapterLength)
+            {
+                Patrol[] original = { Patrol.Seer, Patrol.Twins, Patrol.Mixed, Patrol.Crossfire, Patrol.Wedge };
+                return Enumerable.Range(0, index % 4 == 0 ? 8 : 7)
+                    .Select(i => original[(index + i * 3) % original.Length]).ToArray();
+            }
+
+            (Patrol line, Patrol relay, Patrol clash) = s_PatrolPlans[(index - LongExpeditionRoute.ChapterLength - 1) / 4];
+            // 選択区画では護衛の薄い方のレバーを入れ替える。番人戦の前は宝箱と門前を空ける。
+            // 入口、第一レバー、折返し、宝箱、中央、第二レバー、出口の順。8か所目は隊長か空き地。
+            return (index % 4) switch
+            {
+                1 => new[] { Patrol.Seer, Patrol.Rest, line, Patrol.Mixed, clash, relay, line },
+                2 => new[] { line, relay, Patrol.Rest, line, relay, clash, Patrol.Wedge },
+                3 => new[] { line, clash, relay, Patrol.Wedge, Patrol.Mixed, Patrol.Rest, Patrol.Seer },
+                _ => new[] { line, relay, clash, Patrol.Rest, relay, Patrol.Wedge, Patrol.Mixed },
+            };
+        }
+
         private static void AddCombat(int index, Vector3[] packs, Vector3 bossPosition, Collider arena, GameObject seal)
         {
             OrdinaryEnemySpawner3D spawner = new GameObject("Patrols").AddComponent<OrdinaryEnemySpawner3D>();
@@ -147,44 +208,76 @@ namespace Game.Editor
                 point.FindPropertyRelative("respawn").intValue = (int)(permanent ? EnemyRespawnPolicy.Never : EnemyRespawnPolicy.OnRest);
             }
 
-            for (int i = 0; i < packs.Length; i++)
+            Patrol[] patrols = RoutePatrols(index);
+            if (HasLookout(index))
+            {
+                // 護衛の代わりに金角の見張りを一人。赤い枝道で倒すと広場を素通りできる。
+                patrols[3] = Patrol.Rest;
+                Place("lookout", packs[3] + Vector3.forward * 2, s_Captain, permanent: true);
+                FlagConditionSet spotted = new(FlagConditionMode.All,
+                    new FlagCondition(FlagConditionScope.MapLocal, "expedition.enemy.defeated.lookout"));
+                EventState("Outpost", packs[3], spotted, 16f, "金の角の見張りを倒せば出口の柵が開く", "見張りを倒した　出口の柵は開いている");
+            }
+            for (int i = 0; i < patrols.Length; i++)
             {
                 Vector3 center = packs[i];
-                if (arena == null && i == packs.Length - 1)
-                {
-                    Place(k_CaptainId, center, s_Captain, permanent: true);
-                    Place("escort", center + new Vector3(index % 2 == 0 ? 2f : -2f, 0f, -3f), s_Burst);
-                    continue;
-                }
                 string group = $"patrol-{i + 1:00}";
-                switch ((index + i * 3) % 5)
+                switch (patrols[i])
                 {
-                    case 0:
+                    case Patrol.Rest:
+                        break;
+                    case Patrol.Seer:
                         Place(group, center, s_Bolt);
                         break;
-                    case 1:
+                    case Patrol.Twins:
                         Place(group, center + Vector3.left, s_Burst);
                         Place(group + "-flank", center + Vector3.right, s_Burst);
                         break;
-                    case 2:
+                    case Patrol.Mixed:
                         Place(group, center, s_Burst);
                         Place(group + "-rear", center + new Vector3(-2f, 0, 3f), s_Bolt);
                         break;
-                    case 3:
+                    case Patrol.Crossfire:
                         Place(group, center + new Vector3(2f, 0, -2f), s_Bolt);
                         Place(group + "-flank", center + new Vector3(-2f, 0, 2f), s_Bolt);
                         break;
-                    default:
+                    case Patrol.Wedge:
                         Place(group, center + Vector3.forward * 3f, s_Bolt);
                         Place(group + "-left", center + Vector3.left * 1.5f, s_Burst);
                         Place(group + "-right", center + Vector3.right * 1.5f, s_Burst);
                         break;
+                    case Patrol.Volley:
+                        Place(group, center + Vector3.back * 2f, s_Burst);
+                        Place(group + "-left", center + new Vector3(-3f, 0, 3f), s_Bolt);
+                        Place(group + "-right", center + new Vector3(3f, 0, 1f), s_Bolt);
+                        break;
+                    case Patrol.Net:
+                        Place(group, center + Vector3.forward * 4f, s_Bolt);
+                        Place(group + "-left", center + new Vector3(-3f, 0, -1f), s_Burst);
+                        Place(group + "-right", center + new Vector3(3f, 0, 1f), s_Burst);
+                        Place(group + "-front", center + Vector3.back * 4f, s_Burst);
+                        break;
+                }
+            }
+            if (arena == null)
+            {
+                Vector3 court = packs[^1];
+                if (HasPassphrase(index) || HasLookout(index)) { court += Vector3.right * 5; }
+                Place(k_CaptainId, court, s_Captain, permanent: true);
+                bool original = index <= LongExpeditionRoute.ChapterLength;
+                if (original || index % 4 != 3)
+                {
+                    Place("escort", court + new Vector3(index % 2 == 0 ? 2f : -2f, 0f, -3f), s_Burst);
+                }
+                if (!original && index % 4 != 1 && !HasLookout(index))
+                {
+                    Place("lookout", court + new Vector3(-5f, 0, index % 4 == 2 ? 3f : -5f), s_Bolt);
                 }
             }
             data.ApplyModifiedPropertiesWithoutUndo();
             if (arena == null)
             {
-                AddBattleGate("expedition.enemy.defeated." + k_CaptainId, "金の角の隊長を倒して柵を開く", seal);
+                AddCaptainCourt(index, packs[^1], seal);
             }
             else { AddSentinel(index, bossPosition, arena, seal); }
         }
@@ -205,16 +298,29 @@ namespace Game.Editor
         private static void AddSentinel(int index, Vector3 center, Collider floor, GameObject seal)
         {
             int region = index / 4;
-            GameObject formation = new GameObject($"第{region}封印の番人");
+            bool original = index <= LongExpeditionRoute.ChapterLength;
+            (string name, bool sniper, int split, Guard[] guards) = original
+                ? ($"第{region}封印の番人", region % 2 == 0, 0, new Guard[(region + 1) / 2])
+                : s_SentinelPlans[region - LongExpeditionRoute.ChapterLength / 4 - 1];
+            GameObject formation = new GameObject(name);
             formation.transform.position = center;
-            ExpeditionFlagState3D gate = AddBattleGate(k_SentinelFlag, "封印の番人を倒す", seal, formation);
+            ExpeditionFlagState3D gate = AddBattleGate(k_SentinelFlag, original ? "封印の番人を倒す" : $"{name}を倒す", seal, formation);
+            if (!original)
+            {
+                FlagConditionSet cleared = new FlagConditionSet(FlagConditionMode.All,
+                    new FlagCondition(FlagConditionScope.MapLocal, k_SentinelFlag));
+                AddBattleSupplies(index, center, sniper);
+                string tactic = sniper ? "左右の石壁で射線を切れ" : "詠唱中に距離を取れ";
+                string warning = split > 0 ? "増援は二波" : "残りHP半分で増援";
+                EventState("Scouting report", center + Vector3.back * 26f, cleared, 12f, $"{name}　{tactic}　{warning}", "");
+            }
             // 入口から重弩の最大飛距離より奥に配置し、開戦前の狙撃を防ぐ。
             GameObject body = (GameObject)PrefabUtility.InstantiatePrefab(s_Sentinel, formation.transform);
             body.transform.SetPositionAndRotation(center + Vector3.forward * 12f + s_FeetOffset, s_FacingSouth);
             PrefabUtility.RecordPrefabInstancePropertyModifications(body.transform);
             CharacterActor3D boss = body.GetComponent<CharacterActor3D>();
             EncounterCombatant3D leader = body.GetComponent<EncounterCombatant3D>();
-            if (region % 2 == 0)
+            if (sniper)
             {
                 AttackInfo bolt = ReadCombatReference<AttackInfo>(s_Captain.GetComponent<ProximityAttack3D>(), "attack");
                 Set(leader, "attack", bolt);
@@ -229,15 +335,24 @@ namespace Game.Editor
             settings.FindProperty("startGround").objectReferenceValue = floor;
             settings.FindProperty("traits").intValue = (int)(EncounterTraits.Boss | EncounterTraits.GroupBattle);
             SerializedProperty phases = settings.FindProperty("phases");
-            phases.arraySize = 2;
+            phases.arraySize = split > 0 ? 3 : 2;
             phases.GetArrayElementAtIndex(0).boxedValue = new BossPhaseData
             {
-                phaseName = region % 2 == 0 ? "狙撃" : "追撃",
-                exitCondition = new PhaseCondition { type = PhaseConditionType.HpThreshold, threshold = .5f },
+                phaseName = sniper ? "狙撃" : "追撃",
+                exitCondition = new PhaseCondition { type = PhaseConditionType.HpThreshold, threshold = split > 0 ? .7f : .5f },
             };
-            phases.GetArrayElementAtIndex(1).boxedValue = new BossPhaseData
+            if (split > 0)
             {
-                phaseName = "増援",
+                phases.GetArrayElementAtIndex(1).boxedValue = new BossPhaseData
+                {
+                    phaseName = "先陣",
+                    transitionInvincibleTime = .6f,
+                    exitCondition = new PhaseCondition { type = PhaseConditionType.HpThreshold, threshold = .3f },
+                };
+            }
+            phases.GetArrayElementAtIndex(phases.arraySize - 1).boxedValue = new BossPhaseData
+            {
+                phaseName = split > 0 ? "総攻撃" : "増援",
                 transitionInvincibleTime = .6f,
             };
             UnityEvent completed = new UnityEvent();
@@ -250,29 +365,49 @@ namespace Game.Editor
             Set(combat, "enemyCommander", boss);
             Set(combat, "sightRange", 38f);
             Set(combat, "obstructionLayers", 1 << 6);
+            AddReinforcements(combat, leader, guards, split);
+        }
+
+        private static void AddReinforcements(EncounterCombat3D combat, EncounterCombatant3D leader,
+            Guard[] guards, int split)
+        {
+            GameObject formation = combat.gameObject;
+            if (guards.Length is < 1 or > 3 || split < 0 || split >= guards.Length)
+            {
+                throw new InvalidOperationException($"{formation.name}の増援は最大3人で、各波に最低1人が必要です。");
+            }
             EncounterCues3D cues = formation.AddComponent<EncounterCues3D>();
             using SerializedObject members = new SerializedObject(combat);
             SerializedProperty team = members.FindProperty("initialCombatants");
-            int guards = (region + 1) / 2;
-            team.arraySize = 1 + guards;
+            team.arraySize = 1 + guards.Length;
             team.GetArrayElementAtIndex(0).objectReferenceValue = leader;
-            EncounterCues3D.Cue reinforcement = new EncounterCues3D.Cue
-            {
-                label = "番人の増援", trigger = EncounterCueTrigger.BossPhase, phase = 1,
-                actions = new EncounterCues3D.CueAction[guards],
-            };
+            EncounterCues3D.CueAction[] arrivals = new EncounterCues3D.CueAction[guards.Length];
             GameObject soldier = AssetDatabase.LoadAssetAtPath<GameObject>(k_CombatAssets + "PLACEHOLDER_Enemy3D.prefab");
-            for (int i = 0; i < guards; i++)
+            for (int i = 0; i < guards.Length; i++)
             {
                 GameObject guard = (GameObject)PrefabUtility.InstantiatePrefab(soldier, formation.transform);
-                SetEnemyAppearance(guard, "Warden");
+                EncounterCombatant3D member = guard.GetComponent<EncounterCombatant3D>();
+                SetEnemyAppearance(guard, guards[i] == Guard.Archer ? "Seer" : "Warden");
+                if (guards[i] == Guard.Flank) { Set(member, "flankSeconds", 1.5f); }
+                if (guards[i] == Guard.Archer)
+                {
+                    // 道中の射手から攻撃と動作だけを借りる。増援の移動と射撃は集団戦が担当する。
+                    AttackInfo bolt = ReadCombatReference<AttackInfo>(s_Bolt.GetComponent<ProximityAttack3D>(), "attack");
+                    Set(member, "attack", bolt);
+                    Set(member, "attackRange", 7.5f);
+                    CharacterActor3D archer = guard.GetComponent<CharacterActor3D>();
+                    Set(archer, "attackMotions.Array.data[0].attack", bolt);
+                    Set(archer, "attackMotions.Array.data[0].motion", s_CastMotion);
+                }
                 guard.SetActive(false);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(guard);
-                Vector3 post = new Vector3(i == 2 ? 0 : i == 0 ? -6 : 6, 0, i == 2 ? -8 : 3);
-                guard.transform.SetPositionAndRotation(center + post + s_FeetOffset, s_FacingSouth);
+                // 射手は奥から、回り込み役は門側から合流する。3人目は中央の退路を狙う。
+                float depth = guards[i] switch { Guard.Archer => 9f, Guard.Flank => -4f, _ => 3f };
+                Vector3 post = i == 2 ? Vector3.back * 8f : new Vector3(i == 0 ? -6f : 6f, 0, depth);
+                guard.transform.SetPositionAndRotation(formation.transform.position + post + s_FeetOffset, s_FacingSouth);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(guard.transform);
-                team.GetArrayElementAtIndex(i + 1).objectReferenceValue = guard.GetComponent<EncounterCombatant3D>();
-                reinforcement.actions[i] = new EncounterCues3D.CueAction
+                team.GetArrayElementAtIndex(i + 1).objectReferenceValue = member;
+                arrivals[i] = new EncounterCues3D.CueAction
                 {
                     type = EncounterCueActionType.Arrival, arrival = guard, markerSeconds = 1.5f,
                 };
@@ -280,8 +415,20 @@ namespace Game.Editor
             members.ApplyModifiedPropertiesWithoutUndo();
             using SerializedObject presentation = new SerializedObject(cues);
             SerializedProperty events = presentation.FindProperty("cues");
-            events.arraySize = 1;
-            events.GetArrayElementAtIndex(0).boxedValue = reinforcement;
+            events.arraySize = split > 0 ? 2 : 1;
+            events.GetArrayElementAtIndex(0).boxedValue = new EncounterCues3D.Cue
+            {
+                label = "番人の増援", trigger = EncounterCueTrigger.BossPhase, phase = 1,
+                actions = split > 0 ? arrivals.Take(split).ToArray() : arrivals,
+            };
+            if (split > 0)
+            {
+                events.GetArrayElementAtIndex(1).boxedValue = new EncounterCues3D.Cue
+                {
+                    label = "番人の増援・第二波", trigger = EncounterCueTrigger.BossPhase, phase = 2,
+                    actions = arrivals.Skip(split).ToArray(),
+                };
+            }
             presentation.ApplyModifiedPropertiesWithoutUndo();
         }
     }

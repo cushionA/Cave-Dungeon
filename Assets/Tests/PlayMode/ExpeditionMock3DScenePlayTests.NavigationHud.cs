@@ -385,7 +385,8 @@ namespace Game.Tests.PlayMode
                 Find<CharacterActor3D>("[PLACEHOLDER] Knight").GetComponent<PlayerInput>(), mouse);
         }
 
-        internal static IEnumerator CheckDistantMapPin(ExpeditionWorldMap3D map, PlayerInput input, Mouse mouse)
+        internal static IEnumerator CheckDistantMapPin(ExpeditionWorldMap3D map, PlayerInput input, Mouse mouse,
+            int northernReach = 0)
         {
             input.SwitchCurrentActionMap("UI");
             try
@@ -397,12 +398,20 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 VisualElement chart = root.Q("map-chart");
                 ScrollView scroll = chart.GetFirstAncestorOfType<ScrollView>();
-                Move(NavigationMoveEvent.Direction.Up, 220);
+                // 暁鐘の縦移動は地図上の6単位刻み。全高を上り切り、北端から4回分戻す。
+                int steps = northernReach > 0 ? Mathf.CeilToInt(chart.contentRect.height / 6f) : 220;
+                Move(NavigationMoveEvent.Direction.Up, steps);
                 Move(NavigationMoveEvent.Direction.Down, 4);
                 yield return null;
                 yield return null;
                 Vector2 point = root.Q("map-cursor").worldBound.center;
                 Assert.Less(point.y, chart.worldBound.center.y, "遠方の北側の区画を選べること");
+                if (northernReach > 0)
+                {
+                    VisualElement last = chart.Q($"map-floor-{northernReach}");
+                    Assert.IsNotNull(last);
+                    Assert.IsTrue(last.worldBound.Contains(point), $"第{northernReach}区画 {last.worldBound} にカーソル {point}");
+                }
                 Assert.IsTrue(scroll.contentViewport.worldBound.Contains(point), "カーソルを追って地図をスクロールする");
                 SubmitChart(chart);
                 yield return CheckAfterEdit(1);

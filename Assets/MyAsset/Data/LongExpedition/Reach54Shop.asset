@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 894a8a24ad0843f8b76c8795c5f276d6, type: 3}
+  m_Name: Reach54Shop
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionShopCatalog3D
+  listings:
+  - itemId: 4244
+    category: 5
+    displayName: "\u9023\u643A\u30EF\u30FC\u30D7"
+    buyPrice: 20
+    maxStack: 1
+    useConsumableDefinition: 0
+    consumable: {fileID: 0}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 0
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 1
+    listingId: 4244
+  - itemId: 4232
+    category: 1
+    displayName: "\u5751\u9053\u306E\u9244\u76FE"
+    buyPrice: 15
+    maxStack: 1
+    useConsumableDefinition: 0
+    consumable: {fileID: 0}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 0
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 1
+    listingId: 4232
+  - itemId: 4213
+    category: 2
+    displayName: "\u71BE\u706B\u306E\u30B3\u30A2"
+    buyPrice: 12
+    maxStack: 1
+    useConsumableDefinition: 0
+    consumable: {fileID: 0}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 0
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 1
+    listingId: 4213

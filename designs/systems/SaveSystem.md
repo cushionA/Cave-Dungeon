@@ -216,11 +216,17 @@ public class SaveDataStore
 
 [ビルドコマンド](../../tools/build_player.py) で `--scenes long-expedition` を選ぶと、Player のコンパイル時にだけ `CAVE_LONG_EXPEDITION` を追加する。[起動シーン](../../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) は Addressables から `LongExpeditionTitle` を開く。`--scenes expedition` と既定の起動シーンは従来どおり `ExpeditionTitle` を開き、`ExpeditionMock3D` に保存する。
 
-[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。各番人の区画フラグ `long-expedition.boss.defeated` が初めて立ったとき、撃破報酬・宝箱・仕掛けを含むスロットを保存する。復帰地点は野営地のまま。残った弾で騎士が死亡しても、撃破時に取得した内容の書き込みを続け、再挑戦には通常の所持金ペナルティを一度適用する。最後の番人を倒しただけでは次周に進めない。第24区画で鐘を鳴らすと踏破フラグ `long-expedition.complete` が立ち、現在のスロットと周回で次周を解禁して再度保存する。旧セーブでは踏破フラグから解禁状態を復元する。到着保存が書き込み中でも撃破時・踏破時にそれぞれの内容と通貨を取得し、順に確定する。鐘の記録だけが取得や書き込みに失敗した場合、再開・再挑戦では撃破までの進行を復元し、踏破と次周解禁は含めない。[撃破と鐘の保存試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs)
+[長距離試験](../../docs/reports/experiments/long-expedition-3d.md) のタイトルと野営地は専用の `LongExpedition3D` フォルダーを使う。野営地の `ExpeditionAutosave3D` に `arrivalTravel` が設定されていれば、騎士の入力が停止中でも、区画の到着通知で野営地と該当区画の転移地点を開放してから同じスロットへ保存する。転移メニューの操作には入力の再開が必要になる。各番人の区画フラグ `long-expedition.boss.defeated` が初めて立ったとき、撃破報酬・宝箱・仕掛けを含むスロットを保存する。復帰地点は野営地のまま。残った弾で騎士が死亡しても、撃破時に取得した内容の書き込みを続け、再挑戦には通常の所持金ペナルティを一度適用する。暁鐘の番人を倒しただけでは次周に進めない。第24区画で鐘を鳴らすと踏破フラグ `long-expedition.complete` が立ち、現在のスロットと周回で次周を解禁して再度保存する。旧セーブでは踏破フラグから解禁状態を復元する。到着保存が書き込み中でも撃破時・踏破時にそれぞれの内容と通貨を取得し、順に確定する。鐘の記録だけが取得や書き込みに失敗した場合、再開・再挑戦では撃破までの進行を復元し、踏破と次周解禁は含めない。[撃破と鐘の保存試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.VictoryBoundary.cs)
 
 保存枠の往復や再読込で古い要求は無効になる。復元中の変更は踏破に数えず、読み込みが成功したときだけ判定の基準を復元値に更新する。[到着・踏破の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.ArrivalAutosave.cs)
 
-鐘を鳴らす前に撃破記録の取得や書き込みに失敗すると、周回欄に「未保存」と自動再保存の案内を出す。元の枠・読み込み世代・周回・騎士・保存先が有効で、騎士が生存中なら、3秒後に現在の進行を自動で保存する。失敗が続く場合も3秒空ける。保存が成功したら表示を消し、鐘の操作後は踏破記録の保存に切り替える。
+タイトルの空き枠からだけ訓練場に入る。訓練を終えるか省略して野営地へ戻ると、選んだ枠の最初の自動保存を行う。訓練場に独立した保存先や転移先はない。既存の保存枠、次周の開始データ、死亡後の再挑戦では訓練場を要求しない。[新規開始・訓練・再開](../../Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs)
+
+第25区画以降の任意の配達は受注・発見・報告を別々の全体フラグに記録する。先に荷物を発見した場合も報告可能。日誌の探索報酬フラグは同区画の迂回または次の番人戦の備蓄に使う。宝箱のそばの見張りと隊長は別々のマップ内討伐フラグを持ち、どちらか一方の討伐で出口を開ける区画がある。行商の残数は店舗と品目ごと、報酬箱は配置ごとに保存する。いずれも次の自動保存または野営地での手動保存に含まれる。[区画別の条件](../../docs/reports/experiments/long-expedition-chapters.md)
+
+第48区画の潮灯は `long-expedition.tide.complete`、第72区画の投影台は `long-expedition.stars.complete` を立て、同じ枠に踏破時点の状態を保存する。旧セーブで暁鐘を鳴らしていれば第24区画の北門は開いた状態で再開する。次周への移行は任意で、物語を続ける場合は北へ歩く。[章末と再訪の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Chapters.cs)
+
+暁鐘の前後を問わず、撃破記録の取得や書き込みに失敗すると、周回欄に「未保存」と自動再保存の案内を出す。元の枠・読み込み世代・周回・騎士・保存先が有効で、騎士が生存中なら、3秒後に現在の進行を自動で保存する。失敗が続く場合も3秒空ける。保存が成功したら表示を消し、鐘の操作後は踏破記録の保存に切り替える。
 
 踏破記録の取得中に例外が発生した場合やディスクへの書き込みに失敗した場合は、周回表示に「未保存」と「踏破記録を再保存」を表示する。周回パネルの再有効化時にも同じ野営地の自動保存の状態を参照し、保存に成功したときとロード時に失敗の記録を消す。元のスロット・読み込み世代・周回・騎士と保存先が有効なことを再確認し、現在の状態で保存する。枠の変更などで予約が取り消された場合には失敗を表示しない。[書き込み](../../Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs)・[再試行の試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs)
 

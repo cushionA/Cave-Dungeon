@@ -1908,13 +1908,14 @@ MonoBehaviour:
   delayOneFrame: 0
   condition:
     luaConditions: []
+    luaElementsMustBeTrue: 0
     questConditions: []
     acceptedTags: []
     acceptedGameObjects: []
     luaWizardIndex: -1
     lastEvaluationValue: 0
   setQuestState: 0
-  questName:
+  questNameOrGuid:
   questState: 0
   setQuestEntryState: 0
   questEntryNumber: 1
@@ -1984,7 +1985,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a64578247383140469c45370654a984a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::PixelCrushers.DialogueSystem.Wrappers.DialogueActor
-  actor: "\u5DE5\u5175\u9577"
+  actorNameOrGuid: "\u5DE5\u5175\u9577"
   persistentDataName:
   portrait: {fileID: 0}
   spritePortrait: {fileID: 0}
@@ -2276,13 +2277,14 @@ MonoBehaviour:
   delayOneFrame: 0
   condition:
     luaConditions: []
+    luaElementsMustBeTrue: 0
     questConditions: []
     acceptedTags: []
     acceptedGameObjects: []
     luaWizardIndex: -1
     lastEvaluationValue: 0
   setQuestState: 0
-  questName:
+  questNameOrGuid:
   questState: 0
   setQuestEntryState: 0
   questEntryNumber: 1
@@ -2352,7 +2354,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a64578247383140469c45370654a984a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::PixelCrushers.DialogueSystem.Wrappers.DialogueActor
-  actor: "\u4EA1\u970A\u306E\u9A0E\u58EB"
+  actorNameOrGuid: "\u4EA1\u970A\u306E\u9A0E\u58EB"
   persistentDataName:
   portrait: {fileID: 0}
   spritePortrait: {fileID: 0}
@@ -2882,6 +2884,104 @@ MonoBehaviour:
     stageId: reach-23
   - scenePath: Assets/Scenes/LongExpedition/Reach24.unity
     stageId: reach-24
+  - scenePath: Assets/Scenes/LongExpedition/Reach25.unity
+    stageId: reach-25
+  - scenePath: Assets/Scenes/LongExpedition/Reach26.unity
+    stageId: reach-26
+  - scenePath: Assets/Scenes/LongExpedition/Reach27.unity
+    stageId: reach-27
+  - scenePath: Assets/Scenes/LongExpedition/Reach28.unity
+    stageId: reach-28
+  - scenePath: Assets/Scenes/LongExpedition/Reach29.unity
+    stageId: reach-29
+  - scenePath: Assets/Scenes/LongExpedition/Reach30.unity
+    stageId: reach-30
+  - scenePath: Assets/Scenes/LongExpedition/Reach31.unity
+    stageId: reach-31
+  - scenePath: Assets/Scenes/LongExpedition/Reach32.unity
+    stageId: reach-32
+  - scenePath: Assets/Scenes/LongExpedition/Reach33.unity
+    stageId: reach-33
+  - scenePath: Assets/Scenes/LongExpedition/Reach34.unity
+    stageId: reach-34
+  - scenePath: Assets/Scenes/LongExpedition/Reach35.unity
+    stageId: reach-35
+  - scenePath: Assets/Scenes/LongExpedition/Reach36.unity
+    stageId: reach-36
+  - scenePath: Assets/Scenes/LongExpedition/Reach37.unity
+    stageId: reach-37
+  - scenePath: Assets/Scenes/LongExpedition/Reach38.unity
+    stageId: reach-38
+  - scenePath: Assets/Scenes/LongExpedition/Reach39.unity
+    stageId: reach-39
+  - scenePath: Assets/Scenes/LongExpedition/Reach40.unity
+    stageId: reach-40
+  - scenePath: Assets/Scenes/LongExpedition/Reach41.unity
+    stageId: reach-41
+  - scenePath: Assets/Scenes/LongExpedition/Reach42.unity
+    stageId: reach-42
+  - scenePath: Assets/Scenes/LongExpedition/Reach43.unity
+    stageId: reach-43
+  - scenePath: Assets/Scenes/LongExpedition/Reach44.unity
+    stageId: reach-44
+  - scenePath: Assets/Scenes/LongExpedition/Reach45.unity
+    stageId: reach-45
+  - scenePath: Assets/Scenes/LongExpedition/Reach46.unity
+    stageId: reach-46
+  - scenePath: Assets/Scenes/LongExpedition/Reach47.unity
+    stageId: reach-47
+  - scenePath: Assets/Scenes/LongExpedition/Reach48.unity
+    stageId: reach-48
+  - scenePath: Assets/Scenes/LongExpedition/Reach49.unity
+    stageId: reach-49
+  - scenePath: Assets/Scenes/LongExpedition/Reach50.unity
+    stageId: reach-50
+  - scenePath: Assets/Scenes/LongExpedition/Reach51.unity
+    stageId: reach-51
+  - scenePath: Assets/Scenes/LongExpedition/Reach52.unity
+    stageId: reach-52
+  - scenePath: Assets/Scenes/LongExpedition/Reach53.unity
+    stageId: reach-53
+  - scenePath: Assets/Scenes/LongExpedition/Reach54.unity
+    stageId: reach-54
+  - scenePath: Assets/Scenes/LongExpedition/Reach55.unity
+    stageId: reach-55
+  - scenePath: Assets/Scenes/LongExpedition/Reach56.unity
+    stageId: reach-56
+  - scenePath: Assets/Scenes/LongExpedition/Reach57.unity
+    stageId: reach-57
+  - scenePath: Assets/Scenes/LongExpedition/Reach58.unity
+    stageId: reach-58
+  - scenePath: Assets/Scenes/LongExpedition/Reach59.unity
+    stageId: reach-59
+  - scenePath: Assets/Scenes/LongExpedition/Reach60.unity
+    stageId: reach-60
+  - scenePath: Assets/Scenes/LongExpedition/Reach61.unity
+    stageId: reach-61
+  - scenePath: Assets/Scenes/LongExpedition/Reach62.unity
+    stageId: reach-62
+  - scenePath: Assets/Scenes/LongExpedition/Reach63.unity
+    stageId: reach-63
+  - scenePath: Assets/Scenes/LongExpedition/Reach64.unity
+    stageId: reach-64
+  - scenePath: Assets/Scenes/LongExpedition/Reach65.unity
+    stageId: reach-65
+  - scenePath: Assets/Scenes/LongExpedition/Reach66.unity
+    stageId: reach-66
+  - scenePath: Assets/Scenes/LongExpedition/Reach67.unity
+    stageId: reach-67
+  - scenePath: Assets/Scenes/LongExpedition/Reach68.unity
+    stageId: reach-68
+  - scenePath: Assets/Scenes/LongExpedition/Reach69.unity
+    stageId: reach-69
+  - scenePath: Assets/Scenes/LongExpedition/Reach70.unity
+    stageId: reach-70
+  - scenePath: Assets/Scenes/LongExpedition/Reach71.unity
+    stageId: reach-71
+  - scenePath: Assets/Scenes/LongExpedition/Reach72.unity
+    stageId: reach-72
+  - scenePath: Assets/Scenes/LongExpeditionTutorial.unity
+    stageId: training
   persistentSceneName: LongExpedition3D
   fallbackSceneName:
 --- !u!114 &505148510
@@ -3839,13 +3939,14 @@ MonoBehaviour:
   delayOneFrame: 0
   condition:
     luaConditions: []
+    luaElementsMustBeTrue: 0
     questConditions: []
     acceptedTags: []
     acceptedGameObjects: []
     luaWizardIndex: -1
     lastEvaluationValue: 0
   setQuestState: 0
-  questName:
+  questNameOrGuid:
   questState: 0
   setQuestEntryState: 0
   questEntryNumber: 1
@@ -3915,7 +4016,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a64578247383140469c45370654a984a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::PixelCrushers.DialogueSystem.Wrappers.DialogueActor
-  actor: "\u30B7\u30B9\u30BF\u30FC"
+  actorNameOrGuid: "\u30B7\u30B9\u30BF\u30FC"
   persistentDataName:
   portrait: {fileID: 0}
   spritePortrait: {fileID: 0}
@@ -4550,9 +4651,60 @@ MonoBehaviour:
   - Assets/Scenes/LongExpedition/Reach22.unity
   - Assets/Scenes/LongExpedition/Reach23.unity
   - Assets/Scenes/LongExpedition/Reach24.unity
+  - Assets/Scenes/LongExpedition/Reach25.unity
+  - Assets/Scenes/LongExpedition/Reach26.unity
+  - Assets/Scenes/LongExpedition/Reach27.unity
+  - Assets/Scenes/LongExpedition/Reach28.unity
+  - Assets/Scenes/LongExpedition/Reach29.unity
+  - Assets/Scenes/LongExpedition/Reach30.unity
+  - Assets/Scenes/LongExpedition/Reach31.unity
+  - Assets/Scenes/LongExpedition/Reach32.unity
+  - Assets/Scenes/LongExpedition/Reach33.unity
+  - Assets/Scenes/LongExpedition/Reach34.unity
+  - Assets/Scenes/LongExpedition/Reach35.unity
+  - Assets/Scenes/LongExpedition/Reach36.unity
+  - Assets/Scenes/LongExpedition/Reach37.unity
+  - Assets/Scenes/LongExpedition/Reach38.unity
+  - Assets/Scenes/LongExpedition/Reach39.unity
+  - Assets/Scenes/LongExpedition/Reach40.unity
+  - Assets/Scenes/LongExpedition/Reach41.unity
+  - Assets/Scenes/LongExpedition/Reach42.unity
+  - Assets/Scenes/LongExpedition/Reach43.unity
+  - Assets/Scenes/LongExpedition/Reach44.unity
+  - Assets/Scenes/LongExpedition/Reach45.unity
+  - Assets/Scenes/LongExpedition/Reach46.unity
+  - Assets/Scenes/LongExpedition/Reach47.unity
+  - Assets/Scenes/LongExpedition/Reach48.unity
+  - Assets/Scenes/LongExpedition/Reach49.unity
+  - Assets/Scenes/LongExpedition/Reach50.unity
+  - Assets/Scenes/LongExpedition/Reach51.unity
+  - Assets/Scenes/LongExpedition/Reach52.unity
+  - Assets/Scenes/LongExpedition/Reach53.unity
+  - Assets/Scenes/LongExpedition/Reach54.unity
+  - Assets/Scenes/LongExpedition/Reach55.unity
+  - Assets/Scenes/LongExpedition/Reach56.unity
+  - Assets/Scenes/LongExpedition/Reach57.unity
+  - Assets/Scenes/LongExpedition/Reach58.unity
+  - Assets/Scenes/LongExpedition/Reach59.unity
+  - Assets/Scenes/LongExpedition/Reach60.unity
+  - Assets/Scenes/LongExpedition/Reach61.unity
+  - Assets/Scenes/LongExpedition/Reach62.unity
+  - Assets/Scenes/LongExpedition/Reach63.unity
+  - Assets/Scenes/LongExpedition/Reach64.unity
+  - Assets/Scenes/LongExpedition/Reach65.unity
+  - Assets/Scenes/LongExpedition/Reach66.unity
+  - Assets/Scenes/LongExpedition/Reach67.unity
+  - Assets/Scenes/LongExpedition/Reach68.unity
+  - Assets/Scenes/LongExpedition/Reach69.unity
+  - Assets/Scenes/LongExpedition/Reach70.unity
+  - Assets/Scenes/LongExpedition/Reach71.unity
+  - Assets/Scenes/LongExpedition/Reach72.unity
   encounters: []
   arrivalTravel: {fileID: 1606096599}
   completionFlag: long-expedition.complete
+  milestoneFlags:
+  - long-expedition.tide.complete
+  - long-expedition.stars.complete
   victoryFlag: long-expedition.boss.defeated
 --- !u!114 &751845506
 MonoBehaviour:
@@ -8802,6 +8954,7 @@ GameObject:
   - component: {fileID: 1606096597}
   - component: {fileID: 1606096598}
   - component: {fileID: 1606096599}
+  - component: {fileID: 1606096600}
   m_Layer: 7
   m_Name: '[PLACEHOLDER] Knight'
   m_TagString: Untagged
@@ -8989,7 +9142,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a64578247383140469c45370654a984a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::PixelCrushers.DialogueSystem.Wrappers.DialogueActor
-  actor: "\u9AB8\u9AA8\u9A0E\u58EB"
+  actorNameOrGuid: "\u9AB8\u9AA8\u9A0E\u58EB"
   persistentDataName:
   portrait: {fileID: 0}
   spritePortrait: {fileID: 0}
@@ -9378,6 +9531,150 @@ MonoBehaviour:
   - pointId: reach-24
     displayName: "24\u3000\u6681\u9418\u306E\u796D\u58C7"
     areaScenePath: Assets/Scenes/LongExpedition/Reach24.unity
+  - pointId: reach-25
+    displayName: "25\u3000\u6F6E\u706F\u8AF8\u5CF6\u30FB\u6F02\u7740\u6D5C"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach25.unity
+  - pointId: reach-26
+    displayName: "26\u3000\u5E72\u6F6E\u306E\u7802\u5DDE"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach26.unity
+  - pointId: reach-27
+    displayName: "27\u3000\u5272\u308C\u305F\u6551\u547D\u8247"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach27.unity
+  - pointId: reach-28
+    displayName: "28\u3000\u6E80\u3061\u6F6E\u306E\u6C34\u9580"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach28.unity
+  - pointId: reach-29
+    displayName: "29\u3000\u6D77\u85FB\u306E\u990A\u6B96\u68DA"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach29.unity
+  - pointId: reach-30
+    displayName: "30\u3000\u6D6E\u304D\u6A3D\u306E\u6E21\u308A"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach30.unity
+  - pointId: reach-31
+    displayName: "31\u3000\u5208\u308A\u53D6\u308A\u5C0F\u5C4B"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach31.unity
+  - pointId: reach-32
+    displayName: "32\u3000\u7DB2\u5E72\u3057\u7826"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach32.unity
+  - pointId: reach-33
+    displayName: "33\u3000\u6C88\u90FD\u306E\u5C4B\u6839\u9053"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach33.unity
+  - pointId: reach-34
+    displayName: "34\u3000\u9B5A\u5E02\u5834\u306E\u6C34\u8DEF"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach34.unity
+  - pointId: reach-35
+    displayName: "35\u3000\u534A\u9418\u306E\u5E83\u5834"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach35.unity
+  - pointId: reach-36
+    displayName: "36\u3000\u6C88\u3093\u3060\u5E02\u5E81\u820E"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach36.unity
+  - pointId: reach-37
+    displayName: "37\u3000\u5E06\u8239\u306E\u5893\u5834"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach37.unity
+  - pointId: reach-38
+    displayName: "38\u3000\u7ADC\u9AA8\u306E\u629C\u3051\u9053"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach38.unity
+  - pointId: reach-39
+    displayName: "39\u3000\u8239\u9577\u306E\u6D77\u56F3\u5BA4"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach39.unity
+  - pointId: reach-40
+    displayName: "40\u3000\u65D7\u8266\u306E\u7532\u677F"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach40.unity
+  - pointId: reach-41
+    displayName: "41\u3000\u767D\u3044\u5869\u7530"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach41.unity
+  - pointId: reach-42
+    displayName: "42\u3000\u98A8\u3055\u3089\u3057\u306E\u7566"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach42.unity
+  - pointId: reach-43
+    displayName: "43\u3000\u7D50\u6676\u306E\u5009\u5EAB"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach43.unity
+  - pointId: reach-44
+    displayName: "44\u3000\u5869\u713C\u304D\u7AAF"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach44.unity
+  - pointId: reach-45
+    displayName: "45\u3000\u5CAC\u306E\u5927\u706F\u53F0\u30FB\u9E93"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach45.unity
+  - pointId: reach-46
+    displayName: "46\u3000\u6CB9\u5DEE\u3057\u306E\u968E"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach46.unity
+  - pointId: reach-47
+    displayName: "47\u3000\u5272\u308C\u305F\u96C6\u5149\u93E1"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach47.unity
+  - pointId: reach-48
+    displayName: "48\u3000\u6F6E\u706F\u306E\u706B\u5BA4"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach48.unity
+  - pointId: reach-49
+    displayName: "49\u3000\u661F\u6E21\u308A\u9AD8\u539F\u30FB\u96F2\u306E\u7267\u5834"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach49.unity
+  - pointId: reach-50
+    displayName: "50\u3000\u8FF7\u3044\u7F8A\u306E\u67F5"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach50.unity
+  - pointId: reach-51
+    displayName: "51\u3000\u98A8\u898B\u306E\u4E18"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach51.unity
+  - pointId: reach-52
+    displayName: "52\u3000\u7267\u7B1B\u306E\u95A2\u6240"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach52.unity
+  - pointId: reach-53
+    displayName: "53\u3000\u7A7A\u4E2D\u6C34\u8DEF"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach53.unity
+  - pointId: reach-54
+    displayName: "54\u3000\u96E8\u53D7\u3051\u306E\u5EAD"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach54.unity
+  - pointId: reach-55
+    displayName: "55\u3000\u9006\u6D41\u306E\u6A0B"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach55.unity
+  - pointId: reach-56
+    displayName: "56\u3000\u96F2\u4E0A\u306E\u8CAF\u6C34\u5854"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach56.unity
+  - pointId: reach-57
+    displayName: "57\u3000\u98A8\u8ECA\u306E\u5C3E\u6839"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach57.unity
+  - pointId: reach-58
+    displayName: "58\u3000\u5E06\u5E03\u306E\u5E72\u3057\u5834"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach58.unity
+  - pointId: reach-59
+    displayName: "59\u3000\u6B6F\u8ECA\u5C0F\u5C4B"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach59.unity
+  - pointId: reach-60
+    displayName: "60\u3000\u56DB\u3064\u7FBD\u306E\u5927\u98A8\u8ECA"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach60.unity
+  - pointId: reach-61
+    displayName: "61\u3000\u51CD\u3063\u305F\u5CE0"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach61.unity
+  - pointId: reach-62
+    displayName: "62\u3000\u5439\u96EA\u306E\u907F\u96E3\u6240"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach62.unity
+  - pointId: reach-63
+    displayName: "63\u3000\u6C37\u67F1\u306E\u6E21\u308A"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach63.unity
+  - pointId: reach-64
+    displayName: "64\u3000\u971C\u306E\u7826"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach64.unity
+  - pointId: reach-65
+    displayName: "65\u3000\u5929\u6587\u53F0\u306E\u5916\u8F2A"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach65.unity
+  - pointId: reach-66
+    displayName: "66\u3000\u65E5\u6642\u8A08\u306E\u5EAD"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach66.unity
+  - pointId: reach-67
+    displayName: "67\u3000\u5B50\u5348\u7DDA\u306E\u56DE\u5ECA"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach67.unity
+  - pointId: reach-68
+    displayName: "68\u3000\u5929\u7403\u5100\u306E\u9593"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach68.unity
+  - pointId: reach-69
+    displayName: "69\u3000\u661F\u56F3\u306E\u9802\u30FB\u767B\u308A\u53E3"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach69.unity
+  - pointId: reach-70
+    displayName: "70\u3000\u6D41\u661F\u306E\u89B3\u6E2C\u53F0"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach70.unity
+  - pointId: reach-71
+    displayName: "71\u3000\u5317\u6975\u661F\u306E\u93E1"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach71.unity
+  - pointId: reach-72
+    displayName: "72\u3000\u661F\u6E21\u308A\u306E\u6295\u5F71\u53F0"
+    areaScenePath: Assets/Scenes/LongExpedition/Reach72.unity
   unloadDepartureOnTravel: 1
   groundLayers:
     serializedVersion: 2
@@ -9385,6 +9682,19 @@ MonoBehaviour:
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 4294967291
+--- !u!114 &1606096600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1606096585}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ff765c71a8e2adb872dff6bdf6427f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionTutorial3D
+  autosave: {fileID: 751845505}
 --- !u!1 &1633974291
 GameObject:
   m_ObjectHideFlags: 0
@@ -9929,6 +10239,486 @@ MonoBehaviour:
         width: 220
         height: 448
       displayName: "24\u3000\u6681\u9418\u306E\u796D\u58C7"
+  - scenePath: Assets/Scenes/LongExpedition/Reach25.unity
+    shape:
+      areaId: reach-25
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 10752
+        width: 220
+        height: 448
+      displayName: "25\u3000\u6F6E\u706F\u8AF8\u5CF6\u30FB\u6F02\u7740\u6D5C"
+  - scenePath: Assets/Scenes/LongExpedition/Reach26.unity
+    shape:
+      areaId: reach-26
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 11200
+        width: 220
+        height: 448
+      displayName: "26\u3000\u5E72\u6F6E\u306E\u7802\u5DDE"
+  - scenePath: Assets/Scenes/LongExpedition/Reach27.unity
+    shape:
+      areaId: reach-27
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 11648
+        width: 220
+        height: 448
+      displayName: "27\u3000\u5272\u308C\u305F\u6551\u547D\u8247"
+  - scenePath: Assets/Scenes/LongExpedition/Reach28.unity
+    shape:
+      areaId: reach-28
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 12096
+        width: 220
+        height: 448
+      displayName: "28\u3000\u6E80\u3061\u6F6E\u306E\u6C34\u9580"
+  - scenePath: Assets/Scenes/LongExpedition/Reach29.unity
+    shape:
+      areaId: reach-29
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 12544
+        width: 220
+        height: 448
+      displayName: "29\u3000\u6D77\u85FB\u306E\u990A\u6B96\u68DA"
+  - scenePath: Assets/Scenes/LongExpedition/Reach30.unity
+    shape:
+      areaId: reach-30
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 12992
+        width: 220
+        height: 448
+      displayName: "30\u3000\u6D6E\u304D\u6A3D\u306E\u6E21\u308A"
+  - scenePath: Assets/Scenes/LongExpedition/Reach31.unity
+    shape:
+      areaId: reach-31
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 13440
+        width: 220
+        height: 448
+      displayName: "31\u3000\u5208\u308A\u53D6\u308A\u5C0F\u5C4B"
+  - scenePath: Assets/Scenes/LongExpedition/Reach32.unity
+    shape:
+      areaId: reach-32
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 13888
+        width: 220
+        height: 448
+      displayName: "32\u3000\u7DB2\u5E72\u3057\u7826"
+  - scenePath: Assets/Scenes/LongExpedition/Reach33.unity
+    shape:
+      areaId: reach-33
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 14336
+        width: 220
+        height: 448
+      displayName: "33\u3000\u6C88\u90FD\u306E\u5C4B\u6839\u9053"
+  - scenePath: Assets/Scenes/LongExpedition/Reach34.unity
+    shape:
+      areaId: reach-34
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 14784
+        width: 220
+        height: 448
+      displayName: "34\u3000\u9B5A\u5E02\u5834\u306E\u6C34\u8DEF"
+  - scenePath: Assets/Scenes/LongExpedition/Reach35.unity
+    shape:
+      areaId: reach-35
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 15232
+        width: 220
+        height: 448
+      displayName: "35\u3000\u534A\u9418\u306E\u5E83\u5834"
+  - scenePath: Assets/Scenes/LongExpedition/Reach36.unity
+    shape:
+      areaId: reach-36
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 15680
+        width: 220
+        height: 448
+      displayName: "36\u3000\u6C88\u3093\u3060\u5E02\u5E81\u820E"
+  - scenePath: Assets/Scenes/LongExpedition/Reach37.unity
+    shape:
+      areaId: reach-37
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 16128
+        width: 220
+        height: 448
+      displayName: "37\u3000\u5E06\u8239\u306E\u5893\u5834"
+  - scenePath: Assets/Scenes/LongExpedition/Reach38.unity
+    shape:
+      areaId: reach-38
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 16576
+        width: 220
+        height: 448
+      displayName: "38\u3000\u7ADC\u9AA8\u306E\u629C\u3051\u9053"
+  - scenePath: Assets/Scenes/LongExpedition/Reach39.unity
+    shape:
+      areaId: reach-39
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 17024
+        width: 220
+        height: 448
+      displayName: "39\u3000\u8239\u9577\u306E\u6D77\u56F3\u5BA4"
+  - scenePath: Assets/Scenes/LongExpedition/Reach40.unity
+    shape:
+      areaId: reach-40
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 17472
+        width: 220
+        height: 448
+      displayName: "40\u3000\u65D7\u8266\u306E\u7532\u677F"
+  - scenePath: Assets/Scenes/LongExpedition/Reach41.unity
+    shape:
+      areaId: reach-41
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 17920
+        width: 220
+        height: 448
+      displayName: "41\u3000\u767D\u3044\u5869\u7530"
+  - scenePath: Assets/Scenes/LongExpedition/Reach42.unity
+    shape:
+      areaId: reach-42
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 18368
+        width: 220
+        height: 448
+      displayName: "42\u3000\u98A8\u3055\u3089\u3057\u306E\u7566"
+  - scenePath: Assets/Scenes/LongExpedition/Reach43.unity
+    shape:
+      areaId: reach-43
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 18816
+        width: 220
+        height: 448
+      displayName: "43\u3000\u7D50\u6676\u306E\u5009\u5EAB"
+  - scenePath: Assets/Scenes/LongExpedition/Reach44.unity
+    shape:
+      areaId: reach-44
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 19264
+        width: 220
+        height: 448
+      displayName: "44\u3000\u5869\u713C\u304D\u7AAF"
+  - scenePath: Assets/Scenes/LongExpedition/Reach45.unity
+    shape:
+      areaId: reach-45
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 19712
+        width: 220
+        height: 448
+      displayName: "45\u3000\u5CAC\u306E\u5927\u706F\u53F0\u30FB\u9E93"
+  - scenePath: Assets/Scenes/LongExpedition/Reach46.unity
+    shape:
+      areaId: reach-46
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 20160
+        width: 220
+        height: 448
+      displayName: "46\u3000\u6CB9\u5DEE\u3057\u306E\u968E"
+  - scenePath: Assets/Scenes/LongExpedition/Reach47.unity
+    shape:
+      areaId: reach-47
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 20608
+        width: 220
+        height: 448
+      displayName: "47\u3000\u5272\u308C\u305F\u96C6\u5149\u93E1"
+  - scenePath: Assets/Scenes/LongExpedition/Reach48.unity
+    shape:
+      areaId: reach-48
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 21056
+        width: 220
+        height: 448
+      displayName: "48\u3000\u6F6E\u706F\u306E\u706B\u5BA4"
+  - scenePath: Assets/Scenes/LongExpedition/Reach49.unity
+    shape:
+      areaId: reach-49
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 21504
+        width: 220
+        height: 448
+      displayName: "49\u3000\u661F\u6E21\u308A\u9AD8\u539F\u30FB\u96F2\u306E\u7267\u5834"
+  - scenePath: Assets/Scenes/LongExpedition/Reach50.unity
+    shape:
+      areaId: reach-50
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 21952
+        width: 220
+        height: 448
+      displayName: "50\u3000\u8FF7\u3044\u7F8A\u306E\u67F5"
+  - scenePath: Assets/Scenes/LongExpedition/Reach51.unity
+    shape:
+      areaId: reach-51
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 22400
+        width: 220
+        height: 448
+      displayName: "51\u3000\u98A8\u898B\u306E\u4E18"
+  - scenePath: Assets/Scenes/LongExpedition/Reach52.unity
+    shape:
+      areaId: reach-52
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 22848
+        width: 220
+        height: 448
+      displayName: "52\u3000\u7267\u7B1B\u306E\u95A2\u6240"
+  - scenePath: Assets/Scenes/LongExpedition/Reach53.unity
+    shape:
+      areaId: reach-53
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 23296
+        width: 220
+        height: 448
+      displayName: "53\u3000\u7A7A\u4E2D\u6C34\u8DEF"
+  - scenePath: Assets/Scenes/LongExpedition/Reach54.unity
+    shape:
+      areaId: reach-54
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 23744
+        width: 220
+        height: 448
+      displayName: "54\u3000\u96E8\u53D7\u3051\u306E\u5EAD"
+  - scenePath: Assets/Scenes/LongExpedition/Reach55.unity
+    shape:
+      areaId: reach-55
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 24192
+        width: 220
+        height: 448
+      displayName: "55\u3000\u9006\u6D41\u306E\u6A0B"
+  - scenePath: Assets/Scenes/LongExpedition/Reach56.unity
+    shape:
+      areaId: reach-56
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 24640
+        width: 220
+        height: 448
+      displayName: "56\u3000\u96F2\u4E0A\u306E\u8CAF\u6C34\u5854"
+  - scenePath: Assets/Scenes/LongExpedition/Reach57.unity
+    shape:
+      areaId: reach-57
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 25088
+        width: 220
+        height: 448
+      displayName: "57\u3000\u98A8\u8ECA\u306E\u5C3E\u6839"
+  - scenePath: Assets/Scenes/LongExpedition/Reach58.unity
+    shape:
+      areaId: reach-58
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 25536
+        width: 220
+        height: 448
+      displayName: "58\u3000\u5E06\u5E03\u306E\u5E72\u3057\u5834"
+  - scenePath: Assets/Scenes/LongExpedition/Reach59.unity
+    shape:
+      areaId: reach-59
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 25984
+        width: 220
+        height: 448
+      displayName: "59\u3000\u6B6F\u8ECA\u5C0F\u5C4B"
+  - scenePath: Assets/Scenes/LongExpedition/Reach60.unity
+    shape:
+      areaId: reach-60
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 26432
+        width: 220
+        height: 448
+      displayName: "60\u3000\u56DB\u3064\u7FBD\u306E\u5927\u98A8\u8ECA"
+  - scenePath: Assets/Scenes/LongExpedition/Reach61.unity
+    shape:
+      areaId: reach-61
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 26880
+        width: 220
+        height: 448
+      displayName: "61\u3000\u51CD\u3063\u305F\u5CE0"
+  - scenePath: Assets/Scenes/LongExpedition/Reach62.unity
+    shape:
+      areaId: reach-62
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 27328
+        width: 220
+        height: 448
+      displayName: "62\u3000\u5439\u96EA\u306E\u907F\u96E3\u6240"
+  - scenePath: Assets/Scenes/LongExpedition/Reach63.unity
+    shape:
+      areaId: reach-63
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 27776
+        width: 220
+        height: 448
+      displayName: "63\u3000\u6C37\u67F1\u306E\u6E21\u308A"
+  - scenePath: Assets/Scenes/LongExpedition/Reach64.unity
+    shape:
+      areaId: reach-64
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 28224
+        width: 220
+        height: 448
+      displayName: "64\u3000\u971C\u306E\u7826"
+  - scenePath: Assets/Scenes/LongExpedition/Reach65.unity
+    shape:
+      areaId: reach-65
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 28672
+        width: 220
+        height: 448
+      displayName: "65\u3000\u5929\u6587\u53F0\u306E\u5916\u8F2A"
+  - scenePath: Assets/Scenes/LongExpedition/Reach66.unity
+    shape:
+      areaId: reach-66
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 29120
+        width: 220
+        height: 448
+      displayName: "66\u3000\u65E5\u6642\u8A08\u306E\u5EAD"
+  - scenePath: Assets/Scenes/LongExpedition/Reach67.unity
+    shape:
+      areaId: reach-67
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 29568
+        width: 220
+        height: 448
+      displayName: "67\u3000\u5B50\u5348\u7DDA\u306E\u56DE\u5ECA"
+  - scenePath: Assets/Scenes/LongExpedition/Reach68.unity
+    shape:
+      areaId: reach-68
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 30016
+        width: 220
+        height: 448
+      displayName: "68\u3000\u5929\u7403\u5100\u306E\u9593"
+  - scenePath: Assets/Scenes/LongExpedition/Reach69.unity
+    shape:
+      areaId: reach-69
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 30464
+        width: 220
+        height: 448
+      displayName: "69\u3000\u661F\u56F3\u306E\u9802\u30FB\u767B\u308A\u53E3"
+  - scenePath: Assets/Scenes/LongExpedition/Reach70.unity
+    shape:
+      areaId: reach-70
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 30912
+        width: 220
+        height: 448
+      displayName: "70\u3000\u6D41\u661F\u306E\u89B3\u6E2C\u53F0"
+  - scenePath: Assets/Scenes/LongExpedition/Reach71.unity
+    shape:
+      areaId: reach-71
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 31360
+        width: 220
+        height: 448
+      displayName: "71\u3000\u5317\u6975\u661F\u306E\u93E1"
+  - scenePath: Assets/Scenes/LongExpedition/Reach72.unity
+    shape:
+      areaId: reach-72
+      bounds:
+        serializedVersion: 2
+        x: -110
+        y: 31808
+        width: 220
+        height: 448
+      displayName: "72\u3000\u661F\u6E21\u308A\u306E\u6295\u5F71\u53F0"
 --- !u!1 &1769587023
 GameObject:
   m_ObjectHideFlags: 0
