@@ -159,7 +159,7 @@ namespace Game.Editor
 
         private static JArray Vector(Vector3 value) => new JArray(value.x, value.y, value.z);
 
-        private static Bounds Include(Bounds? current, Bounds local, Matrix4x4 transform)
+        internal static Bounds Include(Bounds? current, Bounds local, Matrix4x4 transform)
         {
             Bounds result = current ?? new Bounds(transform.MultiplyPoint3x4(local.center), Vector3.zero);
             for (int i = 0; i < 8; i++)

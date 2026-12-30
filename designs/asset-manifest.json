@@ -682,8 +682,8 @@
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.mat",
     "target": {
-      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "Ember flask supplies/Supply bottle",
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab",
+      "object": "PLACEHOLDER_Bolt3D",
       "component": "MeshRenderer",
       "property": "m_Materials"
     },
@@ -1405,8 +1405,8 @@
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_SwordTarget3D.mat",
     "target": {
-      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "Ember flask supplies/Supply case",
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Sword target/Body",
       "component": "MeshRenderer",
       "property": "m_Materials"
     },

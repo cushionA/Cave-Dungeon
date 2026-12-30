@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEXT = {".unity", ".prefab", ".asset", ".controller", ".overrideController", ".anim",
         ".mat", ".playable", ".mask", ".signal", ".spriteatlas", ".renderTexture"}
 LOCAL_ID = re.compile(rb"fileID: *(-?\d+), *$")
+VISUAL_FIELD = re.compile(rb"(?m)^ +visualPrefabReference: *\r?\n +\Z")
 STYLES = re.compile(r"""(?:src=|url\(|@import\s+)["'](?:project://database/)?([^"'?#]+)""")
 
 
@@ -28,6 +29,7 @@ class AssetIndex:
         self.guid = {}
         self.paths = {}
         self.refs = defaultdict(list)
+        self.visual_uses = defaultdict(int)
         self.addresses = defaultdict(list)
         self.yaml = set()
         for meta in sorted(metas):
@@ -88,6 +90,10 @@ class AssetIndex:
             if target:
                 local = LOCAL_ID.search(data[max(0, previous - 56):previous])
                 self.add(target, path, line, local[1].decode() if local else None)
+                if (target != path and target.endswith(".prefab") and path.endswith((".unity", ".prefab"))
+                        and match[0].startswith(b"m_AssetGUID:")
+                        and VISUAL_FIELD.search(data[max(0, previous - 128):previous])):
+                    self.visual_uses[target] += 1
 
     def scenes(self, path):
         visited, queue = set(), [path]
@@ -99,17 +105,30 @@ class AssetIndex:
         return sorted(item for item in visited if item.endswith(".unity"))
 
 
+def suggestion(index, path, refs, addresses):
+    if not addresses:
+        return None
+    if path.endswith((".anim", ".mat")):
+        return dict(route="promote", next="同形式の候補を用意し、promote のプレビューで全参照先と互換性を確認")
+    if (path.endswith(".prefab") and refs and index.visual_uses[path] == len(refs)
+            and any("combat-presentation" in entry["labels"] for entry in addresses)):
+        return dict(route="visual", next="visual で外見を比較し、create_visual で作った候補を promote でプレビュー")
+    return None
+
+
 def report(index, rows, row):
     pending = row.get("status") == "pending"
     path = row.get("placeholder" if pending else "path")
     target = row.get("target", {})
     refs = index.refs.get(path, [])
     addresses = index.addresses.get(path, [])
+    hint = suggestion(index, path, refs, addresses) if pending and path else None
     dependents = [item["id"] for item in rows if item != row and path and
                   (item.get("target", {}).get("file") == path or item.get("path") == path
                    or item.get("status") == "pending" and item.get("placeholder") == path)]
     warnings = []
-    if row.get("status") != "file" and not all(target.get(k) for k in ("file", "component", "object", "property")):
+    if (row.get("status") != "file" and not (hint and not target)
+            and not all(target.get(k) for k in ("file", "component", "object", "property"))):
         warnings.append("manual")
     if path and path not in index.guid:
         warnings.append("not-indexed")
@@ -120,9 +139,11 @@ def report(index, rows, row):
             warnings.append("dependent-rows")
         if len(refs) > 1:
             warnings.append("shared")
-        if not any(use["file"] == target.get("file") for use in refs):
+        if target.get("file") and not any(use["file"] == target["file"] for use in refs):
             warnings.append("check-target")
     data = dict(row)
+    if hint:
+        data["suggestion"] = hint
     if "binding" in data:
         data["binding"] = dict(data["binding"], localId=str(data["binding"]["localId"]))
     return dict(**data, current=path, guid=index.guid.get(path), references=refs, addresses=addresses,
@@ -174,10 +195,13 @@ def main():
     parser.add_argument("--check", action="store_true", help="配置済み binding とファイルを照合")
     parser.add_argument("--files", action="store_true", help="未登録の素材もパス・GUID で検索")
     parser.add_argument("--status", choices=["pending", "placed"])
-    parser.add_argument("--warning", help="shared、manual、addressable、dependent-rows など")
+    parser.add_argument("--warning", help="確認項目。manual は代表欄の情報不足、addressable は直接登録")
+    parser.add_argument("--candidate", action="store_true", help="登録済みの交換候補のみ。適用前に promote で要確認")
     parser.add_argument("--html", type=Path, help="絞り込み結果を新規の単独 HTML ファイルに保存")
     parser.add_argument("--json", action="store_true", help="参照行と影響シーンを含む全結果")
     args = parser.parse_args()
+    if args.candidate and (args.check or args.files or args.status == "placed"):
+        parser.error("--candidate は差し替え待ちの台帳を検索するときに指定してください")
     if args.html and (args.json or args.check or args.html.suffix.lower() != ".html"):
         parser.error("--html には新規 .html を指定し、--json と --check は外してください")
     rows = json.loads((ROOT / "designs/asset-manifest.json").read_text(encoding="utf-8-sig"))
@@ -203,6 +227,8 @@ def main():
         if args.status and row["status"] != args.status:
             continue
         data = report(index, rows, row)
+        if args.candidate and not data.get("suggestion"):
+            continue
         if args.warning and args.warning not in data["warnings"]:
             continue
         if args.query.casefold() in json.dumps(data, ensure_ascii=False).casefold():
@@ -220,7 +246,8 @@ def main():
         for item in results:
             print(item["id"], item["type"], item.get("priority", ""), item["status"],
                   f"参照{len(item['references'])} / シーン{len(item['scenes'])}",
-                  ",".join(item["warnings"]), item["current"] or item.get("target", {}).get("object", ""))
+                  ",".join(item["warnings"]), item["current"] or item.get("target", {}).get("object", ""),
+                  item.get("suggestion", {}).get("route", ""))
         if len(results) == 1:
             print(json.dumps(results[0], ensure_ascii=False, indent=2))
     return 0

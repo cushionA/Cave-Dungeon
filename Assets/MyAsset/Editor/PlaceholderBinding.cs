@@ -275,7 +275,7 @@ namespace Game.Editor
         private static InvalidOperationException Changed(string item) =>
             new InvalidOperationException($"{item} が変更されています。再読込して変更予定を確認してください。");
 
-        private static string Fingerprint(string path)
+        internal static string Fingerprint(string path)
         {
             using var hash = System.Security.Cryptography.SHA256.Create();
             using var file = File.OpenRead(path);

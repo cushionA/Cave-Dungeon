@@ -30,3 +30,20 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(["patch", "data 1.csv"], run.call_args.args[0][-2:])
         self.assertEqual(run.call_args.kwargs["cwd"], cave.ROOT)
         self.assertNotIn("shell", run.call_args.kwargs)
+
+    @patch("cave.subprocess.run")
+    def test_promote_only_runs_explicitly_and_is_not_part_of_check(self, run):
+        run.return_value.returncode = 0
+        self.assertEqual(0, cave.main(["promote", "test", "Assets/Blue metal.mat", "--json"]))
+        self.assertEqual(["tools/asset_promote.py", "test", "Assets/Blue metal.mat", "--json"],
+                         run.call_args.args[0][-4:])
+        self.assertNotIn("promote", cave.COMMANDS)
+
+    @patch("cave.subprocess.run")
+    def test_rehearsal_requires_an_explicit_command_but_combat_is_checked(self, run):
+        self.assertIn("combat", cave.COMMANDS)
+        self.assertNotIn("rehearse", cave.COMMANDS)
+        run.return_value.returncode = 0
+        self.assertEqual(0, cave.main(["rehearse", "--swap", "id", "Assets/A.mat"]))
+        self.assertEqual(["tools/rehearse_assets.py", "--swap", "id", "Assets/A.mat"],
+                         run.call_args.args[0][-4:])

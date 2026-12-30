@@ -12,6 +12,7 @@ def metadata(row):
     data = fields(row, "id feature description type priority status current guid")
     data["target"] = fields(row.get("target") or {}, "file object component property")
     data["binding"] = fields(row.get("binding") or {}, "guid localId")
+    data["suggestion"] = fields(row.get("suggestion") or {}, "route next")
     data["references"] = [fields(item, "file line localId") for item in row.get("references", [])]
     data["addresses"] = [dict(fields(item, "group address file line"), labels=list(map(str, item.get("labels", []))))
                          for item in row.get("addresses", [])]
@@ -51,7 +52,7 @@ button,summary,select{cursor:pointer}
 button{font-weight:600;color:var(--accent);padding-inline:15px}
 button:hover,summary:hover,details[open]>summary{background:var(--tint)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-#filters{display:grid;grid-template-columns:1fr 1.6fr 1.2fr 1.8fr 2fr;gap:12px;margin:20px 0}
+#filters{display:grid;grid-template-columns:1fr 1.4fr 1.2fr 1.5fr 1.6fr 2fr;gap:12px;margin:20px 0}
 label{display:flex;min-width:0;flex-direction:column;gap:4px;font-weight:600}
 label>*{font-size:14px;font-weight:400}
 #search{grid-column:1/-1}
@@ -86,7 +87,6 @@ footer,#empty{text-align:center;padding:24px 0;color:var(--sub)}
 @media(max-width:820px){
  body{padding:16px 3vw}
  #filters{grid-template-columns:1fr 1fr 1fr;gap:8px}
- label:last-child{grid-column:span 2}
  .head{display:none}
  summary{grid-template-columns:auto 1fr auto auto 20px;padding:12px;gap:8px}
  summary span:nth-child(2){grid-row:1;grid-column:1/-1}
@@ -101,6 +101,7 @@ footer,#empty{text-align:center;padding:24px 0;color:var(--sub)}
 <label>優先度<select id="priority"></select></label>
 <label>種類<select id="type"></select></label>
 <label>状態<select id="status"></select></label>
+<label>交換候補<select id="route"></select></label>
 <label>確認項目<select id="warning"></select></label>
 <label>影響するシーン<select id="scene"></select></label>
 </div>
@@ -121,14 +122,16 @@ const byId = id => document.getElementById(id);
 const rows = JSON.parse(byId("assets").textContent);
 const labels = new Map(Object.entries({
   high:"高",medium:"中",low:"低",pending:"差し替え待ち",placed:"配置済み",file:"ファイル",
-  manual:"手動で確認",addressable:"Addressables 登録",shared:"複数の参照",
+  manual:"代表欄の情報不足",addressable:"Addressables 登録",shared:"複数の参照",
+  promote:"Clip・材質",visual:"召喚用外見",
   "check-target":"対象欄を確認","dependent-rows":"関連する行あり","not-indexed":"索引に未登録"
 }));
 const label = v => labels.get(v) || v || "—";
 const priorities = ["high","medium","low"];
 const rank = v => priorities.includes(v) ? priorities.indexOf(v) : 3;
 const normal = text => text.normalize("NFKC").toLowerCase();
-const filters = {priority:r=>[r.priority],type:r=>[r.type],status:r=>[r.status],warning:r=>r.warnings,scene:r=>r.scenes};
+const filters = {priority:r=>[r.priority],type:r=>[r.type],status:r=>[r.status],route:r=>[r.suggestion.route],
+  warning:r=>r.warnings,scene:r=>r.scenes};
 for(const [id,values] of Object.entries(filters)){
   const select = byId(id);
   select.add(new Option("すべて",""));
@@ -148,7 +151,7 @@ function expand(item,row){
   const info=add(item,"div","","info"), fields=add(info,"dl"), links=add(info,"div");
   const target=row.target;
   for(const [name,value] of [
-    ["素材 ID",row.id],["機能",row.feature],["説明",row.description],["ファイル",row.current],
+    ["素材 ID",row.id],["予定確認",row.suggestion.next],["機能",row.feature],["説明",row.description],["ファイル",row.current],
     ["GUID",row.guid],["保存時 ID",row.binding.localId],["差し替え先",target.file],["オブジェクト",target.object],
     ["対象欄",[target.component,target.property].filter(Boolean).join(".")],["確認項目",row.warnings.map(label).join("、")]
   ]) if(value){ add(fields,"dt",name); add(fields,"dd",value); }
@@ -177,7 +180,7 @@ function more(){
     add(name,"b",row.description?.split("。参照元は")[0] || row.current || row.id);
     add(name,"small",row.id);
     const type=add(summary,"span",row.type);
-    add(type,"small",label(row.status));
+    add(type,"small",label(row.status)+(row.suggestion.route?"・交換候補":""));
     for(const [key,title] of [["references","参照"],["scenes","シーン"]])
       add(summary,"span",row[key].length,"n").dataset.label=title;
     item.addEventListener("toggle",()=>{if(item.open && item.childElementCount===1) expand(item,row);});

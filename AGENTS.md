@@ -26,6 +26,8 @@
 
 [制作ガイド](docs/wiki/3D制作.md) の `python3 -B tools/cave.py check` で、保存したシーン・Prefab、技・AI、イベント、UI、素材を一度に検査できます。素材交換の前は `python3 -B tools/cave.py assets <ID> --json` で共有先・連動するID・Addressablesを調べ、[差し替え手順](docs/wiki/アセット管理.md) に従います。Editor が利用できるときは同じプロジェクトの `unity command cave` を使えます。個別の検査と実行時テストの役割は制作ガイドを参照します。
 
+モックから本番への交換では [外見の組み立てと試験交換](docs/wiki/素材交換のリハーサル.md) を確認します。`combat --json` で戦闘用の登録を検査し、既存の登録を引き継ぐ場合は `rehearse` で試験・復元してから `promote` の予定を確認します。
+
 ## 作業別の参照先
 
 | 作業 | 最初に読む資料 | 実装・検証の入口 |
