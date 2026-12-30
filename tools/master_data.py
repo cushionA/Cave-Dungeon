@@ -317,6 +317,7 @@ def ai_components(path, prefabs, templates, scripts, stack=()):
             for target, asset_id, prop, value, pointer in OVERRIDE.findall(doc.text):
                 if asset_id.lower() != source:
                     continue
+                prop = label(prop)
                 if prop == "m_Name" and target == values["_owner"]:
                     name = label(value)
                 if target == component:

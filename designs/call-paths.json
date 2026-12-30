@@ -29014,16 +29014,16 @@
       "verification_hashes": {
         "tools/asset_impact.py": "70d5f4faf1fdf8591f499ba82716970aaa5e3e52a9fa5c0d794e8739e04a0954",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_authoring.py": "d1dd63298134245a2671f2c140826cc12e093810b6590e89528b17ba65330694",
-        "tools/check_ui.py": "66bac303fde3bf376dfc2b33125e2dc842c294109ae5be8706e235ab803acb80",
-        "tools/master_data.py": "f951735a005234aa612f9d41dc86416206f1b6d23e978946ecd55ede2ccb1880",
+        "tools/check_authoring.py": "e8cee7ac679668a6d4d7b842215fd8040f9a5922767856efaed49ad59aa0f429",
+        "tools/check_ui.py": "3b8077c062452eef9380e02baa92ac5cc391db80b8e1978c4ec7ab765cbb5fdb",
+        "tools/master_data.py": "97d2b73e6f5923dba17f1f1580c2166186e5ab1b6dd90ee5fc79ab803f28d936",
         "tools/test_asset_impact.py": "31b2a7835070984d13e98d2a8750325e39851959f9a19551bd40cca2285eea93",
         "tools/test_asset_report.py": "648be11921769128bcc781352196349172f4663421837bceadb072f45a047f47",
         "tools/test_cave.py": "4db4236e80997fe6cc2f725b2f3c1fe2621375c2c05cc7a0d8c8e47cf9c6c4e8",
-        "tools/test_check_authoring.py": "05ca10cd30be9fe513c43a2950a149d360cd35dc19ef0e30dc96342ae06e5b32",
+        "tools/test_check_authoring.py": "be9475d35eab52ed2f7c844c87dd6eecae23562fbf8fd7ec6ba8b186979f8197",
         "tools/test_check_flags.py": "9cad8a1921915c3d64a0c2b639359a3dd00a2ca898befa4b2142c6fa84e07c18",
-        "tools/test_check_ui.py": "d31a0d91a7590636c486b762b3f6347d607c603c364305439d47f2c7b219e0c7",
-        "tools/test_master_data.py": "859db6e62badfd5a7778b1a37b2e192c342231eea8d9eb03b87e83e7cd165432",
+        "tools/test_check_ui.py": "2cc1ebe7c331943ab9f8e4f67ec27839b7b70852c318254d5d115b550cf7d344",
+        "tools/test_master_data.py": "8409cc1ee5f2ee27bcaed484021752a4df3f89f44f43e6ab39839884baff7fc5",
         "tools/test_world.py": "9cece98b39e562c3f78b13600e351f836899f4e9417cbc9eb2b2bc2aad8e67de",
         "tools/world.py": "b6d33f5f06393724503f8491140ceb097f99a1eca2c3905fa2928d2125e6ee55"
       }
@@ -29221,8 +29221,8 @@
       "verification_hashes": {
         "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "75df47c544e1775499314ccf4c7d82f55caff2c50cddbf6ed599336846a16781",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_combat_assets.py": "9ae1a9e23f61329e16ccc1d354125654e8887f2445a3eb44e912025dffa1f525",
-        "tools/test_check_combat_assets.py": "b52568d27266dbd1c26ec7dde77f87b3763cbb98ce4e11e20049f9ab8ca8665d"
+        "tools/check_combat_assets.py": "2b9b77c726ea7ce00a46c68ccbb1a576e0e1b3aa5fba4692a2447090546ee642",
+        "tools/test_check_combat_assets.py": "57a28885531fa3c0aaec0c7b47005e31915d7fa7d5feadd62db1a590dae96828"
       }
     }
   },
@@ -29259,8 +29259,8 @@
       "verification_hashes": {
         "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "5b93da9b3438d52b3ca325fdc9c5f95362142bbdf2b1199d5bb47946ac159326",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_ui.py": "66bac303fde3bf376dfc2b33125e2dc842c294109ae5be8706e235ab803acb80",
-        "tools/test_check_ui.py": "d31a0d91a7590636c486b762b3f6347d607c603c364305439d47f2c7b219e0c7"
+        "tools/check_ui.py": "3b8077c062452eef9380e02baa92ac5cc391db80b8e1978c4ec7ab765cbb5fdb",
+        "tools/test_check_ui.py": "2cc1ebe7c331943ab9f8e4f67ec27839b7b70852c318254d5d115b550cf7d344"
       }
     }
   }

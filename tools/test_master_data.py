@@ -277,7 +277,8 @@ class MasterDataTests(unittest.TestCase):
         other = "5" * 32
         self.asset("Other", other, "AttackInfo", f"  persistentId: {other}\n" + ATTACK)
         for component, prop, pointer in ((81, "attackMotions.Array.data[0].motion", HIT_REF),
-                                         (82, "attacks.Array.data[0]", HIT_REF.replace(HIT, other))):
+                                         (82, "attacks.Array.data[0]", HIT_REF.replace(HIT, other)),
+                                         (82, "'attacks.Array.data[0]'", "{fileID: 0}")):
             with self.subTest(prop=prop):
                 place(component, prop, pointer)
                 self.assertIn("Room.unity", self.invoke("check", fail=True))

@@ -20,7 +20,7 @@ PROJECTILE = "projectile-visual"
 SENTINEL = "combat/summon/cave-sentinel-body"
 
 
-def missing_actor_rows(doc):
+def deployment_rows(doc):
     # 召喚は SpeciesPrefab.prefab に直接割り当てられる。ボスの _directPrefab は NonSerialized。
     boss = doc.kind == "BossEncounter3D"
     name = "phaseAddSpawners" if boss else "speciesPrefabs"
@@ -28,10 +28,20 @@ def missing_actor_rows(doc):
     for row in rows(doc.text, name):
         start = doc.text.index(row, offset)
         offset = start + len(row)
-        if not boss and ref(field(row, "prefab"))[0] != "0":
-            continue
-        if not any(m[1] == "prefabReference" and scalar(m[2]) for m in DIRECT.finditer("    " + row)):
-            yield doc.line + doc.text.count("\n", 0, start), boss
+        line = doc.line + doc.text.count("\n", 0, start)
+        species = field(row, "speciesId") if not boss else ""
+        found = set()
+        indented = "    " + row
+        for match in DIRECT.finditer(indented):
+            role, value = match[1], scalar(match[2])
+            if value and role in ("prefabReference", "visualPrefabReference"):
+                found.add(role)
+                yield line + indented.count("\n", 0, match.start(2)), role, value, species
+        if "prefabReference" not in found and (boss or ref(field(row, "prefab"))[0] == "0"):
+            yield line, "prefabReference", "", species
+        if (species == "cave-sentinel" and "visualPrefabReference" not in found
+                and ref(field(row, "visualPrefab"))[0] == "0"):
+            yield line, "visualPrefabReference", "", species
 
 
 def uses(path, text):
@@ -40,16 +50,19 @@ def uses(path, text):
     for doc in records(text):
         if doc.stripped:
             continue
-        if doc.kind in ("ExpeditionSummonDeployment3D", "BossEncounter3D"):
-            for line, boss in missing_actor_rows(doc):
-                yield path, line, "prefabReference", "", boss
+        deployment = doc.kind in ("ExpeditionSummonDeployment3D", "BossEncounter3D")
+        if deployment:
+            for line, role, value, species in deployment_rows(doc):
+                yield path, line, role, value, doc.kind == "BossEncounter3D", species
         for match in DIRECT.finditer(doc.text):
             role, value = match[1], scalar(match[2])
             if not value or role not in FIELDS:
                 continue
+            if deployment and role in ("prefabReference", "visualPrefabReference"):
+                continue
             if role == "projectilePrefabReference" and re.search(r"^    hasProjectile: 0 *$", doc.text, re.M):
                 continue
-            yield path, doc.line + doc.text.count("\n", 0, match.start(2)), role, value, doc.kind == "BossEncounter3D"
+            yield path, doc.line + doc.text.count("\n", 0, match.start(2)), role, value, doc.kind == "BossEncounter3D", ""
         if doc.kind == "PrefabInstance":
             changes = list(OVERRIDE.finditer(doc.text))
             # 未上書きの prefab は元の Prefab から引き継ぐ可能性がある。
@@ -62,7 +75,7 @@ def uses(path, text):
                 boss = "phaseAddSpawners" in parts
                 direct = (match[1], match[2], ".".join(parts[:-2] + ["prefab"]))
                 if value or (parts[-2] == "prefabReference" and (boss or ("speciesPrefabs" in parts and direct in cleared))):
-                    yield path, doc.line + doc.text.count("\n", 0, match.start(4)), parts[-2], value, boss
+                    yield path, doc.line + doc.text.count("\n", 0, match.start(4)), parts[-2], value, boss, ""
 
 
 def links(text, field_name):
@@ -144,7 +157,7 @@ def links_removed(text, source):
                 yield component
 
 
-def visual_errors(path, address, assets):
+def visual_errors(path, sentinel, assets):
     """番人は Body を動かし、工兵の静止モデルでは本体側の Animator と発射点を使う。"""
     docs = list(records(read(path), assets))
     objects = {d.id: d for d in docs if d.kind == "GameObject" and not d.stripped}
@@ -158,7 +171,6 @@ def visual_errors(path, address, assets):
     # 派生元や入れ子の描画を含む構成は Unity で展開して確認する。
     nested = any(d.kind == "PrefabInstance" for d in docs)
     roots = children["{fileID: 0}"]
-    sentinel = address == SENTINEL
     if len(roots) != 1:
         if not nested or sentinel:
             yield "外見のルート Transform を一つ指定してください。"
@@ -179,8 +191,11 @@ def visual_errors(path, address, assets):
                 continue
             if kind == "Animator":
                 local, key = ref(matches[0].fields.get("m_Controller", ""))
-                if local == "0" or key not in assets or assets[key].suffix not in (".controller", ".overrideController"):
-                    yield "Animator の m_Controller を確認してください。"
+                controller = assets.get(key)
+                if (not controller or controller.suffix not in (".controller", ".overrideController")
+                        or not any(d.id == local and d.kind in ("AnimatorController", "AnimatorOverrideController")
+                                   for d in records(read(controller)))):
+                    yield "Animator の m_Controller の GUID と fileID を確認してください。"
             else:
                 local, key = ref(matches[0].fields.get("m_Script", ""))
                 if local != "11500000" or key not in assets or assets[key].name != kind + ".cs":
@@ -246,10 +261,7 @@ def visual_errors(path, address, assets):
         yield "Body またはその子に有効な MeshRenderer または SkinnedMeshRenderer が必要です。"
 
 
-def check(root=ROOT):
-    errors = []
-    result = []
-    entries, addresses, registered = catalog(root, errors)
+def asset_paths(root):
     assets = {}
     duplicates = set()
     for meta in (root / "Assets").rglob("*.meta"):
@@ -261,6 +273,14 @@ def check(root=ROOT):
             assets[key] = path
     for key in duplicates:
         del assets[key]
+    return assets
+
+
+def check(root=ROOT):
+    errors = []
+    result = []
+    entries, addresses, registered = catalog(root, errors)
+    assets = asset_paths(root)
     prefabs = {key: path for key, path in assets.items() if path.suffix == ".prefab"}
     script = root / "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs"
     scripts = {guid(script): script} if script.is_file() else {}
@@ -269,10 +289,13 @@ def check(root=ROOT):
     references = (use for folder in FOLDERS for file in sorted((root / folder).rglob("*"))
                   if file.suffix in (".asset", ".unity", ".prefab") and file.is_file()
                   for use in uses(file.relative_to(root).as_posix(), read(file)))
-    for path, line, role, key, boss in references:
+    for path, line, role, key, boss, species in references:
         prefix = f"{path}:{line} {role} {key}"
         row = dict(path=path, line=line, field=role, guid=key)
         result.append(row)
+        if not key and role == "visualPrefabReference":
+            errors.append(f"{prefix} 番人の表示用 Prefab がありません。visualPrefab または visualPrefabReference を指定してください。")
+            continue
         if not key:
             required = "phaseAddSpawners の prefabReference" if boss else "speciesPrefabs の prefab または prefabReference"
             errors.append(f"{path}:{line} {required} に本体 Prefab を指定してください。")
@@ -299,9 +322,10 @@ def check(root=ROOT):
             continue
         group, address, assigned, schemas = entries[key][0]
         row.update(group=group, address=address, labels=sorted(assigned))
-        if role == "visualPrefabReference" and key not in checked_visuals:
-            checked_visuals.add(key)
-            errors.extend(f"{prefix}: {row['prefab']} {error}" for error in visual_errors(prefab, address, assets))
+        sentinel = species == "cave-sentinel" or address == SENTINEL
+        if role == "visualPrefabReference" and (key, sentinel) not in checked_visuals:
+            checked_visuals.add((key, sentinel))
+            errors.extend(f"{prefix}: {row['prefab']} {error}" for error in visual_errors(prefab, sentinel, assets))
         if len(schemas) != 1:
             errors.append(f"{prefix}: {group} の BundledAssetGroupSchema の紐付けを確認してください。")
             continue

@@ -12,6 +12,7 @@ import re
 import sys
 
 from check_build_placeholders import GUID
+from check_expedition_scenes import rows
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ("Assets/Scenes", "Assets/MyAsset")
@@ -415,6 +416,17 @@ def inspect(catalog, path, text):
                            ref(config.get(key + ".m_Target", "")) == (target.id, "") for key in active):
                     report(doc, "interaction", "onInteracted",
                            f"同じ物体の {receiver}.{method} を有効な On Interacted に登録してください。", instance=instance)
+            if instance is None and "ExpeditionEventEntry3D" in required:
+                # 同じシーンの入口はストリーミング先の自動検索に含まれない。
+                entry = by_kind["ExpeditionEventEntry3D"]
+                knight = docs.get(ref(entry.fields.get("knight", ""))[0])
+                if knight and not knight.stripped:
+                    inputs = [part for part in components.get(knight.owner, {}).values()
+                              if part.kind == "PlayerCharacterInput3D" and part.fields.get("m_Enabled") == "1"]
+                    if not any(ref(row.strip()) == (doc.id, "") for part in inputs
+                               for row in rows(part.text, "interactionTargets")):
+                        report(entry, "event", "interactionTargets",
+                               f"騎士の PlayerCharacterInput3D を有効にし、操作対象に NpcInteraction3D ({doc.id}) を追加してください。")
             if not required and not active and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"})):
                 report(doc, "interaction", "onInteracted", "操作を受け取るコンポーネントまたは有効な On Interacted を指定してください。", instance=instance)
         if doc.kind in INTERACTION and "NpcInteraction3D" in by_kind:

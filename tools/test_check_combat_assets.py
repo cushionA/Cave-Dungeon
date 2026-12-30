@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import check_combat_assets as combat
-from check_authoring import Catalog, records, ref
+from check_authoring import records, ref
 from check_ui import guid
 
 
@@ -36,9 +36,9 @@ class CombatAssetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         text = (ROOT / GROUP).read_text()
-        cls.prefabs = {key: path.relative_to(ROOT) for path in (ROOT / DATA).rglob("*.prefab")
-                       if (key := guid(path)) and key in text}
-        assets = Catalog(ROOT).assets
+        assets = combat.asset_paths(ROOT)
+        cls.prefabs = {key: path.relative_to(ROOT) for key, path in assets.items()
+                       if path.suffix == ".prefab" and key in text}
         cls.dependencies = {key: assets[key].relative_to(ROOT) for path in (cls.prefabs[SENTINEL], cls.prefabs[BODY], SKIN)
                             for key in re.findall(r"guid: (\w+)", (ROOT / path).read_text()) if key in assets}
 
@@ -228,6 +228,14 @@ class CombatAssetTests(unittest.TestCase):
         self.change(SCENE, "m_AssetGUID: " + BODY, "m_AssetGUID: " + ACTOR)
         self.assertIn("visualPrefabReference", self.errors())
 
+    def test_sentinel_needs_its_visual_even_when_another_species_already_uses_the_asset(self):
+        original = (self.root / SCENE).read_bytes()
+        self.change(SCENE, "m_AssetGUID: " + SENTINEL, "m_AssetGUID: " + BODY)
+        self.assertIn("ShotAnchor", self.errors())
+        (self.root / SCENE).write_bytes(original)
+        self.change(SCENE, "m_AssetGUID: " + SENTINEL, "m_AssetGUID: ''")
+        self.assertIn("visualPrefabReference", self.errors())
+
     def test_sentinel_needs_playback_and_active_direct_children(self):
         path = self.prefabs[SENTINEL]
         docs = list(records((ROOT / path).read_text()))
@@ -240,6 +248,10 @@ class CombatAssetTests(unittest.TestCase):
                 errors = self.errors()
                 self.assertIn(kind, errors)
                 self.assertIn(path.as_posix(), errors)
+        shutil.copyfile(ROOT / path, self.root / path)
+        controller = next(d.fields["m_Controller"] for d in docs if d.kind == "Animator")
+        self.change(path, controller, controller.replace("fileID: " + ref(controller)[0], "fileID: 9100001"))
+        self.assertIn("m_Controller", self.errors())
         for name in ["ShotAnchor", "Body"]:
             node = next(d for d in docs if d.fields.get("m_Name") == name)
             for old, new in [(f"m_Name: {name}", "m_Name: Renamed"), ("m_IsActive: 1", "m_IsActive: 0")]:

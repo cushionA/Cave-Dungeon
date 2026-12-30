@@ -128,6 +128,37 @@ class UiChecks(unittest.TestCase):
         self.assertEqual([], report["errors"])
         self.assertGreater(report["buttons"], 0)
 
+    def test_button_overwritten_before_registration(self):
+        read = check_ui.read
+
+        def overwrite(path):
+            text = read(path)
+            if path.name == "ExpeditionSquadPanel.cs":
+                return text.replace('_close = _panel?.Q<Button>("expedition-close")',
+                                    '_confirm = _panel?.Q<Button>("expedition-close")')
+            return text
+
+        with patch.object(check_ui, "SCREENS", self.real_screens), patch.object(check_ui, "read", overwrite):
+            report = check_ui.check(Path(check_ui.__file__).resolve().parents[1])
+        self.assertIn("expedition-confirm", "\n".join(report["errors"]))
+
+    def test_dynamic_button_names_must_be_unique(self):
+        parse = check_ui.ET.parse
+
+        def duplicate(path):
+            tree = parse(path)
+            for node in tree.iter():
+                if node.get("name") == button:
+                    tree.getroot().append(node)
+                    break
+            return tree
+
+        with patch.object(check_ui, "SCREENS", self.real_screens), patch.object(check_ui.ET, "parse", duplicate):
+            for button in ("prep-tab-items", "config-fps-60"):
+                with self.subTest(button=button):
+                    report = check_ui.check(Path(check_ui.__file__).resolve().parents[1])
+                    self.assertIn(button, "\n".join(report["errors"]))
+
     def test_real_screens_lose_a_button_handler(self):
         root = Path(check_ui.__file__).resolve().parents[1]
         read = check_ui.read

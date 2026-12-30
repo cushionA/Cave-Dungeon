@@ -213,7 +213,12 @@ def button_handlers(controller, key, code, runtime):
         if re.match(CLICK, code[query.end():]):
             bound.add(name)
         elif var:
-            scope = code if var.startswith("_") else block_tail(code, query.end())
+            # 同じブロックで別のボタンを代入した後の購読は、前のボタンには届かない。
+            tail = block_tail(code, query.end())
+            overwrite = re.search(rf"(?:^|;)\s*{var}\s*=\s*\w+\s*\??\.\s*Q\s*<\s*Button\s*>", tail)
+            scope = code if var.startswith("_") else tail
+            if overwrite:
+                scope = tail[:overwrite.start()]
             if re.search(rf"\b{var}{CLICK}", scope) or any(
                     re.search(rf"\b{helper}\s*\(\s*{var}\s*,(?!\s*null\b)", scope) for helper in helpers):
                 bound.add(name)
@@ -288,6 +293,7 @@ def check(root: Path, element: str | None = None) -> dict:
         view = str(path.relative_to(root))
         screens.append({"address": address, "uxml": view, "controllers": controllers})
         bound = set()
+        queried_buttons = set()
         for controller in controllers:
             files = sorted(p for p in (runtime / "UI").glob(controller + ".*") if p.suffix == ".cs")
             if not files:
@@ -300,6 +306,8 @@ def check(root: Path, element: str | None = None) -> dict:
                         matches.append({"address": address, "uxml": view, "name": name, "type": kind,
                                         "script": str(script.relative_to(root)), "line": line})
                     count += 1
+                    if kind == "Button":
+                        queried_buttons.add(name)
                     found = views[path].get(name, [])
                     if len(found) != 1 or (kind != "VisualElement" and kind not in found):
                         errors.append(f"{script.relative_to(root)}:{line}: {view} で {name} ({kind}) が"
@@ -308,9 +316,9 @@ def check(root: Path, element: str | None = None) -> dict:
         for missing in sorted(buttons[path] - bound):
             errors.append(f"{view}: {missing} (Button) の操作を確認してください。"
                           f"取得と clicked の登録を照合できません。対象 {', '.join(controllers)}")
-        for missing in sorted(bound - buttons[path]):
-            if "Button" not in views[path].get(missing, []):
-                errors.append(f"{view}: 登録先の Button {missing} がありません。")
+        for name in sorted(bound - queried_buttons):
+            if views[path].get(name) != ["Button"]:
+                errors.append(f"{view}: 登録先の Button {name} が一意に見つかりません。")
     return {"buttons": sum(len(screen["buttons"]) for screen in screens), "uxml": len(views),
             "screens": screens, "queries": count, "matches": matches, "errors": errors}
 

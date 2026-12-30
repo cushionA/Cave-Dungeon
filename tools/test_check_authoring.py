@@ -145,6 +145,12 @@ class AuthoringTests(unittest.TestCase):
         player = r"m_Enabled: 1(?=\n(?:  .*\n){3}  m_EditorClassIdentifier: .*\.PlayerInput$)"
         self.assert_found(self.mutate(MOCK, player, "m_Enabled: 0"), "event", "knight")
 
+    def test_same_scene_entrance_needs_a_player_interaction_target(self):
+        self.assert_found(self.mutate(MOCK, r"^  - \{fileID: 1995592561\}\n", ""),
+                          "event", "interactionTargets")
+        player = r"m_Enabled: 1(?=\n(?:  .*\n){3}  m_EditorClassIdentifier: .*\.PlayerCharacterInput3D$)"
+        self.assert_found(self.mutate(MOCK, player, "m_Enabled: 0"), "event", "interactionTargets")
+
     def test_event_entry_needs_full_scene_path(self):
         path = SCENES / "ExpeditionMock3DScene.unity"
         self.assert_found(self.mutate(path, r"  eventScenePath: .*", "  eventScenePath: ExpeditionEvent3DScene"),

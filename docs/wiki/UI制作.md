@@ -18,7 +18,7 @@ python3 -B tools/cave.py ui --json
 | アドレス未登録・重複、対象 UXML の GUID 不一致、グループの登録やビルド対象からの除外、カタログにアドレスを含めない設定 | 非同期ロード完了、画面を閉じた後の再読込 |
 | 対象クラスと partial の `Q("名前")`・`Q<T>("名前")`、設定の `Bind`・`BindVolume`・`BindEffect` の直接指定、同名候補の重複 | 文字列の結合・補間、動的に生成する子、クラス名での検索、別のパネル、フォーカスと操作順 |
 
-名前付きの `Button` は一覧を `--json` の各画面の `buttons` に表示する。画面側からも `Q<Button>` の取得と `clicked +=` または `RegisterCallback<ClickEvent>` などの登録をたどる。`Bind`・`RegisterClick`・`BindModeButton`、準備タブ、フレームレートの表にも対応する。コメント、解除、フォーカスだけの処理は登録に数えない。`enabled="false"` や `picking-mode="Ignore" focusable="false"` を指定した要素は除く。
+名前付きの `Button` は一覧を `--json` の各画面の `buttons` に表示する。画面側からも `Q<Button>` の取得と `clicked +=` または `RegisterCallback<ClickEvent>` などの登録をたどる。`Bind`・`RegisterClick`・`BindModeButton`、準備タブ、フレームレートの表にも対応する。準備タブやフレームレートも画面内で名前を一意にする。取得した変数を登録前に別のボタンで上書きしない。コメント、解除、フォーカスだけの処理は登録に数えない。`enabled="false"` や `picking-mode="Ignore" focusable="false"` を指定した要素は除く。
 
 新しい登録方法を使うときは [検査のテスト](../../tools/test_check_ui.py) で正常な例と処理を外した例を確認する。実行時に追加するボタン、無効から有効にするボタン、登録した処理の内容や入力の重複は PlayMode で試す。
 
