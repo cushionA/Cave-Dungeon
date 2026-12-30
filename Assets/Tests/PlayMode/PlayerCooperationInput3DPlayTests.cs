@@ -153,23 +153,34 @@ namespace Game.Tests.PlayMode
             }
 
             _input.SwitchCurrentActionMap("UI");
-            Pad(Vector2.down, false);
             Pad(Vector2.down, true);
+            _devices.currentTime += .42d;
+            Pad(Vector2.down, false);
             Pad(Vector2.zero, false);
             _input.SwitchCurrentActionMap("Player");
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, _companion.ActiveModeIndex);
 
+            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
+            IEnumerator HoldForwardAndReleaseOrder()
+            {
+                InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.F));
+                InputSystem.Update();
+                _devices.currentTime += .42d;
+                InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(_companion.IsCooperating);
+            }
+
+            yield return HoldForwardAndReleaseOrder();
+            Assert.AreEqual(2, _companion.ActiveModeIndex);
             config.shortcutModeBindings[0] = -1;
             _companion.SetAIConfig(config);
-            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
-            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
-            InputSystem.Update();
-            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.F));
-            InputSystem.Update();
-            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
-            InputSystem.Update();
-            yield return new WaitForFixedUpdate();
+            yield return HoldForwardAndReleaseOrder();
             Assert.AreEqual(0, _companion.ActiveModeIndex);
         }
 
