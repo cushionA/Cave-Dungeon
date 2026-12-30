@@ -22,6 +22,7 @@ GUIDES = (
       ("アセット管理", "開発ワークフロー", "ツール一覧", "探索と成長", "テスト戦略")),
     *API_TABLES,
     Path("designs/game-design.md"), Path("designs/dependency-graph.md"),
+    *(Path("designs/sprints") / f"section-{i}.md" for i in range(1, 5)),
     Path("Architect/00_アーキテクチャ概要.md"), Path("Architect/02_ベースキャラクターとアクションシステム.md"),
     *(Path("designs/systems") / f"{name}.md" for name in
       ("AICore", "AIRuleBuilder", "AdvancedAITemplates", "AssetBinding", "BacktrackReward", "BossSystem",

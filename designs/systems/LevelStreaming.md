@@ -7,7 +7,9 @@ Section: 1 — MVP
 
 1. [AreaBoundaryTrigger3D](../../Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs) の `BoxCollider` で騎士の `CharacterController` を検出する。進入方向を指定する場合、2成分は地面のXとZを表す。
 2. [LevelStreamingController](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) に到着先の読込と離脱元の解放を要求する。通行を止める `passageBarrier` を指定した境界では、到着先が利用可能になってから開く。
-3. 先読み中の区画と実際に立ち入った区画を区別する。[地図の訪問記録](MapSystem.md#3d遠征の全体マップ) は床に着いた時点で付く。[境界内で引き返す試験](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs) と [会話・依頼・遭遇](#3d遠征の会話依頼遭遇) も参照。
+3. 先読み中の区画と実際に立ち入った区画を区別する。[地図の訪問記録](MapSystem.md#3d遠征の全体マップ) は床に着いた時点で付く。[会話・依頼・遭遇](#3d遠征の会話依頼遭遇) も区画の利用状態を確認する。
+
+[境界を出る前に引き返す試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs) は `AuthoredReturnBoundary_ReversingInsideOverlapRestoresThePassage`。境界内で待つ場合は [滞在中の再試行](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs) で確認する。
 
 ## 履歴｜旧2Dの境界と先読みの設計
 

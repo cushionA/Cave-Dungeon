@@ -93,6 +93,7 @@ class ReferenceLinkTests(unittest.TestCase):
 
     def test_design_guides_check_current_routes_alongside_versioned_2d_sources(self):
         guides = ("designs/game-design.md", "designs/dependency-graph.md",
+                  *(f"designs/sprints/section-{i}.md" for i in range(1, 5)),
                   "designs/systems/AICore.md", "designs/systems/CoopAction.md",
                   "Architect/02_ベースキャラクターとアクションシステム.md")
         for guide in guides:

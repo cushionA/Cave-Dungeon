@@ -129,7 +129,7 @@
 | 魔物との共闘 | 呼んだ仲間が自分で戦い、騎士の指示に応じる。召喚魔物の耐久や再出撃は個別に調整する。 | [探索編成と臨時増援](systems/SummonSystem.md) は人数とコストで決まる。旧召喚魔法の固定2枠は遠征の人数上限に使わない。 |
 | 探索と個人の成長 | 手作りのエリアをつなぎ、装備・魔法・移動能力の発見、能力による経路開通、ショートカットと再訪を残す。レベルと能力値振り分け、武器・盾・魔物のコア、持ち替えと装備重量が騎士の戦い方を変える。 | [能力ゲート](systems/GateSystem.md#3d遠征の一時能力ゲート) は再訪時の能力を調べる。[再訪報酬の自動表示](systems/BacktrackReward.md) と [属性で開く扉](systems/ElementalGate.md) は3Dで未接続。 |
 | 経済と拠点 | 通貨・消耗品・ショップ、死亡時の通貨損失（従来値20%）、セーブポイントでの回復とファストトラベルを引き継ぐ。チェックポイントから再開したときも、解放した魔物と探索編成を復元する。 | [再挑戦](systems/SaveSystem.md#3d遠征の敗北からの再挑戦) では、未保存の売買を取り消してから [通貨の損失](systems/CurrencySystem.md#デスペナルティ) を一度だけ計算する。 |
-| やり込み | 二周目のボス召喚を新たな目標に置く。ボスラッシュ、タイムアタック、シスターのAIプリセットによる最適化は既存のチャレンジ案として残す。 | [工兵訓練の突破戦](systems/ChallengeMode.md) で時間と [自己記録](systems/Leaderboard.md) を比べる。連戦と耐久戦は別の案。 |
+| やり込み | 二周目のボス召喚を新たな目標に置く。シスターの戦術や編成を変え、同じ課題で自己記録を狙う。 | [工兵訓練の突破戦](systems/ChallengeMode.md) でタイムアタックに挑み、[自己記録](systems/Leaderboard.md) を比べる。ボスラッシュと耐久戦は案として残す。 |
 
 ## セクション一覧
 
@@ -174,7 +174,7 @@
 
 戦闘・成長には既存のSoAデータ、GameManager、入力・装備・魔法・インベントリ・UIを使う。[AIの観測と行動](systems/AIDataFlow3D.md) や [ボスのフェーズ管理](systems/BossSystem.md#3d遭遇での設定) を遠征の遭遇に組み込む。2D物理、タイルマップ、固定召喚枠は従来の2D試作で使った。個々の召喚に寿命を設ける案は [召喚魔法の固定枠](systems/SummonSystem.md#召喚魔法の固定枠) に残す。3D区画の通行・射線・出現位置・カメラと可変編成は段階1・2で実地確認する。[既存システム設計](dependency-graph.md)・[召喚システム](systems/SummonSystem.md)
 
-タイトルから本編へ進み、遠征中にボスやチャレンジに挑める流れを引き継ぐ。ビルドでは [起動シーン](../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) から遠征のタイトルへ進む。加算ロードするのは [隣接区画](systems/LevelStreaming.md#3dの区画境界)。UIを別シーンで重ねる構成は [初期案](systems/UISystem_Basic.md#設計メモ) に残す。
+タイトルから本編へ進み、遠征中にボスやチャレンジに挑める流れを引き継ぐ。ビルドでは [起動シーン](../Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs) から遠征のタイトルへ進む。[タイトルからの遠征開始](../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs) と [敗北後のタイトルへの復帰](../Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs) では、移動先のシーンを加算ロードする。探索中は [隣接区画](systems/LevelStreaming.md#3dの区画境界) を加算ロードする。UIを別シーンで重ねる構成は [初期案](systems/UISystem_Basic.md#設計メモ) に残す。
 
 3Dの画面では、骸骨騎士、シスター、敵味方、大技の範囲を混戦中も識別できることを優先する。カメラは [3D遠征での調整記録](stage-design-notes.md) を起点に、音声とともに場面ごとに調整する。既存の範囲は手作りダンジョン、騎士一人の直接操作、拾得型の能力成長で、オンラインマルチ・ランダム生成・クラフト・スキルツリーは対象外。
 
