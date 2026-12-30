@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 894a8a24ad0843f8b76c8795c5f276d6, type: 3}
+  m_Name: Reach66Shop
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionShopCatalog3D
+  listings:
+  - itemId: 4101
+    category: 3
+    displayName: "\u56DE\u5FA9\u85AC"
+    buyPrice: 6
+    maxStack: 99
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: 3892f7909c8990779b98f54c9895931e, type: 2}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 1
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 2
+    listingId: 4101
+  - itemId: 4102
+    category: 3
+    displayName: "\u706B\u708E\u74F6"
+    buyPrice: 8
+    maxStack: 99
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: 38f7071a984e93d559c017a83a1b91fc, type: 2}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 1
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 2
+    listingId: 4102
+  - itemId: 4103
+    category: 3
+    displayName: "\u30B7\u30B9\u30BF\u30FC\u306EMP\u85AC"
+    buyPrice: 10
+    maxStack: 99
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: ea7701b79524470e9dccbb8552bf0ed8, type: 2}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 1
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 2
+    listingId: 4103

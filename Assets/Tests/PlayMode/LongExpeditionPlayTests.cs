@@ -9,6 +9,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Profiling;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using UnityEngine.TestTools;
@@ -19,6 +20,7 @@ namespace Game.Tests.PlayMode
     {
         private const string k_Entrance = "Assets/Scenes/LongExpedition3D.unity";
         private const int k_Count = 24;
+        private const int k_Total = 72;
         private const float k_Length = 448f;
         private readonly HashSet<GameObject> _vendorSaves = new();
         private string _saveDirectory;
@@ -70,7 +72,7 @@ namespace Game.Tests.PlayMode
                 {
                     yield return save.WaitForPendingSave();
                 }
-                for (int i = 1; i <= k_Count; i++)
+                for (int i = 1; i <= k_Total; i++)
                 {
                     Scene scene = SceneManager.GetSceneByPath(Reach(i));
                     if (scene.isLoaded && _streaming != null && _streaming.Orchestrator.IsLoaded(Reach(i)))
@@ -98,12 +100,17 @@ namespace Game.Tests.PlayMode
             ActorRef knight = _knight.Actor;
             int actorCount = GameManager.Data.Count;
             int previous = 0;
-            for (int i = 1; i < 2 * k_Count; i++)
+            bool measure = System.Environment.GetEnvironmentVariable("CAVE_STREAM_REPORT") == "1";
+            var samples = measure ? new System.Text.StringBuilder(8192) : null;
+            samples?.AppendLine("[ReachStream] pass,reach,loadMs,loadAndReleaseMs,allocatedMiB,reservedMiB,actors");
+            for (int i = 1; i < 2 * k_Total; i++)
             {
-                int number = i <= k_Count ? i : 2 * k_Count - i;
+                int number = i <= k_Total ? i : 2 * k_Total - i;
                 string path = Reach(number);
+                double start = Time.realtimeSinceStartupAsDouble;
                 yield return LoadReach(number);
-                Assert.AreEqual(i > k_Count, GameManager.Flags.GetLocalFlag(path, flag), path);
+                double loaded = Time.realtimeSinceStartupAsDouble;
+                Assert.AreEqual(i > k_Total, GameManager.Flags.GetLocalFlag(path, flag), path);
                 GameManager.Flags.SetLocalFlag(path, flag, true);
                 Assert.AreEqual(knight, _knight.Actor);
                 Assert.AreEqual(_entrance, _knight.gameObject.scene);
@@ -112,13 +119,22 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(areas.IsAvailableArea(Reach(previous)), Reach(previous));
                     yield return UnloadReach(previous);
                 }
+                if (measure)
+                {
+                    double released = Time.realtimeSinceStartupAsDouble;
+                    double allocated = Profiler.GetTotalAllocatedMemoryLong() / 1048576d;
+                    double reserved = Profiler.GetTotalReservedMemoryLong() / 1048576d;
+                    samples.AppendLine(System.FormattableString.Invariant(
+                        $"{i},{number},{(loaded - start) * 1000:F1},{(released - start) * 1000:F1},{allocated:F1},{reserved:F1},{GameManager.Data.Count}"));
+                }
                 previous = number;
             }
+            if (measure) { Debug.Log(samples.ToString()); }
             Assert.IsTrue(_streaming.RequestAreaLoad(areas.PersistentScene));
             yield return UnloadReach(previous);
             Assert.AreEqual(actorCount, GameManager.Data.Count);
             Assert.AreEqual(k_Entrance, GameManager.Flags.CurrentMapId);
-            for (int i = 1; i <= k_Count; i++)
+            for (int i = 1; i <= k_Total; i++)
             {
                 Assert.IsFalse(SceneManager.GetSceneByPath(Reach(i)).isLoaded, Reach(i));
             }
@@ -230,7 +246,7 @@ namespace Game.Tests.PlayMode
             try
             {
                 yield return ExpeditionMock3DScenePlayTests.CheckDistantMapPin(All<ExpeditionWorldMap3D>(_entrance).Single(),
-                    _knight.GetComponent<PlayerInput>(), mouse);
+                    _knight.GetComponent<PlayerInput>(), mouse, k_Total);
             }
             finally { InputSystem.RemoveDevice(mouse); }
         }
@@ -251,8 +267,8 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 Label camp = root.Q<Label>("map-area-0");
                 Assert.That(camp.text, Does.Contain("現在地"));
-                Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/25"));
-                Assert.IsNotNull(root.Q<Label>("map-area-24"));
+                Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/73"));
+                Assert.IsNotNull(root.Q<Label>("map-area-72"));
                 Rect visible = camp.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound;
                 Assert.IsTrue(visible.Contains(camp.worldBound.center), $"表示領域 {visible}、野営地 {camp.worldBound}");
             }
@@ -319,11 +335,11 @@ namespace Game.Tests.PlayMode
             ExpeditionFastTravelPoint3D first = All<ExpeditionFastTravelPoint3D>(SceneManager.GetSceneByPath(Reach(1))).Single();
             PlaceAt(first.transform.position.z, first.transform.position.x + 0.8f);
             Assert.IsTrue(travel.TryOpen(first));
-            Assert.IsFalse(travel.TryTravel("reach-24"));
+            Assert.IsFalse(travel.TryTravel("reach-72"));
             travel.Close();
 
-            yield return LoadReach(k_Count);
-            ExpeditionFastTravelPoint3D last = All<ExpeditionFastTravelPoint3D>(SceneManager.GetSceneByPath(Reach(k_Count))).Single();
+            yield return LoadReach(k_Total);
+            ExpeditionFastTravelPoint3D last = All<ExpeditionFastTravelPoint3D>(SceneManager.GetSceneByPath(Reach(k_Total))).Single();
             PlaceAt(last.transform.position.z, last.transform.position.x + 0.8f);
             yield return UnloadReach(1);
             yield return All<ExpeditionAutosave3D>(_entrance).Single().WaitForPendingSave();
@@ -332,13 +348,13 @@ namespace Game.Tests.PlayMode
             ExpeditionSavePoint3D.PlaceKnight(sister, _knight.transform.position + Vector3.right * 2, Quaternion.identity);
             Assert.IsTrue(travel.TryOpen(last));
             Assert.IsTrue(travel.TryTravel("reach-01"));
-            Assert.IsTrue(_streaming.Orchestrator.IsAvailableArea(Reach(k_Count)));
+            Assert.IsTrue(_streaming.Orchestrator.IsAvailableArea(Reach(k_Total)));
             yield return new WaitUntil(() => !travel.IsTraveling, System.TimeSpan.FromSeconds(10),
                 () => Assert.Fail("第一区画への転移が完了しませんでした。"));
             Assert.IsFalse(travel.IsOpen);
             Assert.AreEqual(Reach(1), GameManager.Flags.CurrentMapId);
             Assert.That(_knight.Motor.FeetPosition.z, Is.EqualTo(30f).Within(.2f));
-            yield return WaitForRelease(k_Count);
+            yield return WaitForRelease(k_Total);
             Assert.IsTrue(_streaming.Orchestrator.IsAvailableArea(Reach(1)));
             yield return SettleParty();
             Assert.AreEqual(Reach(1), sister.Motor.Ground.Surface?.gameObject.scene.path);

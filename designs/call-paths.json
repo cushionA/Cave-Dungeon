@@ -27949,15 +27949,40 @@
     "feature": "LongExpedition3D",
     "path": {
       "key": "stream-long-expedition-3d",
-      "title": "暁鐘遠征で24区画をつなぎ、仕掛け・戦闘・転移・踏破を保存する",
+      "title": "暁鐘遠征、潮灯諸島、星渡り高原の72区画をつなぎ、仕掛け・戦闘・転移・踏破を保存する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.ApplyRequestedSlot",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs",
+          "symbol": "ExpeditionTutorial3D.BeginTraining",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/ExpeditionTutorialBindings.cs",
+          "symbol": "ExpeditionTutorialBindings.Show",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Tutorial.cs",
+          "symbol": "LongExpeditionBuilder.BuildTutorial",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
           "symbol": "LongExpeditionBuilder.Build",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.cs",
+          "symbol": "LongExpeditionBuilder.ConnectReaches",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
@@ -27965,8 +27990,23 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
+          "symbol": "LongExpeditionRoute.ForEachRoad",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs",
           "symbol": "LongExpeditionBuilder.RegisterFloor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs",
+          "symbol": "LongExpeditionBuilder.PlaceReachWall",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Scenery.cs",
+          "symbol": "LongExpeditionBuilder.Strand",
           "kind": "call"
         },
         {
@@ -27977,6 +28017,26 @@
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
           "symbol": "LongExpeditionBuilder.AddCombat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Errands.cs",
+          "symbol": "LongExpeditionBuilder.AddErrand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Trade.cs",
+          "symbol": "LongExpeditionBuilder.AddTrade",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs",
+          "symbol": "LongExpeditionBuilder.AddCaptainCourt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs",
+          "symbol": "LongExpeditionBuilder.AddFinale",
           "kind": "call"
         },
         {
@@ -28077,35 +28137,56 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Chapters.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Errands.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。24区画の経路と接続、47回の加算ロードと解放、徒歩での境界往復、読込中の引き返し、工兵2体の出撃、遠距離転移後のシスターの合流、レバーと宝箱の再訪、剣の命中と番人増援、暁鐘の保存、専用タイトルでの再開を確認。約2時間は全探索の経路長と戦闘時間からの推定。",
+      "notes": "Unity 6000.7.0f1、Linux。3章72区画の経路と接続、143回の加算ロードと解放、徒歩での章間往復、転移、訓練場の実入力と省略、日誌での迂回、見張り討伐、火薬の連鎖、配達、行商、18戦の番人と増援の配置、暁鐘・潮灯・星図の個別保存、専用タイトルでの再開を確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "2ab8f6f88016b1762ba019d5b4f9dec68c0f4e46cce3942cb76f01cf944bc7a1",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "933d63e8d3be846f7dd8217df193e2480ce58118548490f8f8b24ca9c71d16c5",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs": "4713eea9d0259a0d02a2a019000a28decf6a98a8da0d9baacec7fe1b952e743c",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "68ebc2ae1bfc8630a4b1e09809c389956f5d773478bb169fcb7197a17e69f2b1",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "df207ebe9e66b788b9a7d308dd3330d8eacc09f50a312622b777c3be2653183b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "1b945200f5558dbb7f82e46370880207bcf65509ebcd2d29f05a19a6ea82fec6",
+        "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs": "c396b58eee5aeb4be6bc61899d8bc4984ded22c5e3e16aeabf590d2a1d7e544b",
+        "Assets/MyAsset/Runtime/Input/ExpeditionTutorialBindings.cs": "b056d86ce256e6145f1b398de2251c6dd57f1bc8c0af8c906a34adf50736da69",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Tutorial.cs": "0881f931bfafabb8056821280df871cb222a0e4c25e3f0d34c1b57a54c011d2c",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "f439c9791380e0c7239ba8b60e50ffc65dbf9c6037b8edf411eaafc62e4b20a2",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "3a933ffba0a32e2a957a3aa583e4a73121c9b71bd4b484360e14d8827ba4513c",
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "9ed5256a81cad7e4d1d1574b71629fb19b99e1b1fd0b264e72bd9108667d6126",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs": "7a195295342c2435a8677969b3dbd3c54547523cb147d52a724c49e9531d273d",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Scenery.cs": "51da1207105a1150bf4af56561d68ff0c047d120cdc71e81e02fb9a8b1a8126c",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "c0ab92568deecedf155a517aab3307eac4b7e3754d833ea164958fd3e14be34a",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "05012daaa274ae3bc5a76c5b18e0255401ea0c9ce647acf63ee299b17ae5fac9",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Errands.cs": "3e57702d488a9d6c11b559322d1fd6038068122b26683c74e353fc15b5fd3243",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Trade.cs": "f368d650c6a8bb857b1c3d652eaab8574ffc844a3bc56eaba0143db904ecf2dc",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs": "9c74b905bab6b9cab643ac14e35f7f2cb4a6a7d8fae787c589d64cc71f784b1a",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "2de24265a2a39725623cef26f6d9a309f2ad031477f3ef5b199dc62bb4419304",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
-        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "ce65506890da721696dfce503f2dda11c490784311e1f1698d1238a3394c91fc",
-        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "1aded68150964a1824069ad49dd13eb23c6d6f581f137291a447cd1ee325adc8",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "fa4dd6a7b080a94bb32064eddcb848ad0ac5804722f9ea84efd5f0852bca35f7",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "58f8974ab565778df8ffb0b85bf1f27e067ab0d6897503b3d725f01a40ca835d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "f57edde95cbfedbd5a9038b498f72f0fbc091ec9fb9f3bbae677885f705415e6",
-        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "f9af80856417418796a929a9d9b3652caa01d3f33a398bbd84dfba4271d79dbd",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "74abae08df079a643795bd135c3e152e35bb8e5375d211b0ba4cd19f873195e7",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "c83ff4d0c3db7e3e15dd2a3e63cd9189d309988a9e462648625de63ad6e2e59b",
         "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8114445798094c01529ee983df279ba3397dd53c871121681abf97a09dd9936a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "bb4a1d7a0dd9914c1c0bcd79ff7a9ea9e8012536074e2c7504452dc20a9b9be7",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "86ab0243d07a3443c78bd3b17c74f3eb160b36dbc09abe36f203594b26f65856",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "5c1701916e7d2c33ac642219a33e23bf55546c25774d3ae77c48e4f2cf196b38",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
         "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "6aa67a199e6166bc8cc2bde6549c95780fd3a9645096ca7f5ec2825faf8fcfe2",
-        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "06578d615e4e51d03c57f0500e4092879323f633876f18fb24a4d3ca41d87d77",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "4c66b6a2516737aefd9baf4b4e8b92ba35b2a4eb5e17c7c6f169336c28e6019f",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "b2f95bf9e5208b597234fb623d40ccf7b66963690e52f99d2ea73aa816d7349b",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "8b72e88df1dad5f396b5e59e3e5e4c24c69fb6e663eb4afd96ca8f5a27b4f4db",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "fb57a9ecd179cedb0d2aaf6432cd27b47c2a608f1f394c21c7c9e0938a8755ab",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "11894ff1306c4da9fdcf109c90991bdfb051f381b78f02cc825e7c0a92d14e2a",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "237b841f10b1dde2dcd83c73d06bcb4b9cadcb16182e8c6bf56720dfb5c032d1",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "0aeb6b6680fab6f59684d190bfa7d2601c7aa5b795f35e196696188485629b81",
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "3af3209da29e7142b9f98479238ecb492ee1a50a3fcaa133fd79679ca93c5ba2"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "13758e8ba432f8a0d8fc8f57fac924910be6f44ce0ecc0ddb7766605bc06c736",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "41ad1ef26277e7d4f03692249288810ea8fccd9b4f189eeac7379f0693322ced",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "d882de45b0c2f7a0d173afc76b0f1bef87aed69305a997d8a049924ba72e0aeb",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Chapters.cs": "043ba5b6623519aed083e92b2c0593427268e2e427c68d20032aee96af104056",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "ac19801af242ae0c033252a1032ccfc04aba297f63f27805344071df9c1c506e",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "1e40c7035d42a8826cd5939ee33a5a71e289dd8f4b6fb5cc1951ed4c774df9e0",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs": "b43cc3cc8986505b94180b1363571e02b318daa4f62c7dcd9fc8a6a6f4718cbd",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Errands.cs": "ea06b2c7fab65e4355f99aeed8a33d6824d269882fb9f302419f6caf1938a892",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs": "0965ced721841e97bdcecbd80792cf809e2b4a4dc126a090cd993dc0a9764f11"
       }
     }
   },

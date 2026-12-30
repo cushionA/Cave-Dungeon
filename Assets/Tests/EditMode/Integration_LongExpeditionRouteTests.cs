@@ -17,11 +17,14 @@ namespace Game.Tests.EditMode
         private static readonly Vector2Int[] s_Directions =
             { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
-        [Test]
-        public void LongExpedition_AuthoredWallsAndRelays_AllowBothRequiredAndFullRoutes()
+        [TestCase(1, 22140, 24820)]
+        [TestCase(25, 22140, 24580)]
+        [TestCase(49, 23460, 25500)]
+        public void LongExpedition_AuthoredWallsAndRelays_AllowBothRequiredAndFullRoutes(
+            int first, int expectedRequired, int expectedFull)
         {
             int required = 0, full = 0;
-            for (int index = 1; index <= 24; index++)
+            for (int index = first; index < first + 24; index++)
             {
                 Scene scene = EditorSceneManager.OpenPreviewScene($"Assets/Scenes/LongExpedition/Reach{index:00}.unity");
                 try
@@ -32,9 +35,9 @@ namespace Game.Tests.EditMode
                 }
                 finally { EditorSceneManager.ClosePreviewScene(scene); }
             }
-            // 第一区画の南端から最終区画の暁鐘まで。区画間の接続路を含む格子中心線の長さ。
-            Assert.AreEqual(22140, required);
-            Assert.AreEqual(24820, full);
+            // 各章の南端から章末の仕掛けまで。区画間の接続路を含む格子中心線の長さ。
+            Assert.AreEqual(expectedRequired, required);
+            Assert.AreEqual(expectedFull, full);
         }
 
         private static (int, int) Measure(Scene scene, int index)
@@ -64,7 +67,8 @@ namespace Game.Tests.EditMode
 
             // 門・討伐柵・隣接床の待機柵は解放後の状態とし、騎士の幅を含む移動範囲に固定壁がないか調べる。
             Bounds[] walls = boxes.Where(box => box.GetComponent<ExpeditionStageFloor3D>() == null
-                && box.name != "Relay gate" && box.name != "Warden seal" && box.name != "Wait for floor")
+                && box.name != "Relay gate" && box.name != "Warden seal" && box.name != "Wait for floor"
+                && box.name != "Chapter gate")
                 .Select(WorldBounds).ToArray();
             bool Clear(Vector2Int a, Vector2Int b)
             {
@@ -100,9 +104,24 @@ namespace Game.Tests.EditMode
             Vector2Int gate = Cell(boxes.Single(box => box.name == "Relay gate"));
             Lever3D[] levers = roots.SelectMany(root => root.GetComponentsInChildren<Lever3D>(true))
                 .OrderBy(item => item.transform.position.z).ToArray();
-            Vector2Int exit = index == 24 ? Cell(levers[2]) : new Vector2Int(0, k_Length);
+            Vector2Int exit = index % 24 == 0 ? Cell(levers[2]) : new Vector2Int(0, k_Length);
             Assert.IsTrue(Clear(gate, exit), scene.name);
-            WorldItemPickup3D cache = roots.SelectMany(root => root.GetComponentsInChildren<WorldItemPickup3D>(true)).Single();
+            if (index < 72) { Assert.IsTrue(Clear(exit, new Vector2Int(0, k_Length)), scene.name); }
+            if (index == 24 || index == 48)
+            {
+                // 踏破しないうちに次の区画を解放してしまわないよう、先読みは章の門を越えた位置から。
+                BoxCollider passage = boxes.Single(box => box.name == "Chapter gate");
+                Assert.Greater(Cell(passage).y, exit.y + 2);
+                BoxCollider north = roots.Single(root => root.name.StartsWith("North ") &&
+                    root.name.EndsWith($"Reach{index + 1:00}.unity")).GetComponent<BoxCollider>();
+                Assert.Greater(WorldBounds(north).min.z, WorldBounds(passage).max.z);
+            }
+            WorldItemPickup3D cache = roots.SelectMany(root => root.GetComponentsInChildren<WorldItemPickup3D>(true))
+                .Single(pickup =>
+                {
+                    using SerializedObject item = new(pickup);
+                    return item.FindProperty("placementId").stringValue == $"long-expedition.{index:00}.cache";
+                });
             Vector2Int first = Cell(levers[0]), second = Cell(levers[1]), chest = Cell(cache);
 
             using SerializedObject seal = new(roots.Single(root => root.name == "Seal").GetComponent<ExpeditionFlagState3D>());
@@ -117,6 +136,9 @@ namespace Game.Tests.EditMode
             }
             Assert.IsFalse(Opens(0), scene.name);
             Assert.IsTrue(Opens(3), scene.name);
+            bool either = index % 4 == 1 || (index > 24 && index % 4 == 3);
+            Assert.AreEqual(either, Opens(1), scene.name);
+            Assert.AreEqual(either, Opens(2), scene.name);
 
             // 同じ交差点でも、訪問した台座・宝箱の組み合わせが違えば別の探索状態になる。
             Queue<(Vector2Int cell, int visited, int distance)> queue = new();

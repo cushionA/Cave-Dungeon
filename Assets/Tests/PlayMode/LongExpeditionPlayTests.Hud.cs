@@ -102,11 +102,11 @@ namespace Game.Tests.PlayMode
             ExpeditionFastTravel3D travel = _knight.GetComponent<ExpeditionFastTravel3D>();
             ExpeditionFastTravelPoint3D home = All<ExpeditionFastTravelPoint3D>(_entrance).Single();
             PlaceAt(home.transform.position.z, home.transform.position.x + .8f);
-            for (int i = 1; i <= k_Count; i++) { GameManager.Flags.SetGlobalFlag($"expedition.fast-travel.visited.reach-{i:00}", true); }
+            for (int i = 1; i <= k_Total; i++) { GameManager.Flags.SetGlobalFlag($"expedition.fast-travel.visited.reach-{i:00}", true); }
             Assert.IsTrue(travel.TryOpen(home));
             VisualElement root = Root<ExpeditionWorldMap3D>();
             Button first = root.Q<Button>("fast-travel-reach-01");
-            Button last = root.Q<Button>("fast-travel-reach-24");
+            Button last = root.Q<Button>("fast-travel-reach-72");
             Button close = root.Q<Button>("fast-travel-close");
             yield return null;
             yield return null;
@@ -116,7 +116,7 @@ namespace Game.Tests.PlayMode
             AssertContrast(first);
             AssertContrast(last);
             AssertContrast(close);
-            for (int reach = 2; reach <= k_Count; reach++)
+            for (int reach = 2; reach <= k_Total; reach++)
             {
                 yield return Tap(GamepadButton.DpadDown);
                 Assert.AreSame(root.Q<Button>($"fast-travel-reach-{reach:00}"), root.focusController.focusedElement, $"第{reach}区画");
@@ -216,10 +216,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator FourthReach_BossHud_AvoidsMinimapAndCycle() => CheckBossHud(4);
 
         [UnityTest]
-        public IEnumerator FinalReach_BossHud_AvoidsMinimapAndCycle() => CheckBossHud(k_Count);
+        public IEnumerator FinalReach_BossHud_AvoidsMinimapAndCycle() => CheckBossHud(k_Total);
 
         private IEnumerator CheckBossHud(int number)
         {
+            if (number > 24) { GameManager.NextPlaythrough.MarkCleared(); }
             yield return LoadReach(number);
             _knight.GetComponent<PlayerInput>().SwitchCurrentActionMap("Player");
             BossEncounter3D encounter = All<BossEncounter3D>(SceneManager.GetSceneByPath(Reach(number))).Single();
@@ -240,11 +241,12 @@ namespace Game.Tests.PlayMode
             VisualElement map = Root<ExpeditionWorldMap3D>().Q("expedition-minimap");
             int hash = encounter.ActiveBoss.ObjectHash;
             int max = GameManager.Data.GetVitalLimits(hash).maxHp;
-            for (int phase = 0; phase < 2; phase++)
+            int count = number == k_Total ? 3 : 2;
+            for (int phase = 0; phase < count; phase++)
             {
-                if (phase == 1)
+                if (phase > 0)
                 {
-                    GameManager.Data.GetResources(hash).currentHp = max / 3;
+                    GameManager.Data.GetResources(hash).currentHp = phase == 1 ? max / 3 : max / 4;
                     yield return new WaitForFixedUpdate();
                 }
                 foreach (int width in new[] { 640, 1280, 1920 })
@@ -259,7 +261,12 @@ namespace Game.Tests.PlayMode
                         Assert.AreEqual(phase, encounter.CurrentPhase);
                         Assert.That(label.text, Does.Contain(encounter.name).And.Contain(encounter.CurrentPhaseName)
                             .And.Contain($"HP {GameManager.Data.GetResources(hash).currentHp}/{max}"));
+                        if (number > 24)
+                        {
+                            Assert.AreEqual(DisplayStyle.Flex, cycle.Q<Button>("next-cycle-open").resolvedStyle.display);
+                        }
                         AssertSeparate(root.panel.visualTree.worldBound, party, cycle, map, boss);
+                        Assert.Greater(boss.worldBound.yMin, cycle.worldBound.yMax, "周回欄の下に番人の情報を表示する");
                         AssertSeparate(boss.worldBound, label, bar);
                         Assert.IsFalse(label.isElided);
                     }

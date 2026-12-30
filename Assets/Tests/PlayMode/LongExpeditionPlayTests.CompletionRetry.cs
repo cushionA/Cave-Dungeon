@@ -25,6 +25,13 @@ namespace Game.Tests.PlayMode
         public IEnumerator VictoryRetry_FinalReach_RetriesWithoutUnlockingCycle() => CheckVictoryRetry(24);
 
         [UnityTest]
+        public IEnumerator VictoryRetry_AfterBell_RetriesHighlandBoss()
+        {
+            GameManager.Flags.SetGlobalFlag(k_CompletionFlag, true);
+            yield return CheckVictoryRetry(52);
+        }
+
+        [UnityTest]
         public IEnumerator VictoryRetry_BellSavedBeforeRetry_ClearsWarning() => CheckVictoryRetry(24, shouldRing: true);
 
         [UnityTest]
@@ -70,8 +77,8 @@ namespace Game.Tests.PlayMode
             AssertNoRetry();
             FlagManager flags = ReadArrivalFlags();
             Assert.AreEqual(cancel == CancelVictory.None, flags.GetLocalFlag(Reach(reach), k_FinalBoss));
-            Assert.AreEqual(shouldRing, flags.GetGlobalFlag(k_CompletionFlag));
-            Assert.AreEqual(shouldRing, GameManager.NextPlaythrough.CanBeginNext);
+            Assert.AreEqual(shouldRing || reach > 24, flags.GetGlobalFlag(k_CompletionFlag));
+            Assert.AreEqual(shouldRing || reach > 24, GameManager.NextPlaythrough.CanBeginNext);
             Assert.IsFalse(store.HasSlotFile(1));
         }
 

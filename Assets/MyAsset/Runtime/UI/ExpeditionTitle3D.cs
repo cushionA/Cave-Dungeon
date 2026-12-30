@@ -526,7 +526,17 @@ namespace Game.Runtime
 
             saves.SetActiveSlot(_requestedSlot);
             if (saves.ActiveSlotIndex != _requestedSlot) { return false; }
-            if (current.Status == ExpeditionSlotStatus.Empty) { return true; }
+            if (current.Status == ExpeditionSlotStatus.Empty)
+            {
+                foreach (GameObject root in world.GetRootGameObjects())
+                {
+                    ExpeditionTutorial3D training = root.GetComponentInChildren<ExpeditionTutorial3D>();
+                    if (training == null) { continue; }
+                    training.BeginTraining();
+                    break;
+                }
+                return true;
+            }
             if (current.SavePointId == null)
             {
                 return ExpeditionLaunch.TryRestoreStart(saves, current, ExpeditionSceneLoading.CanonicalPath(world.path));

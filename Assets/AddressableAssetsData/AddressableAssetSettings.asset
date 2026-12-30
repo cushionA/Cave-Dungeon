@@ -153,6 +153,55 @@ MonoBehaviour:
     - on-demand
     - material
     - prefab
+    - stage-reach-25
+    - stage-reach-26
+    - stage-reach-27
+    - stage-reach-28
+    - stage-reach-29
+    - stage-reach-30
+    - stage-reach-31
+    - stage-reach-32
+    - stage-reach-33
+    - stage-reach-34
+    - stage-reach-35
+    - stage-reach-36
+    - stage-reach-37
+    - stage-reach-38
+    - stage-reach-39
+    - stage-reach-40
+    - stage-reach-41
+    - stage-reach-42
+    - stage-reach-43
+    - stage-reach-44
+    - stage-reach-45
+    - stage-reach-46
+    - stage-reach-47
+    - stage-reach-48
+    - stage-reach-49
+    - stage-reach-50
+    - stage-reach-51
+    - stage-reach-52
+    - stage-reach-53
+    - stage-reach-54
+    - stage-reach-55
+    - stage-reach-56
+    - stage-reach-57
+    - stage-reach-58
+    - stage-reach-59
+    - stage-reach-60
+    - stage-reach-61
+    - stage-reach-62
+    - stage-reach-63
+    - stage-reach-64
+    - stage-reach-65
+    - stage-reach-66
+    - stage-reach-67
+    - stage-reach-68
+    - stage-reach-69
+    - stage-reach-70
+    - stage-reach-71
+    - stage-reach-72
+    - stage-training
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: e914b2dbfe6b772cf96a332fed2a8e8a, type: 2}

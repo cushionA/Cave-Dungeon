@@ -370,11 +370,98 @@ namespace Game.Tests.PlayMode
             AssertSisterStock(175f, 3);
         }
 
-        private IEnumerator LaunchJourney()
+        private const string k_Training = "Assets/Scenes/LongExpeditionTutorial.unity";
+
+        [UnityTest]
+        public IEnumerator LongExpeditionTitle_NewDataTrainsWithLiveControls_ThenResumesInCamp()
         {
+            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                yield return LaunchJourney(skipTraining: false);
+                Scene camp = SceneManager.GetActiveScene();
+                Scene training = SceneManager.GetSceneByPath(k_Training);
+                CharacterActor3D knight = Find<CharacterActor3D>(camp, k_CampKnight);
+                var controller = knight.GetComponent<PlayerCharacterInput3D>();
+                Assert.IsFalse(File.Exists(SlotFile(0)));
+                Assert.IsTrue(training.isLoaded);
+                Assert.AreEqual(camp.GetPhysicsScene(), training.GetPhysicsScene());
+                Assert.That(knight.transform.position.z, Is.EqualTo(-114f).Within(.25f));
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("移動"));
+                yield return Hold(new GamepadState { leftStick = Vector2.up }, 12);
+                Assert.That(knight.transform.position.z, Is.GreaterThan(-114f));
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("右スティック"));
+                yield return Hold(new GamepadState { rightStick = Vector2.up }, 3);
+                yield return Hold(new GamepadState().WithButton(GamepadButton.LeftShoulder), 5);
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("回避"));
+                yield return Hold(new GamepadState().WithButton(GamepadButton.South), 2);
+                yield return new WaitForSeconds(.9f);
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("弱攻撃"));
+                ExplosiveProp3D target = training.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<ExplosiveProp3D>()).Single();
+                ExpeditionSavePoint3D.PlaceKnight(knight, target.transform.position + new Vector3(0, .04f, -1.2f), Quaternion.identity);
+                yield return Hold(new GamepadState().WithButton(GamepadButton.RightShoulder), 2);
+                yield return WaitFor(() => target.HasDetonated, "弱攻撃が訓練の的に当たる");
+                Assert.IsTrue(knight.IsAlive);
+                yield return new WaitForSeconds(.8f);
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("命中"));
+                ExpeditionSavePoint3D.PlaceKnight(knight, new Vector3(0, .04f, -49.75f), Quaternion.identity);
+                yield return new WaitForFixedUpdate();
+                Assert.That(controller.GetInteractionPrompt(out _), Does.Contain("野営地へ出発"));
+                yield return Hold(new GamepadState().WithButton(GamepadButton.East), 10);
+                yield return WaitForTrainingExit(camp);
+                yield return UnloadJourney();
+                yield return LaunchJourney();
+                Assert.IsFalse(SceneManager.GetSceneByPath(k_Training).isLoaded);
+                Assert.AreEqual(k_Journey, GameManager.LevelStreaming.GetSceneKey(GameManager.LevelStreaming.Orchestrator.ActiveScene));
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+
+            IEnumerator Hold(GamepadState state, int frames)
+            {
+                InputSystem.QueueStateEvent(pad, state);
+                yield return null;
+                for (int i = 0; i < frames; i++) { yield return new WaitForFixedUpdate(); }
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+                yield return null;
+            }
+        }
+
+        private IEnumerator WaitForTrainingExit(Scene camp)
+        {
+            yield return WaitFor(() => !SceneManager.GetSceneByPath(k_Training).isLoaded
+                && !GameManager.LevelStreaming.Orchestrator.IsLoaded(k_Training), "訓練場の解放");
+            Assert.AreEqual(k_Journey, GameManager.LevelStreaming.GetSceneKey(GameManager.LevelStreaming.Orchestrator.ActiveScene));
+            CharacterActor3D knight = Find<CharacterActor3D>(camp, k_CampKnight);
+            Assert.That(knight.transform.position.z, Is.InRange(-23f, -5f));
+            yield return Find<ExpeditionAutosave3D>(camp, k_CampSavePoint).WaitForPendingSave();
+            Assert.IsTrue(File.Exists(SlotFile(0)));
+        }
+
+        private IEnumerator LaunchJourney(bool skipTraining = true)
+        {
+            bool fresh = !File.Exists(SlotFile(0));
             yield return LoadTitle(titlePath: k_JourneyTitle);
             Submit(Slot(0));
             yield return WaitFor(() => SceneManager.GetActiveScene().path == k_Journey && !_title.isLoaded, "野営地の起動", timeoutSeconds: 30f);
+            if (!fresh)
+            {
+                Assert.IsFalse(GameManager.LevelStreaming.Orchestrator.IsAreaLoadPending(k_Training));
+                Assert.IsFalse(SceneManager.GetSceneByPath(k_Training).isLoaded);
+                yield break;
+            }
+            Scene camp = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(camp, k_CampKnight);
+            yield return WaitFor(() => GameManager.LevelStreaming.Orchestrator.IsAvailableArea(k_Training)
+                && knight.transform.position.z < -100f && knight.Motor.IsGrounded, "新規データの訓練場");
+            if (!skipTraining) { yield break; }
+            Lever3D lever = SceneManager.GetSceneByPath(k_Training).GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Lever3D>()).Single(item => item.name == "Skip training");
+            ExpeditionSavePoint3D.PlaceKnight(knight, lever.transform.position + new Vector3(0, .04f, -.75f), Quaternion.identity);
+            Assert.IsTrue(lever.GetComponent<NpcInteraction3D>().TryInteract(knight));
+            yield return WaitForTrainingExit(camp);
         }
 
         private IEnumerator UnloadJourney()
@@ -383,6 +470,8 @@ namespace Game.Tests.PlayMode
             if (!camp.isLoaded) { yield break; }
             yield return Find<ExpeditionAutosave3D>(camp, "[PLACEHOLDER] Expedition save point").WaitForPendingSave();
             SceneManager.SetActiveScene(_testScene);
+            Scene training = SceneManager.GetSceneByPath(k_Training);
+            if (training.isLoaded) { yield return SceneManager.UnloadSceneAsync(training); }
             Scene reach = SceneManager.GetSceneByPath(k_FirstReach);
             if (reach.isLoaded) { yield return SceneManager.UnloadSceneAsync(reach); }
             yield return SceneManager.UnloadSceneAsync(camp);

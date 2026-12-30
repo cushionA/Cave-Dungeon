@@ -62,10 +62,13 @@ namespace Game.Tests.EditMode
             {
                 SerializedObject controller = new SerializedObject(All<LevelStreamingController>(scene).Single());
                 SerializedProperty stages = controller.FindProperty("stageAssets");
-                Assert.AreEqual(24, stages.arraySize);
+                Assert.AreEqual(73, stages.arraySize);
+                SerializedProperty training = stages.GetArrayElementAtIndex(72);
+                Assert.AreEqual("training", training.FindPropertyRelative("stageId").stringValue);
+                Assert.AreEqual("Assets/Scenes/LongExpeditionTutorial.unity", training.FindPropertyRelative("scenePath").stringValue);
                 Assert.AreEqual("LongExpedition3D",
                     new SerializedObject(All<ExpeditionSavePoint3D>(scene).Single()).FindProperty("saveFolder").stringValue);
-                for (int i = 1; i <= 24; i++)
+                for (int i = 1; i <= 72; i++)
                 {
                     SerializedProperty stage = stages.GetArrayElementAtIndex(i - 1);
                     Assert.AreEqual(PathOf(i), stage.FindPropertyRelative("scenePath").stringValue);
@@ -97,7 +100,7 @@ namespace Game.Tests.EditMode
                 string prefab = $"{assets}PLACEHOLDER_Long{role}.prefab";
                 Assert.AreSame(shared, Owner(prefab), prefab);
             }
-            for (int i = 1; i <= 24; i++)
+            for (int i = 1; i <= 72; i++)
             {
                 Assert.AreSame(stage, Owner(PathOf(i)), PathOf(i));
                 string floor = $"{assets}Reach{i:00}Floor.mat";
@@ -127,7 +130,7 @@ namespace Game.Tests.EditMode
         public void LongExpedition_EachReach_HasPlayableContentAndReciprocalLinks()
         {
             HashSet<string> rewards = new HashSet<string>();
-            for (int i = 1; i <= 24; i++)
+            for (int i = 1; i <= 72; i++)
             {
                 string path = PathOf(i);
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path), path);
@@ -136,10 +139,29 @@ namespace Game.Tests.EditMode
                 {
                     Assert.IsTrue(scene.GetRootGameObjects().Any(root => root.GetComponent<ExpeditionStageFloor3D>() != null), path);
                     Assert.AreEqual(i % 4 == 0 ? 1 : 0, All<BossEncounter3D>(scene).Count(), path);
-                    Assert.AreEqual(i == 24 ? 3 : 2, All<Lever3D>(scene).Count(), path);
+                    bool fuse = i is 38 or 46 or 58 or 70;
+                    Assert.AreEqual(i % 24 == 0 || fuse ? 3 : 2, All<Lever3D>(scene).Count(), path);
+                    Assert.AreEqual(fuse ? 1 : 0, All<Lever3D>(scene).Count(item => item.name == "Fuse"), path);
+                    bool powder = fuse || i is 28 or 37 or 39 or 40 or 56 or 57 or 59 or 60 or 72;
+                    Assert.AreEqual(powder ? 2 : 0, All<ExplosiveProp3D>(scene).Count(), path);
+                    Assert.AreEqual(i is 34 or 46 or 54 or 66 ? 1 : 0, All<ExpeditionShop3D>(scene).Count(), path);
                     Assert.IsTrue(All<WorldItemPickup3D>(scene).Any(), path);
-                    ExplorationExperience3D discovery = All<ExplorationExperience3D>(scene).Single();
-                    Assert.IsTrue(rewards.Add(new SerializedObject(discovery).FindProperty("rewardId").stringValue), path);
+                    Assert.IsTrue(ExpeditionSceneLoading.IsCatalogScene(path), path);
+                    bool extra = i > 24 && i % 2 == 1;
+                    ExplorationExperience3D[] discoveries = All<ExplorationExperience3D>(scene).ToArray();
+                    Assert.AreEqual(extra ? 2 : 1, discoveries.Length, path);
+                    foreach (ExplorationExperience3D discovery in discoveries)
+                    {
+                        using SerializedObject data = new(discovery);
+                        Assert.IsTrue(rewards.Add(data.FindProperty("rewardId").stringValue), path);
+                    }
+                    Assert.IsTrue(rewards.Contains($"long-expedition.{i:00}.survey"), path);
+                    Assert.AreEqual(extra, rewards.Contains($"long-expedition.{i:00}.record"), path);
+                    if (i > 24)
+                    {
+                        Assert.IsTrue(scene.GetRootGameObjects().Any(root => root.name.EndsWith("Vista")
+                            && root.GetComponent<BoxCollider>().size == new Vector3(20, 6, 1.3f)), path);
+                    }
                     SerializedProperty points = new SerializedObject(All<OrdinaryEnemySpawner3D>(scene).Single()).FindProperty("spawnPoints");
                     Assert.GreaterOrEqual(points.arraySize, 8, path);
                     HashSet<string> ids = new HashSet<string>();
@@ -162,10 +184,91 @@ namespace Game.Tests.EditMode
                         unloads.Add(data.FindProperty("sceneToUnload").stringValue);
                     }
                     if (i > 1) { Assert.Contains(PathOf(i - 1), loads.ToArray(), path); Assert.IsTrue(unloads.Contains(PathOf(i - 1)), path); }
-                    if (i < 24) { Assert.Contains(PathOf(i + 1), loads.ToArray(), path); Assert.IsTrue(unloads.Contains(PathOf(i + 1)), path); }
+                    if (i < 72) { Assert.Contains(PathOf(i + 1), loads.ToArray(), path); Assert.IsTrue(unloads.Contains(PathOf(i + 1)), path); }
                 }
                 finally { EditorSceneManager.ClosePreviewScene(scene); }
             }
+        }
+
+        [TestCase(4, 1, 0)]
+        [TestCase(8, 1, 0)]
+        [TestCase(12, 2, 0)]
+        [TestCase(16, 2, 0)]
+        [TestCase(20, 3, 0)]
+        [TestCase(24, 3, 0)]
+        [TestCase(28, 2, 0)]
+        [TestCase(32, 1, 1)]
+        [TestCase(36, 2, 0)]
+        [TestCase(40, 3, 0)]
+        [TestCase(44, 1, 2)]
+        [TestCase(48, 2, 1)]
+        [TestCase(52, 2, 0)]
+        [TestCase(56, 1, 1)]
+        [TestCase(60, 3, 0)]
+        [TestCase(64, 1, 2)]
+        [TestCase(68, 2, 1)]
+        [TestCase(72, 1, 2)]
+        public void LongExpedition_BossPhases_ActivateEachRegisteredGuardOnce(int reach, int first, int second)
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene(PathOf(reach));
+            try
+            {
+                BossEncounter3D battle = All<BossEncounter3D>(scene).Single();
+                using SerializedObject objective = new(battle);
+                using SerializedObject combat = new(battle.GetComponent<EncounterCombat3D>());
+                using SerializedObject presentation = new(battle.GetComponent<EncounterCues3D>());
+                CharacterActor3D boss = (CharacterActor3D)objective.FindProperty("boss").objectReferenceValue;
+                Assert.AreSame(battle, combat.FindProperty("objective").objectReferenceValue);
+                Assert.AreSame(boss, combat.FindProperty("enemyCommander").objectReferenceValue);
+                Assert.IsTrue(boss.gameObject.activeSelf);
+                string id = objective.FindProperty("bossId").stringValue;
+                Assert.AreEqual($"long-sentinel-{reach / 4:00}", id);
+
+                SerializedProperty team = combat.FindProperty("initialCombatants");
+                Assert.AreEqual(1 + first + second, team.arraySize);
+                HashSet<GameObject> waiting = new();
+                for (int i = 0; i < team.arraySize; i++)
+                {
+                    EncounterCombatant3D fighter = (EncounterCombatant3D)team.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.IsTrue(waiting.Add(fighter.gameObject));
+                    Assert.AreEqual(scene, fighter.gameObject.scene);
+                }
+                Assert.IsTrue(waiting.Remove(boss.gameObject));
+
+                float[] thresholds = second == 0 ? new[] { .5f } : new[] { .7f, .3f };
+                SerializedProperty cues = presentation.FindProperty("cues");
+                SerializedProperty phases = objective.FindProperty("phases");
+                Assert.AreEqual(thresholds.Length, cues.arraySize);
+                Assert.AreEqual(thresholds.Length + 1, phases.arraySize);
+                Game.Core.BossPhaseData[] definitions = Enumerable.Range(0, phases.arraySize)
+                    .Select(i => (Game.Core.BossPhaseData)phases.GetArrayElementAtIndex(i).boxedValue).ToArray();
+                Game.Core.BossControllerLogic controller = new(definitions, id);
+                controller.StartEncounter();
+                HashSet<Vector3> positions = new() { boss.transform.position };
+                for (int wave = 0; wave < thresholds.Length; wave++)
+                {
+                    float hp = thresholds[wave];
+                    Assert.IsFalse(controller.UpdateEncounter(hp + .001f, .02f, 0).transitioned);
+                    Assert.IsTrue(controller.UpdateEncounter(hp, .02f, 0).transitioned);
+                    EncounterCues3D.Cue cue = (EncounterCues3D.Cue)cues.GetArrayElementAtIndex(wave).boxedValue;
+                    Assert.AreEqual(EncounterCueTrigger.BossPhase, cue.trigger);
+                    Assert.AreEqual(controller.CurrentPhase, cue.phase);
+                    Assert.AreEqual(wave == 0 ? first : second, cue.actions.Length);
+                    foreach (EncounterCues3D.CueAction action in cue.actions)
+                    {
+                        Assert.AreEqual(EncounterCueActionType.Arrival, action.type);
+                        Assert.IsTrue(waiting.Remove(action.arrival));
+                        Assert.IsFalse(action.arrival.activeSelf);
+                        Assert.IsTrue(positions.Add(action.arrival.transform.position));
+                        Vector3 post = action.arrival.transform.position - battle.transform.position;
+                        Assert.That(post.x, Is.InRange(-11f, 11f));
+                        Assert.That(post.z, Is.InRange(-19f, 19f));
+                    }
+                }
+                Assert.IsEmpty(waiting);
+                Assert.IsFalse(controller.UpdateEncounter(0f, .02f, 0).transitioned);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
     }
 }
