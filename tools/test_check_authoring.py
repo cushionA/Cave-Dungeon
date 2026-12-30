@@ -73,11 +73,39 @@ class AuthoringTests(unittest.TestCase):
         self.assert_found(self.mutate(path, r"  hitCollider: .*", "  hitCollider: {fileID: 0}"), "reference", "hitCollider")
         self.assert_found(self.mutate(path, r"  m_IsTrigger: 0", "  m_IsTrigger: 1"), "collider", "hitCollider")
 
+    def test_explosion_checks_collider_overrides_per_instance(self):
+        guid = next(key for key, path in self.catalog.assets.items() if path == DATA / "PowderKeg.prefab")
+        prop = next(doc for doc in self.catalog.template(guid).values() if doc.kind == "ExplosiveProp3D")
+        collider = guard.ref(prop.fields["hitCollider"])[0]
+        for field, value in [("m_IsTrigger", "1"), ("m_Enabled", "0")]:
+            with self.subTest(field=field):
+                override = (f"    - target: {{fileID: {collider}, guid: {guid}, type: 3}}\n"
+                            f"      propertyPath: {field}\n      value: {value}\n      objectReference: {{fileID: 0}}\n")
+                issues = self.mutate(REACH, rf"(?=^    - target: .*guid: {guid},)", override)
+                self.assert_found(issues, "collider", "hitCollider")
+                self.assertEqual(len(issues), 1)
+        self.assertEqual(guard.inspect(self.catalog, REACH, REACH.read_text(encoding="utf-8-sig")), [])
+
     def test_trigger_settings_and_destination(self):
         self.assert_found(self.mutate(STREAM, r"  m_IsTrigger: 1", "  m_IsTrigger: 0"), "trigger", "BoxCollider")
         self.assert_found(self.mutate(STREAM, r"  m_IsKinematic: 1", "  m_IsKinematic: 0"), "trigger", "Rigidbody")
         self.assert_found(self.mutate(STREAM, r"  sceneToUnload: .*", "  sceneToUnload: MissingScene"),
                           "scene", "sceneToUnload")
+
+    def test_passage_barrier_is_a_solid_box_when_assigned(self):
+        barrier = re.search(r"  passageBarrier: \{fileID: ([1-9]\d*)\}", REACH.read_text(encoding="utf-8-sig"))[1]
+        pattern = rf"(^--- !u!65 &{barrier}\nBoxCollider:\n(?:  .*\n)*?  m_IsTrigger: )0"
+        self.assert_found(self.mutate(REACH, pattern, r"\g<1>1"), "collider", "passageBarrier")
+
+    def test_event_entry_needs_an_enabled_listener(self):
+        path = SCENES / "ExpeditionMock3DScene.unity"
+        pattern = r"(m_MethodName: Play\n(?:        .*\n)*?        m_CallState: )2"
+        self.assert_found(self.mutate(path, pattern, r"\g<1>0"), "interaction", "onInteracted")
+
+    def test_event_entry_needs_full_scene_path(self):
+        path = SCENES / "ExpeditionMock3DScene.unity"
+        self.assert_found(self.mutate(path, r"  eventScenePath: .*", "  eventScenePath: ExpeditionEvent3DScene"),
+                          "scene", "eventScenePath")
 
     def test_switch_type_and_empty_operation(self):
         path = DATA / "LongExpeditionRelay.prefab"

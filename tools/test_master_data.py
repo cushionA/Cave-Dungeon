@@ -149,6 +149,23 @@ class MasterDataTests(unittest.TestCase):
         scene.write_text(placed.replace("propertyPath: attackRange", "propertyPath: attack"))
         self.assertIn("Room.unity", self.invoke("check", fail=True))
 
+    def test_ai_uses_script_guid_when_editor_class_identifier_is_empty(self):
+        path = self.data / "Foe.prefab"
+        self.meta(path, ACTOR)
+        body = self.document("Foe", "EncounterCombatant3D", f"  attack: {HIT_REF}\n  attackRange: 2\n")
+        body = "%YAML 1.1\n" + body.replace("GameCode::Game.Runtime.EncounterCombatant3D", "")
+        path.write_text(body)
+        ai = json.loads(self.invoke("ai"))
+        self.assertEqual([HIT], [row["attackGuid"] for row in ai])
+        path.write_text(body.replace("attackRange: 2", "attackRange: 0"))
+        self.assertIn("Foe.prefab", self.invoke("check", fail=True))
+
+    def test_ai_rejects_an_unresolved_script_even_with_an_editor_class_identifier(self):
+        path = self.scenes / "Foe.unity"
+        body = self.document("Foe", "EncounterCombatant3D", f"  attack: {HIT_REF}\n  attackRange: 2\n")
+        path.write_text("%YAML 1.1\n" + body.replace("fileID: 11500000", "fileID: 0"))
+        self.assertIn("Foe.unity", self.invoke("check", fail=True))
+
     def test_companion_prefers_persistent_id_and_checks_legacy_slot(self):
         path = self.scenes / "Ally.unity"
 
@@ -176,6 +193,8 @@ class MasterDataTests(unittest.TestCase):
                               ("m_Bits: 256", "m_Bits: 0"), ("speed: 4", "speed: .nan"),
                               ("projectileRadius: 0.2", "projectileRadius: 0"),
                               ("mpCost: 1", "mpCost: 1\n  mpCost: 2"),
+                              ("m_Script: {fileID: 11500000", "m_Script: {fileID: 0"),
+                              ("m_Script: {fileID: 11500000", "m_Script: {fileID: 11500001"),
                               (self.scripts["AttackInfo"], self.scripts["CharacterInfo"])]:
             with self.subTest(after=after):
                 self.first.write_bytes(original)
@@ -232,6 +251,17 @@ class MasterDataTests(unittest.TestCase):
         self.assertIn(b"maxHp: 40", self.second.read_bytes())
         self.invoke("patch", path, "--apply", fail=True)
         self.invoke("check")
+
+    def test_patch_requires_full_apply_option(self):
+        original = self.first.read_bytes()
+        row = next(row for row in self.export() if row["guid"] == HIT)
+        path = self.csv_path([dict(row, mpCost="5")])
+        for option in ("--a", "--app"):
+            with self.subTest(option=option):
+                with self.assertRaises(SystemExit) as error:
+                    self.invoke("patch", path, option)
+                self.assertEqual(2, error.exception.code)
+                self.assertEqual(original, self.first.read_bytes())
 
     def test_rejects_invalid_batch_before_any_write(self):
         originals = [self.first.read_bytes(), self.second.read_bytes()]

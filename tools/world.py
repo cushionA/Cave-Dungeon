@@ -9,7 +9,7 @@ import re
 import sys
 
 import check_flags
-from check_authoring import records, ref, positive
+from check_authoring import barrier_error, records, ref, positive
 from check_expedition_scenes import HUB, REACHES, field, rows
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +34,9 @@ def route(doc):
 def boundary_errors(scenes):
     """LongExpeditionBuilder.Routes の前進・引き返し・退出を全区画で照合する。"""
     hub = HUB.as_posix()
-    paths = sorted(p for p in scenes if Path(p).parent == REACHES and Path(p).stem.startswith("Reach"))
+    # 2 桁以上の連番。100 番以降も 10 番と 11 番の間に挟まない。
+    paths = sorted((p for p in scenes if Path(p).parent == REACHES and Path(p).stem.startswith("Reach")),
+                   key=lambda p: (len(p), p))
     if not paths or hub not in scenes:
         yield f"{hub} または {REACHES} のシーンがありません。"
         return
@@ -68,8 +70,9 @@ def event_errors(scenes):
                     yield f"{path}:{boundary['line']} {key} のシーン {target} が一意に見つかりません。"
         for entry in scene["entries"]:
             target = entry["eventScenePath"]
-            candidates = [target] if target in scenes else by_name.get(target, [])
-            if len(candidates) != 1 or len(scenes[candidates[0]]["playback"]) != 1:
+            if target not in scenes:
+                yield f"{path}:{entry['line']} eventScenePath にイベントシーンの完全パスを指定してください。現在 {target}"
+            elif len(scenes[target]["playback"]) != 1:
                 yield f"{path}:{entry['line']} {target} に ExpeditionEventPlayback3D を一つ配置してください。"
 
 
@@ -125,6 +128,8 @@ def build(root):
                     continue
                 if doc.kind == "AreaBoundaryTrigger3D":
                     scene["routes"].append(route(doc))
+                    if message := barrier_error(doc.fields, ids):
+                        issues.append(f"{path}:{doc.line} {message}")
                 if doc.kind == "ExpeditionWorldMap3D":
                     add_areas(path, doc, areas, issues)
                 if doc.kind == "ExpeditionEventPlayback3D":

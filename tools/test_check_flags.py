@@ -103,6 +103,13 @@ class ScanAssetTests(unittest.TestCase):
         self.assertEqual(check_flags.scan_asset(text), [(4, "story.seal-opened", "global"),
                                                        (20, "room.guard.defeated", "local")])
 
+    def test_prefab_global_flag_array_overrides_exclude_size_and_other_fields(self):
+        data = ("  propertyPath: 'save.milestoneFlags.Array.data[12]'\n  value: 'story.new'\n"
+                "  propertyPath: carryGlobalFlags.Array.data[0]\n  value: story.keep\n"
+                "  propertyPath: milestoneFlags.Array.size\n  value: 13\n"
+                "  propertyPath: unrelated.Array.data[0]\n  value: another\n")
+        self.assertEqual(check_flags.scan_asset(data), [(2, "story.new", "global"), (4, "story.keep", "global")])
+
     def test_autosave_and_carry_over(self):
         text = ("  milestoneFlags:\n  - story.a\n  - 'story.b'\n  victoryFlag: mine.victory\n"
                 "  carryGlobalFlags:\n  - story.c\n  somethingElse:\n  - not.a.flag\n")

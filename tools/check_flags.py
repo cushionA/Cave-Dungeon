@@ -27,6 +27,7 @@ EVENT_SCOPES = {"MarkGlobalFlag": "global", "MarkLocalFlag": "local"}
 
 KEY_LINE = re.compile(r"^(?P<indent>\s*(?:- )?)(?P<key>\w+):(?: (?P<value>.*))?$")
 FLAG_FIELDS = ("flagId", *FIELD_SCOPES)
+OVERRIDE_ARRAY = re.compile(r"(?:^|\.)(?P<field>" + "|".join(GLOBAL_ARRAYS) + r")\.Array\.data\[\d+\]$")
 OVERRIDE_PATH = re.compile(r"(?:^|\.)(?P<field>" + "|".join(FLAG_FIELDS) + r")$")
 
 
@@ -110,10 +111,13 @@ def scan(text: str) -> tuple[list[tuple[int, str, str | None, str]], list[Call]]
             pending = yaml_value(match["value"])
         elif key == "value" and pending:
             prop = OVERRIDE_PATH.search(pending)
+            array = OVERRIDE_ARRAY.search(pending)
             listener = OVERRIDE_CALL.fullmatch(pending)
             value = yaml_value(match["value"])
             if prop and value:
                 found.append((number, value, FIELD_SCOPES.get(prop["field"]), prop["field"]))
+            if array and value:
+                found.append((number, value, "global", array["field"]))
             if listener and target:
                 event, index, name = listener.groups()
                 identity = (target, event, index)

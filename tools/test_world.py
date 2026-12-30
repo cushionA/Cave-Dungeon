@@ -1,6 +1,9 @@
 """マップ、操作によるフラグ、追加読み込みの照合。"""
 
+from pathlib import Path
+import re
 import unittest
+from unittest.mock import patch
 
 import world
 
@@ -41,6 +44,36 @@ class WorldTests(unittest.TestCase):
         scenes = {s["path"]: s for s in self.data["scenes"]}
         scenes[hub] = dict(scenes[hub], routes=[dict(row, direction=0) for row in scenes[hub]["routes"]])
         self.assertIn(hub, "\n".join(world.boundary_errors(scenes)))
+
+    def test_numeric_order_keeps_reach_100_after_the_existing_reaches(self):
+        scenes = {s["path"]: s for s in self.data["scenes"]}
+        extra = (world.REACHES / "Reach100.unity").as_posix()
+        previous = max(p for p in scenes if Path(p).parent == world.REACHES)
+        scenes[extra] = dict(routes=[])
+        broken = {message.split(" ", 1)[0] for message in world.boundary_errors(scenes)}
+        self.assertEqual(broken, {previous, extra})
+
+    def test_passage_barrier_must_not_be_a_trigger(self):
+        path = world.ROOT / world.REACHES / "Reach46.unity"
+        source = path.read_text(encoding="utf-8-sig")
+        barrier = re.search(r"  passageBarrier: \{fileID: ([1-9]\d*)\}", source)[1]
+        changed, count = re.subn(rf"(^--- !u!65 &{barrier}\nBoxCollider:\n(?:  .*\n)*?  m_IsTrigger: )0",
+                                 r"\g<1>1", source, flags=re.M)
+        self.assertEqual(count, 1)
+        read = Path.read_text
+
+        def modified(file, *args, **kwargs):
+            return changed if file == path else read(file, *args, **kwargs)
+
+        with patch.object(Path, "read_text", modified):
+            issues = world.build(world.ROOT)["issues"]
+        self.assertTrue(any("Reach46.unity" in issue and "passageBarrier" in issue for issue in issues), issues)
+
+    def test_event_target_requires_full_path_for_catalog_lookup(self):
+        scenes = {s["path"]: s for s in self.data["scenes"]}
+        path = "Assets/Scenes/ExpeditionMock3DScene.unity"
+        scenes[path] = dict(scenes[path], entries=[dict(line=1, eventScenePath="ExpeditionEvent3DScene")])
+        self.assertIn(path, "\n".join(world.event_errors(scenes)))
 
     def test_event_target_needs_playback(self):
         scenes = {s["path"]: s for s in self.data["scenes"]}

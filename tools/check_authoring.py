@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import math
 from pathlib import Path
@@ -68,6 +68,22 @@ def positive(raw):
         return math.isfinite(float(raw)) and float(raw) > 0
     except ValueError:
         return False
+
+
+def array_size(raw, values):
+    if raw.isdecimal() and len(raw) <= 8 and int(raw) <= len(values):
+        return int(raw)
+    return None
+
+
+def barrier_error(values, objects):
+    local, guid = ref(values.get("passageBarrier", ""))
+    if local == "0":
+        return None
+    box = objects.get(local)
+    if guid or not box or box.kind != "BoxCollider" or (not box.stripped and box.fields.get("m_IsTrigger") != "0"):
+        return "passageBarrier には通行を止める非 Trigger の BoxCollider を指定してください。"
+    return None
 
 
 @dataclass
@@ -198,12 +214,17 @@ def check_settings(catalog, doc, objects, overrides, scene, observed, error):
                     doc.owner != target.owner or target.fields.get("m_Enabled") != "1")):
                 error("collider", key, "非 Trigger の Collider を指定してください。爆発物は同じ物体の有効な Collider を使います。")
 
+    if kind == "AreaBoundaryTrigger3D":
+        if message := barrier_error(values, objects("passageBarrier")):
+            error("collider", "passageBarrier", message)
     if kind in ("AreaBoundaryTrigger3D", "ExpeditionEventEntry3D"):
         keys = ("sceneToLoad", "sceneToUnload") if kind == "AreaBoundaryTrigger3D" else ("eventScenePath",)
         if not any(values.get(key) for key in keys):
             error("scene", keys[0], "対象のシーンを設定してください。")
         for key in keys:
-            if values.get(key) and values[key] not in catalog.scenes:
+            if key == "eventScenePath" and values.get(key) and not values[key].endswith(".unity"):
+                error("scene", key, "イベントシーンには Assets/ から .unity までの完全パスを指定してください。")
+            elif values.get(key) and values[key] not in catalog.scenes:
                 error("scene", key, f"{values[key]} に対応するシーンと .meta を確認してください。")
         if len(keys) == 2 and values.get(keys[0]) and values.get(keys[0]) == values.get(keys[1]):
             error("scene", keys[1], "同じシーンを同時にロード・アンロードできません。")
@@ -237,10 +258,11 @@ def check_settings(catalog, doc, objects, overrides, scene, observed, error):
         event = ".m_PersistentCalls.m_Calls." in prefix
         if not event and key not in ARRAYS:
             continue
-        if not raw.isdecimal() or len(raw) > 8 or int(raw) > len(values):
+        count = array_size(raw, values)
+        if count is None:
             error("array", name, "配列の要素数と保存内容を確認してください。")
             continue
-        for index in range(int(raw)):
+        for index in range(count):
             item = f"{prefix}.data[{index}]"
             if not event:
                 target = reference(item, ARRAYS[key])
@@ -325,13 +347,14 @@ def inspect(catalog, path, text):
             report(doc, "require", name, f"{doc.kind} と同じ物体に {name} を追加してください。", instance=instance)
         if scene and doc.kind == "NpcInteraction3D" and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"})):
             config = flatten(doc) | (overrides or {}).get(doc.id, {})
-            if not positive(config.get("onInteracted.m_PersistentCalls.m_Calls.Array.size", "")):
-                report(doc, "interaction", "onInteracted", "操作を受け取るコンポーネントまたは On Interacted を指定してください。", instance=instance)
+            prefix = "onInteracted.m_PersistentCalls.m_Calls.Array"
+            count = array_size(config.get(prefix + ".size", ""), config) or 0
+            if not any(config.get(f"{prefix}.data[{i}].m_CallState") != "0" for i in range(count)):
+                report(doc, "interaction", "onInteracted", "操作を受け取るコンポーネントまたは有効な On Interacted を指定してください。", instance=instance)
         if doc.kind in INTERACTION and "NpcInteraction3D" in by_kind:
             npc = by_kind["NpcInteraction3D"]
-            configured = npc.fields | (overrides or {}).get(npc.id, {})
             expected, label = INTERACTION[doc.kind]
-            if configured.get("interactionType") != expected:
+            if npc.fields.get("interactionType") != expected:
                 report(npc, "interaction", "interactionType", f"{doc.kind} 用に {label} を選んでください。", instance=instance)
         if doc.kind in ("AreaBoundaryTrigger3D", "ExplorationExperience3D"):
             boxes = [d for d in parts.values() if d.kind == "BoxCollider"]
@@ -358,15 +381,19 @@ def inspect(catalog, path, text):
             if match[2] == guid:
                 key = scalar(match[3])
                 overrides[match[1]][key] = scalar(match[4]) if match[5] == "{fileID: 0}" else match[5]
+        # 元データを共有する別の配置には上書きを波及させない。参照先の Collider や Rigidbody にも適用する。
+        effective = {key: replace(d, fields=d.fields | overrides[key]) if key in overrides else d
+                     for key, d in source.items() if key not in removed_ids}
+        by_owner = defaultdict(dict)
+        for item in effective.values():
+            if item.kind != "GameObject":
+                by_owner[item.owner][item.id] = item
         for part in relevant:
-            if part.id in removed_ids or part.owner not in source or source[part.owner].stripped:
+            if part.id in removed_ids or part.owner not in effective or effective[part.owner].stripped:
                 continue
-            if removed or part.kind in INTERACTION or part.kind == "NpcInteraction3D":
-                parts = {x.id: x for x in source.values()
-                         if x.owner == part.owner and x.kind != "GameObject" and x.id not in removed_ids}
-                check_owner(part, parts, instance, overrides)
+            check_owner(part, by_owner[part.owner], instance, overrides)
             changes = overrides[part.id]
-            check_settings(catalog, part, lambda key: docs if key in changes else source, changes, scene,
+            check_settings(catalog, part, lambda key: docs if key in changes else effective, changes, scene,
                            (instance.id, part.id) in observed_sources,
                            lambda *args: report(part, *args, instance=instance))
 

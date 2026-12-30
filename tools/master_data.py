@@ -102,8 +102,17 @@ class Asset:
         return row
 
 
-def catalog():
-    scripts = {guid(path): path.stem for path in ROOTS[0].rglob("*.cs")}
+def script_kind(doc, path, scripts, expected):
+    local_id, script_guid = ref(doc.fields.get("m_Script", ""))
+    script = scripts.get(script_guid)
+    kind = script.stem if script else None
+    if (expected and kind != expected) or (kind and local_id != "11500000"):
+        raise ValueError(f"{path}:{doc.line} の m_Script が {expected or kind}.cs を参照していません。"
+                         "GUID と fileID 11500000 を確認してください。")
+    return kind
+
+
+def catalog(scripts):
     assets = {}
     paths = {}
     actions = set()
@@ -116,11 +125,9 @@ def catalog():
             for doc in records(data):
                 body = doc.text
                 identifier = CLASS.search(body)
-                kind = scripts.get(key(doc.fields.get("m_Script", ""))[0])
-                if not identifier and not kind:
+                kind = script_kind(doc, path, scripts, identifier[1] if identifier else None)
+                if not kind:
                     continue
-                if identifier and kind != identifier[1]:
-                    raise ValueError(f"{path} の m_Script と {identifier[1]} が一致しません。")
                 asset_id = guid(path)
                 if paths.setdefault(asset_id, path) != path or (asset_id, doc.id) in assets:
                     raise ValueError(f"GUID または fileID が重複しています。{asset_id} {paths[asset_id]} {path}")
@@ -252,18 +259,19 @@ def companion_slots(body, attacks, location):
     return result
 
 
-def ai_components(path, prefabs, templates, stack=()):
+def ai_components(path, prefabs, templates, scripts, stack=()):
     """未展開の Prefab は利用側の上書きだけを重ねる。stripped の設定は二重に数えない。"""
     if path in stack:
         raise ValueError(f"Prefab の循環参照があります。{path}")
     data = path.read_text(encoding="utf-8-sig")
-    docs = list(records(data))
+    docs = list(records(data, scripts))
     names = {doc.id: label(name[1]) for doc in docs if doc.kind == "GameObject"
              and (name := re.search(r"(?m)^  m_Name: *(.*)$", doc.text))}
     for doc in docs:
         if doc.stripped:
             continue
         if doc.kind in AI_FIELDS:
+            script_kind(doc, path, scripts, doc.kind)
             values = doc.fields.copy()
             values["_owner"] = doc.owner
             yield doc.id, doc.kind, values, doc.text, names.get(doc.owner, path.stem), {"line": doc.line}
@@ -275,7 +283,7 @@ def ai_components(path, prefabs, templates, stack=()):
             continue
         prefab = prefabs[source]
         if prefab not in templates:
-            templates[prefab] = list(ai_components(prefab, prefabs, templates, stack + (path,)))
+            templates[prefab] = list(ai_components(prefab, prefabs, templates, scripts, stack + (path,)))
         for component, kind, original, raw, name, _ in templates[prefab]:
             removed = re.search(r"(?m)^    m_RemovedComponents: *\n((?:    - .*\n)*)", doc.text)
             if removed and (source, component) in [key(p[0]) for p in REF.finditer(removed[1])]:
@@ -295,7 +303,7 @@ def ai_components(path, prefabs, templates, stack=()):
                                                   "instance": doc.id, "component": component}
 
 
-def ai_records(assets, errors):
+def ai_records(assets, errors, scripts):
     prefabs = {}
     for path in sorted(ROOTS[0].rglob("*.prefab")):
         asset_id = guid(path)
@@ -305,7 +313,7 @@ def ai_records(assets, errors):
     templates = {}
     for path in prefabs_and_scenes():
         if path not in templates:
-            templates[path] = list(ai_components(path, prefabs, templates))
+            templates[path] = list(ai_components(path, prefabs, templates, scripts))
         for component in templates[path]:
             yield ai_row(assets, path, *component, errors)
 
@@ -357,12 +365,13 @@ def main(argv=None):
         action.add_argument("--format", choices=["json", "csv"], default="json")
     actions.add_parser("check", help="マスタ・3D 技・AI の検査")
     actions.add_parser("refs", help="参照元と参照先").add_argument("target", help="名前、GUID または GUID:fileID")
-    patch = actions.add_parser("patch", help="list --format csv の変更予定を表示")
+    patch = actions.add_parser("patch", allow_abbrev=False, help="list --format csv の変更予定を表示")
     patch.add_argument("csv", type=Path)
     patch.add_argument("--apply", action="store_true", help="検査後に数値だけを反映")
     args = parser.parse_args(argv)
     try:
-        assets = catalog()
+        scripts = {guid(path): path for path in ROOTS[0].rglob("*.cs")}
+        assets = catalog(scripts)
         if args.action == "list":
             emit([a.row() for a in assets.values()], args)
             return 0
@@ -374,7 +383,7 @@ def main(argv=None):
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         errors = []
-        ai = list(ai_records(assets, errors))
+        ai = list(ai_records(assets, errors, scripts))
         if args.action == "ai":
             emit(ai, args)
             for error in errors:
