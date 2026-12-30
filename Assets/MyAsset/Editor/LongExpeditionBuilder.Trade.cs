@@ -19,6 +19,7 @@ namespace Game.Editor
                     "[PLACEHOLDER] Expedition mock merchant"), root.transform);
                 merchant.name = "[PLACEHOLDER] Travelling merchant";
                 merchant.transform.localPosition = Vector3.zero;
+                SetWorldSign(merchant, "SHOP");
                 GameObject panel = Object.Instantiate(EventSource<ExpeditionShopPanel3D>(mock,
                     "Expedition mock shop panel"), root.transform);
                 panel.name = "Travelling merchant panel";

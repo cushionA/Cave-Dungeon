@@ -20,6 +20,16 @@ namespace Game.Tests.EditMode
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
 
+        [TestCase("LongExpeditionRelay", "LEVER")]
+        [TestCase("LongExpeditionCache", "CACHE")]
+        [TestCase("LongExpeditionStall", "SHOP")]
+        public void LongExpedition_WorldSigns_LeaveBindingsToTheHud(string asset, string label)
+        {
+            string path = $"Assets/MyAsset/Data/LongExpedition/{asset}.prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.AreEqual(label, prefab.GetComponentInChildren<TextMesh>(true).text, path);
+        }
+
         [TestCase("Assets/Scenes/ExpeditionMock3DScene.unity")]
         [TestCase(k_Hub)]
         public void LongExpedition_Visor_KeepsOnlyTheConversationAnchor(string world)

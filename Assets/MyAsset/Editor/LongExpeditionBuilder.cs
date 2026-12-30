@@ -32,7 +32,7 @@ namespace Game.Editor
 
         [MenuItem("Tools/Long Expedition/Rebuild test scenes…")]
         private static void ConfirmRebuild()
-            => Confirm("入口・タイトル・全区画", Build);
+            => Confirm("タイトル・訓練場・野営地・全区画", Build);
 
         [MenuItem("Tools/Long Expedition/Rebuild selected reaches…")]
         private static void RebuildSelection()
@@ -50,7 +50,7 @@ namespace Game.Editor
         private static void Confirm(string target, Action bake)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()
-                || !EditorUtility.DisplayDialog("長距離遠征", $"{target}を再構築します。対象区画への直接編集は失われます。", "再構築", "キャンセル")) { return; }
+                || !EditorUtility.DisplayDialog("長距離遠征", $"{target}を再構築します。再構築する箇所への直接編集は失われます。", "再構築", "キャンセル")) { return; }
             SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
             try { bake(); }
             finally { EditorSceneManager.RestoreSceneManagerSetup(previous); }

@@ -142,6 +142,15 @@ namespace Game.Editor
             _ => throw new System.ArgumentOutOfRangeException(nameof(index)),
         };
 
+        // 操作キーは現在の割り当てに合わせてHUDが案内する。複製元の固定キーは看板に残さない。
+        private static void SetWorldSign(GameObject source, string label)
+        {
+            TextMesh sign = source.GetComponentInChildren<TextMesh>(true);
+            if (sign == null) { return; }
+            sign.gameObject.name = "Interaction sign";
+            sign.text = label;
+        }
+
         private static void PrepareEvents(Scene mock, Scene grotto)
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(k_RelayPath) == null)
@@ -151,6 +160,7 @@ namespace Game.Editor
                 {
                     GameObject handle = Object.Instantiate(EventSource<Lever3D>(grotto, "Detonator"), relay.transform);
                     handle.name = "Handle";
+                    SetWorldSign(handle, "LEVER");
                     handle.transform.localPosition = Vector3.zero;
                     Lever3D lever = handle.GetComponent<Lever3D>();
                     using SerializedObject data = new SerializedObject(lever);
@@ -181,6 +191,7 @@ namespace Game.Editor
                 try
                 {
                     chest.name = "LongExpeditionCache";
+                    SetWorldSign(chest, "CACHE");
                     chest.transform.position = Vector3.zero;
                     Set(chest.GetComponent<NpcInteraction3D>(), "interactionRadius", 2.5f);
                     Set(chest.GetComponent<WorldItemPickup3D>(), "placementId", "");

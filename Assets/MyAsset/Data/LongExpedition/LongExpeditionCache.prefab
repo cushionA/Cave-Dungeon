@@ -102,7 +102,7 @@ GameObject:
   - component: {fileID: 7304718674638625532}
   - component: {fileID: 6273804464273073203}
   m_Layer: 0
-  m_Name: Route CACHE   E / Y
+  m_Name: Interaction sign
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -180,7 +180,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 281555581334761473}
-  m_Text: CACHE   E / Y
+  m_Text: CACHE
   m_OffsetZ: 0
   m_CharacterSize: 0.034
   m_LineSpacing: 1

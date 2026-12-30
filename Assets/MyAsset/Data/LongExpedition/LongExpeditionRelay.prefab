@@ -183,7 +183,7 @@ GameObject:
   - component: {fileID: 8364871264741717401}
   - component: {fileID: 4789846137760317406}
   m_Layer: 0
-  m_Name: Route LEVER  E / Y
+  m_Name: Interaction sign
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -261,7 +261,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 943235831524687644}
-  m_Text: LEVER  E / Y
+  m_Text: LEVER
   m_OffsetZ: 0
   m_CharacterSize: 0.034
   m_LineSpacing: 1

@@ -450,7 +450,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3091758517936506355}
-  m_Text: "MOCK SHOP  \u2022  E / B"
+  m_Text: SHOP
   m_OffsetZ: 0
   m_CharacterSize: 0.034
   m_LineSpacing: 1
