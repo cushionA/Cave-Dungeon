@@ -28,15 +28,17 @@ _RETIRED = tuple(_PC + "/" + name for name in (
 
 # 共有素材と Editor Default Resources.meta は先頭の Dialogue System 版を採用する。
 PACKAGES = {
-    "Dialogue System for Unity.unitypackage": "b54dfa932bb535c3bc838a697cfa466f9fbb11e0d7dfa00ba7883b7ae2f74538",
-    "Quest Machine.unitypackage": "222a70e2cf2eda58349e4cfa07932ccf8af6ff70fe83ae05df558518863dc9d2",
-    "LoveHate.unitypackage": "6ef0a18c62e1126362e34d44c7113aec384c6d7a92503f807c5ce6fd7e523350",
+    "Dialogue System for Unity.unitypackage": "f1a40969fa34e5e6951b81629911fcb2facd69841f628743a7eaf14570c7f1f7",
+    "Quest Machine.unitypackage": "9ae904f73459349b7d6a8b96eb1c279831b1407ad0c6240d309bd37fca130003",
+    "LoveHate.unitypackage": "e14afb8637878d0202a606024c9c87078c6445dfd2aae37eeb585500b2e370b2",
 }
-ARCHIVE_SHA256 = "e2bba7a6c273965a74e351957c6b66e8f6709317ba1202bc7538194b27da11a5"
-_STAGED = "650910c76771ca6161737e940210f39cb65c08e58e6e47575bea7e16edc6e8a7"
+ARCHIVE_SHA256 = "14ca37f11315db05b011e9baacded2368aed88145035ccd1ff54d6dde17ff813"
+_STAGED = "1abb6af34da22445593b860eb495a374f8d465ace29dee0c3da8f0dd90d31202"
 # Unity 6000.7.0f1 の初回インポートで一部の画像 .meta が更新される。
-CURRENT = {_STAGED, "5ed66f01aca484f06b9ad6ed4183f1d1b6a02825caf08a906ff6b89a4fa4c909"}
+CURRENT = {_STAGED, "a12a40e8a2bbb2e9947989d1d219cda4f1a68471fede0568b3c8b7053c9fce8a"}
 LEGACY = {
+    "5ed66f01aca484f06b9ad6ed4183f1d1b6a02825caf08a906ff6b89a4fa4c909",
+    "650910c76771ca6161737e940210f39cb65c08e58e6e47575bea7e16edc6e8a7",
     "5173e8527008041e45485e9b2118b655b3b79710639c724dfe796f437ff1cae2",
     "26deaed528030fc3fca93386b20d8fc4cd986e4893a4646ac67624c3bc335c94",
 }

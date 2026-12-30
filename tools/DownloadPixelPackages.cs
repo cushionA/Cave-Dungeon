@@ -11,9 +11,9 @@ public static class DownloadPixelPackages
 {
     private static readonly (string Title, string Version, string File)[] Products =
     {
-        ("Dialogue System for Unity", "2.4.1", "Dialogue System for Unity.unitypackage"),
-        ("Quest Machine", "1.2.79", "Quest Machine.unitypackage"),
-        ("Love/Hate", "1.10.78", "LoveHate.unitypackage")
+        ("Dialogue System for Unity", "2.4.2", "Dialogue System for Unity.unitypackage"),
+        ("Quest Machine", "1.2.80", "Quest Machine.unitypackage"),
+        ("Love/Hate", "1.10.79", "LoveHate.unitypackage")
     };
 
     private enum Step { Open, Assets, Search, Select, Releases, Download, Wait }
