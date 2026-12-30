@@ -103,7 +103,7 @@
 ## アセット・コンテンツ生成
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
 - **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
-- **アセット仕様**: `designs/asset-manifest.json` と対象の 3D モデル、Prefab、PanelSettings を照合する
+- **アセット仕様**: [3D素材の基準](.claude/rules/asset-workflow.md#3d素材の基準) から用途別の設定と共有一覧を照合する。[制作資料の読み分け](docs/wiki/開発ワークフロー.md#制作資料の読み分け) に従い設計案・旧試作を区別する
 - **ステージ設計**: 2D 横スクロール用の `/design-stage`・`/adjust-stage` は 2026-12-08 にアーカイブした。3D の区画と遭遇の設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する
 - **3D 検証**は `/playtest`、性能測定は `bash scripts/run-unity-performance.sh All` を使う。
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定

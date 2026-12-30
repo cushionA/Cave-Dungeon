@@ -4,12 +4,26 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 
 # アセットワークフロー規約
 
+## 3D素材の基準
+
+現行の遠征では [素材一覧](../../designs/asset-manifest.json) の `target` から実際の使用箇所を開く。旧2D試作の [asset-spec.json](../../designs/asset-spec.json) にある PPU、タイル、平行投影の値を3Dの縮尺に換算しない。
+
+| 用途 | 交換前後に照合するもの |
+|---|---|
+| モデル | [実寸とスケール](architecture.md#非均等スケール禁止) に従い、対象の CharacterController の足元・高さ・半径と見た目を比較する。[表示ルート](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) 配下の Body、射出位置 ShotAnchor、Animator と Controller、個体ごとの Attack Motions は機能を使う個体で確認する。[身体の再生設定](../../designs/systems/WeaponSystem.md#3dのモーション再生) |
+| Prefab | [既存の派生元と上書き範囲](template-usage.md) を調べ、外見の子を替えてもルートの戦闘設定・当たり判定を保つ。[地域別の交換例](../../docs/reports/experiments/long-expedition-chapters.md#調整と素材の差し替え) |
+| MotionDefinition | [技の定義](../../Assets/MyAsset/Core/ScriptableObjects/MotionDefinition.cs) で予備・有効・復帰の時間と Clip、レイヤー、マスクを確認する。身体側の上書きと技側のどちらを使うかは [再生の契約](../../designs/systems/WeaponSystem.md#3dのモーション再生) で確認する。 |
+| Material | 対象 Renderer のスロットと共有範囲を確認する。区画固有の床材と [Shared_Rendering](../../Assets/AddressableAssetsData/AssetGroups/Shared_Rendering.asset) を区別し、別区画への波及を確認する。 |
+| UI | 対象 UIDocument の PanelSettings と [既存のUXML・USS](../../Assets/MyAsset/UI) を基準にし、[解像度差と操作の確認](game-ui.md) を行う。 |
+
+共通のモデル寸法や描画予算は未確定。体格・装備・カメラ距離で必要な値が変わるため、[工兵などでの比較 #647](https://github.com/cushionA/Cave-Dungeon/issues/647) と [交換前後のプレビュー #648](https://github.com/cushionA/Cave-Dungeon/issues/648) で判断する。
+
 ## 仮素材（Placeholder）ルール
 - アセットが未準備の場合、プレースホルダーで実装を進める
 - 名前の目印は「仮素材である」ことだけを示す。目印は次の 2 つだけで、種類が増えても増やさない
   - シーンや Prefab の中の GameObject: `[PLACEHOLDER]` で始める（例: `[PLACEHOLDER] Expedition sister`）
   - 仮素材のファイル: 名前を `PLACEHOLDER_` で始める（例: `PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset`）
-- 種類（`type`）、使う機能、差し替え先、優先度は、名前ではなく [差し替え待ちの素材一覧](../../designs/asset-manifest.json) に書く。新しい種類の仮素材も、一覧の `type` に値を足すだけでよい
+- 種類（`type`）、使う機能、差し替え先、優先度は、名前ではなく [差し替え待ちの素材一覧](../../designs/asset-manifest.json) に書く。新しい種類の仮素材は [要求の書式](../../instruction-formats/asset-request.md) と照合する
 - コンポーネントや Addressables のラベルでは仮素材を区別しない
 - プレースホルダーのビジュアル:
   - Sprite: マゼンタ色の四角形
@@ -52,6 +66,8 @@ Assets/
 - ランタイムのアセット参照は `AssetReference` / `AssetReferenceT<T>` を使用する
 - Editor専用の処理（ビルドツール等）のみ `AssetDatabase` の使用を許可する
 - 直接参照（Inspector drag & drop）はシーン内の常駐オブジェクト間のみ許可
+
+以下のグループ・ラベル表は設計例を含む。現行3Dの登録は [グループ実体](../../Assets/AddressableAssetsData/AssetGroups) と [取得経路](../../docs/wiki/アセット管理.md#3d遠征で使うローカル素材) を参照する。
 
 ## グループ設計
 

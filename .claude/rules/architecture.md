@@ -79,7 +79,7 @@ paths:
 
 ### 戦闘
 - ダメージ式: 各属性チャネルごとに (atk² × motionValue) / (atk + def) を計算し合算
-- isAutoChain: 入力なしで自動的に次モーションへ遷移するフラグ
+- 3Dの連撃は [剣の入力と技定義](../../designs/systems/WeaponSystem.md#3d遠征の剣の連撃と固有技) に従う。旧MVP案の自動連鎖フラグは現行の設定項目に含めない
 - maxHitCount: モーションごとの最大ヒット数
 - justGuardResistance: ジャストガード時のアーマー削り軽減 (0-100)
 - AttackFeature.JustGuardImmune: ジャストガード不可攻撃

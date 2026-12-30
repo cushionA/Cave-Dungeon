@@ -1,14 +1,16 @@
 # System: MapSystem
 Section: 1 — MVP
 
-## 責務
+現行3Dは [遠征の全体マップ](#3d遠征の全体マップ) と [移動](PlayerMovement.md) を参照する。旧2Dのカメラ・タイル寸法は引き継がない。
+
+## 履歴｜旧2D試作の責務
 2Dタイルマップ管理、カメラ追従、ミニマップ、全体マップの表示と更新。
 
-## 依存
+### 依存
 - 入力: タイルマップデータ、プレイヤー位置、LevelStreaming（エリア情報）
 - 出力: カメラ位置更新、マップUI更新、OnAreaTransitionイベント
 
-## コンポーネント構成
+### コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | CameraController | プレイヤー追従・カメラ境界 | Yes |
@@ -17,7 +19,7 @@ Section: 1 — MVP
 | MapDataManager | 訪問済みエリアの記録 | No |
 | AreaBoundary | エリア境界定義（Collider Trigger） | Yes |
 
-## カメラ追従
+### カメラ追従
 ```csharp
 // スムーズ追従 + デッドゾーン
 Vector2 target = player.position + lookAhead * moveDirection;
@@ -25,15 +27,29 @@ camera.position = Vector2.SmoothDamp(camera.position, target, ref velocity, smoo
 camera.position = ClampToBounds(camera.position, currentAreaBounds);
 ```
 
-## ミニマップ
+### ミニマップ
 - RenderTextureベースのリアルタイムミニマップ
 - 訪問済み/未訪問の霧表示
 - プレイヤー・仲間・敵のアイコン表示
 
-## 全体マップ
+### 全体マップ
 - ポーズ中に表示
 - エリア一覧 + 探索率表示
 - ファストトラベル先の選択（SaveSystemと連携）
+
+### 機能分解
+| 機能名 | 説明 | テスト種別 | 優先度 |
+|--------|------|-----------|--------|
+| カメラ追従 | スムーズ追従+デッドゾーン+境界クランプ | PlayMode | High |
+| ミニマップ描画 | RenderTextureベースのリアルタイム表示 | PlayMode | High |
+| 全体マップ表示 | ポーズ時の全体マップUI | PlayMode | Medium |
+| 訪問記録 | エリアの探索率管理 | EditMode | Medium |
+| エリア境界 | Triggerによるエリア検出 | PlayMode | Medium |
+
+### 設計メモ
+- カメラのorthographicSize=7（asset-spec.json準拠）
+- エリア境界はLevelStreamingのトリガーと兼用
+- 全体マップデータはSaveSystemで永続化
 
 ## 3D遠征の訪問地点表示
 
@@ -43,23 +59,9 @@ camera.position = ClampToBounds(camera.position, currentAreaBounds);
 
 転移画面に現在地と、遠征の地点一覧に設定された発見済みの転移地点数を表示する。現在地も数に含め、未発見地点の名前は表示しない。先読みだけでは地点を発見せず、数値はスロットの訪問記録から求める。
 
-## 機能分解
-| 機能名 | 説明 | テスト種別 | 優先度 |
-|--------|------|-----------|--------|
-| カメラ追従 | スムーズ追従+デッドゾーン+境界クランプ | PlayMode | High |
-| ミニマップ描画 | RenderTextureベースのリアルタイム表示 | PlayMode | High |
-| 全体マップ表示 | ポーズ時の全体マップUI | PlayMode | Medium |
-| 訪問記録 | エリアの探索率管理 | EditMode | Medium |
-| エリア境界 | Triggerによるエリア検出 | PlayMode | Medium |
-
-## 設計メモ
-- カメラのorthographicSize=7（asset-spec.json準拠）
-- エリア境界はLevelStreamingのトリガーと兼用
-- 全体マップデータはSaveSystemで永続化
-
 ## 3D遠征の全体マップ
 
-M／View（Select）短押しで北を上にした平面図を開く。鉱山、坑道A・B、番人の闘技場、東橋、残響の洞穴の床の位置と幅を各区画のXZ範囲で描画し、騎士の足元の位置を印で示す。各区画の接地で訪問をスロットのフラグに記録し、現在地・訪問済み・未探索を色と文字で区別する。未探索の名前は伏せ、全6区画に対する探索数を表示する。先読みは探索数に含めない。画面を開いている間は入力をUIに切り替え、「閉じる」またはキャンセルで騎士の操作に戻る。転移先の選択は引き続き転移地点で行う。[全体マップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)
+M／View（Select）短押しで北を上にした平面図を開く。鉱山、坑道A・B、番人の闘技場、東橋、残響の洞穴の床の位置と幅を各区画のXZ範囲で描画し、騎士の足元の位置を印で示す。各区画の接地で訪問をスロットのフラグに記録し、現在地・訪問済み・未探索を色と文字で区別する。未探索の名前は伏せ、設定された区画数（通常遠征では6）を分母に探索数を表示する。先読みは探索数に含めない。画面を開いている間は入力をUIに切り替え、「閉じる」またはキャンセルで騎士の操作に戻る。転移先の選択は引き続き転移地点で行う。[全体マップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)
 
 ## 3D遠征のマップピン
 
@@ -73,7 +75,7 @@ M／View（Select）短押しで北を上にした平面図を開く。鉱山、
 
 暁鐘遠征のミニマップは、[シーン生成](../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs) と同じ [経路データ](../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) を使う。20 m 格子の本路と枝道に外幅20 m の縁を描き、その上に幅18 m の道を重ねる。交差点を縁でふさがず、行き止まりや並行する道の間に壁を残す。入口、戦闘床、次の区画への渡り廊下も表示する。門の開閉状態は地図に含めない。
 
-現在の区画と、訪問済みの隣の区画で表示範囲に入る出入口だけを描く。移動中は地図全体を平行移動し、退出済みシーンの参照や再読み込みは不要。経路を差し替える際は [24区画の経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) でシーン上の壁と各曲がり角の通行可否を照合する。
+現在の区画と、訪問済みの隣の区画で表示範囲に入る出入口だけを描く。移動中は地図全体を平行移動し、退出済みシーンの参照や再読み込みは不要。経路を差し替える際は [各章24区画の経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) でシーン上の壁と各曲がり角の通行可否を照合する。
 
 ## ポーズ画面からの全体マップ
 

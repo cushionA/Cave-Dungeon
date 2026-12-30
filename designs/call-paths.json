@@ -28698,5 +28698,50 @@
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "9488504aee24578cc7f775ddb73201ffe71b4c53b98e7ea6020c6cc847a4fd88"
       }
     }
+  },
+  {
+    "feature": "DevelopmentGuide_References",
+    "path": {
+      "key": "check-current-production-guide-references",
+      "title": "現行の制作資料の相対リンクと明示API参照を検査する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "check_references",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "current_lines",
+          "kind": "read"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "link_diagnostics",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "api_diagnostics",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "Diagnostic",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_check_reference_links.py"
+      ],
+      "notes": "Pythonの再現テストで旧署名・旧フィールド・リンク切れ・検証後の差分と例外を照合。現行資料の検査は確定エラーなし。コード例や提案・履歴は適用外。",
+      "verification_hashes": {
+        "tools/check_reference_links.py": "4836163b4002b3df0eff9f0915142790db687fa60cd028e3a7cd9e71b4f4af4a",
+        "tools/test_check_reference_links.py": "f3b91f93019a3fdad2a706edb2ce2a8c46f096487f00044a14198e82194c4101"
+      }
+    }
   }
 ]

@@ -58,7 +58,7 @@ Game.Core  ←  GameCode(Game.Character/Combat/AI/World/Economy/UI)
 
 ## 既存プロトタイプの開発記録
 
-以下は2Dプロトタイプの各セクション完了時点の記録。3Dの部屋で探索から援軍戦まで通して遊べることを、次の試作で確かめる。
+以下は2Dプロトタイプの各セクション完了時点の記録。当時の次の目標は3Dの部屋で探索から援軍戦まで通して遊べることだった。
 
 **104機能実装済み / 536テスト全Pass**
 
@@ -94,7 +94,7 @@ SisterGame/
 │   ├── game-design.md      # GDD
 │   ├── systems/            # システム設計書（37本）
 │   ├── sprints/            # スプリント計画
-│   └── asset-spec.json     # ワールド統一スケール仕様
+│   └── asset-spec.json     # 旧2D試作のタイル・スプライト寸法（履歴）
 ├── tools/                  # Python開発ツール
 ├── config/                 # 設定ファイル
 └── instruction-formats/    # AI出力テンプレート
@@ -237,7 +237,7 @@ GitHub Actions の PR CI では、静的検査と補助ツールのテストを�
 | GDD | `designs/game-design.md` | ゲーム全体の設計 |
 | コード規約 | `.claude/rules/` | 命名, テスト, Git, アセット管理の規約 |
 
-詳細は [Wiki](../../wiki) を参照。
+素材の尺度とモデル交換の確認点は [3D素材の基準](.claude/rules/asset-workflow.md#3d素材の基準)、保存の呼び出しは [API早見表](docs/wiki/API早見表.md#savemanager) を参照。企画・履歴との区別と更新先は [開発ワークフロー](docs/wiki/開発ワークフロー.md#制作資料の読み分け) にまとめる。
 
 ## ライセンス
 

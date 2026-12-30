@@ -1,5 +1,5 @@
 {
-  "_comment": "ワールド統一スケール仕様。派生値は計算で自動算出。",
+  "_comment": "履歴（旧2D試作）。現行3Dは .claude/rules/asset-workflow.md の「3D素材の基準」を参照。派生値は計算で自動算出。",
 
   "screen": {
     "referenceWidth": 1920,
