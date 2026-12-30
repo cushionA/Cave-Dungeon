@@ -103,6 +103,7 @@ namespace Game.Tests.PlayMode
             Assert.That(root.Q("map-floor-0").ClassListContains("map-floor--current"), Is.True);
             Assert.That(root.Q("map-floor-3").ClassListContains("map-floor--unknown"), Is.True);
             Assert.That(root.Q<Label>("map-area-3").text, Is.EqualTo("未探索"));
+            AssertMapLabelsAreSeparate(root, 6);
             Rect mine = root.Q("map-floor-0").worldBound;
             Rect passageA = root.Q("map-floor-1").worldBound;
             Rect passageB = root.Q("map-floor-2").worldBound;
@@ -483,6 +484,21 @@ namespace Game.Tests.PlayMode
             Assert.That(north.yMax, Is.GreaterThanOrEqualTo(south.yMin), $"{pair}: the north–south edges must touch or overlap.");
             Assert.That(Mathf.Min(south.xMax, north.xMax), Is.GreaterThan(Mathf.Max(south.xMin, north.xMin)),
                 $"{pair}: the floor footprints must share an east–west span.");
+        }
+
+        internal static void AssertMapLabelsAreSeparate(VisualElement root, int areaCount)
+        {
+            var bounds = new Rect[areaCount];
+            for (int i = 0; i < areaCount; i++)
+            {
+                bounds[i] = root.Q<Label>($"map-area-{i}").worldBound;
+                Assert.That(bounds[i].height, Is.GreaterThan(0f));
+                for (int j = 0; j < i; j++)
+                {
+                    Assert.IsFalse(bounds[i].Overlaps(bounds[j]),
+                        $"map-area-{i} {bounds[i]} overlaps map-area-{j} {bounds[j]}");
+                }
+            }
         }
 
         private static IEnumerator WaitForMapLayout(VisualElement root)

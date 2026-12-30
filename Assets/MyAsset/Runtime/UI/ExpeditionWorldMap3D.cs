@@ -19,6 +19,9 @@ namespace Game.Runtime
         }
 
         private const string k_Visited = "expedition.map.visited.";
+        private const int k_CompactAreaLimit = 10;
+        private const float k_ScrollRowHeight = 48f;
+        private const float k_LabelPitch = 36f;
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private CompanionController3D sister;
         [SerializeField] private Area[] areas = Array.Empty<Area>();
@@ -237,9 +240,9 @@ namespace Game.Runtime
             VisualElement chart = _overlay.Q("map-chart");
             VisualElement labels = _overlay.Q("map-areas");
             // 縦に連なる遠征では既存の ScrollView 内に各地名の行を確保する。
-            if (areas.Length > 10)
+            if (areas.Length > k_CompactAreaLimit)
             {
-                chart.style.height = labels.style.height = areas.Length * 48f;
+                chart.style.height = labels.style.height = areas.Length * k_ScrollRowHeight;
                 labels.style.width = 300f;
             }
             chart.Clear();
@@ -270,6 +273,7 @@ namespace Game.Runtime
                 label.style.top = PercentFromNorth(bounds.center.y);
                 labels.Add(label);
             }
+            SpaceAreaLabels(labels);
             RenderPins(chart);
             _marker = new VisualElement { name = "map-knight", pickingMode = PickingMode.Ignore };
             _marker.AddToClassList("map-knight");
@@ -277,6 +281,26 @@ namespace Game.Runtime
             _shownPosition = new Vector2(float.NaN, float.NaN);
             PositionMarker();
             _overlay.Q<Label>("map-progress").text = $"探索した区画 {visited}/{areas.Length}";
+        }
+
+        private static void SpaceAreaLabels(VisualElement labels)
+        {
+            // 東西に並ぶ区画は南北の中心が近い。床とピンは動かさず、地名だけ北から順にずらす。
+            int count = labels.childCount;
+            labels.Sort((a, b) => a.style.top.value.value.CompareTo(b.style.top.value.value));
+            float pitch = count > k_CompactAreaLimit
+                ? 100f * k_LabelPitch / (count * k_ScrollRowHeight)
+                : 100f / k_CompactAreaLimit;
+            float next = pitch * 0.5f;
+            for (int i = 0; i < count; i++)
+            {
+                VisualElement label = labels[i];
+                // 残りの地名と上下の半行分を表示範囲に収める。
+                float last = 100f - (count - i - 0.5f) * pitch;
+                float center = Mathf.Clamp(label.style.top.value.value, next, last);
+                label.style.top = Length.Percent(center);
+                next = center + pitch;
+            }
         }
 
         private Length PercentX(float x) => Length.Percent(100f * Mathf.InverseLerp(_world.xMin, _world.xMax, x));

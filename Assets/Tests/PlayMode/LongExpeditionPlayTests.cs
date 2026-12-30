@@ -269,6 +269,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(camp.text, Does.Contain("現在地"));
                 Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/73"));
                 Assert.IsNotNull(root.Q<Label>("map-area-72"));
+                ExpeditionMock3DScenePlayTests.AssertMapLabelsAreSeparate(root, k_Total + 1);
                 Rect visible = camp.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound;
                 Assert.IsTrue(visible.Contains(camp.worldBound.center), $"表示領域 {visible}、野営地 {camp.worldBound}");
             }
