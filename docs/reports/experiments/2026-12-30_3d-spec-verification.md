@@ -127,14 +127,19 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 - Linux Playerの通常遠征で、全体マップの「未探索」が重なっていた。各ラベルの表示範囲を比較する試験を足すと、通常遠征で区画2と1、暁鐘遠征で区画1と野営地がそれぞれ重なった。区画の図形とピンの座標を保ち、地名だけに間隔を設けた。修正後は[通常の6区画](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs)と[野営地を含む73区画](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)の両方で、全ラベルの組み合わせについて重なりが消えた。
 - [戦術切替](../../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)では、Wを入れたままFを0.42秒押して離す操作を割当の有無それぞれで実行した。移動と号令の組み合わせでモードが切り替わり、未割当では切り替わらないことを確認した。[レバーと射撃の候補](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)は、非表示と無効表示を個別に確認した。
 - 修正前の4件で地図の2件が失敗し、戦術・仕掛けの2件は成功した。修正後は77件成功。フィルターの `WorldMap_` に個別計測も該当し、計測時間未指定で1件が除外されたため、`2a623820` で `CAVE_MEMORY_SECONDS=10` を指定して再試験し、戦術と入力の関連分を含めた83件すべてが成功した。
-- レビューで地名と床の位置ずれを指摘された。各地名の中心が対応する床の縦範囲にあることを確認すると、通常遠征では区画1、暁鐘遠征では野営地で失敗した。北側と南側からそれぞれ地名の間隔を確保した上で2通りの位置の中点に表示するようにした。`16b09245` の [地図](../../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs) と試験で、PlayMode 13件、EditMode 4件がすべて成功した。通常6区画・暁鐘73区画で、地名が重ならず、対応する床の範囲に中心が入った。
+- レビューで地名と床の位置ずれを指摘された。各地名の中心が対応する床の縦範囲にあることを確認すると、通常遠征では区画1、暁鐘遠征では野営地で失敗した。北側と南側からそれぞれ地名の間隔を確保した上で2通りの位置の中点に表示するようにした。`16b09245` の [地図](../../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs) と試験で、PlayMode 13件、EditMode 4件がすべて成功した。通常6区画・暁鐘73区画で、地名が重ならず、地名の中心のY座標が対応する床の縦範囲に収まった。
 - 全件実行後に行った個別計測と追加のUnity試験は再実行を含め288件。完全修飾テスト名でまとめると126件あり、いずれも最後の実行で成功した。
 
 ## Linux Playerでの確認
 
-`16b09245` の通常遠征を `StandaloneLinux64` の `mock` モードでビルドした。仮素材を使い、Development Buildをオフにした。Xvfbとllvmpipe、1280×720、OpenGL Coreで、新規保存先と仮想キーボードを使った。
+`16b09245` の通常遠征（334,393,547バイト）と暁鐘遠征（334,394,133バイト）を `StandaloneLinux64` の `mock` モードでビルドした。仮素材を使い、Development Buildをオフにした。Xvfbとllvmpipe、1280×720、OpenGL Coreで、遠征ごとに隔離した保存先と仮想キーボード・マウスを使った。
+
+同時にビルドした際はメモリ不足で暁鐘遠征の処理が停止した。単独で再実行したところ、Unityのビルド結果とCLIの記録はともに成功、終了コードは0だった。終了ログに `write EPIPE` が残ったため、生成されたPlayerを3回起動し、下記の操作を確認した。
 
 - 通常遠征のタイトルで「はじめから」を選び、Mで全体マップを開いた。「坑道入口 現在地」と5行の「未探索」が重ならず、進行度は1/6。右と決定でピンが0/10から1/10に増え、もう一度決定して0/10に戻った。Escで閉じてWで移動し、Eで工兵長と話した。決定すると操作画面に戻った。
+- 暁鐘遠征を新規開始して稽古の移動案内を確認した。左の金の印でEを押し、稽古を省略して野営地へ移動した。全体マップには探索数1/73と「野営地 現在地」が表示された。離れた床をクリックしてピンを置き、同じ位置を再度クリックして外した。開き直すと0/10だった。
+- 再起動後、スロット1に野営地の画像が表示された。「つづきから」を選ぶと野営地に戻った。回復薬3個を拾い、ポーズ画面からベルトの1枠目に登録した。再び離れた床にピンを置いて野営地で休息・セーブした。次の起動で同じスロットを選ぶと、ベルトの回復薬3個と同じ位置のピン1個が復元された。
+- 野営地に置かれた[回復薬3個](../../../Assets/Scenes/LongExpedition3D.unity#L11318)は、所持品を復元した後も新たに拾えた。所持数は3個から6個になった。ここの[補給品](../../../Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs)は、シーンの生成時に配置数を初期化する。[配置IDごとに取得数を保存する宝箱](../../../designs/systems/InventorySystem.md#3dの床置きと宝箱)とは別の処理。
 - 地図は既存のUI Toolkitの地名列を調整した。[通常遠征](../../../Assets/Scenes/ExpeditionMock3DScene.unity)と[暁鐘遠征](../../../Assets/Scenes/LongExpedition3D.unity)のシーンファイル、パッケージ構成は維持した。
 
 ## 制作画面での差し替え
@@ -156,6 +161,7 @@ Unity Pipelineで実際のウィンドウにマウスイベントを送り、ク
 ## 再実行
 
 ```bash
+source scripts/unity-session.sh
 bash scripts/setup-codex-unity.sh --check "$PWD"
 UNITY_TEST_TIMEOUT_SECONDS=7200 bash scripts/run-unity-tests.sh All
 UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_FILTER=Capture_16Vs32_MeasuresCellCountsTimeAndWarmAllocations bash scripts/run-unity-tests.sh EditMode
@@ -170,6 +176,11 @@ bash scripts/test-unity-performance.sh
 python3 -B tools/feature-db.py check-call-path-references
 python3 -B tools/check_reference_links.py --json
 bash .claude/hooks/pre-build-validate.sh --dev --scene Assets/Scenes/ExpeditionBootstrap.unity
+# 保存先を作業ツリー外の新しいフォルダーにして、順番にビルドする
+out="$(mktemp -d)"
+for scene in expedition long-expedition; do
+  xvfb-run -a python3 -B tools/build_player.py --target StandaloneLinux64 --mode mock --scenes "$scene" --output "$out/$scene/SisterGame.x86_64" --report "$out/$scene.json"
+done
 # 仮素材が残る間は終了コード1を期待する
 bash .claude/hooks/pre-build-validate.sh --release --scene Assets/Scenes/ExpeditionBootstrap.unity
 ```
