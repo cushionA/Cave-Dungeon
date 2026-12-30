@@ -115,7 +115,7 @@ public enum ActionExecType : byte
     /// <summary>
     /// 自分は何もしない。他キャラのAI状態を操作。
     /// ターゲット指示、集合、散開、挑発等。
-    /// 初期の行動表では `paramId` から `BroadcastAction` を選んだ。下表はIDの意味を示す。3Dで発令できる種類は、発令者の権限と受け手側の実装で決まる。
+    /// paramIdでBroadcastAction enum値を引く。
     /// </summary>
     Broadcast,
 }
@@ -423,7 +423,7 @@ AICondition[] + ActionSlot でカウンター系を実現。Sustained行動中�
 | カウンター回避 | Guard | NearbyHostileProjectileCount | Instant(Dodge) |
 
 ### Broadcast（自分は何もしない、他キャラのAI状態を操作）
-paramIdでBroadcastAction enum値を引く。
+初期の行動表では `paramId` から `BroadcastAction` を選んだ。下表はIDの意味を示す。3Dで発令できる種類は、発令者の権限と受け手側の実装で決まる。
 
 | BroadcastAction | 説明 |
 |-----------------|------|
