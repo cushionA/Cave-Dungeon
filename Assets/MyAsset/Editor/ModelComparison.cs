@@ -12,8 +12,14 @@ namespace Game.Editor
     {
         public static JObject Compare(string beforePath, string afterPath)
         {
-            GameObject before = Load(beforePath);
             GameObject after = Load(afterPath);
+            if (!string.IsNullOrWhiteSpace(beforePath) && !beforePath.Contains('/'))
+                return PlaceholderBinding.CompareModel(beforePath, before => Compare(before, after, true));
+            return Compare(Load(beforePath), after, false);
+        }
+
+        private static JObject Compare(GameObject before, GameObject after, bool placed)
+        {
             CharacterActor3D actor = before.GetComponent<CharacterActor3D>();
             Transform oldVisual = actor != null ? actor.VisualRoot : null;
             bool fullActor = after.GetComponent<CharacterActor3D>() != null;
@@ -21,7 +27,10 @@ namespace Game.Editor
             bool nest = !fullActor && oldVisual != null && after.GetComponentInChildren<Animator>(true) == null;
             Matrix4x4 parent = nest ? before.transform.worldToLocalMatrix * oldVisual.localToWorldMatrix : Matrix4x4.identity;
             JArray warnings = new JArray();
-            JObject left = Inspect(before, Matrix4x4.identity, "before", warnings, out Bounds? oldBox);
+            // 配置位置と向きを除き、物体自体のローカルスケールは残す。
+            Matrix4x4 frame = placed ? Matrix4x4.Scale(before.transform.localScale) * before.transform.worldToLocalMatrix
+                : Matrix4x4.identity;
+            JObject left = Inspect(before, frame, "before", warnings, out Bounds? oldBox);
             JObject right = Inspect(after, parent, "after", warnings, out Bounds? newBox);
             bool inherit = nest && after.transform.Find("ShotAnchor") == null;
             JToken anchor = (inherit ? left : right)["shotAnchor"];

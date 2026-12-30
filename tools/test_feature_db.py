@@ -623,8 +623,29 @@ class AssetManifestTests(unittest.TestCase):
                     description="共有参照 Assets/Scenes/Title.unity / Title/Credits / AudioSource.m_audioClip "
                                 "(8300000) （Assets/Audio/PLACEHOLDER_Title.ogg）")
 
+    def test_auto_sync_does_not_overwrite_local_reference_with_reused_id(self):
+        child = self.shared_reference()
+        self.write_manifest([child])
+        self.run_cli("resync-asset", child["id"], "--insert-only")
+        before = self.database_rows()
+        self.run_cli("resync-asset", child["id"], "--insert-only")
+        self.assertEqual(before, self.database_rows())
+        self.write_manifest([dict(child, description="別の内容", target=dict(child["target"], object="Title/Different"))])
+        with self.assertRaisesRegex(ValueError, "title-theme-ref-1"):
+            self.run_cli("resync-asset", child["id"], "--insert-only")
+        self.assertEqual(before, self.database_rows())
+        self.run_cli("resync-asset", child["id"])
+        self.assertNotEqual(before, self.database_rows())
+
+    def reverted_target(self, child):
+        path = self.root / child["target"]["file"]
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"%YAML 1.1\n--- !u!1 &1\nGameObject: {}\n")
+        Path(str(path) + ".meta").write_bytes(b"meta")
+
     def test_explicit_revert_removes_only_the_named_additional_binding(self):
         child = self.shared_reference()
+        self.reverted_target(child)
         other = dict(self.minimal, feature="Audio", status="placed")
         self.capture(feature_db.import_assets, [self.entry, child, other])
         self.write_manifest([self.entry])
@@ -688,12 +709,45 @@ class AssetManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "target"):
             self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
         self.assertEqual(1, len(self.database_rows()))
-        path.write_bytes(b"reverted")
+        path.write_bytes(b"%YAML 1.1\n--- !u!1 &1\nGameObject: {}\n")
         self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
         self.assertEqual([], self.database_rows())
 
+    def test_removal_requires_readable_target(self):
+        child = self.shared_reference()
+        self.capture(feature_db.import_assets, [child])
+        self.write_manifest([self.entry])
+        with self.assertRaisesRegex(ValueError, "target"):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.reverted_target(child)
+        (self.root / child["target"]["file"]).write_bytes(b"binary")
+        with self.assertRaisesRegex(ValueError, "target"):
+            self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+        self.assertEqual(1, len(self.database_rows()))
+
+    def test_cannot_remove_shared_ref_after_unrelated_change(self):
+        child = self.shared_reference()
+        path = self.root / child["target"]["file"]
+        path.parent.mkdir(parents=True)
+        meta = Path(str(path) + ".meta")
+        data = ("%YAML 1.1\n  m_audioClip: {fileID: -8041038728435681692, guid: "
+                + child["binding"]["guid"] + ", type: 3}\n").encode()
+        path.write_bytes(data)
+        meta.write_bytes(b"meta")
+        child["binding"]["targetHash"] = hashlib.sha256(
+            hashlib.sha256(data).digest() + hashlib.sha256(meta.read_bytes()).digest()).hexdigest()
+        self.capture(feature_db.import_assets, [child])
+        self.write_manifest([self.entry])
+        for suffix, meta_value in [(b"", b"changed"), (b"  volume: 0\n", b"meta")]:
+            path.write_bytes(data + suffix)
+            meta.write_bytes(meta_value)
+            with self.assertRaisesRegex(ValueError, "target"):
+                self.run_cli("resync-asset", child["id"], "--remove-reverted-ref")
+            self.assertEqual(1, len(self.database_rows()))
+
     def test_reverted_binding_transaction_aborts_when_manifest_changes(self):
         child = self.shared_reference()
+        self.reverted_target(child)
         self.capture(feature_db.import_assets, [child])
         original = feature_db._database_rows
         for later in ([self.entry, child], [dict(self.entry, status="placed")]):

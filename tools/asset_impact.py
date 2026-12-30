@@ -68,11 +68,18 @@ class AssetIndex:
             entries = list(ADDRESSABLE_ENTRY.finditer(data))
             for i, entry in enumerate(entries):
                 end = entries[i + 1].start() if i + 1 < len(entries) else len(data)
-                match = ADDRESSABLE_ADDRESS.search(data[entry.end():end].decode())
+                block = data[entry.end():end].decode().replace("\r\n", "\n")
+                match = ADDRESSABLE_ADDRESS.search(block)
+                labels = []
+                for label in block.partition("\n    m_SerializedLabels:\n")[2].splitlines():
+                    if not label.startswith("    - "):
+                        break
+                    labels.append(label[6:].strip().strip("\"'"))
                 key = self.paths.get(entry[1].strip().decode().lower())
                 if key:
-                    self.addresses[key].append(dict(group=Path(path).stem,
-                                                    address=match[1].strip('" ') if match else None))
+                    self.addresses[key].append(dict(group=Path(path).stem, file=path, labels=labels,
+                                                    line=data.count(b"\n", 0, entry.start()) + 1,
+                                                    address=match[1].strip().strip("\"'") if match else None))
         previous, line = 0, 1
         for match in REFERENCE.finditer(data):
             line += data.count(b"\n", previous, match.start())

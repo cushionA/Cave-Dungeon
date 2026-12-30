@@ -38,7 +38,7 @@ disable-model-invocation: true
 
 ## 共有素材とエージェント操作
 
-`python3 -B tools/cave.py assets <ID> --json` から参照行、連動する台帳 ID、アドレスを調べる。共有欄は [追加の欄と代表欄の手順](../../../docs/wiki/アセット管理.md#共有素材を一欄ずつ交換する) に従う。追加の欄だけ交換したときは元 ID を `bind` しない。Git で追加を取り消した場合も同ページの `--remove-reverted-ref` を参照する。モデルは [比較操作](../../../docs/wiki/アセット管理.md#モデルの寸法と接続点) を先に行う。
+`python3 -B tools/cave.py assets <ID> --json` から参照行、連動する台帳 ID、アドレスを調べる。共有欄は [追加の欄と代表欄の手順](../../../docs/wiki/アセット管理.md#共有素材を一欄ずつ交換する) に従う。追加の欄だけ交換したときは元 ID を `bind` しない。追加行の DB 再同期は `resync-asset <追加ID> --insert-only` を使い、同名の別記録があれば先に内容を照合する。Git で追加を取り消した場合も同ページの `--remove-reverted-ref` を参照する。モデルは [比較操作](../../../docs/wiki/アセット管理.md#モデルの寸法と接続点) を先に行う。
 
 ## Unity から差し替える（#323）
 

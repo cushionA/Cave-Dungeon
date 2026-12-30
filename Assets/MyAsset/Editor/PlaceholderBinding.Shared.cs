@@ -30,7 +30,7 @@ namespace Game.Editor
                 };
             }
 
-            public string Key => Hash128.Compute($"{Id}|{Before}|{Source.Guid}|{Source.LocalId}|{_target}").ToString();
+            public string Key => Hash128.Compute($"{Id}|{Before}|{Source.Guid}|{Source.LocalId}|{Source.Hash}|{Hash128.Compute(Original)}|{_target}").ToString();
             public JObject Target => (JObject)_target.DeepClone();
             internal bool Matches(Reference value, string before) => before == Before && value.Guid == Source.Guid
                 && value.LocalId == Source.LocalId && value.Hash == Source.Hash;
@@ -55,6 +55,26 @@ namespace Game.Editor
             return string.Join("/", path);
         }
 
+        internal static JObject CompareModel(string id, Func<GameObject, JObject> compare)
+        {
+            CheckEditor();
+            var row = Read(File.ReadAllText(Manifest)).OfType<JObject>().SingleOrDefault(item => (string)item["id"] == id);
+            if ((string)row?["type"] != "Model" || row["target"] is not JObject target
+                || string.IsNullOrWhiteSpace((string)target["object"]))
+                throw new InvalidOperationException($"配置されたモデルの台帳 ID を指定してください。{id}");
+            string file = AssetPath((string)target["file"]);
+            if (!file.EndsWith(".unity") && !file.EndsWith(".prefab")) throw Changed(file);
+            JObject report = null;
+            Visit(file, (string)target["object"], nameof(Transform), (owner, _) =>
+            {
+                report = compare(((Transform)owner).gameObject);
+                report["before"]["path"] = file;
+                report["before"]["object"] = (string)target["object"];
+                report["before"]["id"] = id;
+            }, false);
+            return report;
+        }
+
         // Only directly editable properties are candidates. An inherited instance belongs to the source Prefab.
         public static SharedUse[] Uses(string manifestPath, string id, JObject expected = null)
         {
@@ -63,6 +83,8 @@ namespace Game.Editor
             JObject row = Read(original).OfType<JObject>().Single(item => (string)item["id"] == id);
             if (expected != null && !JToken.DeepEquals(row, expected)) throw Changed(manifestPath);
             string old = AssetPath((string)row[(string)row["status"] == "placed" ? "path" : "placeholder"]);
+            if (AssetDatabase.GetMainAssetTypeAtPath(old) == typeof(UnityEngine.Timeline.TimelineAsset))
+                throw new InvalidOperationException("Timeline は Director・トラック・シグナルの割当を一緒に確認して手動で交換してください。");
             var results = new List<SharedUse>();
             foreach (string file in AssetDatabase.GetAllAssetPaths().Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)
                 && p != old && Path.GetExtension(p) is ".unity" or ".prefab" or ".asset" or ".controller").OrderBy(p => p, StringComparer.Ordinal))
@@ -121,7 +143,10 @@ namespace Game.Editor
                 {
                     string field = FindReference(owner, (string)primary["property"], old);
                     using SerializedObject serialized = new SerializedObject(owner);
-                    if (Inherited(owner, serialized.FindProperty(field)))
+                    SerializedProperty slot = serialized.FindProperty(field);
+                    if (slot.objectReferenceValue.GetType() != use.Source.Value.GetType())
+                        throw new InvalidOperationException("代表欄と種類の異なるサブアセットです。対応する設定を手動で確認してください。");
+                    if (Inherited(owner, slot))
                         throw new InvalidOperationException("代表の欄は継承元の Prefab で指定してください。");
                 }, false);
         }

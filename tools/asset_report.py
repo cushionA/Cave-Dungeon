@@ -13,7 +13,8 @@ def metadata(row):
     data["target"] = fields(row.get("target") or {}, "file object component property")
     data["binding"] = fields(row.get("binding") or {}, "guid localId")
     data["references"] = [fields(item, "file line localId") for item in row.get("references", [])]
-    data["addresses"] = [fields(item, "group address") for item in row.get("addresses", [])]
+    data["addresses"] = [dict(fields(item, "group address file line"), labels=list(map(str, item.get("labels", []))))
+                         for item in row.get("addresses", [])]
     for key in ("scenes", "warnings", "dependentIds"):
         data[key] = [str(v) for v in row.get(key, [])]
     return data
@@ -154,7 +155,8 @@ function expand(item,row){
   for(const [title,entries] of [
     ["参照元",row.references.map(r=>r.file+":"+r.line+(r.localId?"　local ID "+r.localId:""))],
     ["影響するシーン",row.scenes],["関連する素材 ID",row.dependentIds],
-    ["Addressables",row.addresses.map(r=>r.group+" / "+(r.address||"—"))]
+    ["Addressables",row.addresses.map(r=>r.group+" / "+(r.address||"—")+
+      (r.labels.length?"　ラベル "+r.labels.join("、"):"")+(r.file?"　"+r.file+":"+r.line:""))]
   ]) if(entries.length){
     add(links,"b",title+"　"+entries.length);
     const ul=add(links,"ul");

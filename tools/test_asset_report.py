@@ -15,11 +15,13 @@ class AssetReportTests(unittest.TestCase):
         result = dict(id="prayer", description="封印の祈り", feature="Expedition", priority="high",
                       target={"object": "シスター", "property": "clip", "bytes": "PRIVATE"},
                       references=[dict(file="Assets/Move.asset", localId=-8041038728435681692, line=5)],
+                      addresses=[dict(group="Shared", address="clip/prayer", labels=["attack"], line=5)],
                       binding={"localId": 8041038728435681692}, scenes=["Assets/Forest.unity"],
                       warnings=["shared"], bytes="PRIVATE", preview="https://example.org/image.png")
         output = build_html([result])
         row = self.rows(output)[0]
         self.assertEqual(result["scenes"], row["scenes"])
+        self.assertEqual(["attack"], row["addresses"][0]["labels"])
         self.assertEqual("シスター", row["target"]["object"])
         self.assertEqual("-8041038728435681692", row["references"][0]["localId"])
         self.assertEqual("8041038728435681692", row["binding"]["localId"])

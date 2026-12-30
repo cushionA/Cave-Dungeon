@@ -127,7 +127,7 @@ namespace Game.Editor
         internal static ExitCode Verify(CommandContext cmd, string id) =>
             Run(cmd, () => PlaceholderBinding.Verify(PlaceholderBinding.Manifest, id));
 
-        [CliGroupCommand(k_Group, "Prefab・FBX の足元、外接箱、発射点とリグを比較", Effect = CommandEffect.ReadOnly)]
+        [CliGroupCommand(k_Group, "台帳のモデル ID または Prefab・FBX と候補の足元、外接箱、発射点とリグを比較", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Compare(CommandContext cmd, string before, string after) =>
             Run(cmd, () => ModelComparison.Compare(before, after));
 

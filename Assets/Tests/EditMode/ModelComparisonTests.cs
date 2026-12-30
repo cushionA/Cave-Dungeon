@@ -1,10 +1,12 @@
 using System;
+using System.IO;
 using System.Linq;
 using Game.Editor;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Tests.EditMode
 {
@@ -57,6 +59,27 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(result["after"]["renderers"].Any());
             Assert.AreEqual(0, (float)result["delta"]["footY"]);
             CollectionAssert.AreEqual(new float[3], result["delta"]["size"].Values<float>());
+        }
+
+        [Test]
+        public void Compare_PendingModelIds_ResolvesSavedHierarchyWithoutModifyingScene()
+        {
+            var rows = JArray.Parse(File.ReadAllText("designs/asset-manifest.json")).OfType<JObject>()
+                .Where(row => (string)row["type"] == "Model" && (string)row["status"] == "pending"
+                    && row["placeholder"] == null && row["target"]?["object"] != null);
+            int count = SceneManager.sceneCount;
+            foreach (JObject row in rows)
+            {
+                string file = (string)row["target"]["file"];
+                if (SceneManager.GetSceneByPath(file).isLoaded) continue;
+                string id = (string)row["id"];
+                byte[] before = File.ReadAllBytes(file);
+                JObject result = ModelComparison.Compare(id, k_Body);
+                Assert.AreEqual(file, (string)result["before"]["path"], id);
+                Assert.AreEqual((string)row["target"]["object"], (string)result["before"]["object"], id);
+                Assert.AreEqual(count, SceneManager.sceneCount);
+                Assert.IsTrue(File.ReadAllBytes(file).SequenceEqual(before), id);
+            }
         }
 
         [TestCase("Assets/../Temp/Other.prefab")]

@@ -27129,8 +27129,8 @@
       "notes": "Unity 6000.7.0f1、Linux。EditModeで複数Clipからの選択、確認時の不変性、配列、曖昧さの拒否、競合、復元、再差し替えを検証。GUIの手動操作は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/PlaceholderBinding.cs": "1ba2c69ccbbdb7062138f235dac2c9c4f9279fbd667c05e48b77b1fe3043f1a0",
-        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "7dfca6ce8dfb9319195cbde36428a823710ea2921fd0c90429494cbea3257473",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "3fdb6786cf8d09b466f16f1f59bca5ca034a1b74a04d00e2b24de8298a8aace8"
+        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "d62229e8dbac7c15f5c92452ecd721e1aa41975394ad6ae9c1d5e33285da13d9",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "1d01fdf016e919196381af6f1a3c36fd5a618ef1e91f285b2c1ec8b8402ad0f7"
       }
     }
   },
@@ -28861,13 +28861,13 @@
       ],
       "notes": "EditMode で同一・別ファイルの共有、代表欄の競合、保存後照合を検証。Pipeline で騎士の素材を4欄確認し、追加欄をプレビュー。SQLite は一時 DB で復旧を検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/CaveAgent.cs": "cd1ac52624a5b604cbb065795f2f21ad33c2acb7f48d9205bc0857df42cdd484",
-        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "cbc9000fbd0bcb9fca05eaa147d2f45a8e88272dac0fe1336e9319c5865e5c57",
+        "Assets/MyAsset/Editor/CaveAgent.cs": "2b081f7574304ef7676448d708e6159db10ad038bbf4283191abaab07126b448",
+        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fa517e4ba3d4734d4b6df4b41ba7d009ccf2f2c706dfdf7d96faa310af011f85",
         "Assets/MyAsset/Editor/PlaceholderBinding.cs": "1ba2c69ccbbdb7062138f235dac2c9c4f9279fbd667c05e48b77b1fe3043f1a0",
         "Assets/Tests/EditMode/CaveAgentTests.cs": "d1f38addc35ee394f4bbbdc8254c81295495521f346f4d1bf9f4380fbd28c68e",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "3fdb6786cf8d09b466f16f1f59bca5ca034a1b74a04d00e2b24de8298a8aace8",
-        "tools/feature-db.py": "06db97bbdcf2705cc14bdbeff99310afeab9d19f4412de44343aff9038781257",
-        "tools/test_feature_db.py": "c5a280c407f6ca3e45dfd34112fda691b183b2a15a8c7e85465b177239478d8e"
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "1d01fdf016e919196381af6f1a3c36fd5a618ef1e91f285b2c1ec8b8402ad0f7",
+        "tools/feature-db.py": "b518c719c4b8acf7069fde7fcd19e813211a580722fc23eeac1361e8e2e58063",
+        "tools/test_feature_db.py": "f3a3a8b0e9f35bf64fceb3906059deb3d63ca9a87c62dbd6ca588d31a5bb4116"
       }
     }
   },
@@ -28889,16 +28889,22 @@
           "file": "Assets/MyAsset/Editor/ModelComparison.cs",
           "symbol": "ModelComparison.Compare",
           "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs",
+          "symbol": "PlaceholderBinding.CompareModel",
+          "kind": "read"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/ModelComparisonTests.cs"
       ],
-      "notes": "EditMode で静的範囲と接続点を検査。Pipeline で工兵のひな形と候補を比較。",
+      "notes": "EditMode で静的範囲と接続点を検査し、台帳の配置モデル54件をシーン・Prefabから読取専用で比較。Pipeline で工兵のひな形と候補を比較。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/CaveAgent.cs": "cd1ac52624a5b604cbb065795f2f21ad33c2acb7f48d9205bc0857df42cdd484",
-        "Assets/MyAsset/Editor/ModelComparison.cs": "b4c7664c351a7b83183e97b808f4a2bd6e655d1be9799653b5e70ca147b21e9c",
-        "Assets/Tests/EditMode/ModelComparisonTests.cs": "f127ca00e50462a3fd63781d36bba989735d20e25c446de8577d5df393089e18"
+        "Assets/MyAsset/Editor/CaveAgent.cs": "2b081f7574304ef7676448d708e6159db10ad038bbf4283191abaab07126b448",
+        "Assets/MyAsset/Editor/ModelComparison.cs": "d7527b39285c524d0de864c4523c4f18385e5658191698a847123f86739e0b7e",
+        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fa517e4ba3d4734d4b6df4b41ba7d009ccf2f2c706dfdf7d96faa310af011f85",
+        "Assets/Tests/EditMode/ModelComparisonTests.cs": "f3664ccb07a600bf095e0addb4adb43e15fb53a44f2294fcaebc9e003597f0e7"
       }
     }
   },
@@ -28937,7 +28943,7 @@
       ],
       "notes": "EditMode で新規作成・再読込と不正な指示の拒否を確認。シーンへの割当は別工程。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/CaveAgent.cs": "cd1ac52624a5b604cbb065795f2f21ad33c2acb7f48d9205bc0857df42cdd484",
+        "Assets/MyAsset/Editor/CaveAgent.cs": "2b081f7574304ef7676448d708e6159db10ad038bbf4283191abaab07126b448",
         "Assets/MyAsset/Editor/EventTimelineAuthoring.cs": "d36c318d5f29ba2022b8a7f65f39ad974e0431cd4b545b704fde085b8bd4b36a",
         "Assets/MyAsset/Editor/EventTimelinePlan.cs": "72f0995fc9a0f1beb0e7d7e27ff5d0405eeb39d81b867351a23416ae1a4d8a34",
         "Assets/Tests/EditMode/EventTimelineAuthoringTests.cs": "cc6088c3b4701c25b213ef9145e03e83f376d312d0c69340cf2d37764b1de4f4"
@@ -28996,20 +29002,20 @@
       ],
       "notes": "Python の実データ検査と破損例を使用。ゲーム実行中の動的な解決は含まない。",
       "verification_hashes": {
-        "tools/asset_impact.py": "dc2e85c2e559ab52efa9636fa3c184f72eb0506617ec5e0db080a75d1fc5a7af",
+        "tools/asset_impact.py": "088a007aab3f7e20cbbc0cec94d8ddfb70c32e05a9526d002857adda441ea460",
         "tools/cave.py": "2625622085585b69d8e56c470dcb9063ce848ab319c9d889c4b5bf5cca1234bc",
-        "tools/check_authoring.py": "84ac57f9a6e1942b0845c7e0b8650e439799ae7f60a73ca06230cbf46c2906ca",
-        "tools/check_ui.py": "0fc14f3df478a10eacdd9aa5e5fead0b87b3a0f297f7462a4f89e367e4a2b8dc",
-        "tools/master_data.py": "e088d2adf8444cb303cc1a440ecf6f1fd4a1ebb91899a5719723f65effde105f",
-        "tools/test_asset_impact.py": "d416ec4b86a6dc4b5874f8a26b4b2ff4851bee44aa8a6fbce0ec098d0538e34c",
-        "tools/test_asset_report.py": "0f3d9e26d04414af84f36348814cdc3f566bbfa6f34ca17048dbd7b3cda1c583",
+        "tools/check_authoring.py": "ef3fd94096a2b381c50e2d9683046a5334b731c54e4ffbc7cc8186ff8d92ee68",
+        "tools/check_ui.py": "93d056b0e5227fe9eb75d56fe3502868b40d18d4c141bf68092ebdeee2738a67",
+        "tools/master_data.py": "bee0c4dd32a5ed51ad68a62fd6e457a98b159d99adf6b214ca6f2bdc1f803b73",
+        "tools/test_asset_impact.py": "29a1a0f905294dd9b231b946ae34fe856b2da99db3251545715df590de278d34",
+        "tools/test_asset_report.py": "2ce316434f8b7543275ebb494fae63f167a5e2872a84e3e85418b86002546934",
         "tools/test_cave.py": "21af9f22896a2f08fbff8f18435db0b45e47da5719a4ff97dafee1733a186832",
-        "tools/test_check_authoring.py": "f06ab8fe753557d2c812c72e69358094b4b94891663fe55e5bde02a9509e724f",
-        "tools/test_check_flags.py": "ff4b5d5c79764b0f7863bac128a7f91433569e05fd33b8e03ca1bca9cf5658ce",
-        "tools/test_check_ui.py": "77bcb26f17720fe6a5e9e255c95d7116ce2e63b319f2c201488cdb180e54f2b3",
-        "tools/test_master_data.py": "a79406a2b38d14e735b876158a788a3e857c6e846979854dfd40c22a94451abf",
-        "tools/test_world.py": "03cfb5a4d58840c4e31706777e053d339e643c3c049d68fdcc27805de17c05fe",
-        "tools/world.py": "c8365339d6c96bc1e322fe79a4c7266c4404668379c5afd6382a114f4e235129"
+        "tools/test_check_authoring.py": "9d98b071654e516b2f2c14fe5909da3270d0f5e38a99fba3880693d2c5bb8deb",
+        "tools/test_check_flags.py": "9cad8a1921915c3d64a0c2b639359a3dd00a2ca898befa4b2142c6fa84e07c18",
+        "tools/test_check_ui.py": "704b94da8fb72757f4e370b96deaa60db152d74bb718b967b4bae10cb2909050",
+        "tools/test_master_data.py": "ff3a0501083fba664a482a48f260e9cc602aa257e14e304558e23b7add494aab",
+        "tools/test_world.py": "9cece98b39e562c3f78b13600e351f836899f4e9417cbc9eb2b2bc2aad8e67de",
+        "tools/world.py": "b6d33f5f06393724503f8491140ceb097f99a1eca2c3905fa2928d2125e6ee55"
       }
     }
   }

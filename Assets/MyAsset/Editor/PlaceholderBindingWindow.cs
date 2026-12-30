@@ -85,8 +85,12 @@ namespace Game.Editor
                 if (_compare)
                 {
                     _before = (GameObject)EditorGUILayout.ObjectField("基準", _before, typeof(GameObject), false);
+                    string source = _before != null ? AssetDatabase.GetAssetPath(_before)
+                        : (string)_selected?["type"] == "Model" ? (string)_selected["id"] : null;
+                    if (_before == null)
+                        EditorGUILayout.LabelField("台帳の配置物を基準にする", source ?? "一覧の Model を選択してください");
                     _after = (GameObject)EditorGUILayout.ObjectField("候補", _after, typeof(GameObject), false);
-                    using (new EditorGUI.DisabledScope(_before == null || _after == null))
+                    using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(source) || _after == null))
                     {
                         if (GUILayout.Button("足元・大きさ・発射点を比較"))
                         {
@@ -94,7 +98,7 @@ namespace Game.Editor
                             _report = null;
                             try
                             {
-                                JObject result = ModelComparison.Compare(AssetDatabase.GetAssetPath(_before), AssetDatabase.GetAssetPath(_after));
+                                JObject result = ModelComparison.Compare(source, AssetDatabase.GetAssetPath(_after));
                                 _report = $"概算差（候補 − 基準） {result["delta"]?.ToString(Newtonsoft.Json.Formatting.None)}\n"
                                     + string.Join("\n", result["warnings"].Values<string>()) + "\n" + result;
                             }
@@ -287,6 +291,7 @@ namespace Game.Editor
             if (applied != null)
             {
                 message = "参照と共有一覧を保存しました。\n" + applied.Description + "\n";
+                string option = applied.Additional != null ? " --insert-only" : "";
                 foreach (string id in applied.UpdatedIds)
                 {
                     try
@@ -294,11 +299,11 @@ namespace Game.Editor
                         if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[\w.-]+\z"))
                             throw new InvalidOperationException("特殊文字を含む ID は手動で同期してください。");
                         Run(python, root, "tools/feature-db.py init");
-                        message += Run(python, root, "tools/feature-db.py resync-asset " + id);
+                        message += Run(python, root, "tools/feature-db.py resync-asset " + id + option);
                     }
                     catch (Exception error)
                     {
-                        message += $"ローカル DB の同期を確認できません。交換を繰り返さず、原因を解消して python3 tools/feature-db.py resync-asset {id} を実行してください。{error.Message}\n";
+                        message += $"ローカル DB の同期を確認できません。交換を繰り返さず、同名の行があれば内容を照合し、原因を解消して python3 tools/feature-db.py resync-asset {id}{option} を実行してください。{error.Message}\n";
                     }
                 }
             }

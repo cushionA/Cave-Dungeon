@@ -455,6 +455,34 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Shared_ChangedSourceOrManifest_ChangesLookupKey()
+        {
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            string Key() => PlaceholderBinding.Uses(_manifest, "swing").Single().Key;
+            string initial = Key();
+            _entry["description"] = "別の用途";
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            string updated = Key();
+            Assert.AreNotEqual(initial, updated);
+            AnimationClip clip = ActiveClip();
+            clip.frameRate = 12;
+            EditorUtility.SetDirty(clip);
+            AssetDatabase.SaveAssetIfDirty(clip);
+            Assert.AreNotEqual(updated, Key());
+        }
+
+        [Test]
+        public void Shared_TimelineWithSignals_DoesNotOfferIndependentReplacement()
+        {
+            string path = _folder + "/PLACEHOLDER_Event.playable";
+            EventTimelineAuthoring.Create(File.ReadAllText("designs/events/mock-mine-seal-opens.timeline.json"), path);
+            _entry["placeholder"] = path;
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Uses(_manifest, "swing"));
+            StringAssert.Contains("Timeline", error.Message);
+        }
+
+        [Test]
         public void Shared_ChangedTargetAfterScan_RejectsStaleSelection()
         {
             var motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);

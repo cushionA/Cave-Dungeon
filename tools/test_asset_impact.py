@@ -16,7 +16,10 @@ class AssetImpactTests(unittest.TestCase):
         self.put("Assets/Actor.prefab", "c", self.ref("b"))
         self.put("Assets/Forest.unity", "d", self.ref("c"))
         self.put("Assets/AddressableAssetsData/AssetGroups/Battle.asset", "e",
-                 "  - m_GUID: " + "a" * 32 + "\n    m_Address: motion/swing\n")
+                 "  - m_GUID: " + "a" * 32 + "\n    m_Address: motion/swing\n"
+                 "    m_SerializedLabels:\n    - attack\n    - 'combat-presentation'\n"
+                 "    FlaggedDuringContentUpdateRestriction: 0\n"
+                 "  - m_GUID: " + "b" * 32 + "\n    m_Address: other\n    m_SerializedLabels: []\n")
         self.row = dict(id="swing", status="pending", placeholder="Assets/PLACEHOLDER_Swing.anim",
                         target=dict(file="Assets/Move.asset", object="Move", component="MotionDefinition",
                                     property="info.activeClip"))
@@ -41,6 +44,9 @@ class AssetImpactTests(unittest.TestCase):
         self.assertEqual("-8041038728435681692", info["references"][0]["localId"])
         self.assertEqual(["Assets/Forest.unity"], info["scenes"])
         self.assertEqual("motion/swing", info["addresses"][0]["address"])
+        self.assertEqual(["attack", "combat-presentation"], info["addresses"][0]["labels"])
+        self.assertEqual(2, info["addresses"][0]["line"])
+        self.assertEqual([], self.index().addresses["Assets/Move.asset"][0]["labels"])
         self.assertIn("addressable", info["warnings"])
         self.assertIn("shared", info["warnings"])
 
