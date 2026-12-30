@@ -85,6 +85,21 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Create_DisabledPlaybackCannotProvideCombatMotion()
+        {
+            string disabled = _folder + "/Disabled.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(_template);
+            try
+            {
+                root.GetComponent<CharacterAnimationController>().enabled = false;
+                Assert.NotNull(PrefabUtility.SaveAsPrefabAsset(root, disabled));
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            Assert.Throws<InvalidOperationException>(() => VisualAssembly.Create(disabled, k_Source, _output));
+            Assert.False(File.Exists(_output));
+        }
+
+        [Test]
         public void Create_GameplayComponentsOrBadDestination_RejectsBeforeWriting()
         {
             Assert.Throws<InvalidOperationException>(() => VisualAssembly.Create(_template, k_Actor, _output));

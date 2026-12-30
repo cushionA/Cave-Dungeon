@@ -28,6 +28,10 @@ DB = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(DB)
 
 
+class IncompleteRollback(ValueError):
+    """外部変更により当該 ticket の復旧が完了していない。"""
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -179,7 +183,13 @@ def contents(root, old, candidate, dest, index, uses):
     body = rename(proposed)
     if body.strip() == rename(source).strip():
         raise ValueError("名前だけを変更して仮素材を完了にはできません。")
-    return text.replace(source.text, body, 1).encode(), info
+    # 次の文書（URP AssetVersion など）のヘッダーを必ず行頭に保つ。
+    if source.text.endswith("\n") and not body.endswith("\n"):
+        body += "\n"
+    updated = text.replace(source.text, body, 1)
+    if [(doc.kind, doc.id) for doc in records(text)] != [(doc.kind, doc.id) for doc in records(updated)]:
+        raise ValueError("差し替え後の Unity Text の文書境界または fileID が一致しません。")
+    return updated.encode(), info
 
 
 def target_property(path, target, local, guid):
@@ -443,7 +453,7 @@ def transact(root, data, ticket, undo, updates):
             except (ValueError, OSError):
                 conflicts.append(str(path))
         if conflicts:
-            raise ValueError(f"{exc} 自動復元できません。{conflicts} 復旧番号 {ticket}") from exc
+            raise IncompleteRollback(f"{exc} 自動復元できません。{conflicts} 復旧番号 {ticket}") from exc
         raise
     return dict(data["summary"], ticket=ticket, applied=not undo, restored=undo)
 

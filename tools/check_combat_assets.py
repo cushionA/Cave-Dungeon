@@ -101,8 +101,8 @@ def catalog(root, errors):
     return entries, addresses, registered
 
 
-def actors(path, prefabs, scripts, stack=()):
-    """召喚本体はルートに一人、表示専用は子も含めてゼロ。派生元の Actor もたどる。"""
+def actor_components(path, prefabs, scripts, stack=()):
+    """派生元もたどり、Actor と Controller の種類・ID・所属ルート・有効状態を返す。"""
     if path in stack:
         raise ValueError(f"Prefab の循環参照 {path}")
     docs = list(records(read(path), scripts))
@@ -110,10 +110,13 @@ def actors(path, prefabs, scripts, stack=()):
     for doc in docs:
         if doc.stripped:
             continue
-        if doc.kind == "CharacterActor3D":
-            script_id, key = ref(doc.fields.get("m_Script", ""))
-            valid = script_id == "11500000" and key in scripts
-            yield doc.id, doc.owner in roots and valid, doc.fields.get("m_Enabled") == "1"
+        if doc.kind in ("CharacterActor3D", "CharacterController"):
+            owner = doc.owner if doc.owner in roots else None
+            if doc.kind == "CharacterActor3D":
+                script_id, key = ref(doc.fields.get("m_Script", ""))
+                if script_id != "11500000" or key not in scripts:
+                    owner = None
+            yield doc.kind, doc.id, owner, doc.fields.get("m_Enabled") == "1"
         if doc.kind != "PrefabInstance":
             continue
         source = ref(doc.fields.get("m_SourcePrefab", ""))[1]
@@ -123,11 +126,11 @@ def actors(path, prefabs, scripts, stack=()):
         enabled = {m[1]: m[4] == "1" for m in OVERRIDE.finditer(doc.text)
                    if m[2] == source and scalar(m[3]) == "m_Enabled"}
         root = re.search(r"^    m_TransformParent: \{fileID: 0\}", doc.text, re.M)
-        for component, top, active in actors(prefabs[source], prefabs, scripts, (*stack, path)):
+        for kind, component, owner, active in actor_components(prefabs[source], prefabs, scripts, (*stack, path)):
             if component not in removed:
                 # 同じ派生先の local ID 計算を master_data.ai_components でも行っている。
                 local = str((int(doc.id) ^ int(component)) & ((1 << 63) - 1))
-                yield local, bool(root) and top, enabled.get(component, active)
+                yield kind, local, owner if root else None, enabled.get(component, active)
 
 
 def links_removed(text, source):
@@ -171,10 +174,14 @@ def check(root=ROOT):
         row["prefab"] = prefab.relative_to(root).as_posix()
         if role in ("prefabReference", "visualPrefabReference"):
             if key not in cached:
-                cached[key] = list(actors(prefab, prefabs, scripts))
-            owned = cached[key]
-            if role == "prefabReference" and (len(owned) != 1 or not all(owned[0][1:])):
-                errors.append(f"{prefix}: {row['prefab']} のルートに有効な CharacterActor3D を一つ配置してください。")
+                cached[key] = list(actor_components(prefab, prefabs, scripts))
+            owned = [(owner, active) for kind, _, owner, active in cached[key] if kind == "CharacterActor3D"]
+            if role == "prefabReference":
+                if len(owned) != 1 or not all(owned[0]):
+                    errors.append(f"{prefix}: {row['prefab']} のルートに有効な CharacterActor3D を一つ配置してください。")
+                elif not boss and not any(kind == "CharacterController" and owner == owned[0][0] and active
+                                          for kind, _, owner, active in cached[key]):
+                    errors.append(f"{prefix}: {row['prefab']} の召喚本体と同じルートに有効な CharacterController が必要です。")
             if role == "visualPrefabReference" and owned:
                 errors.append(f"{prefix}: 表示専用 Prefab に CharacterActor3D があります。召喚本体との取り違えを確認してください。")
         if len(entries[key]) != 1:

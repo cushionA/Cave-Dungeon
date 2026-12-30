@@ -123,7 +123,7 @@ namespace Game.Editor
             return avatar.isHuman ? "Humanoid" : "Generic";
         }
 
-        private static IEnumerable<(string, string)> HumanMapping(GameObject root, JArray errors)
+        internal static IEnumerable<(string humanName, string path)> HumanMapping(GameObject root, JArray errors)
         {
             var human = root.GetComponent<Animator>().avatar.humanDescription.human;
             if (human == null || human.Length == 0)

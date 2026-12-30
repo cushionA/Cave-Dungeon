@@ -70,7 +70,7 @@ namespace Game.Editor
             _root = Resolve(model.transform, root)?.gameObject;
             if (_root == null) { throw new InvalidOperationException($"{target}: root が一意に解決できません。{root}"); }
             _bindings = Bindings(_source);
-            if (_source.humanMotion) { CheckHumanoid(); }
+            if (_source.humanMotion) { CheckHumanoid(_root, _bindings, _errors); }
             if (_bindings.Length == 0) { _errors.Add("カーブがありません。"); }
             string[] nodes = _root.GetComponentsInChildren<Transform>(true)
                 .Select(t => AnimationUtility.CalculateTransformPath(t, _root.transform)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
@@ -183,27 +183,27 @@ namespace Game.Editor
             if (!found) { _errors.Add($"{location}: アニメーション対象のプロパティがありません。"); }
         }
 
-        private void CheckHumanoid()
+        internal static void CheckHumanoid(GameObject root, EditorCurveBinding[] bindings, JArray errors)
         {
-            Animator animator = _root.GetComponent<Animator>();
+            Animator animator = root.GetComponent<Animator>();
             Avatar avatar = animator != null ? animator.avatar : null;
             if (avatar == null || !avatar.isValid || !avatar.isHuman)
             {
-                _errors.Add("Humanoid クリップには root に有効な Humanoid Avatar を持つ Animator が必要です。");
+                errors.Add("Humanoid クリップには root に有効な Humanoid Avatar を持つ Animator が必要です。");
                 return;
             }
-            var human = avatar.humanDescription.human;
+            var human = RigTransfer.HumanMapping(root, errors).ToArray();
             string[] muscles = HumanTrait.MuscleName;
             string[] bones = HumanTrait.BoneName;
-            foreach (var channel in _bindings.Where(b => b.type == typeof(Animator)))
+            foreach (var channel in bindings.Where(b => b.type == typeof(Animator)))
             {
                 // 指だけは AnimationClip 上で LeftHand.Index.1 Stretched などの形になる。
                 string name = channel.propertyName.Replace("Hand.", " ").Replace('.', ' ');
                 int muscle = Array.IndexOf(muscles, name);
                 if (muscle < 0) { continue; } // RootT、RootQ、IK などは個別の筋肉ではない。
                 string bone = bones[HumanTrait.BoneFromMuscle(muscle)];
-                if (human == null || !human.Any(entry => entry.humanName == bone && !string.IsNullOrEmpty(entry.boneName)))
-                    _errors.Add($"{channel.propertyName}: Avatar に {bone} の対応がありません。");
+                if (!human.Any(entry => entry.humanName == bone))
+                    errors.Add($"{channel.propertyName}: Avatar に {bone} の対応がありません。");
             }
         }
 
@@ -274,7 +274,9 @@ namespace Game.Editor
         private void CheckSaved(string path)
         {
             AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-            if (clip == null || clip.isLooping != _source.isLooping || clip.frameRate != _source.frameRate
+            if (clip == null || AssetDatabase.GetAssetPath(clip) != path || EditorUtility.IsDirty(clip))
+                throw new InvalidOperationException($"{path}: 保存した出力クリップを正しいパスで指定してください。");
+            if (clip.isLooping != _source.isLooping || clip.frameRate != _source.frameRate
                 || clip.humanMotion != _source.humanMotion || clip.legacy != _source.legacy || clip.wrapMode != _source.wrapMode
                 || !Mathf.Approximately(clip.length, _source.length) || Bindings(clip).Length != _bindings.Length
                 || !Events(clip).SequenceEqual(Events(_source)))

@@ -127,6 +127,27 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual("initial", self.manifest.read_text())
         self.assertEqual("changed", (self.root / "Assets/NewB.anim").read_text())
 
+    def test_mid_apply_conflict_keeps_the_whole_recovery_chain(self):
+        change = promote.change
+        output = self.root / "Assets/B.anim"
+
+        def conflict(path, old, new):
+            if path == self.manifest and new == b"initialAB":
+                output.write_text("edited elsewhere")
+                raise OSError("no space")
+            change(path, old, new)
+
+        with patch.object(promote, "change", side_effect=conflict):
+            report = self.invoke()
+        self.assertTrue(report["errors"])
+        self.assertEqual(2, len(report["recovery"]))
+        self.assertEqual("initialA", self.manifest.read_text())
+        self.assertEqual("edited elsewhere", output.read_text())
+        output.write_text("NewB")
+        for ticket in report["recovery"]:
+            promote.restore(self.root, ticket)
+        self.assertEqual(self.before, self.snapshot())
+
     def test_interruption_while_publishing_uses_the_existing_journal(self):
         execute = promote.execute
 

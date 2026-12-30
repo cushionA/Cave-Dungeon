@@ -29066,10 +29066,10 @@
       "notes": "EditMode でボーン順、姿勢、Avatar、パスとカーブを検証。Pipeline で工兵長の FBX と Prefab、Body から Rig へのカーブ移行、非互換モデルの停止を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/CaveAgent.cs": "375fa156763ec38ecf45ba4250c7358d870fa57e7bba61dee482728212adb3bc",
-        "Assets/MyAsset/Editor/ClipTransfer.cs": "7777d51e7ea2c75ebc3f7a6d1b2834114d2f6f29015feca3a42c4bbc73517589",
+        "Assets/MyAsset/Editor/ClipTransfer.cs": "19858a919a225a088fd2c7e1f9cf8533c8cf4ebe430b3a3ee42ec0d4b2c72197",
         "Assets/MyAsset/Editor/PrefabTransfer.cs": "7a2a7bfdd354bc5d243448badc7705d229a7b3786c0bd5e9551df80a98ac527e",
-        "Assets/MyAsset/Editor/RigTransfer.cs": "006747593b82d5af9c17605132a2c9dc9d2b0e2b6c38ca64c7c7e4d571eb87e9",
-        "Assets/Tests/EditMode/ClipTransferTests.cs": "ce8d37a57e1d9606f17513b5e9b8e8cec017c24b201ec9fb5af779f87db15ca6",
+        "Assets/MyAsset/Editor/RigTransfer.cs": "f722e1c8fd418d199e3d0c8d4989bb31aa38714a90ff3a8f0d911a072004234d",
+        "Assets/Tests/EditMode/ClipTransferTests.cs": "5f4e2fd6b4f91c77cb42756bdd64202d3d915182e8b20a8e5e2cb806232b402c",
         "Assets/Tests/EditMode/RigTransferTests.cs": "47a3a583d34ae9f9f7c93fd2fd24a359363d0951a9981aead012e8b3f2b539b2"
       }
     }
@@ -29112,8 +29112,8 @@
       "notes": "番人の外見に工兵長の待機姿勢を使用。比較画像と PlayMode の戦闘経路で予備動作と命中を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/CaveAgent.cs": "375fa156763ec38ecf45ba4250c7358d870fa57e7bba61dee482728212adb3bc",
-        "Assets/MyAsset/Editor/VisualAssembly.cs": "824d6b428be695a6a3f61eb20979427967b9100cbea82bb2faa0c337e5427b6e",
-        "Assets/Tests/EditMode/VisualAssemblyTests.cs": "17d79ec1637fd09990f33728a0f7cd1e281dfa0ea241355a34fc7174ba8283ac",
+        "Assets/MyAsset/Editor/VisualAssembly.cs": "37ead4505baa44af21bacff239f5b9f194e2ba4315dee0f1859c9048d4c95a30",
+        "Assets/Tests/EditMode/VisualAssemblyTests.cs": "7ce2dcdf24222ddc69f5e83386dbb71c302ab167f9ee8fe2874ce6887c3ce7fc",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs": "42b628f74ed0cd1c6d8a8271714a71638acfb4eab641682f2cdfea3e9206e019",
         "tools/test_visual_promote.py": "75ab640d14ff728cb818ddfc15dbced8e4d72597c37ceafea62f02ebb77e3622",
         "tools/visual_promote.py": "38caf6e6c03eba3aa779171b2cad5408b55907114e54ee158eefda4fc87bbce1"
@@ -29163,13 +29163,13 @@
       ],
       "notes": "実素材三件を同時に試験。中断・外部編集・ロールバックの衝突は一時ディレクトリで確認。",
       "verification_hashes": {
-        "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "c972b1f676b1a1876f9a24df719ccf5eb696bd787fb50eb4f8184ab79959ee2c",
-        "tools/asset_promote.py": "454afce97a1611d454d141782da69c333bee71bd5c4e67e0d9a8df9bc160e39b",
+        "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "75df47c544e1775499314ccf4c7d82f55caff2c50cddbf6ed599336846a16781",
+        "tools/asset_promote.py": "50e6dda187a38aa026de550dacee1189cb14beb66010cbe62ac16ede195afdb8",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/rehearse_assets.py": "1e31b1a54954c471148dabaddec6c4451032a25a932fadfa5307eb2fe6c3aad4",
-        "tools/test_asset_promote.py": "6295814469285784038d2745cb4f9c101bc5d58a8a1ab09a376adde0e996ce84",
+        "tools/rehearse_assets.py": "c2dd57734db312ac1a1270f1f30a4f6c6a051505038218a4e9f45aa306f78cfb",
+        "tools/test_asset_promote.py": "f4552e01f76e9763a265c026ec4470392eb85bfa857ccf4c1f37df2f411fcfad",
         "tools/test_asset_targets.py": "5f1f7e0933c99c83602666deece861eb6ceb57fb4316eede5fa4150bce088cb5",
-        "tools/test_rehearse_assets.py": "0bc305c2b8da69d626cf6d8a105b1ed6a4b2fbaa8a2abaa71d4c2ab4e8f40b0d"
+        "tools/test_rehearse_assets.py": "7cbf74bacef1c345c06b6007af4838c8e8a68efbbb1d15774f34f398c798ecb8"
       }
     }
   },
@@ -29204,10 +29204,10 @@
       ],
       "notes": "Unity Text の登録・参照・継承の検査と PlayMode の読込を確認。出荷用バンドルは別途確認する。",
       "verification_hashes": {
-        "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "c972b1f676b1a1876f9a24df719ccf5eb696bd787fb50eb4f8184ab79959ee2c",
+        "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "75df47c544e1775499314ccf4c7d82f55caff2c50cddbf6ed599336846a16781",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_combat_assets.py": "5fc0d4dd225a263ccd941f77903880ad3082466a1ce2a2118b8d43a10287003d",
-        "tools/test_check_combat_assets.py": "5081a7ba13b21374da05d0483b90b1090f10eef640eefa04eb38dba1e5db309b"
+        "tools/check_combat_assets.py": "e4276e52c3157612ad38d0cc016e47180a5c81e4843f3a8aff57a094aec20c7b",
+        "tools/test_check_combat_assets.py": "acee7379aaca778d9608a684765a7f6ae49f4d915ea9f2a518b02e1745033e04"
       }
     }
   }

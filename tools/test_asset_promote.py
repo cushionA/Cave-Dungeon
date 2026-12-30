@@ -307,6 +307,19 @@ class PromotionTests(unittest.TestCase):
         self.assertIn(VERSION, self.new.read_text())
         self.assertNotIn("binding", json.loads(self.manifest.read_text())[0])
 
+    def test_material_without_final_newline_keeps_document_boundaries(self):
+        for file in [self.old, self.candidate, self.other, self.target]:
+            file.unlink()
+            self.meta(file).unlink()
+        self.setup_asset("Material", ".mat", MATERIAL + VERSION,
+                         MATERIAL.replace("PLACEHOLDER_Run", "New").replace("0.4", "0.6").rstrip())
+        ticket = self.run_tool()["ticket"]
+        self.run_tool(ticket)
+        saved = self.new.read_text()
+        self.assertEqual([(doc.kind, doc.id) for doc in promote.records(MATERIAL + VERSION)],
+                         [(doc.kind, doc.id) for doc in promote.records(saved)])
+        self.assertIn("_Shine: 0.6\n" + VERSION, saved)
+
     def setup_visual(self):
         for file in [self.old, self.candidate, self.other, self.target]:
             file.unlink()

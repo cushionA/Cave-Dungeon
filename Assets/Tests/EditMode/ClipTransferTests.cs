@@ -89,6 +89,35 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Preview_HumanoidAvatarDoesNotProveItsBonesExist()
+        {
+            var model = PrefabUtility.LoadPrefabContents(k_Engineer);
+            try
+            {
+                model.GetComponent<Animator>().avatar = AssetDatabase.LoadAssetAtPath<GameObject>(k_Ghost)
+                    .GetComponent<Animator>().avatar;
+                Assert.NotNull(PrefabUtility.SaveAsPrefabAsset(model, Target));
+            }
+            finally { PrefabUtility.UnloadPrefabContents(model); }
+            var report = ClipTransfer.Preview(Plan(k_Route + "GhostKnightHi3D/Motion/Walk.anim", Target));
+            Assert.IsFalse((bool)report["valid"]);
+            StringAssert.Contains("Index", report["errors"].ToString());
+            Assert.Throws<InvalidOperationException>(() => VisualAssembly.Preview(
+                AssetDatabase.GUIDToAssetPath("8d72baa093d74419a1b915c6daecb831"), Target,
+                k_Route + "GhostKnightHi3D/Motion/Idle.anim"));
+        }
+
+        [Test]
+        public void Verify_UnsavedOutputCannotConfirmDiskState()
+        {
+            Fixture("Rig/Hand");
+            string plan = Plan(Source, Target);
+            ClipTransfer.Create(plan, Output);
+            EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<AnimationClip>(Output));
+            Assert.Throws<InvalidOperationException>(() => ClipTransfer.Verify(plan, Output));
+        }
+
+        [Test]
         public void Preview_ExplicitRoot_UsesPathsRelativeToThatNodeAndValidatesLocalId()
         {
             Fixture("Hand");

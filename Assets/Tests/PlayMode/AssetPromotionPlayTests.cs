@@ -21,7 +21,7 @@ namespace Game.Tests.PlayMode
 
         private static IEnumerator CheckAsset<T>(string guid, string address = null) where T : Object
         {
-            var handle = Addressables.LoadAssetAsync<T>(address ?? guid);
+            var handle = Addressables.LoadAssetAsync<T>(guid);
             try
             {
                 yield return handle;
@@ -29,7 +29,21 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(handle.Result, guid);
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 Assert.IsNotEmpty(path, guid);
-                Assert.AreSame(AssetDatabase.LoadAssetAtPath<T>(path), handle.Result, guid);
+                // ビルド済みバンドルと Editor の直接ロードは同じインスタンスとは限らない。
+                T expected = AssetDatabase.LoadAssetAtPath<T>(path);
+                Assert.IsNotNull(expected, path);
+                Assert.AreEqual(expected.name, handle.Result.name, guid);
+                if (address != null)
+                {
+                    var byAddress = Addressables.LoadAssetAsync<T>(address);
+                    try
+                    {
+                        yield return byAddress;
+                        Assert.AreEqual(AsyncOperationStatus.Succeeded, byAddress.Status, address);
+                        Assert.AreSame(handle.Result, byAddress.Result, address);
+                    }
+                    finally { Addressables.Release(byAddress); }
+                }
             }
             finally { Addressables.Release(handle); }
         }

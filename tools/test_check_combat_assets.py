@@ -123,9 +123,44 @@ class CombatAssetTests(unittest.TestCase):
         self.change(ATTACK, BOLT, "not-active")
         self.assertEqual("", self.errors())
 
+    def actor_variant(self):
+        return next(path for path in self.prefabs.values() if "m_SourcePrefab:" in (ROOT / path).read_text()
+                    and ACTOR in (ROOT / path).read_text())
+
+    def test_actor_needs_an_enabled_controller_on_the_same_root(self):
+        base = self.prefabs[ACTOR]
+        docs = list(records((ROOT / base).read_text()))
+        body = next(doc for doc in docs if doc.kind == "CharacterController")
+        child = next(doc.owner for doc in docs if doc.kind == "Transform" and doc.owner != body.owner)
+        for old, new in [("m_Enabled: 1", "m_Enabled: 0"), (body.owner, child)]:
+            with self.subTest(old=old):
+                shutil.copyfile(ROOT / base, self.root / base)
+                self.change(base, body.text, body.text.replace(old, new))
+                errors = self.errors()
+                self.assertIn("CharacterController", errors)
+                self.assertIn(base.as_posix(), errors)
+                self.assertIn(self.actor_variant().as_posix(), errors)
+
+    def test_variant_cannot_disable_or_remove_the_inherited_controller(self):
+        variant = self.actor_variant()
+        source = (ROOT / self.prefabs[ACTOR]).read_text()
+        body = next(doc.id for doc in records(source) if doc.kind == "CharacterController")
+        target = f"{{fileID: {body}, guid: {ACTOR}, type: 3}}"
+        for old, new in [
+            ("    m_Modifications:\n", f"    m_Modifications:\n    - target: {target}\n"
+             "      propertyPath: m_Enabled\n      value: 0\n      objectReference: {fileID: 0}\n"),
+            ("    m_RemovedComponents: []", f"    m_RemovedComponents:\n    - {target}"),
+        ]:
+            with self.subTest(old=old):
+                shutil.copyfile(ROOT / variant, self.root / variant)
+                self.change(variant, old, new)
+                errors = self.errors()
+                self.assertIn("CharacterController", errors)
+                self.assertIn(variant.as_posix(), errors)
+                self.assertNotIn(self.prefabs[ACTOR].as_posix(), errors)
+
     def test_variant_that_removes_the_only_actor_breaks_summoning(self):
-        variant = next(path for path in self.prefabs.values() if "m_SourcePrefab:" in (ROOT / path).read_text()
-                       and ACTOR in (ROOT / path).read_text())
+        variant = self.actor_variant()
         source = (ROOT / self.prefabs[ACTOR]).read_text()
         actor = next(doc.id for doc in records(source) if doc.kind == "CharacterActor3D")
         self.change(variant, "    m_RemovedComponents: []",

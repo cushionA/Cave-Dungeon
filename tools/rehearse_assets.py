@@ -62,8 +62,8 @@ def rehearse(root, swaps, test_filter, run):
             try:
                 promote.execute(root, key, candidate, ticket)
                 result["applied"].append(ticket)
-            except KeyboardInterrupt:
-                # 書き込み中の中断にも、公開前に作られた記録から変更済みの欄だけを復元できる。
+            except (KeyboardInterrupt, promote.IncompleteRollback):
+                # 中断やロールバック競合時は、最後の変更を先に復旧しないと台帳の履歴が途切れる。
                 archive = root / promote.JOURNAL / (ticket + ".json")
                 if archive.is_file() and ticket not in result["applied"]:
                     result["applied"].append(ticket)

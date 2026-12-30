@@ -27,7 +27,7 @@ namespace Game.Editor
             if (body == null || anchor == null || !root.activeSelf || !body.gameObject.activeSelf || !anchor.gameObject.activeSelf
                 || root.transform.childCount != 2 || anchor.childCount != 0 || animator == null || animator.avatar != null
                 || animator.applyRootMotion || !animator.enabled || animator.runtimeAnimatorController == null
-                || root.GetComponent<CharacterAnimationController>() == null
+                || !root.TryGetComponent(out CharacterAnimationController playback) || !playback.enabled
                 || root.GetComponentsInChildren<Component>(true).Any(c => c == null || !(c is Transform
                     || c.gameObject == root && c is Animator or CharacterAnimationController
                     || c.transform.IsChildOf(body) && c is MeshRenderer or SkinnedMeshRenderer or MeshFilter)))
@@ -56,6 +56,9 @@ namespace Game.Editor
                 || AnimationUtility.GetObjectReferenceCurveBindings(clip).Length != 0
                 || AnimationUtility.GetCurveBindings(clip).Any(b => b.type != typeof(Animator) || !string.IsNullOrEmpty(b.path)))
                 throw new InvalidOperationException("Humanoid の待機姿勢に使う単体 .anim を --pose で指定してください。元の姿勢で進める場合は --pose bind を明示します。");
+            var errors = new JArray();
+            ClipTransfer.CheckHumanoid(model, AnimationUtility.GetCurveBindings(clip), errors);
+            if (errors.Count > 0) throw new InvalidOperationException(errors.ToString());
             return clip;
         }
 
