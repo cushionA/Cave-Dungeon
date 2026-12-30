@@ -37,7 +37,7 @@ jobs:
 
       - name: Test authoring tools
         run: |
-          for suite in cave asset_impact asset_report check_authoring master_data world check_ui check_expedition_scenes check_flags; do
+          for suite in cave asset_promote visual_promote rehearse_assets asset_targets check_combat_assets asset_impact asset_report check_authoring master_data world check_ui check_expedition_scenes check_flags; do
             python3 -B -m unittest discover -s tools -p "test_$suite.py"
           done
 

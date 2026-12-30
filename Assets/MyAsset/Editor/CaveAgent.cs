@@ -131,6 +131,34 @@ namespace Game.Editor
         internal static ExitCode Compare(CommandContext cmd, string before, string after) =>
             Run(cmd, () => ModelComparison.Compare(before, after));
 
+        [CliGroupCommand(k_Group, "新しいスキンと既存 Prefab のボーン・初期姿勢・ウェイトを照合", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Rig(CommandContext cmd, string source, string target) =>
+            Run(cmd, () => RigTransfer.Preview(source, target));
+
+        [CliGroupCommand(k_Group, "互換性を確認したスキンを既存骨格に合わせた別の Prefab を作成", Effect = CommandEffect.Additive)]
+        internal static ExitCode CreateRig(CommandContext cmd, string source, string target, string output) =>
+            Run(cmd, () => RigTransfer.Create(source, target, output));
+
+        [CliGroupCommand(k_Group, "移行先で動くカーブとパスの対応を確認。path 指定時は作成済みクリップと照合", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Clip(CommandContext cmd, string plan, string path = "") =>
+            Run(cmd, () => string.IsNullOrEmpty(path) ? ClipTransfer.Preview(plan) : ClipTransfer.Verify(plan, path));
+
+        [CliGroupCommand(k_Group, "カーブのパスを移行した新しい .anim を作成", Effect = CommandEffect.Additive)]
+        internal static ExitCode CreateClip(CommandContext cmd, string plan, string path) =>
+            Run(cmd, () => ClipTransfer.Create(plan, path));
+
+        [CliGroupCommand(k_Group, "召喚用モデルの差し替え前後の接地・高さと倍率を比較", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Visual(CommandContext cmd, string template, string source, string pose = "") =>
+            Run(cmd, () => VisualAssembly.Preview(template, source, pose));
+
+        [CliGroupCommand(k_Group, "Body と ShotAnchor を維持した召喚用外見を新規作成", Effect = CommandEffect.Additive)]
+        internal static ExitCode CreateVisual(CommandContext cmd, string template, string source, string output, string pose = "") =>
+            Run(cmd, () => VisualAssembly.Create(template, source, output, pose));
+
+        [CliGroupCommand(k_Group, "召喚用外見の比較画像を Library に保存", Effect = CommandEffect.Additive)]
+        internal static ExitCode RenderVisual(CommandContext cmd, string template, string candidate) =>
+            Run(cmd, () => VisualAssembly.Render(template, candidate));
+
         [CliGroupCommand(k_Group, "既存の仲間戦術・開幕集合検査を実行", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Decisions(CommandContext cmd) => Run(cmd, () =>
         {

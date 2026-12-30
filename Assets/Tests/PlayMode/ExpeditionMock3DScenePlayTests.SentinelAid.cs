@@ -148,8 +148,10 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(CharacterFeature.Summon, ally.Definition.feature);
             Transform body = ally.VisualRoot.Find("Body");
             Assert.IsNotNull(body, "火術と被弾クリップは Animator 直下の Body を動かす");
-            Assert.IsNotNull(body.GetComponent<MeshRenderer>());
-            Assert.IsNotNull(body.GetComponent<MeshFilter>().sharedMesh);
+            AssertSentinelBody(body);
+            Transform anchor = ally.VisualRoot.Find("ShotAnchor");
+            Assert.IsNotNull(anchor, "発射点は VisualRoot 直下に置く");
+            Assert.IsTrue(anchor.gameObject.activeInHierarchy);
             AttackInfo burst = ally.GetComponent<EncounterCombatant3D>().Attack;
             Assert.AreEqual(AttackShape3D.GroundArea, burst.attack3D.shape);
             Assert.AreEqual(256, burst.attack3D.targetLayers.value);
@@ -183,6 +185,39 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(woundUp, "味方の番人が火術の予備動作を取る");
             Assert.IsTrue(hit, "味方の番人が集中攻撃の対象へ火術を当てる");
             Assert.Less(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, health);
+        }
+
+        private static void AssertSentinelBody(Transform body)
+        {
+            Renderer[] renderers = body.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r is MeshRenderer or SkinnedMeshRenderer).ToArray();
+            Assert.IsNotEmpty(renderers, "Body または子孫に表示用のメッシュが必要です。");
+            foreach (Renderer renderer in renderers)
+            {
+                Assert.IsTrue(renderer.enabled && !renderer.forceRenderingOff && renderer.gameObject.activeInHierarchy, renderer.name);
+                Mesh mesh;
+                if (renderer is SkinnedMeshRenderer skin)
+                {
+                    mesh = skin.sharedMesh;
+                    Assert.IsNotNull(mesh, skin.name);
+                    Assert.IsTrue(skin.rootBone != null && skin.rootBone.IsChildOf(body), skin.name);
+                    Transform[] bones = skin.bones;
+                    Assert.IsNotEmpty(bones, skin.name);
+                    Assert.AreEqual(mesh.bindposeCount, bones.Length, skin.name);
+                    Assert.IsTrue(bones.All(b => b != null && b.IsChildOf(body)), skin.name);
+                }
+                else
+                {
+                    Assert.IsTrue(renderer.TryGetComponent(out MeshFilter filter), renderer.name);
+                    mesh = filter.sharedMesh;
+                    Assert.IsNotNull(mesh, renderer.name);
+                }
+                Assert.Greater(mesh.vertexCount, 0, renderer.name);
+                Assert.Greater(mesh.subMeshCount, 0, renderer.name);
+                Material[] materials = renderer.sharedMaterials;
+                Assert.GreaterOrEqual(materials.Length, mesh.subMeshCount, renderer.name);
+                Assert.IsTrue(materials.All(m => m != null && m.shader != null), renderer.name);
+            }
         }
 
         private IEnumerator CheckSecondCycleMerchant(CharacterActor3D knight)

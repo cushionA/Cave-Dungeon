@@ -107,7 +107,8 @@ namespace Game.Tests.PlayMode
                 Assert.AreSame(active, second.AnimationController.GetComponent<Animator>());
                 Assert.AreEqual(0f, active.GetFloat("Speed"));
                 SkinnedMeshRenderer skin = second.GetComponentInChildren<SkinnedMeshRenderer>();
-                skin.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/MyAsset/Data/PLACEHOLDER_SwordTarget3D.mat");
+                string materialPath = AssetDatabase.GUIDToAssetPath("971e97eaa0cafc0429d037219403f189");
+                skin.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
                 Assert.IsNotNull(skin.sharedMaterial);
                 _deployment.DismissAll();
                 Assert.AreNotSame(skin, DeployScout().GetComponentInChildren<SkinnedMeshRenderer>());

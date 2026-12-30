@@ -48,6 +48,13 @@ class AssetReportTests(unittest.TestCase):
         self.assertEqual("Assets/素材.fbx", row["current"])
         self.assertEqual([], row["references"])
 
+    def test_suggestion_keeps_only_preview_guidance(self):
+        hint = dict(route="visual", next="visual から promote のプレビューへ")
+        html = build_html([dict(id="body", suggestion=dict(hint, private="PRIVATE"))])
+        self.assertEqual(hint, self.rows(html)[0]["suggestion"])
+        self.assertIn("交換候補", html)
+        self.assertNotIn("PRIVATE", html)
+
 
 if __name__ == "__main__":
     unittest.main()
