@@ -48,7 +48,7 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 | 戦闘の表示と操作 | [使用モーションの発生と中断](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs#L363)、[連携の演出・中断](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs#L1200)、[ガードの受付時間](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs#L193)、[戦術編集](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs#L47) |
 | その他の確認 | [日誌を使った別ルート](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs#L15)、[連鎖起爆](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs#L58)、[地域別の在庫](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs#L16)、[別区画での仲間の合流](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/LongExpeditionPlayTests.cs#L300) |
 
-シスターにレバー操作や爆発物への射撃をさせるには、対応する仕掛けと戦術の設定が必要。[初期配置と試験用の設定](../../../designs/CallPathVerification.md#試験で追加する仕掛け)を区別した。通常遠征と暁鐘遠征の初期状態ではシスター用の対象が空で、[対象がないときは選択肢が出ない](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)。配置済みの騎士用レバーとは別に確認した。
+シスターにレバー操作や爆発物への射撃をさせるには、対応する仕掛けと戦術の設定が必要。[初期配置と試験用の設定](../../../designs/CallPathVerification.md#試験で追加する仕掛け)を区別した。通常遠征と暁鐘遠征の初期状態ではシスター用の対象が空。戦術の候補からレバー操作は外れ、「爆発物を撃つ」は[理由付きで無効になる](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)。配置済みの騎士用レバーとは別に確認した。
 
 ## システム設計45本との対応
 
@@ -60,9 +60,9 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 | [AIDataFlow3D](../../../designs/systems/AIDataFlow3D.md) | PlayMode | [集合の発令元が現役の間だけ指揮を引き継ぐ](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs#L2881) |
 | [AIDataRefactor3D](../../../designs/systems/AIDataRefactor3D.md) | PlayMode | [登録時の足元・中心・所属シーンの同期](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs#L47) |
 | [AIRuleBuilder](../../../designs/systems/AIRuleBuilder.md) | PlayMode | [編集した戦術の保存と現在のシスターへの反映](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs#L47) |
-| [AdvancedAITemplates](../../../designs/systems/AdvancedAITemplates.md) | EditMode | [適用前の設定へ戻す処理。自動推薦は提案](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/AITemplates_ApplyRevertTests.cs#L75) |
+| [AdvancedAITemplates](../../../designs/systems/AdvancedAITemplates.md) | EditMode | [旧ロジック単体で設定の復元。テンプレートの適用・復元・推薦は3D未接続](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/AITemplates_ApplyRevertTests.cs#L75) |
 | [AssetBinding](../../../designs/systems/AssetBinding.md) | EditMode | [対象のモーションだけに選択したクリップを反映](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs#L66) |
-| [BacktrackReward](../../../designs/systems/BacktrackReward.md) | EditMode | [取得済みの判定。能力獲得後の報酬の自動表示は任意](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/BacktrackReward_MapIntegrationTests.cs#L26) |
+| [BacktrackReward](../../../designs/systems/BacktrackReward.md) | EditMode | [旧ロジック単体で取得済み判定。報酬の自動表示は3D未接続・任意](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/BacktrackReward_MapIntegrationTests.cs#L26) |
 | [BossSystem](../../../designs/systems/BossSystem.md) | PlayMode | [配置したボスのフェーズ移行と撃破判定](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/BossArena3DScenePlayTests.cs#L31) |
 | [ChallengeMode](../../../designs/systems/ChallengeMode.md) | PlayMode | [対戦相手・目標の選択とタイムアタック結果の保存](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs#L224) |
 | [Common_Section1](../../../designs/systems/Common_Section1.md) | PlayMode | [個体を解除したときのデータの破棄](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/GameManagerIntegrationTests.cs#L61) |
@@ -77,7 +77,7 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 | [DamageSystem](../../../designs/systems/DamageSystem.md) | PlayMode | [正面と背後でのガード判定](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs#L122) |
 | [DataContainer](../../../designs/systems/DataContainer.md) | EditMode | [末尾との入れ替えによる削除と要素数](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/DataContainerSoACoreTests.cs#L164) |
 | [DecisionAuthoring](../../../designs/systems/DecisionAuthoring.md) | EditMode | [並べ替え後も同一IDの攻撃を編集](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/DecisionAuthoringTests.cs#L33) |
-| [ElementalGate](../../../designs/systems/ElementalGate.md) | EditMode | [異なる属性の攻撃は回数に含めない。3Dの属性扉は任意](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/ElementalGate_MultiHitTests.cs#L19) |
+| [ElementalGate](../../../designs/systems/ElementalGate.md) | EditMode | [旧ロジック単体で異なる属性の攻撃を除外。属性扉は3D未接続・任意](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/EditMode/ElementalGate_MultiHitTests.cs#L19) |
 | [EnemySystem](../../../designs/systems/EnemySystem.md) | PlayMode | [距離と上限に応じた敵の再生成と世代の更新](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs#L87) |
 | [EquipmentSystem](../../../designs/systems/EquipmentSystem.md) | PlayMode | [武器・コアの交換を次の射撃から反映](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs#L144) |
 | [ExpeditionClassAudit](../../../designs/systems/ExpeditionClassAudit.md) | PlayMode | [回転した関門内で能力を外しても身体が抜けるまで待つ](https://github.com/cushionA/Cave-Dungeon/blob/386f5eebcab817e00ae1c974a1910ca3e9cde473/Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs#L85) |
@@ -120,6 +120,12 @@ Unityは計4,103件。うち1件はAddressablesのサンプル。`Assets/Tests` 
 - `Capture_16Vs32` のセル寸法と頻度を変えた6条件で、暖機後のGC割り当ては0 B。集団戦の固定更新の追いつき方は `AuthoredGroupBattle_CompareFixedStepPolicies` で確認した。
 - 野営地では[計測手順](long-expedition-3d.md)の10秒設定を用いた。各操作を初回計測後に5回繰り返した。最終回と初回の常駐メモリの差は、待機 +15.25 MiB、敗北後の再挑戦 +10.99 MiB、再訪 −29.80 MiB、地図の開閉 −36.87 MiB。いずれもシーン2件、個体3体、区画ハンドル0件に戻った。同一Editor内の短時間の測定で、長時間プレイのメモリ傾向や実機の性能判定には使えない。
 
+## 画面試験で見つかった問題と追試
+
+- Linux Playerの通常遠征で、全体マップの「未探索」が重なっていた。各ラベルの表示範囲を比較する試験を足すと、通常遠征で区画2と1、暁鐘遠征で区画1と野営地がそれぞれ重なった。区画の図形とピンの座標を保ち、地名の行を北から並べて間隔を確保した。修正後は[通常の6区画](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs)と[野営地を含む73区画](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.cs)の両方で、全ラベルの組み合わせについて重なりが消えた。
+- [戦術切替](../../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)では、Wを入れたままFを0.42秒押して離す操作を割当の有無それぞれで実行した。移動と号令の組み合わせでモードが切り替わり、未割当では切り替わらないことを確認した。[レバーと射撃の候補](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)は、非表示と無効表示を個別に確認した。
+- 修正前の4件で地図の2件が失敗し、戦術・仕掛けの2件は成功した。修正後は77件成功。フィルターの `WorldMap_` に個別計測も該当し、計測時間未指定で1件が除外されたため、下記の条件で再試験した。
+
 ## 確認範囲の境界
 
 - 旧2Dの属性攻撃で開く扉と、能力取得後に未回収報酬を自動表示する機能は今回の必須条件から外した。旧ロジックの試験は残し、3Dの能力ゲートと手動の地図ピンは確認した。
@@ -134,6 +140,8 @@ UNITY_TEST_TIMEOUT_SECONDS=7200 bash scripts/run-unity-tests.sh All
 UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_FILTER=Capture_16Vs32_MeasuresCellCountsTimeAndWarmAllocations bash scripts/run-unity-tests.sh EditMode
 CAVE_MEMORY_SECONDS=10 UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_FILTER='AuthoredGroupBattle_CompareFixedStepPolicies;CampMemory_' bash scripts/run-unity-tests.sh PlayMode
 UNITY_TEST_FILTER='MultiLockProjectile3D_;ProjectileLockWarning3DPlayTests;GamepadCooperation_DpadRight;Gamepad_SelectionWraps;GamepadFieldOrder_MapChange;PlayerMultiLockInput3DPlayTests;AuthoredScene_RegularAndDangerousMelee' bash scripts/run-unity-tests.sh PlayMode
+CAVE_MEMORY_SECONDS=10 UNITY_TEST_FILTER='AuthoredMap_;WorldMap_;PauseMenu_Map;PlayerCooperationInput3DPlayTests;PlayerFieldOrderInput3DPlayTests;AuthoredTactics_GuardAndDpadChangeTheSisterPresetAndHudWithoutMovingTheBelt;CompanionAISettings3DPlayTests;PlayerCharacterInput3DPlayTests;FirstReach_Minimap_;FourthReach_BossHud_;FinalReach_BossHud_' bash scripts/run-unity-tests.sh PlayMode
+UNITY_TEST_FILTER=MapSystemMinimapTests bash scripts/run-unity-tests.sh EditMode
 python3 -B -m unittest discover -s tools -p 'test_*.py'
 bash tools/test_pre_build_validation.sh
 bash scripts/test-unity-performance.sh
