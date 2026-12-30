@@ -28,6 +28,11 @@ namespace Game.Tests.EditMode
             Scene scene = EditorSceneManager.OpenPreviewScene(world);
             try
             {
+                PlayerCharacterInput3D player = All<PlayerCharacterInput3D>(scene).Single();
+                Assert.IsTrue(player.enabled && player.gameObject.activeSelf, $"{world} / PlayerCharacterInput3D");
+                using SerializedObject input = new SerializedObject(player);
+                SerializedProperty targets = input.FindProperty("interactionTargets");
+                Assert.IsNotNull(targets, $"{world} / interactionTargets");
                 Check("Healing draught supplies", "expedition.starter.healing-draught", 4101, 3);
                 Check("Ember flask supplies", "expedition.starter.ember-flask", 4102, 2);
 
@@ -36,10 +41,14 @@ namespace Game.Tests.EditMode
                     string context = $"{world} / {name}";
                     Transform[] roots = All<Transform>(scene).Where(t => t.name == name).ToArray();
                     Assert.AreEqual(1, roots.Length, context);
+                    Assert.IsTrue(roots[0].gameObject.activeSelf, context);
                     ConsumablePickup3D pickup = roots[0].GetComponent<ConsumablePickup3D>();
                     NpcInteraction3D interaction = roots[0].GetComponent<NpcInteraction3D>();
                     Assert.IsTrue(pickup != null && pickup.enabled, $"{context} / ConsumablePickup3D");
                     Assert.IsTrue(interaction != null && interaction.enabled, $"{context} / NpcInteraction3D");
+                    Assert.IsTrue(Enumerable.Range(0, targets.arraySize).Any(index =>
+                        targets.GetArrayElementAtIndex(index).objectReferenceValue == interaction),
+                        $"{context} / PlayerCharacterInput3D.interactionTargets");
                     using SerializedObject data = new SerializedObject(pickup);
                     SerializedProperty key = data.FindProperty("placementId");
                     Assert.IsNotNull(key, $"{context} / placementId");
