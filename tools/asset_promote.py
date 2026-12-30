@@ -370,12 +370,11 @@ def check_visual_uses(root, summary):
     guid = summary["guid"].encode()
     uses = []
     for path in (root / "Assets").rglob("*"):
-        if path.suffix not in asset_impact.TEXT and path.suffix != ".meta":
-            continue
         name = path.relative_to(root).as_posix()
         if name in own or not path.is_file():
             continue
-        raw = path.read_bytes()
+        # 交換前と同じ基準で拡張子を問わず Unity Text を探す。取り込み設定にはヘッダーがない。
+        raw = path.read_bytes() if path.suffix == ".meta" else asset_impact.yaml_bytes(path)
         if guid not in raw.lower():
             continue
         for match in REFERENCE.finditer(raw):

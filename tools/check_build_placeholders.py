@@ -14,6 +14,17 @@ EXPEDITION_BOOTSTRAP = Path("Assets/Scenes/ExpeditionBootstrap.unity")
 EXPEDITION_SCENE_LOADING = Path("Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs")
 # Extra scenes are checked only in the groups that own the expedition routes.
 EXPEDITION_SCENE_GROUPS = {"Expedition_Scenes", "Stage_PassageA", "Stage_PassageB", "Stage_EchoGrotto", "Stage_LongExpedition"}
+# PR CI では未導入の Input System・SRP の直接登録。アドレスだけでは shader/urp/lit を区別できない。
+PACKAGE_GUIDS = {
+    b"ca9f5fa95ffab41fb9a615ab714db018",  # DefaultInputActions
+    b"933532a4fcc9baf4fa0491de14d08ed7",  # URP Lit shader
+    b"36e335017ad71d54fbb10842863188ae",  # FallbackShader
+    b"31321ba15b8f8eb4c954353edc038b1d",  # Lit material
+    b"9452ae1262a74094f8a68013fbcd1834",  # Mesh2D-Lit-Default material
+    b"4e90a8289da1f3943885176e4f83e35c",  # Mesh2D-Lit-Default shader
+    b"650dd9526735d5b46b79224bc6e94025",  # Unlit
+    b"e6e9a19c3678ded42a3bc431ebef7dbd",  # FallbackError
+}
 # Placeholder objects use the [PLACEHOLDER] name prefix; placeholder files use PLACEHOLDER_.
 PLACEHOLDER = re.compile(
     rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?((?:\[PLACEHOLDER\]|PLACEHOLDER_)[^'"\r\n]*)"""
@@ -26,14 +37,18 @@ def placeholder_names(text):
     return [match.group(1).decode("utf-8", "replace").rstrip() for match in PLACEHOLDER.finditer(text)]
 
 
-def enabled_scenes():
-    settings = Path("ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8-sig")
+def enabled_scenes(*, root=Path(".")):
+    settings = (root / "ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8-sig")
     entries = re.findall(r"(?m)^\s*- enabled: (\d+)\s*\n[ \t]+path: (.+)$", settings)
     return [Path(value.strip().strip("\"'")) for enabled, value in entries if enabled == "1"]
 
 
-def included_catalog_entries(assets_by_guid, *, scenes_only=False):
-    settings = Path("Assets/AddressableAssetsData/AddressableAssetSettings.asset")
+def included_catalog_entries(assets_by_guid, *, scenes_only=False, root=Path("."), allow_packages=False):
+    def resolve(guid):
+        path = assets_by_guid.get(guid.lower())
+        return root / path if path is not None else None
+
+    settings = root / "Assets/AddressableAssetsData/AddressableAssetSettings.asset"
     if not settings.is_file():
         raise ValueError("The expedition bootstrap requires an Addressables catalog.")
     data = settings.read_bytes().replace(b"\r\n", b"\n")
@@ -42,13 +57,17 @@ def included_catalog_entries(assets_by_guid, *, scenes_only=False):
     if not marker or not REFERENCE.search(group_refs):
         raise ValueError("The expedition Addressables catalog contains no groups.")
     for guid in REFERENCE.findall(group_refs):
-        group = assets_by_guid.get(guid.lower())
+        group = resolve(guid)
         if group is None or not group.is_file():
             raise ValueError(f"Missing Addressables group {guid.decode()}.")
         group_data = group.read_bytes().replace(b"\r\n", b"\n")
         schema_refs = group_data.split(b"\n  m_SchemaSet:", 1)[-1]
-        schema_paths = (assets_by_guid.get(key.lower()) for key in REFERENCE.findall(schema_refs))
-        schemas = [schema.read_bytes() for schema in schema_paths if schema is not None and schema.is_file()]
+        schemas = []
+        for key in REFERENCE.findall(schema_refs):
+            schema = resolve(key)
+            if schema is None or not schema.is_file():
+                raise ValueError(f"Missing Addressables schema {key.decode()} from {group}.")
+            schemas.append(schema.read_bytes())
         included = [schema for schema in schemas if re.search(rb"(?m)^  m_IncludeInBuild: 1\s*$", schema)]
         if not included:
             continue
@@ -56,13 +75,15 @@ def included_catalog_entries(assets_by_guid, *, scenes_only=False):
         entries = list(ADDRESSABLE_ENTRY.finditer(group_data))
         for i, entry in enumerate(entries):
             guid = entry[1].strip().lower()
-            asset = assets_by_guid.get(guid)
+            asset = resolve(guid)
             end = entries[i + 1].start() if i + 1 < len(entries) else len(group_data)
             field = ADDRESSABLE_ADDRESS.search(group_data[entry.end():end].decode("utf-8"))
             address = field[1].strip().strip("\"'") if field else None
             if scenes_only and not ((address or "").endswith(".unity") or (asset and asset.suffix == ".unity")):
                 continue
             if asset is None or not asset.exists():
+                if allow_packages and guid in PACKAGE_GUIDS:
+                    continue
                 raise ValueError(f"Missing Addressable asset {address or asset or '(unnamed)'} "
                                  f"(GUID {guid.decode()}) from {group}.")
             yield group, address, asset, has_addresses
@@ -173,13 +194,20 @@ def main():
             if scene.suffix != ".unity" or not scene.is_file() or not scene.resolve().is_relative_to(Path.cwd()):
                 raise ValueError(f"Expected an existing project scene: {scene}")
         placeholders = sorted(selected_dependencies(scenes))
-    except (OSError, ValueError) as error:
+        for asset in placeholders:
+            print(f"[PLACEHOLDER] {asset}")
+        print(f"Placeholder scene/dependency files: {len(placeholders)}")
+        errors = []
+        # 別の Unity プロジェクトからこのフックを呼んだときに、このリポジトリの台帳と混ぜない。
+        if args.mode == "release" and Path.cwd() == Path(__file__).resolve().parents[1]:
+            from asset_inventory import release_errors
+            errors = release_errors(Path.cwd(), scenes)
+    except (ImportError, OSError, ValueError) as error:
         print(f"Build scene validation failed: {error}", file=sys.stderr)
         return 2
-    for asset in placeholders:
-        print(f"[PLACEHOLDER] {asset}")
-    print(f"Placeholder scene/dependency files: {len(placeholders)}")
-    return int(bool(placeholders) and args.mode == "release")
+    for error in errors:
+        print(f"[INVENTORY] {error}")
+    return int(args.mode == "release" and bool(placeholders or errors))
 
 
 if __name__ == "__main__":

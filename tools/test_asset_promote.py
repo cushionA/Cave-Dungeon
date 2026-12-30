@@ -354,15 +354,31 @@ class PromotionTests(unittest.TestCase):
         self.setup_visual()
         ticket = self.run_tool()["ticket"]
         self.run_tool(ticket)
-        child = self.put("Assets/New.unity", "%YAML 1.1\n  child: {fileID: 4321, guid: " + "a" * 32 + ", type: 3}\n", "9")
-        for has_meta in (True, False):
-            if not has_meta:
-                self.meta(child).unlink()
-            before = self.snapshot()
-            with self.subTest(meta=has_meta), self.assertRaisesRegex(ValueError, "New.unity"):
-                promote.restore(self.root, ticket)
-            self.assertEqual(before, self.snapshot())
-        child.unlink()
+        reference = "  child: {fileID: 4321, guid: " + "a" * 32 + ", type: 3}\n"
+        for name, header in [("New.unity", "%YAML 1.1\n"), ("New.preset", "%YAML 1.1\n"),
+                             ("New.lighting", "\ufeff%YAML 1.1\n")]:
+            child = self.put("Assets/" + name, header + reference, "9")
+            for has_meta in (True, False):
+                if not has_meta:
+                    self.meta(child).unlink()
+                before = self.snapshot()
+                with self.subTest(file=name, meta=has_meta), self.assertRaisesRegex(ValueError, name):
+                    promote.restore(self.root, ticket)
+                self.assertEqual(before, self.snapshot())
+            child.unlink()
+        promote.restore(self.root, ticket)
+
+    def test_prefab_restore_also_checks_importer_remaps_without_yaml_header(self):
+        self.setup_visual()
+        ticket = self.run_tool()["ticket"]
+        self.run_tool(ticket)
+        model = self.put("Assets/Model.fbx", "", "9", "ModelImporter:\n  externalObjects:\n"
+                         "  - second: {fileID: 4321, guid: " + "a" * 32 + ", type: 3}\n")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Model.fbx.meta"):
+            promote.restore(self.root, ticket)
+        self.assertEqual(before, self.snapshot())
+        self.meta(model).write_text("guid: " + "9" * 32 + "\n")
         promote.restore(self.root, ticket)
 
     def test_prefab_requires_guid_and_combat_labels_in_catalog(self):

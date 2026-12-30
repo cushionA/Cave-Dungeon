@@ -52,7 +52,34 @@ yaml "$nested" "  m_Name: '[PLACEHOLDER] Target'"
 mark "$outer" "$guid_outer"
 mark "$nested" "$guid_nested"
 
+# The hook from another checkout must not apply that checkout's inventory to this project.
 bash "$HOOK" --release
+# Exercise the in-project release entry with a stub inventory and both scene selection modes.
+mkdir -p tools
+cp "$(dirname "$HOOK")/../../tools/check_build_placeholders.py" tools/
+cat > tools/asset_inventory.py <<'PY'
+from pathlib import Path
+
+def release_errors(root, scenes):
+    assert root == Path.cwd()
+    if len(scenes) == 2:
+        raise ValueError("bad inventory")
+    return ["unlisted: " + scene.name for scene in scenes]
+PY
+checker=(python3 -B tools/check_build_placeholders.py)
+status=0
+output=$("${checker[@]}" --mode release) || status=$?
+[[ $status == 1 && $output == *"unlisted: Production.unity"* && $output != *"unlisted: Mock.unity"* ]] ||
+    { echo "Release missed the enabled scene inventory: $output" >&2; exit 1; }
+status=0
+output=$("${checker[@]}" --mode release --scene "$mock") || status=$?
+[[ $status == 1 && $output == *"unlisted: Mock.unity"* && $output == *"[PLACEHOLDER] $mock"* ]] ||
+    { echo "Explicit release scene should report both issues: $output" >&2; exit 1; }
+status=0
+output=$("${checker[@]}" --mode release --scene "$mock" --scene "$production" 2>&1) || status=$?
+[[ $status == 2 && $output == *"bad inventory"* ]] ||
+    { echo "Invalid inventory should stop the build: $output" >&2; exit 1; }
+"${checker[@]}" --mode dev --scene "$mock"
 expect_failure --release --scene "$mock"
 expect_failure --release --scene "$production" --scene "$mock"
 bash "$HOOK" --dev --scene "$mock"
@@ -156,6 +183,33 @@ yaml "$qa_group" "  m_SerializeEntries:
 $schema_ref"
 yaml "$scene_schema" '  m_IncludeInBuild: 1'
 yaml "$schema" '  m_IncludeInBuild: 1'
+PYTHONPATH=tools python3 -B - <<'PY'
+import os
+from pathlib import Path
+from check_build_placeholders import GUID, enabled_scenes, included_catalog_entries
+
+root = Path.cwd()
+assets = {GUID.search(meta.read_bytes())[1]: meta.with_suffix("").relative_to(root)
+          for meta in (root / "Assets").rglob("*.meta")}
+os.chdir(root / "Assets")
+assert enabled_scenes(root=root) == [Path("Assets/Scenes/Production.unity")]
+group = root / "Assets/AddressableAssetsData/Group.asset"
+entries = list(included_catalog_entries(assets, root=root))
+assert (group, None, root / "Assets/Prefabs/Outer.prefab", True) in entries
+source = group.read_bytes()
+try:
+    for guid, can_skip in [(b"933532a4fcc9baf4fa0491de14d08ed7", True), (b"a" * 32, False)]:
+        group.write_bytes(source.replace(b"1234567890abcdef1234567890abcdef", guid))
+        for allow in (True, False):
+            try:
+                entries = list(included_catalog_entries(assets, root=root, allow_packages=allow))
+            except ValueError as error:
+                assert guid.decode() in str(error) and not (allow and can_skip), error
+            else:
+                assert allow and can_skip and len(entries) == 3
+finally:
+    group.write_bytes(source)
+PY
 expect_failure --release --scene "$bootstrap"
 bash "$HOOK" --dev --scene "$bootstrap"
 yaml "$schema" '  m_IncludeInBuild: 0'

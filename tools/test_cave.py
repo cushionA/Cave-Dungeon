@@ -47,3 +47,12 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(0, cave.main(["rehearse", "--swap", "id", "Assets/A.mat"]))
         self.assertEqual(["tools/rehearse_assets.py", "--swap", "id", "Assets/A.mat"],
                          run.call_args.args[0][-4:])
+
+    @patch("cave.subprocess.run")
+    def test_inventory_check_does_not_update_the_list(self, run):
+        run.return_value = subprocess.CompletedProcess([], 1, "未登録", "")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(1, cave.main(["check", "inventory"]))
+        self.assertEqual("tools/asset_inventory.py", run.call_args.args[0][-1])
+        cave.main(["inventory", "--write"])
+        self.assertEqual(["tools/asset_inventory.py", "--write"], run.call_args.args[0][-2:])

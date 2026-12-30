@@ -3,14 +3,14 @@
     "id": "ph-expedition-body3d-bolt-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_BoltMotion。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_BoltMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
       "component": "CharacterActor3D",
-      "property": "attackMotions.motion"
+      "property": "attackMotions.Array.data[0].motion"
     },
     "status": "pending"
   },
@@ -18,7 +18,7 @@
     "id": "ph-expedition-body3d-bolt-recover-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_BoltRecover。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltRecover。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltRecover.anim",
     "target": {
@@ -33,7 +33,7 @@
     "id": "ph-expedition-body3d-bolt-release-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_BoltRelease。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltRelease。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltRelease.anim",
     "target": {
@@ -48,7 +48,7 @@
     "id": "ph-expedition-body3d-bolt-windup-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_BoltWindup。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltWindup。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltWindup.anim",
     "target": {
@@ -63,7 +63,7 @@
     "id": "ph-expedition-body3d-cast-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_Cast。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_Cast。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Cast.anim",
     "target": {
@@ -78,7 +78,7 @@
     "id": "ph-expedition-body3d-controller-controller",
     "feature": "Animation_Native3DActionPresentation",
     "type": "AnimatorController",
-    "description": "仮のアニメーターコントローラー ExpeditionBody3D_Controller。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のアニメーターコントローラー ExpeditionBody3D_Controller。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller",
     "target": {
@@ -93,7 +93,7 @@
     "id": "ph-expedition-body3d-death-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_Death。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_Death。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Death.anim",
     "target": {
@@ -108,7 +108,7 @@
     "id": "ph-expedition-body3d-flinch-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_Flinch。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_Flinch。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Flinch.anim",
     "target": {
@@ -123,7 +123,7 @@
     "id": "ph-expedition-body3d-guard-break-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_GuardBreak。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_GuardBreak。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_GuardBreak.anim",
     "target": {
@@ -138,7 +138,7 @@
     "id": "ph-expedition-body3d-idle-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_Idle。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller",
+    "description": "仮のアニメーション ExpeditionBody3D_Idle。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Idle.anim",
     "target": {
@@ -153,7 +153,7 @@
     "id": "ph-expedition-body3d-knockback-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_Knockback。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_Knockback。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Knockback.anim",
     "target": {
@@ -168,14 +168,14 @@
     "id": "ph-expedition-body3d-sword-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_SwordMotion。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_SwordMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
       "component": "CharacterActor3D",
-      "property": "attackMotions.motion"
+      "property": "attackMotions.Array.data[1].motion"
     },
     "status": "pending"
   },
@@ -183,7 +183,7 @@
     "id": "ph-expedition-body3d-sword-recover-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_SwordRecover。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordRecover。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordRecover.anim",
     "target": {
@@ -198,7 +198,7 @@
     "id": "ph-expedition-body3d-sword-strike-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_SwordStrike。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordStrike。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordStrike.anim",
     "target": {
@@ -213,7 +213,7 @@
     "id": "ph-expedition-body3d-sword-windup-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_SwordWindup。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordWindup。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordWindup.anim",
     "target": {
@@ -228,7 +228,7 @@
     "id": "ph-expedition-body3d-wake-up-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionBody3D_WakeUp。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーション ExpeditionBody3D_WakeUp。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_WakeUp.anim",
     "target": {
@@ -243,7 +243,7 @@
     "id": "ph-expedition-knight3d-air-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Air。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "description": "仮のアニメーション ExpeditionKnight3D_Air。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Air.anim",
     "target": {
@@ -258,14 +258,14 @@
     "id": "ph-expedition-knight3d-blade-mat",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Material",
-    "description": "仮のマテリアル ExpeditionKnight3D_Blade。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか3箇所",
+    "description": "仮のマテリアル ExpeditionKnight3D_Blade。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Blade.mat",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/Crossbow/Left string",
       "component": "MeshRenderer",
-      "property": "m_Materials"
+      "property": "m_Materials.Array.data[0]"
     },
     "status": "pending"
   },
@@ -273,7 +273,7 @@
     "id": "ph-expedition-knight3d-controller-controller",
     "feature": "Animation_Native3DActionPresentation",
     "type": "AnimatorController",
-    "description": "仮のアニメーターコントローラー ExpeditionKnight3D_Controller。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のアニメーターコントローラー ExpeditionKnight3D_Controller。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
     "target": {
@@ -288,7 +288,7 @@
     "id": "ph-expedition-knight3d-crossbow-active-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowActive。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowActive.anim",
     "target": {
@@ -303,7 +303,7 @@
     "id": "ph-expedition-knight3d-crossbow-anticipation-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowAnticipation。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowAnticipation.anim",
     "target": {
@@ -318,7 +318,7 @@
     "id": "ph-expedition-knight3d-crossbow-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_CrossbowMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_CrossbowMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
     "target": {
@@ -333,7 +333,7 @@
     "id": "ph-expedition-knight3d-crossbow-recovery-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowRecovery。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowRecovery.anim",
     "target": {
@@ -348,7 +348,7 @@
     "id": "ph-expedition-knight3d-dodge-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Dodge。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "description": "仮のアニメーション ExpeditionKnight3D_Dodge。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Dodge.anim",
     "target": {
@@ -363,14 +363,14 @@
     "id": "ph-expedition-knight3d-focus-mat",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Material",
-    "description": "仮のマテリアル ExpeditionKnight3D_Focus。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のマテリアル ExpeditionKnight3D_Focus。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Focus.mat",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight/Knight pose/Left arm/Magic focus",
       "component": "MeshRenderer",
-      "property": "m_Materials"
+      "property": "m_Materials.Array.data[0]"
     },
     "status": "pending"
   },
@@ -393,7 +393,7 @@
     "id": "ph-expedition-knight3d-idle-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Idle。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "description": "仮のアニメーション ExpeditionKnight3D_Idle。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim",
     "target": {
@@ -408,7 +408,7 @@
     "id": "ph-expedition-knight3d-magic-bolt-active-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltActive。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltActive.anim",
     "target": {
@@ -423,7 +423,7 @@
     "id": "ph-expedition-knight3d-magic-bolt-anticipation-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltAnticipation。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltAnticipation.anim",
     "target": {
@@ -438,7 +438,7 @@
     "id": "ph-expedition-knight3d-magic-bolt-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicBoltMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset ほか1箇所",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicBoltMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
     "target": {
@@ -453,7 +453,7 @@
     "id": "ph-expedition-knight3d-magic-bolt-recovery-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltRecovery。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltRecovery.anim",
     "target": {
@@ -468,7 +468,7 @@
     "id": "ph-expedition-knight3d-magic-circle-active-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleActive。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleActive.anim",
     "target": {
@@ -483,7 +483,7 @@
     "id": "ph-expedition-knight3d-magic-circle-anticipation-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleAnticipation。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleAnticipation.anim",
     "target": {
@@ -498,7 +498,7 @@
     "id": "ph-expedition-knight3d-magic-circle-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicCircleMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicCircleMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
     "target": {
@@ -513,7 +513,7 @@
     "id": "ph-expedition-knight3d-magic-circle-recovery-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleRecovery。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleRecovery.anim",
     "target": {
@@ -543,7 +543,7 @@
     "id": "ph-expedition-knight3d-shield-bash-motion-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_ShieldBashMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_ShieldBashMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset",
     "target": {
@@ -558,7 +558,7 @@
     "id": "ph-expedition-knight3d-sword-active-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_SwordActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordActive。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordActive.anim",
     "target": {
@@ -573,7 +573,7 @@
     "id": "ph-expedition-knight3d-sword-anticipation-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_SwordAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordAnticipation。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordAnticipation.anim",
     "target": {
@@ -588,7 +588,7 @@
     "id": "ph-expedition-knight3d-sword-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_SwordMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_SwordMotion。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
     "target": {
@@ -603,7 +603,7 @@
     "id": "ph-expedition-knight3d-sword-recovery-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_SwordRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordRecovery。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordRecovery.anim",
     "target": {
@@ -618,7 +618,7 @@
     "id": "ph-expedition-knight3d-walk-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Walk。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "description": "仮のアニメーション ExpeditionKnight3D_Walk。",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Walk.anim",
     "target": {
@@ -633,14 +633,14 @@
     "id": "ph-expedition-cave-ambience-ogg",
     "feature": "UISystem_HUD",
     "type": "Audio",
-    "description": "仮の音声 ExpeditionCaveAmbience。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "遠征モックのメインカメラから流す洞窟の環境音。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Main Camera",
       "component": "AudioSource",
-      "property": "m_audioClip"
+      "property": "m_Resource"
     },
     "status": "pending"
   },
@@ -648,14 +648,14 @@
     "id": "ph-expedition-title-theme-ogg",
     "feature": "UISystem_HUD",
     "type": "Audio",
-    "description": "仮の音声 ExpeditionTitleTheme。参照元は Assets/Scenes/ExpeditionTitle.unity ほか1箇所",
+    "description": "タイトル画面で流すテーマ曲。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav",
     "target": {
       "file": "Assets/Scenes/ExpeditionTitle.unity",
       "object": "Title camera",
       "component": "AudioSource",
-      "property": "m_audioClip"
+      "property": "m_Resource"
     },
     "status": "pending"
   },
@@ -663,7 +663,7 @@
     "id": "ph-bolt3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） Bolt3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか13箇所",
+    "description": "仮のデータ（AttackInfo） Bolt3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset",
     "target": {
@@ -678,7 +678,7 @@
     "id": "ph-bolt3d-mat",
     "feature": "ActionSystem_SharedExecution",
     "type": "Material",
-    "description": "仮のマテリアル Bolt3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか10箇所",
+    "description": "仮のマテリアル Bolt3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.mat",
     "target": {
@@ -693,16 +693,22 @@
     "id": "ph-bolt3d-prefab",
     "feature": "ActionSystem_SharedExecution",
     "type": "Prefab",
-    "description": "仮のプレハブ Bolt3D。シーン・アセットからのシリアライズされた参照はない",
+    "description": "追尾弾などの飛翔体と、騎士が武器を構えるときや溜めるときの光を兼ねる。技からは Addressables で取得し、武器の演出は focusPrefab で直接参照する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "focusPrefab"
+    },
     "status": "pending"
   },
   {
     "id": "ph-bridge-burst3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） BridgeBurst3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか2箇所",
+    "description": "仮のデータ（AttackInfo） BridgeBurst3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset",
     "target": {
@@ -717,7 +723,7 @@
     "id": "ph-bridge-burst3d-motion-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） BridgeBurst3D_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset ほか4箇所",
+    "description": "仮のデータ（MotionDefinition） BridgeBurst3D_Motion。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D_Motion.asset",
     "target": {
@@ -732,7 +738,7 @@
     "id": "ph-bridge-caster3d-mat",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Material",
-    "description": "仮のマテリアル BridgeCaster3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか16箇所",
+    "description": "仮のマテリアル BridgeCaster3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D.mat",
     "target": {
@@ -747,7 +753,7 @@
     "id": "ph-bridge-caster3d-info-asset",
     "feature": "CharacterStats_SharedRegistration",
     "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） BridgeCaster3D_Info。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか6箇所",
+    "description": "仮のデータ（CharacterInfo） BridgeCaster3D_Info。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset",
     "target": {
@@ -762,7 +768,7 @@
     "id": "ph-cave-sentinel3d-info-asset",
     "feature": "CharacterStats_SharedRegistration",
     "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） CaveSentinel3D_Info。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか1箇所",
+    "description": "仮のデータ（CharacterInfo） CaveSentinel3D_Info。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinel3D_Info.asset",
     "target": {
@@ -777,7 +783,7 @@
     "id": "ph-cave-sentinel-encounter3d-asset",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ChallengeDefinition） CaveSentinelEncounter3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか1箇所",
+    "description": "床の予告を避けながら「坑道の番人」を倒す課題の設定。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelEncounter3D.asset",
     "target": {
@@ -792,14 +798,14 @@
     "id": "ph-consumable-use-particles3d-mat",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Material",
-    "description": "仮のマテリアル ConsumableUseParticles3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab ほか1箇所",
+    "description": "仮のマテリアル ConsumableUseParticles3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab",
       "object": "PLACEHOLDER_EmberFlaskVfx3D",
       "component": "ParticleSystemRenderer",
-      "property": "m_Materials"
+      "property": "m_Materials.Array.data[0]"
     },
     "status": "pending"
   },
@@ -807,7 +813,7 @@
     "id": "ph-dangerous-melee3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） DangerousMelee3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "description": "仮のデータ（AttackInfo） DangerousMelee3D。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_DangerousMelee3D.asset",
     "target": {
@@ -873,7 +879,7 @@
     "id": "ph-ember-flask3d-asset",
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ConsumableDefinition） EmberFlask3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のデータ（ConsumableDefinition） EmberFlask3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset",
     "target": {
@@ -888,7 +894,7 @@
     "id": "ph-ember-flask-motion3d-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） EmberFlaskMotion3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset",
+    "description": "仮のデータ（MotionDefinition） EmberFlaskMotion3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskMotion3D.asset",
     "target": {
@@ -903,7 +909,7 @@
     "id": "ph-ember-flask-use3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） EmberFlaskUse3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset",
+    "description": "仮のデータ（AttackInfo） EmberFlaskUse3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset",
     "target": {
@@ -918,23 +924,29 @@
     "id": "ph-ember-flask-vfx3d-prefab",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Prefab",
-    "description": "仮のプレハブ EmberFlaskVfx3D。シーン・アセットからのシリアライズされた参照はない",
+    "description": "火炎瓶の使用エフェクト。火炎瓶からは Addressables で取得し、「熾火の崩し」などの発動・命中にも使う。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderHeavy",
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.hitEffect"
+    },
     "status": "pending"
   },
   {
     "id": "ph-expedition-bow-equipment-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（EquipmentDefinition） ExpeditionBowEquipment。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "騎士の装備「坑道の弩」の性能設定。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.equipment"
+      "property": "weapons.Array.data[1].equipment"
     },
     "status": "pending"
   },
@@ -942,14 +954,14 @@
     "id": "ph-expedition-ember-core-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（EquipmentDefinition） ExpeditionEmberCore。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "武器の技を変更する装備「残り火のコア」。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCore.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "cores.equipment"
+      "property": "cores.Array.data[1].equipment"
     },
     "status": "pending"
   },
@@ -957,7 +969,7 @@
     "id": "ph-expedition-event3d-playable",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "Timeline",
-    "description": "仮のタイムライン ExpeditionEvent3D。参照元は Assets/Scenes/ExpeditionEvent3DScene.unity ほか2箇所",
+    "description": "遠征イベントの演出を再生するタイムライン。Director 側のトラック割り当ても併せて確認する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable",
     "target": {
@@ -972,14 +984,14 @@
     "id": "ph-expedition-item-icons-png",
     "feature": "UISystem_HUD",
     "type": "Sprite",
-    "description": "仮のスプライト ExpeditionItemIcons。参照元は Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset ほか15箇所",
+    "description": "所持品のアイコンをまとめたスプライトシート。代表欄は回復薬。交換時は各アイテムが参照するスプライトを照合する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionItemIcons.png",
     "target": {
       "file": "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset",
       "object": "ExpeditionItemPresentation3D",
       "component": "ExpeditionItemPresentationCatalog3D",
-      "property": "entries.icon"
+      "property": "entries.Array.data[0].icon"
     },
     "status": "pending"
   },
@@ -987,7 +999,7 @@
     "id": "ph-expedition-mock-shop-catalog3d-asset",
     "feature": "ExpeditionShop_BuySell3D",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ExpeditionShopCatalog3D） ExpeditionMockShopCatalog3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "遠征モックの行商人が扱う商品と価格の設定。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
     "target": {
@@ -1002,14 +1014,14 @@
     "id": "ph-expedition-practice-shield3d-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（EquipmentDefinition） ExpeditionPracticeShield3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "騎士の装備「試作盾」の防御性能。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "shields.equipment"
+      "property": "shields.Array.data[0].equipment"
     },
     "status": "pending"
   },
@@ -1017,14 +1029,14 @@
     "id": "ph-expedition-practice-shield-bash3d-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） ExpeditionPracticeShieldBash3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "仮のデータ（AttackInfo） ExpeditionPracticeShieldBash3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "shields.technique"
+      "property": "shields.Array.data[0].technique"
     },
     "status": "pending"
   },
@@ -1032,14 +1044,14 @@
     "id": "ph-expedition-quest-database3d-asset",
     "feature": "QuestSystem_Journal",
     "type": "ScriptableObject",
-    "description": "仮のデータ ExpeditionQuestDatabase3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "遠征の依頼を収録した Quest Machine のデータベース。坑道調査の依頼を参照する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDatabase3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Expedition story",
-      "component": "MonoBehaviour",
-      "property": "m_questDatabases"
+      "component": "QuestMachineConfiguration",
+      "property": "m_questDatabases.Array.data[0]"
     },
     "status": "pending"
   },
@@ -1047,13 +1059,13 @@
     "id": "ph-expedition-quest-dialogue3d-asset",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "ScriptableObject",
-    "description": "仮のデータ ExpeditionQuestDialogue3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "遠征の会話データベース。シーン上の Dialogue Manager が初期データとして読み込む。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Dialogue Manager",
-      "component": "PrefabInstance",
+      "component": "DialogueSystemController",
       "property": "initialDatabase"
     },
     "status": "pending"
@@ -1077,14 +1089,14 @@
     "id": "ph-expedition-scout-core-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（EquipmentDefinition） ExpeditionScoutCore。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "騎士の装備「探索のコア」。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionScoutCore.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "cores.equipment"
+      "property": "cores.Array.data[0].equipment"
     },
     "status": "pending"
   },
@@ -1099,7 +1111,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.equipment"
+      "property": "weapons.Array.data[3].equipment"
     },
     "status": "pending"
   },
@@ -1107,14 +1119,14 @@
     "id": "ph-expedition-sword-equipment-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",
-    "description": "仮のデータ（EquipmentDefinition） ExpeditionSwordEquipment。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "description": "騎士の剣の性能と連撃、コア別の技の設定。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.equipment"
+      "property": "weapons.Array.data[0].equipment"
     },
     "status": "pending"
   },
@@ -1129,7 +1141,7 @@
       "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
       "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
       "component": "ExpeditionSummonDeployment3D",
-      "property": "speciesPrefabs.prefab"
+      "property": "speciesPrefabs.Array.data[0].prefab"
     },
     "status": "pending"
   },
@@ -1137,7 +1149,7 @@
     "id": "ph-goblin-engineer-info3d-asset",
     "feature": "CharacterStats_SharedRegistration",
     "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） GoblinEngineerInfo3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab ほか1箇所",
+    "description": "仮のデータ（CharacterInfo） GoblinEngineerInfo3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineerInfo3D.asset",
     "target": {
@@ -1152,7 +1164,7 @@
     "id": "ph-ground-bolt3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） GroundBolt3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "description": "仮のデータ（AttackInfo） GroundBolt3D。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroundBolt3D.asset",
     "target": {
@@ -1167,7 +1179,7 @@
     "id": "ph-group-battle-enemy-melee3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） GroupBattleEnemyMelee3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか3箇所",
+    "description": "仮のデータ（AttackInfo） GroupBattleEnemyMelee3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset",
     "target": {
@@ -1182,7 +1194,7 @@
     "id": "ph-group-battle-goal3d-asset",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ChallengeDefinition） GroupBattleGoal3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のデータ（ChallengeDefinition） GroupBattleGoal3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleGoal3D.asset",
     "target": {
@@ -1197,7 +1209,7 @@
     "id": "ph-group-battle-shield-info3d-asset",
     "feature": "CharacterStats_SharedRegistration",
     "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） GroupBattleShieldInfo3D。参照元は Assets/Scenes/GroupBattle3DTestScene.unity ほか1箇所",
+    "description": "仮のデータ（CharacterInfo） GroupBattleShieldInfo3D。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleShieldInfo3D.asset",
     "target": {
@@ -1212,7 +1224,7 @@
     "id": "ph-group-battle-sister-info3d-asset",
     "feature": "CharacterStats_SharedRegistration",
     "type": "ScriptableObject",
-    "description": "仮のデータ（CharacterInfo） GroupBattleSisterInfo3D。参照元は Assets/Scenes/ExplosiveChain3DTestScene.unity ほか1箇所",
+    "description": "仮のデータ（CharacterInfo） GroupBattleSisterInfo3D。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset",
     "target": {
@@ -1227,7 +1239,7 @@
     "id": "ph-healing-draught3d-asset",
     "feature": "ExpeditionShop_BuySell3D",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ConsumableDefinition） HealingDraught3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか4箇所",
+    "description": "仮のデータ（ConsumableDefinition） HealingDraught3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
     "target": {
@@ -1242,7 +1254,7 @@
     "id": "ph-healing-draught-motion3d-asset",
     "feature": "Animation_Native3DActionPresentation",
     "type": "ScriptableObject",
-    "description": "仮のデータ（MotionDefinition） HealingDraughtMotion3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset",
+    "description": "仮のデータ（MotionDefinition） HealingDraughtMotion3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset",
     "target": {
@@ -1257,7 +1269,7 @@
     "id": "ph-healing-draught-use3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ActionDefinition） HealingDraughtUse3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
+    "description": "仮のデータ（ActionDefinition） HealingDraughtUse3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset",
     "target": {
@@ -1272,7 +1284,7 @@
     "id": "ph-healing-draught-vfx3d-prefab",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Prefab",
-    "description": "仮のプレハブ HealingDraughtVfx3D。シーン・アセットからのシリアライズされた参照はない",
+    "description": "回復薬とシスターのMP薬の使用時、「癒やしの矢」の命中時に Addressables で取得する回復エフェクト。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtVfx3D.prefab",
     "status": "pending"
@@ -1281,7 +1293,7 @@
     "id": "ph-knight-sword3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） KnightSword3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか10箇所",
+    "description": "仮のデータ（AttackInfo） KnightSword3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset",
     "target": {
@@ -1303,7 +1315,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "spells.attack"
+      "property": "spells.Array.data[3].attack"
     },
     "status": "pending"
   },
@@ -1318,7 +1330,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.attack"
+      "property": "weapons.Array.data[2].attack"
     },
     "status": "pending"
   },
@@ -1326,14 +1338,14 @@
     "id": "ph-mine-crossbow3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） MineCrossbow3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のデータ（AttackInfo） MineCrossbow3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.attack"
+      "property": "weapons.Array.data[1].attack"
     },
     "status": "pending"
   },
@@ -1341,14 +1353,14 @@
     "id": "ph-mine-flame-circle3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） MineFlameCircle3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "仮のデータ（AttackInfo） MineFlameCircle3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "spells.attack"
+      "property": "spells.Array.data[1].attack"
     },
     "status": "pending"
   },
@@ -1356,7 +1368,7 @@
     "id": "ph-mine-survey-quest3d-asset",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "ScriptableObject",
-    "description": "仮のデータ MineSurveyQuest3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか2箇所",
+    "description": "遠征で受注する坑道調査の依頼。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset",
     "target": {
@@ -1371,7 +1383,7 @@
     "id": "ph-reflection-drill-bolt3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） ReflectionDrillBolt3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか2箇所",
+    "description": "仮のデータ（AttackInfo） ReflectionDrillBolt3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset",
     "target": {
@@ -1386,7 +1398,7 @@
     "id": "ph-regular-melee3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "仮のデータ（AttackInfo） RegularMelee3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "description": "仮のデータ（AttackInfo） RegularMelee3D。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_RegularMelee3D.asset",
     "target": {
@@ -1401,7 +1413,7 @@
     "id": "ph-sword-target3d-mat",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Material",
-    "description": "仮のマテリアル SwordTarget3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか26箇所",
+    "description": "仮のマテリアル SwordTarget3D。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_SwordTarget3D.mat",
     "target": {
@@ -1896,6 +1908,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Bridge",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Bridge.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Entrance vault/Vault cache/Cache lid/Lid",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1905,6 +1923,12 @@
     "description": "防衛橋の兵士の仮設定 BridgeAllyInfo3D",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Shield ally A",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
     "status": "pending"
   },
   {
@@ -1914,6 +1938,12 @@
     "description": "防衛橋の兵士の仮設定 BridgeGunnerInfo3D",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/[PLACEHOLDER] Enemy caster",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
     "status": "pending"
   },
   {
@@ -1923,6 +1953,12 @@
     "description": "防衛橋の兵士の仮設定 BridgeInfantryInfo3D",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
     "status": "pending"
   },
   {
@@ -1932,6 +1968,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル EchoBrass",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoBrass.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+      "object": "Grotto rim/Detonator/Lever handle",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1950,6 +1992,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル EchoLight",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoLight.mat",
+    "target": {
+      "file": "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+      "object": "[TEST] Area B reward flag binding/Gate winch/Winch lever/Grip",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1959,6 +2007,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル EchoRim",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoRim.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+      "object": "Grotto guards/Grotto guard/Helm",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1968,6 +2022,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル EchoSlate",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoSlate.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+      "object": "Grotto rim/Detonator/Switch base",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1977,6 +2037,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Oak",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Oak.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Entrance vault/Vault cache/Cache lid/Coffer",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1986,6 +2052,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Raider",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Raider.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+      "object": "Grotto guards/Grotto guard/Body",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -1995,6 +2067,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Vault",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Vault.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Entrance vault/Brass vault door/Keyhole",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -2004,6 +2082,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Ward",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Ward.mat",
+    "target": {
+      "file": "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+      "object": "[TEST] Area B reward flag binding/Gate winch/Released winch/Grip",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -2013,6 +2097,12 @@
     "description": "遠征の検証区画で使用する仮マテリアル Wardstone",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Wardstone.mat",
+    "target": {
+      "file": "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+      "object": "[TEST] Area B reward flag binding/Gate winch/Stone plinth",
+      "component": "MeshRenderer",
+      "property": "m_Materials.Array.data[0]"
+    },
     "status": "pending"
   },
   {
@@ -2398,7 +2488,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "cores.equipment"
+      "property": "cores.Array.data[2].equipment"
     },
     "status": "pending"
   },
@@ -2413,7 +2503,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "cores.equipment"
+      "property": "cores.Array.data[3].equipment"
     },
     "status": "pending"
   },
@@ -2428,7 +2518,7 @@
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusionCore.asset",
       "object": "PLACEHOLDER_ExpeditionConfusionCore",
       "component": "EquipmentDefinition",
-      "property": "_onHitStatusEffects.definition"
+      "property": "_onHitStatusEffects.Array.data[0].definition"
     },
     "status": "pending"
   },
@@ -2443,7 +2533,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "weapons.equipment"
+      "property": "weapons.Array.data[2].equipment"
     },
     "status": "pending"
   },
@@ -2458,7 +2548,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "shields.equipment"
+      "property": "shields.Array.data[1].equipment"
     },
     "status": "pending"
   },
@@ -2473,7 +2563,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCombatLoadout3D",
-      "property": "spells.attack"
+      "property": "spells.Array.data[2].attack"
     },
     "status": "pending"
   },
@@ -2481,14 +2571,14 @@
     "id": "ph-expedition-ember-light-asset",
     "feature": "PlayerCombat3D_WeaponActions",
     "type": "ScriptableObject",
-    "description": "残り火の一閃。炎を宿すコアと剣を組み合わせたときの弱攻撃初段。",
+    "description": "残り火の一閃。騎士の剣に残り火のコアを付けたときの弱攻撃初段。熾火のコアや触媒剣でも使う。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
       "object": "PLACEHOLDER_ExpeditionSwordEquipment",
       "component": "EquipmentDefinition",
-      "property": "_coreActions.actions.lightCombo"
+      "property": "_coreActions.Array.data[0].actions.lightCombo.Array.data[0]"
     },
     "status": "pending"
   },
@@ -2496,14 +2586,14 @@
     "id": "ph-expedition-ember-technique-asset",
     "feature": "PlayerCombat3D_WeaponActions",
     "type": "ScriptableObject",
-    "description": "火走り。弱と強で追撃が変わる剣技。",
+    "description": "火走り。弱と強で追撃が変わる剣技。騎士の剣では残り火のコアと熾火のコアで共有する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
       "object": "PLACEHOLDER_ExpeditionSwordEquipment",
       "component": "EquipmentDefinition",
-      "property": "_coreActions.actions.technique"
+      "property": "_coreActions.Array.data[0].actions.technique"
     },
     "status": "pending"
   },
@@ -2518,7 +2608,7 @@
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset",
       "object": "PLACEHOLDER_ExpeditionHeavyCrossbow",
       "component": "EquipmentDefinition",
-      "property": "_coreActions.actions.technique"
+      "property": "_coreActions.Array.data[0].actions.technique"
     },
     "status": "pending"
   },
@@ -2533,7 +2623,7 @@
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
       "object": "PLACEHOLDER_ExpeditionEmberTechnique",
       "component": "AttackInfo",
-      "property": "transitions.next"
+      "property": "transitions.Array.data[0].next"
     },
     "status": "pending"
   },
@@ -2548,7 +2638,7 @@
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
       "object": "PLACEHOLDER_ExpeditionEmberTechnique",
       "component": "AttackInfo",
-      "property": "transitions.next"
+      "property": "transitions.Array.data[1].next"
     },
     "status": "pending"
   },
@@ -2556,12 +2646,12 @@
     "id": "ph-expedition-bridge-melee3-d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
-    "description": "東橋の敵集団の近接攻撃。受け値を引く前のガード削りは6。",
+    "description": "東橋の護衛Bと増援が使う「近接の迎撃」。護衛Aの斬撃とは別に調整する。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "object": "East bridge/3D combatants/Enemy vanguard B",
       "component": "EncounterCombatant3D",
       "property": "attack"
     },
@@ -2776,7 +2866,7 @@
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
       "object": "PLACEHOLDER_ExpeditionSwordEquipment",
       "component": "EquipmentDefinition",
-      "property": "_coreActions.twoHandedActions.heavy"
+      "property": "_coreActions.Array.data[1].twoHandedActions.heavy"
     },
     "status": "pending"
   },
@@ -2994,13 +3084,14 @@
     "id": "ph-combat-combatcharge-wav",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Audio",
-    "description": "遠征の武器と魔法に使う仮素材 CombatCharge",
+    "description": "「熾火の崩し」などで溜めている間に使う効果音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatCharge.wav",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
       "object": "PLACEHOLDER_ExpeditionCinderHeavy",
-      "property": "chargeSound"
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.chargeSound"
     },
     "status": "pending"
   },
@@ -3008,13 +3099,14 @@
     "id": "ph-combat-combatflame-wav",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Audio",
-    "description": "遠征の武器と魔法に使う仮素材 CombatFlame",
+    "description": "「熾火の崩し」などの発動音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatFlame.wav",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
       "object": "PLACEHOLDER_ExpeditionCinderHeavy",
-      "property": "attackSound"
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.attackSound"
     },
     "status": "pending"
   },
@@ -3022,13 +3114,14 @@
     "id": "ph-combat-combatimpact-wav",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Audio",
-    "description": "遠征の武器と魔法に使う仮素材 CombatImpact",
+    "description": "「熾火の崩し」などの命中音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatImpact.wav",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
       "object": "PLACEHOLDER_ExpeditionCinderHeavy",
-      "property": "hitSound"
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.hitSound"
     },
     "status": "pending"
   },
@@ -3036,13 +3129,14 @@
     "id": "ph-combat-combatready-wav",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Audio",
-    "description": "遠征の武器と魔法に使う仮素材 CombatReady",
+    "description": "「熾火の崩し」などで溜めが完了したときの効果音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatReady.wav",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
       "object": "PLACEHOLDER_ExpeditionCinderHeavy",
-      "property": "chargeCompleteSound"
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.chargeCompleteSound"
     },
     "status": "pending"
   },
@@ -3050,13 +3144,14 @@
     "id": "ph-combat-combatswing-wav",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Audio",
-    "description": "遠征の武器と魔法に使う仮素材 CombatSwing",
+    "description": "東橋の護衛Aが斬撃を振るときの効果音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatSwing.wav",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset",
       "object": "PLACEHOLDER_ExpeditionGuardCut3D",
-      "property": "attackSound"
+      "component": "AttackInfo",
+      "property": "effectSoundInfo.attackSound"
     },
     "status": "pending"
   },
@@ -3064,13 +3159,14 @@
     "id": "ph-combat-expeditionburst-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionBurst",
+    "description": "炎の魔導書の「炎の扇・一」と「炎の扇・二」から連動して放つ「連鎖爆炎」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBurst.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBurst.asset",
-      "object": "PLACEHOLDER_ExpeditionBurst",
-      "property": "persistentId"
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare1.asset",
+      "object": "PLACEHOLDER_ExpeditionFlare1",
+      "component": "AttackInfo",
+      "property": "companionProjectile"
     },
     "status": "pending"
   },
@@ -3078,13 +3174,14 @@
     "id": "ph-combat-expeditionflame1-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame1",
+    "description": "炎の魔導書の弱攻撃初段「火の頁・一」。騎士の装備欄と魔導書の連撃設定で共有する。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame1.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
-      "property": "attack"
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[4].attack"
     },
     "status": "pending"
   },
@@ -3092,13 +3189,14 @@
     "id": "ph-combat-expeditionflame2-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame2",
+    "description": "炎の魔導書の弱攻撃の二段目「火の頁・二」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame2.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "- {fileID"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.lightCombo.Array.data[1]"
     },
     "status": "pending"
   },
@@ -3106,13 +3204,14 @@
     "id": "ph-combat-expeditionflame3-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlame3",
+    "description": "炎の魔導書の弱攻撃の三段目「火の頁・三」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame3.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "- {fileID"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.lightCombo.Array.data[2]"
     },
     "status": "pending"
   },
@@ -3120,13 +3219,14 @@
     "id": "ph-combat-expeditionflare1-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlare1",
+    "description": "炎の魔導書の強攻撃初段「炎の扇・一」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare1.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare1.asset",
-      "object": "PLACEHOLDER_ExpeditionFlare1",
-      "property": "persistentId"
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavy"
     },
     "status": "pending"
   },
@@ -3134,13 +3234,14 @@
     "id": "ph-combat-expeditionflare2-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlare2",
+    "description": "炎の魔導書の強攻撃から続く「炎の扇・二」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlare2.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "heavyFollowUp"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavyFollowUp"
     },
     "status": "pending"
   },
@@ -3148,13 +3249,14 @@
     "id": "ph-combat-expeditionflash-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFlash",
+    "description": "炎の魔導書の武器技「火遁」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlash.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "technique"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.technique"
     },
     "status": "pending"
   },
@@ -3162,13 +3264,14 @@
     "id": "ph-combat-expeditionfullmoon-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionFullMoon",
+    "description": "触媒剣の構えから出す強攻撃「満月」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFullMoon.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
       "object": "PLACEHOLDER_ExpeditionCatalystSword",
-      "property": "stanceHeavy"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.stanceHeavy"
     },
     "status": "pending"
   },
@@ -3176,13 +3279,14 @@
     "id": "ph-combat-expeditiongrimoire-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionGrimoire",
+    "description": "騎士の装備「炎の魔導書」。連撃、構え、コアによる技の変更を定義する。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
-      "property": "equipment"
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[4].equipment"
     },
     "status": "pending"
   },
@@ -3190,13 +3294,14 @@
     "id": "ph-combat-expeditionmoonarc-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonArc",
+    "description": "触媒剣の構えから出す弱攻撃「弧月」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonArc.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
       "object": "PLACEHOLDER_ExpeditionCatalystSword",
-      "property": "stanceLight"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.stanceLight"
     },
     "status": "pending"
   },
@@ -3204,13 +3309,14 @@
     "id": "ph-combat-expeditionmooncut1-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonCut1",
+    "description": "触媒剣の強攻撃初段「月光斬り・一」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut1.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
       "object": "PLACEHOLDER_ExpeditionCatalystSword",
-      "property": "heavy"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavy"
     },
     "status": "pending"
   },
@@ -3218,13 +3324,14 @@
     "id": "ph-combat-expeditionmooncut2-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionMoonCut2",
+    "description": "触媒剣の強攻撃から続く「月光斬り・二」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut2.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
       "object": "PLACEHOLDER_ExpeditionCatalystSword",
-      "property": "heavyFollowUp"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavyFollowUp"
     },
     "status": "pending"
   },
@@ -3232,13 +3339,14 @@
     "id": "ph-combat-expeditionspark-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSpark",
+    "description": "炎の魔導書の構えから出す弱攻撃「火球」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSpark.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "stanceLight"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.stanceLight"
     },
     "status": "pending"
   },
@@ -3246,13 +3354,14 @@
     "id": "ph-combat-expeditionsun-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSun",
+    "description": "炎の魔導書の構えから出す強攻撃「大火球」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSun.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
       "object": "PLACEHOLDER_ExpeditionGrimoire",
-      "property": "stanceHeavy"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.stanceHeavy"
     },
     "status": "pending"
   },
@@ -3260,13 +3369,14 @@
     "id": "ph-combat-expeditionswordfinish-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionSwordFinish",
+    "description": "騎士の剣の強攻撃から続く「強攻撃・返し」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordFinish.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
       "object": "PLACEHOLDER_ExpeditionSwordEquipment",
-      "property": "heavyFollowUp"
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavyFollowUp"
     },
     "status": "pending"
   },
@@ -3274,12 +3384,13 @@
     "id": "ph-combat-expeditionwave-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "遠征の武器と魔法に使う仮素材 ExpeditionWave",
+    "description": "触媒剣の「月光斬り・二」に連動して飛ぶ「月刃」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionWave.asset",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut2.asset",
       "object": "PLACEHOLDER_ExpeditionMoonCut2",
+      "component": "AttackInfo",
       "property": "companionProjectile"
     },
     "status": "pending"
@@ -3288,13 +3399,14 @@
     "id": "ph-combat-moonblade-mat",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Material",
-    "description": "遠征の武器と魔法に使う仮素材 MoonBlade",
+    "description": "触媒剣と騎士の剣の斬撃に残る光の軌跡。代表欄は触媒剣の trailMaterial。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.mat",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
-      "property": "trailMaterial"
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[3].trailMaterial"
     },
     "status": "pending"
   },
@@ -3302,13 +3414,14 @@
     "id": "ph-combat-moonblade-prefab",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Prefab",
-    "description": "遠征の武器と魔法に使う仮素材 MoonBlade",
+    "description": "触媒剣の「満月」で飛ばす月刃の外見。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.prefab",
     "target": {
       "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFullMoon.asset",
       "object": "PLACEHOLDER_ExpeditionFullMoon",
-      "property": "projectilePrefab"
+      "component": "AttackInfo",
+      "property": "projectileInfo.projectilePrefab"
     },
     "status": "pending"
   },
@@ -3383,7 +3496,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Binding",
       "component": "MeshRenderer",
-      "property": "m_Materials"
+      "property": "m_Materials.Array.data[0]"
     },
     "status": "pending"
   },
@@ -3398,7 +3511,7 @@
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/[PLACEHOLDER] Grimoire/[PLACEHOLDER] Pages",
       "component": "MeshRenderer",
-      "property": "m_Materials"
+      "property": "m_Materials.Array.data[0]"
     },
     "status": "pending"
   },
@@ -3637,6 +3750,12 @@
     "description": "遠距離の術師。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongBolt.prefab",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition/Reach01.unity",
+      "object": "Patrols",
+      "component": "OrdinaryEnemySpawner3D",
+      "property": "spawnPoints.Array.data[2].prefab"
+    },
     "status": "pending"
   },
   {
@@ -3646,6 +3765,12 @@
     "description": "近距離の術師。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongBurst.prefab",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition/Reach01.unity",
+      "object": "Patrols",
+      "component": "OrdinaryEnemySpawner3D",
+      "property": "spawnPoints.Array.data[0].prefab"
+    },
     "status": "pending"
   },
   {
@@ -3655,6 +3780,12 @@
     "description": "出口の隊長。Visual/Body を差し替え、行動、出現地点、判定の設定を保持する。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongCaptain.prefab",
+    "target": {
+      "file": "Assets/Scenes/LongExpedition/Reach01.unity",
+      "object": "Patrols",
+      "component": "OrdinaryEnemySpawner3D",
+      "property": "spawnPoints.Array.data[15].prefab"
+    },
     "status": "pending"
   },
   {
