@@ -793,6 +793,52 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MultiLockProjectile3D_AiLosesOneOfThreeMarksBeforeRelease_FiresOncePerSurvivor()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
+            CharacterActor3D primary = CreateActor(_room, "Primary", new Vector3(0f, 0.1f, 7f), CharacterBelong.Ally);
+            CharacterActor3D left = CreateActor(_room, "Left", new Vector3(-2.4f, 0.1f, 6f), CharacterBelong.Ally);
+            CharacterActor3D right = CreateActor(_room, "Right", new Vector3(2.4f, 0.1f, 6f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            ActorRef retired = right.Actor;
+            ActionTargetSelection marks = new MultiLockTargeting3D().SelectForAI(caster, primary.Actor,
+                attack.attack3D, attack.multiLockRange);
+            Assert.That(marks.Count, Is.EqualTo(3));
+            Assert.That(marks.Contains(retired), Is.True);
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, primary.Actor, out long instanceId), Is.True);
+            Step(0.1f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            right.gameObject.SetActive(false);
+            Assert.That(GameManager.Actors.IsCurrent(retired), Is.False);
+            right.gameObject.SetActive(true);
+            Assert.That(right.Actor.IsValid, Is.True);
+            Assert.That(right.Actor, Is.Not.EqualTo(retired));
+            SynchronizeWorld(_room);
+
+            Step(0.12f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(2));
+            Assert.That(GameManager.Actions.Execution.TryGetInstance(instanceId, out ActionExecution execution), Is.True);
+            Assert.That(execution.targetRef, Is.EqualTo(primary.Actor));
+            var warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(primary.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            ulong first = warnings[0].LeaseId;
+            GameManager.Projectiles3D.CollectLockWarnings(left.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            Assert.That(warnings[0].LeaseId, Is.Not.EqualTo(first));
+
+            AdvanceProjectileFlight(55);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Has.Count.EqualTo(2));
+            AssertHit(caster.Actor, primary, instanceId);
+            AssertHit(caster.Actor, left, instanceId);
+            AssertHealthy(right);
+        }
+
+        [UnityTest]
         public IEnumerator MultiLockProjectile3D_AiPrimaryAndTwoMore_KeepThreeDistinctLocksAndDamageEvents()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));

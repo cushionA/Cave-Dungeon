@@ -59,7 +59,10 @@ namespace Game.Tests.PlayMode
             _camera.transform.position = new Vector3(0f, 1.2f, -10f);
             _camera.orthographic = true;
             _camera.orthographicSize = 5f;
-            _camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
+            // 小さいGameビューではpixelRectが切り詰められ、3体目の印が画面外になる。
+            var target = new RenderTexture(640, 480, 24);
+            _assets.Add(target);
+            _camera.targetTexture = target;
 
             GameObject floor = new GameObject("Floor");
             floor.transform.position = Vector3.down * 0.5f;
