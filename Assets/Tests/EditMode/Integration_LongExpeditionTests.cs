@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor;
@@ -19,6 +20,45 @@ namespace Game.Tests.EditMode
 
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
+
+        [TestCase("Assets/Scenes/ExpeditionMock3DScene.unity")]
+        [TestCase(k_Hub)]
+        public void StarterSupplies_BothWorlds_HaveStableReceiptsAndInteractionTargets(string world)
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene(world);
+            try
+            {
+                Check("Healing draught supplies", "expedition.starter.healing-draught", 4101, 3);
+                Check("Ember flask supplies", "expedition.starter.ember-flask", 4102, 2);
+
+                void Check(string name, string placementId, int id, int count)
+                {
+                    string context = $"{world} / {name}";
+                    Transform[] roots = All<Transform>(scene).Where(t => t.name == name).ToArray();
+                    Assert.AreEqual(1, roots.Length, context);
+                    ConsumablePickup3D pickup = roots[0].GetComponent<ConsumablePickup3D>();
+                    NpcInteraction3D interaction = roots[0].GetComponent<NpcInteraction3D>();
+                    Assert.IsTrue(pickup != null && pickup.enabled, $"{context} / ConsumablePickup3D");
+                    Assert.IsTrue(interaction != null && interaction.enabled, $"{context} / NpcInteraction3D");
+                    using SerializedObject data = new SerializedObject(pickup);
+                    SerializedProperty key = data.FindProperty("placementId");
+                    Assert.IsNotNull(key, $"{context} / placementId");
+                    Assert.AreEqual(placementId, key.stringValue, context);
+                    ConsumableDefinition item = data.FindProperty("item").objectReferenceValue as ConsumableDefinition;
+                    Assert.IsNotNull(item, $"{context} / item");
+                    Assert.AreEqual(id, item.ItemId, context);
+                    Assert.AreEqual(count, data.FindProperty("count").intValue, context);
+
+                    using SerializedObject source = new SerializedObject(interaction);
+                    SerializedProperty calls = source.FindProperty("onInteracted.m_PersistentCalls.m_Calls");
+                    Assert.IsTrue(Enumerable.Range(0, calls.arraySize).Select(calls.GetArrayElementAtIndex).Any(call =>
+                        call.FindPropertyRelative("m_Target").objectReferenceValue == pickup
+                        && call.FindPropertyRelative("m_MethodName").stringValue == nameof(ConsumablePickup3D.Collect)
+                        && call.FindPropertyRelative("m_CallState").intValue != (int)UnityEngine.Events.UnityEventCallState.Off), $"{context} / onInteracted → Collect");
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
 
         [TestCase("LongExpeditionRelay", "LEVER")]
         [TestCase("LongExpeditionCache", "CACHE")]

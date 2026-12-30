@@ -23,6 +23,41 @@ namespace Game.Tests.PlayMode
         private const string k_FirstReach = "Assets/Scenes/LongExpedition/Reach01.unity";
 
         [UnityTest]
+        public IEnumerator StarterSupplies_RestAndResumeTwice_KeepsReceiptsAfterSpending()
+        {
+            for (int visit = 0; visit < 3; visit++)
+            {
+                yield return LaunchJourney();
+                yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+                yield return new WaitForFixedUpdate();
+                Scene camp = SceneManager.GetActiveScene();
+                CharacterActor3D knight = Find<CharacterActor3D>(camp, k_CampKnight);
+                foreach ((string name, int id, int count) in new[] { ("Healing draught supplies", 4101, 3), ("Ember flask supplies", 4102, 2) })
+                {
+                    NpcInteraction3D supply = Find<NpcInteraction3D>(camp, name);
+                    ExpeditionSavePoint3D.PlaceKnight(knight, supply.transform.position + Vector3.up * .04f, Quaternion.identity);
+                    if (visit == 0)
+                    {
+                        Assert.IsTrue(supply.TryInteract(knight), name);
+                    }
+                    else
+                    {
+                        Assert.IsFalse(supply.CanInteract(knight.Actor.Hash), name);
+                        Assert.IsFalse(supply.TryInteract(knight), name);
+                    }
+                    Assert.IsFalse(supply.gameObject.activeSelf, name);
+                    Assert.AreEqual(visit < 2 ? count : count - 1, GameManager.Inventory.GetConsumableCount(id), name);
+                    if (visit == 1) { Assert.AreEqual(1, GameManager.Inventory.Remove(id, 1)); }
+                }
+                if (visit == 2) { yield break; }
+                ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>(camp, k_CampSavePoint);
+                ExpeditionSavePoint3D.PlaceKnight(knight, point.transform.position + Vector3.up * .04f, Quaternion.identity);
+                Assert.IsTrue(point.TrySaveCurrentSlot());
+                yield return UnloadJourney();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator LongExpeditionTitle_StartAndResume_RestoresDiscoveredWaystone()
         {
             yield return LaunchJourney();

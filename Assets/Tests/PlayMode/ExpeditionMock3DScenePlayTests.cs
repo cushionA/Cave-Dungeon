@@ -433,6 +433,45 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StarterSupplies_LoadAnotherSlot_RestoresOnlyUnclaimedStock()
+        {
+            yield return LoadMock();
+            yield return new WaitForFixedUpdate();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            NpcInteraction3D supply = Find<NpcInteraction3D>("Healing draught supplies");
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            int slots = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount - 1;
+            Assert.AreEqual(slots, inventory.Add(8791, ItemCategory.Material, slots, 1));
+            Assert.AreEqual(98, inventory.Add(4101, ItemCategory.Consumable, 98, 99));
+            Take();
+            Assert.AreEqual(99, inventory.GetConsumableCount(4101));
+            Assert.IsNotNull(GameManager.Saves.Save(1));
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Take();
+            Assert.AreEqual(3, inventory.GetConsumableCount(4101));
+            Assert.IsFalse(supply.gameObject.activeSelf);
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            Assert.AreEqual(1, inventory.Remove(8791, 1));
+            Take();
+            Assert.AreEqual(101, inventory.GetConsumableCount(4101));
+            Assert.IsFalse(supply.gameObject.activeSelf);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(3, inventory.GetConsumableCount(4101));
+            Assert.IsFalse(supply.gameObject.activeSelf);
+
+            void Take()
+            {
+                ExpeditionSavePoint3D.PlaceKnight(knight, supply.transform.position + Vector3.up * .04f, Quaternion.identity);
+                Assert.IsTrue(supply.TryInteract(knight));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder()
         {
             _pickupDevices = new ProjectWideInputTestFixture();
@@ -1460,7 +1499,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredMockMerchant_FreeDraughtsCanBeSoldAgainAfterReopeningSlot()
+        public IEnumerator AuthoredMockMerchant_ReopeningSlotDoesNotReplenishSoldDraughts()
         {
             SaveSlotData saved = null;
             for (int attempt = 0; attempt < 3; attempt++)
@@ -1476,14 +1515,20 @@ namespace Game.Tests.PlayMode
                     yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
                 }
                 CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-                int before = GameManager.Inventory.GetConsumableCount(4101);
-                Interact("Healing draught supplies");
-                Assert.AreEqual(before + 3, GameManager.Inventory.GetConsumableCount(4101));
+                NpcInteraction3D supply = Find<NpcInteraction3D>("Healing draught supplies");
+                PlaceKnight(knight, supply.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.AreEqual(attempt == 0, supply.TryInteract(knight));
+                int remaining = new[] { 3, 2, 0 }[attempt];
+                Assert.AreEqual(remaining, GameManager.Inventory.GetConsumableCount(4101));
+                Assert.AreEqual(3 - remaining, GameManager.Currency.Balance);
+                if (remaining == 0) { yield break; }
+
                 Interact("[PLACEHOLDER] Expedition mock merchant");
                 VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
                 Assert.AreEqual("売る 1", shop.Q<Button>("shop-sell-0").text);
-                for (int i = 0; i < attempt * 2 && i < 3; i++) { Submit(shop, "shop-sell-0"); }
-                Assert.AreEqual(new[] { 0, 2, 5 }[attempt], GameManager.Currency.Balance);
+                for (int i = 0; i <= attempt; i++) { Submit(shop, "shop-sell-0"); }
+                Assert.AreEqual(remaining - attempt - 1, GameManager.Inventory.GetConsumableCount(4101));
+                Assert.AreEqual(attempt == 0 ? 1 : 3, GameManager.Currency.Balance);
                 Submit(shop, "shop-close");
                 saved = GameManager.Saves.Save(0);
                 Assert.IsNotNull(saved);

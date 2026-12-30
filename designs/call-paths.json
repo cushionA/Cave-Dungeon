@@ -21586,13 +21586,18 @@
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
       "key": "notify-full-inventory-at-authored-expedition-consumable-supplies",
-      "title": "開始地点の回復薬・火炎瓶を1個も受け取れないとき、操作した騎士に満杯を通知する",
+      "title": "野営地の回復薬・火炎瓶の受取数を保存し、空き不足で1個も入らないときに通知する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Healing draught supplies / Ember flask supplies",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
           "symbol": "Healing draught supplies / Ember flask supplies",
           "kind": "entry"
         },
@@ -21607,9 +21612,34 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.WorldItems / Saves",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
           "symbol": "InventoryManager.Add",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Loaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs",
+          "symbol": "ConsumablePickup3D.OnSaveLoaded / RefreshSupply",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.GetRemaining",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
@@ -21624,18 +21654,28 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
       ],
-      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 39件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 39件成功。",
+      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 39件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 39件成功。\n2026-12-30 Unity 6000.7.0f1（Linux）。通常遠征と暁鐘遠征の回復薬3個・火炎瓶2個は、配置IDごとに受け取った数を保存する。StarterSupplies_BothWorlds_HaveStableReceiptsAndInteractionTargets で両シーンの操作先とアイテム参照を検査。StarterSupplies_LoadAnotherSlot_RestoresOnlyUnclaimedStock で一部取得時の保存枠切替、StarterSupplies_RestAndResumeTwice_KeepsReceiptsAfterSpending で消費前後の再開、AuthoredMockMerchant_ReopeningSlotDoesNotReplenishSoldDraughts で売り切った後の再開を確認。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "3900d765f645f74c73d4524081358afad8a3509b9e707b93eaba7be5ee9765fa",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs": "19c8ba42e442ac28babf976a3d1d4280bec1a02f5ed8a25514f7bdf49809ca7a",
+        "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs": "246d5a2ce8d61b00a3197ea7a14c3c50e119e493810ec3b28e6bf772331a6eb0",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
+        "Assets/MyAsset/Runtime/GameManager.cs": "16e92ce8a914b714495924833caa1b00571b3059d35dbfc5372bc8d6eeb2ec45",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "e444c0f13d190e09929e8749760d4a2826efe79682f89e606e662a50ad6f62cc",
+        "Assets/Scenes/LongExpedition3D.unity": "483cb1465aac3ccfd0b8cd48598c9e94b60a69a64f6f4ba582f800872c96819e",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "242714462a9315ae2c8e70b75297aba3135912a3a044969ff3db5a0f9bc939b3",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "88c2c9cb52719bdb60e65e2d9a62b9e6737f6efa9954da70036d0b5892982fb4",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b86481ab679cf7af8fb9c381a924ef8c37a7ad1d3e1e87e6944a8538b8d4cc95",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "2e7ed8fca6967edb71d5fc8a3750a0c7b8d7dabb69f8fbdca88b4b95da38110d"
       }
     }
   },
