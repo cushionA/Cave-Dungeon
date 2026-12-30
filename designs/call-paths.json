@@ -24191,6 +24191,11 @@
           "kind": "read"
         },
         {
+          "file": "tools/feature-db.py",
+          "symbol": "def resync_asset",
+          "kind": "update"
+        },
+        {
           "file": ".claude/skills/bind-assets/SKILL.md",
           "symbol": "import-assets --file designs/asset-manifest.json",
           "kind": "output"
@@ -24200,14 +24205,14 @@
         "tools/test_feature_db.py",
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の4回目のレビュー対応）: add-asset が一覧に書けない値をDBに書く前に拒否し、bind も同じ行を変更前に止めること、旧版の行の任意項目の空文字を「なし」として書き出すこと、一覧に書けない行は素材IDと import-assets を案内し、取り込みで一覧の値に置き換わり差し替え済みが残ることを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n再検証（e575834、Linux）　147件を取り込み、差し替え待ちの一覧と照合。test_feature_db.py 38件、test_asset_production.py 10件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）補助ツールのテスト130件成功。仮ファイル116件と仮オブジェクト34件に登録漏れなし。",
+      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の4回目のレビュー対応）: add-asset が一覧に書けない値をDBに書く前に拒否し、bind も同じ行を変更前に止めること、旧版の行の任意項目の空文字を「なし」として書き出すこと、一覧に書けない行は素材IDと import-assets を案内し、取り込みで一覧の値に置き換わり差し替え済みが残ることを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n再検証（e575834、Linux）　147件を取り込み、差し替え待ちの一覧と照合。test_feature_db.py 38件、test_asset_production.py 10件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）補助ツールのテスト130件成功。仮ファイル116件と仮オブジェクト34件に登録漏れなし。\n#643で通常取込と別に resync-asset を追加。Pythonテストと一時Git・DBで対象だけの pending 復元、placed 間の64ビットID復元、別IDの維持を確認。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "128408aea5ce7333936e94bf06709c8c16ab41db38eaf735678f4f158728b984",
+        ".claude/skills/bind-assets/SKILL.md": "0ad3b162ea135e78092f8906bf3b57e6ab99a693c241e6f8f6f2c934ee3fa52c",
         "designs/asset-manifest.json": "0f8007135d470bc253c32c47394d885de8ad9ae53c6a5aec4596ca873609a367",
-        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
+        "tools/feature-db.py": "256d7946fd99443c9762e6db007341915fa400c6db7b1df93e7acea8416bc3f0",
         "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278",
-        "tools/test_feature_db.py": "0784d30fc760c72054348b72754447b431320c54c1e12c64f8a3dc18acf5be95"
+        "tools/test_feature_db.py": "e59ee2e4ef56d5f349a004163b6dfdc9e15ddd56fdddc7266c09abfabeb9e93a"
       }
     }
   },
@@ -27032,7 +27037,7 @@
     "feature": "AssetManagement_ProductionPipeline",
     "path": {
       "key": "bind-placeholders-from-editor",
-      "title": "仮素材をメニューで差し替え、台帳と残りの参照を確認する",
+      "title": "単一参照の変更予定を確認し、選んだ素材を保存・再読込して再差し替えする",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "logic_tested",
@@ -27049,6 +27054,11 @@
         },
         {
           "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Preview",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
           "symbol": "PlaceholderBinding.Apply",
           "kind": "write"
         }
@@ -27056,11 +27066,11 @@
       "tests": [
         "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。階層、参照、改名、共有の拒否、失敗時の復元と再検査を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。EditModeで複数Clipからの選択、確認時の不変性、配列、曖昧さの拒否、競合、復元、再差し替えを検証。GUIの手動操作は未確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "0434eab3f35a916169dcd9ab4593afa083105040e7c7524be5eae327474d1956",
-        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "f929d0b5fdb08992a964b5d4d4f5fd2c7593960f4aaa51674ebb507b10bec839",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "2f92df6152e331c2bebd37f8f15c2ae04ebca3f9ead9e2fd2279cfe7378ef9be"
+        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "b657ad6306fb618f40a40e280bf00d1d5678237e1b3ddf28e548569082343e7c",
+        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "779088e07d518d8471652a137e90299c022e9b77f8c685cc24924debbdf718f0",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "2dae9f0924b39c6fe2710cc77a1ff869a3dbc065b384786588ff32da5e9256ef"
       }
     }
   },

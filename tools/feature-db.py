@@ -17,6 +17,7 @@ Usage:
   python feature-db.py assets [--status pending|placed]  # List assets
   python feature-db.py bind <asset_id>               # Mark asset as placed
   python feature-db.py import-assets --file designs/asset-manifest.json [--create-missing-features]
+  python feature-db.py resync-asset <asset_id>       # Replace one local row exactly from the shared manifest
   python feature-db.py export-assets [--file designs/asset-manifest.json]  # Add local DB assets to the manifest
   python feature-db.py check-asset-manifest          # Report placeholders that the manifest does not list
 
@@ -50,9 +51,9 @@ CALL_PATH_STEP_KINDS = {'entry', 'call', 'event', 'read', 'write', 'update', 'ou
 ASSET_MANIFEST = Path('designs') / 'asset-manifest.json'
 ASSET_STATUSES = ('pending', 'placed')
 ASSET_PRIORITIES = ('high', 'medium', 'low')
-ASSET_FIELDS = ('id', 'feature', 'type', 'description', 'priority', 'format', 'path', 'placeholder', 'target', 'status')
+ASSET_FIELDS = ('id', 'feature', 'type', 'description', 'priority', 'format', 'path', 'placeholder', 'target', 'status', 'binding')
 ASSET_TARGET_FIELDS = ('file', 'object', 'component', 'property')
-ASSET_ADDED_COLUMNS = ('placeholder', 'target_file')
+ASSET_ADDED_COLUMNS = ('placeholder', 'target_file', 'binding_json')
 OBJECT_PLACEHOLDER_PREFIX = '[PLACEHOLDER]'
 UNITY_CONTAINER_SUFFIXES = ('.unity', '.prefab')
 
@@ -428,6 +429,7 @@ def init_db():
             target_gameobject TEXT,
             target_component TEXT,
             target_property TEXT,
+            binding_json TEXT,
             status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'placed')),
             placed_at TEXT,
             FOREIGN KEY (feature_id) REFERENCES features(id) ON DELETE CASCADE
@@ -586,6 +588,9 @@ def list_assets(status=None):
         print("  Target: " + (" / ".join(part or "?" for part in target) if any(target) else "(unspecified)"))
         if a["target_file"]:
             print(f"  In: {a['target_file']}")
+        if a["binding_json"]:
+            binding = json.loads(a["binding_json"])
+            print(f"  Reference: {binding['guid']} / {binding['localId']}")
 
     pending = sum(1 for a in assets if a['status'] == 'pending')
     placed = sum(1 for a in assets if a['status'] == 'placed')
@@ -597,7 +602,7 @@ def add_asset(asset_id, feature_name, asset_type, description, format_str=None, 
               placeholder=None, target_file=None):
     # Checked before anything is written, so that a value the manifest would refuse never reaches the database.
     asset = _asset_entry((asset_id, feature_name, asset_type, description, priority, format_str, expected_path,
-                          placeholder, target_file, target_go, target_comp, target_prop, 'pending'))
+                          placeholder, target_file, target_go, target_comp, target_prop, None, 'pending'))
     target = asset.get('target', {})
     conn = get_connection()
     try:
@@ -697,6 +702,18 @@ def _validate_asset(entry):
     if entry.get('status') not in ASSET_STATUSES:
         raise ValueError(f'Asset status must be one of {list(ASSET_STATUSES)}: {asset["id"]}')
     asset['status'] = entry['status']
+    if 'binding' in entry:
+        binding = entry['binding']
+        if (asset['status'] != 'placed' or 'path' not in asset
+                or set(asset.get('target', {})) != set(ASSET_TARGET_FIELDS)
+                or not isinstance(binding, dict) or set(binding) != {'guid', 'localId', 'assetHash', 'targetHash'}
+                or type(binding['localId']) is not int or binding['localId'] == 0
+                or not -(2**63) <= binding['localId'] < 2**63
+                or any(not isinstance(binding[key], str) or not re.fullmatch(f'[0-9a-f]{{{length}}}', binding[key])
+                       for key, length in (('guid', 32), ('assetHash', 64), ('targetHash', 64)))):
+            raise ValueError(f"Invalid binding for asset {asset['id']}: expected a placed path, complete target, "
+                             "GUID, signed 64-bit localId and SHA-256 assetHash/targetHash")
+        asset['binding'] = binding
     return asset
 
 
@@ -734,12 +751,13 @@ def _blank_as_absent(value):
 
 def _asset_entry(row):
     """Return a database row, or add-asset input in the same column order, in manifest form."""
-    asset_id, feature, asset_type, description, priority, *optional, status = row
+    asset_id, feature, asset_type, description, priority, *optional, binding, status = row
     format_str, path, placeholder, *target = (_blank_as_absent(value) for value in optional)
     return _validate_asset({
         'id': asset_id, 'feature': feature, 'type': asset_type, 'description': description,
         'priority': priority or 'medium', 'format': format_str, 'path': path, 'placeholder': placeholder,
         'target': dict(zip(ASSET_TARGET_FIELDS, target)), 'status': status,
+        **({'binding': json.loads(binding)} if binding is not None else {}),
     })
 
 
@@ -747,7 +765,7 @@ def _database_rows(conn, asset_ids=None):
     query = """
         SELECT pa.asset_id, f.name, pa.asset_type, pa.description, pa.priority, pa.format, pa.expected_path,
                pa.placeholder, pa.target_file, pa.target_gameobject, pa.target_component, pa.target_property,
-               pa.status
+               pa.binding_json, pa.status
         FROM pending_assets pa JOIN features f ON pa.feature_id = f.id
     """
     params = []
@@ -801,14 +819,18 @@ def _sync_committed_assets(conn, asset_ids):
         sys.exit(1)
 
 
-def import_assets(entries, *, create_missing_features=False):
+def import_assets(entries, *, create_missing_features=False, resync_id=None):
     """Load the shared manifest into the database.
 
     The manifest wins for every asset it lists, with two exceptions that keep local progress: a local path is
     kept when the manifest has none, and an asset bound locally stays placed when the manifest says pending.
-    Assets whose local values change, and placed assets the manifest still lists as pending, are reported.
+    An explicit resync replaces just the requested ID, including absent fields and pending status.
     """
     assets = _validate_asset_manifest(entries)
+    if resync_id is not None:
+        assets = [asset for asset in assets if asset['id'] == resync_id]
+        if not assets:
+            raise ValueError(f"Asset '{resync_id}' not found in {ASSET_MANIFEST.as_posix()}")
     conn = get_connection()
     try:
         with conn:
@@ -823,11 +845,14 @@ def import_assets(entries, *, create_missing_features=False):
             replaced, kept_placed = [], []
             for asset in assets:
                 previous = local.get(asset['id'])
-                if previous is not None:
+                if previous is not None and resync_id is None:
                     if 'path' not in asset and 'path' in previous:
                         asset = _validate_asset(dict(asset, path=previous['path']))
                     if previous['status'] == 'placed' and asset['status'] == 'pending':
                         asset = _validate_asset(dict(asset, status='placed'))
+                        if ('binding' in previous and asset.get('path') == previous.get('path')
+                                and asset.get('target') == previous.get('target')):
+                            asset['binding'] = previous['binding']
                         kept_placed.append(asset['id'])
                     if previous != asset:
                         replaced.append(asset['id'])
@@ -835,22 +860,27 @@ def import_assets(entries, *, create_missing_features=False):
                 conn.execute("""
                     INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
                         expected_path, placeholder, target_file, target_gameobject, target_component,
-                        target_property, status, placed_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'placed' THEN datetime('now') END)
+                        target_property, binding_json, status, placed_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'placed' THEN datetime('now') END)
                     ON CONFLICT(asset_id) DO UPDATE SET
                         feature_id=excluded.feature_id, asset_type=excluded.asset_type,
                         description=excluded.description, format=excluded.format, priority=excluded.priority,
-                        expected_path=COALESCE(excluded.expected_path, pending_assets.expected_path),
+                        expected_path=excluded.expected_path, binding_json=excluded.binding_json,
                         placeholder=excluded.placeholder,
                         target_file=excluded.target_file, target_gameobject=excluded.target_gameobject,
                         target_component=excluded.target_component, target_property=excluded.target_property,
                         status=excluded.status,
-                        placed_at=CASE WHEN excluded.status = 'placed'
-                                       THEN COALESCE(pending_assets.placed_at, excluded.placed_at) END
+                        placed_at=CASE WHEN excluded.status = 'placed' AND pending_assets.binding_json IS excluded.binding_json
+                                       AND pending_assets.expected_path IS excluded.expected_path
+                                       THEN COALESCE(pending_assets.placed_at, excluded.placed_at) ELSE excluded.placed_at END
                 """, (asset['id'], feature_ids[asset['feature']], asset['type'], asset['description'],
                       asset.get('format'), asset['priority'], asset.get('path'), asset.get('placeholder'),
                       target.get('file'), target.get('object'), target.get('component'), target.get('property'),
+                      json.dumps(asset['binding'], sort_keys=True) if 'binding' in asset else None,
                       asset['status'], asset['status']))
+            if resync_id is not None:
+                # Don't treat the rest of the manifest as DB-only entries for a scoped import.
+                return local.get(resync_id), assets[0]
             listed = {asset['id'] for asset in assets}
             local_only = [row[0] for row in conn.execute('SELECT asset_id FROM pending_assets')
                           if row[0] not in listed]
@@ -864,6 +894,20 @@ def import_assets(entries, *, create_missing_features=False):
               f'{", ".join(kept_placed)}. Run export-assets to share the binding.')
     if local_only:
         print(f'{len(local_only)} assets exist only in the local DB. Run export-assets to share them.')
+
+
+def resync_asset(asset_id):
+    """Read only the shared list and write only the selected local record."""
+    try:
+        before, after = import_assets(_read_asset_manifest(asset_manifest_path()),
+                                      create_missing_features=True, resync_id=asset_id)
+    except sqlite3.Error as error:
+        raise ValueError(f"Local DB sync failed ({error}). Files and manifest unchanged by sync. "
+                         f"Fix the DB and retry: python3 tools/feature-db.py resync-asset {asset_id}") from error
+    print(f"Resynced local DB: {asset_id} {(before or {}).get('status', 'absent')} -> {after['status']}")
+    print(f"  Path: {after.get('path', '(unset)')}")
+    if 'binding' in after:
+        print(f"  Reference: {after['binding']['guid']} / {after['binding']['localId']}")
 
 
 def export_assets(path=None):
@@ -1121,6 +1165,10 @@ def main():
             raise ValueError('Usage: feature-db.py import-assets --file <JSON> [--create-missing-features]')
         with open(sys.argv[3], encoding='utf-8-sig') as manifest_file:
             import_assets(json.load(manifest_file), create_missing_features=bool(options))
+    elif cmd == 'resync-asset':
+        if len(sys.argv) != 3 or not sys.argv[2].strip():
+            raise ValueError('Usage: feature-db.py resync-asset <asset_id>')
+        resync_asset(sys.argv[2])
     elif cmd == 'export-assets':
         if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != '--file'):
             raise ValueError('Usage: feature-db.py export-assets [--file <JSON>]')

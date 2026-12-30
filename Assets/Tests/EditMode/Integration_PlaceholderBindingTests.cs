@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Game.Core;
 using Game.Editor;
 using Newtonsoft.Json.Linq;
@@ -72,9 +73,32 @@ namespace Game.Tests.EditMode
             Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_newClip));
             JArray result = JArray.Parse(File.ReadAllText(_manifest));
             Assert.That((string)result[0]["status"], Is.EqualTo("placed"));
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ActiveClip(), out string guid, out long localId));
+            Assert.That((string)result[0]["binding"]?["guid"], Is.EqualTo(guid));
+            Assert.That((long)result[0]["binding"]["localId"], Is.EqualTo(localId));
+            Assert.That((string)result[0]["binding"]["assetHash"], Has.Length.EqualTo(64));
+            Assert.That((string)result[0]["binding"]["targetHash"], Has.Length.EqualTo(64));
             Assert.That(JToken.DeepEquals(result[1], other), Is.True);
             Assert.That(File.Exists(_oldClip), Is.False);
             Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(_manifest, "swing"));
+        }
+
+        [Test]
+        public void Bind_MultipleMatchingClipsWithoutSelection_RejectsWithActionableReason()
+        {
+            _entry["path"] = CopyClips();
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(_manifest, "swing"));
+            StringAssert.Contains("選択", error.Message);
+            Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_oldClip));
+        }
+
+        private string CopyClips()
+        {
+            string copy = _folder + "/Potion.asset";
+            Assert.IsTrue(AssetDatabase.CopyAsset("Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset", copy));
+            Assert.AreEqual(3, AssetDatabase.LoadAllAssetsAtPath(copy).OfType<AnimationClip>().Count());
+            return copy;
         }
 
         [TestCase("missing")]
@@ -109,9 +133,10 @@ namespace Game.Tests.EditMode
             Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_oldClip));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Bind_MarkedObject_AssignsEmptyFieldAndPersistsCleanName(bool sceneFile)
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void Bind_MarkedObject_AssignsEmptyFieldAndPersistsCleanName(bool sceneFile, bool editManifestDuringSave)
         {
             string source = _folder + "/Rock.asset";
             AssetDatabase.CreateAsset(new Mesh(), source);
@@ -157,6 +182,23 @@ namespace Game.Tests.EditMode
             sibling["id"] = "rocky";
             sibling["target"]["object"] = "Room/[PLACEHOLDER] Rocky";
             File.WriteAllText(_manifest, new JArray(_entry, placed, sibling).ToString());
+            if (editManifestDuringSave)
+            {
+                string original = File.ReadAllText(_manifest);
+                byte[] before = File.ReadAllBytes(target);
+                var plan = PlaceholderBinding.Preview(_manifest, "swing");
+                void OnSave(Scene saved)
+                {
+                    if (saved.path == target) File.AppendAllText(_manifest, "\n");
+                }
+                EditorSceneManager.sceneSaved += OnSave;
+                try { Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(plan)); }
+                finally { EditorSceneManager.sceneSaved -= OnSave; }
+                Assert.AreEqual(original + "\n", File.ReadAllText(_manifest));
+                CollectionAssert.AreEqual(before, File.ReadAllBytes(target));
+                Assert.IsFalse(SceneManager.GetSceneByPath(target).isLoaded);
+                return;
+            }
             PlaceholderBinding.Apply(_manifest, "swing");
 
             Assert.That(SceneManager.GetSceneByPath(target).isLoaded, Is.False);
@@ -177,6 +219,180 @@ namespace Game.Tests.EditMode
                 if (sceneFile) EditorSceneManager.ClosePreviewScene(scene);
             }
         }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Preview_ArrayReference_RequiresUniqueMatchAndPersistsIndex(bool ambiguous)
+        {
+            string path = _folder + "/Catalog.asset";
+            string old = _folder + "/PLACEHOLDER_Bow.asset";
+            var bow = ScriptableObject.CreateInstance<MotionDefinition>();
+            AssetDatabase.CreateAsset(bow, old);
+            var catalog = ScriptableObject.CreateInstance<MotionCatalog>();
+            catalog.Configure(new[]
+            {
+                new MotionCatalog.Entry { name = "first", motion = ambiguous ? bow : null },
+                new MotionCatalog.Entry { name = "second", motion = bow }
+            }, null);
+            AssetDatabase.CreateAsset(catalog, path);
+            _entry["placeholder"] = old;
+            _entry["type"] = "ScriptableObject";
+            _entry["path"] = _motion;
+            _entry["target"] = Target(path, "Catalog", "MotionCatalog", "entries.motion");
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            if (ambiguous)
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+                StringAssert.Contains("添字", error.Message);
+                Assert.That(File.Exists(old), Is.True);
+                return;
+            }
+            var plan = PlaceholderBinding.Preview(_manifest, "swing");
+            const string exact = "entries.Array.data[1].motion";
+            StringAssert.Contains(exact, plan.Description);
+            PlaceholderBinding.Apply(plan);
+            Assert.AreEqual(exact, (string)JArray.Parse(File.ReadAllText(_manifest))[0]["target"]["property"]);
+            Assert.IsTrue(AssetDatabase.LoadAssetAtPath<MotionCatalog>(path).TryResolve("second", out var bound));
+            Assert.AreEqual(_motion, AssetDatabase.GetAssetPath(bound));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Preview_AmbiguousObjectOrComponent_RejectsBeforeSaving(bool sameObjectName)
+        {
+            string path = _folder + "/Room.prefab";
+            string mesh = _folder + "/Rock.asset";
+            AssetDatabase.CreateAsset(new Mesh(), mesh);
+            Scene preview = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                GameObject room = new GameObject("Room");
+                SceneManager.MoveGameObjectToScene(room, preview);
+                GameObject child = new GameObject("[PLACEHOLDER] Rock", typeof(MeshCollider));
+                SceneManager.MoveGameObjectToScene(child, preview);
+                child.transform.SetParent(room.transform);
+                if (sameObjectName) UnityEngine.Object.Instantiate(child, room.transform).name = child.name;
+                else child.AddComponent<MeshCollider>();
+                PrefabUtility.SaveAsPrefabAsset(room, path);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(preview); }
+            _entry.Remove("placeholder");
+            _entry["path"] = mesh;
+            _entry["target"] = Target(path, "Room/[PLACEHOLDER] Rock", "MeshCollider", "m_Mesh");
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            byte[] before = File.ReadAllBytes(path);
+            var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+            StringAssert.Contains("特定", error.Message);
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
+        }
+
+        [Test]
+        public void Preview_SecondClip_WritesNothingThenPersistsSpecificClipAndRebinds()
+        {
+            string multi = CopyClips();
+            MotionInfo clips = AssetDatabase.LoadAssetAtPath<MotionDefinition>(multi).info;
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            string[] files = { _motion, _motion + ".meta", _oldClip, _oldClip + ".meta", multi, multi + ".meta", _manifest };
+            byte[][] original = files.Select(File.ReadAllBytes).ToArray();
+
+            var plan = PlaceholderBinding.Preview(_manifest, "swing", clips.activeClip);
+            Assert.That(plan.Description, Does.Contain("info.activeClip").And.Contain("Active").And.Contain(_oldClip));
+            Assert.That(plan.Description, Does.Contain(_motion).And.Contain("MotionDefinition").And.Contain(".meta"));
+            for (int i = 0; i < files.Length; i++)
+                CollectionAssert.AreEqual(original[i], File.ReadAllBytes(files[i]), files[i]);
+
+            PlaceholderBinding.Apply(plan);
+            AssertClip(clips.activeClip);
+            Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(plan));
+            var alternate = PlaceholderBinding.Preview(_manifest, "swing", clips.recoveryClip);
+            PlaceholderBinding.Apply(alternate);
+            AssertClip(clips.recoveryClip);
+            PlaceholderBinding.Apply(PlaceholderBinding.Preview(_manifest, "swing", clips.activeClip));
+            AssertClip(clips.activeClip);
+        }
+
+        private void AssertClip(AnimationClip expected)
+        {
+            AssetDatabase.ImportAsset(_motion, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            Assert.That(ActiveClip(), Is.EqualTo(expected));
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(expected, out string guid, out long localId));
+            JToken placed = JArray.Parse(File.ReadAllText(_manifest))[0];
+            Assert.That((string)placed["path"], Is.EqualTo(AssetDatabase.GetAssetPath(expected)));
+            Assert.That((string)placed["binding"]["guid"], Is.EqualTo(guid));
+            Assert.That((long)placed["binding"]["localId"], Is.EqualTo(localId));
+            Assert.That((string)placed["status"], Is.EqualTo("placed"));
+        }
+
+        [TestCase("manifest")]
+        [TestCase("same-file-clip")]
+        [TestCase("new-asset")]
+        [TestCase("dirty-target")]
+        public void Apply_ChangedSincePreview_RejectsAndPreservesLaterWork(string change)
+        {
+            string multi = CopyClips();
+            MotionInfo clips = AssetDatabase.LoadAssetAtPath<MotionDefinition>(multi).info;
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            PlaceholderBinding.Apply(PlaceholderBinding.Preview(_manifest, "swing", clips.activeClip));
+            AnimationClip next = AssetDatabase.LoadAssetAtPath<AnimationClip>(_newClip);
+            var plan = PlaceholderBinding.Preview(_manifest, "swing", next);
+            MotionDefinition motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);
+            switch (change)
+            {
+                case "manifest":
+                    File.AppendAllText(_manifest, "\n");
+                    break;
+                case "new-asset":
+                    next.frameRate = 17;
+                    EditorUtility.SetDirty(next);
+                    AssetDatabase.SaveAssetIfDirty(next);
+                    break;
+                default:
+                    motion.info.activeClip = clips.preMotionClip;
+                    EditorUtility.SetDirty(motion);
+                    if (change != "dirty-target") AssetDatabase.SaveAssetIfDirty(motion);
+                    break;
+            }
+            byte[] target = File.ReadAllBytes(_motion);
+            string original = File.ReadAllText(_manifest);
+            AnimationClip current = motion.info.activeClip;
+            Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(plan));
+            CollectionAssert.AreEqual(target, File.ReadAllBytes(_motion));
+            Assert.AreEqual(original, File.ReadAllText(_manifest));
+            Assert.That(ActiveClip(), Is.EqualTo(current));
+            if (change == "same-file-clip")
+                Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing", next));
+        }
+
+        [Test]
+        public void Preview_SharedClipAndMissingTarget_ExplainsWhyWithoutChangingFiles()
+        {
+            MotionDefinition other = ScriptableObject.CreateInstance<MotionDefinition>();
+            other.info.preMotionClip = ActiveClip();
+            AssetDatabase.CreateAsset(other, _folder + "/Other.asset");
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var shared = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+            StringAssert.Contains("共有", shared.Message);
+            _entry.Remove("target");
+            _entry["type"] = "UI";
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var missing = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+            StringAssert.Contains("差し替え先", missing.Message);
+            Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_oldClip));
+        }
+
+        [Test]
+        public void Preview_TargetAlsoUsesPlaceholderInSecondField_StopsBeforeSaving()
+        {
+            var motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);
+            motion.info.preMotionClip = ActiveClip();
+            EditorUtility.SetDirty(motion);
+            AssetDatabase.SaveAssetIfDirty(motion);
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+            StringAssert.Contains("共有", error.Message);
+            Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_oldClip));
+        }
+
 
         private AnimationClip ActiveClip() => AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion).info.activeClip;
 

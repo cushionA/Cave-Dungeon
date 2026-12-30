@@ -611,6 +611,86 @@ class AssetManifestTests(unittest.TestCase):
         self.assertIn("1 assets had local values replaced by the manifest: title-theme", output)
         self.assertEqual("placed", self.database_rows()[0][1])
 
+    def bound_entry(self, local_id):
+        return {**self.entry, "status": "placed",
+                "binding": {"guid": "a" * 32, "localId": local_id, "assetHash": "b" * 64, "targetHash": "c" * 64}}
+
+    def test_resync_after_git_revert_clears_only_selected_binding_and_omitted_path(self):
+        original = dict(self.entry)
+        del original["path"]
+        other = dict(self.minimal, feature="Audio")
+        self.capture(feature_db.import_assets, [self.bound_entry(8041038728435681692), other])
+        self.capture(feature_db.bind_asset, other["id"])
+        self.write_manifest([original, other])
+        before = self.manifest.read_bytes()
+        self.run_cli("import-assets", "--file", str(self.manifest))
+        self.assertEqual("placed", self.database_rows()[1][1])
+        result = self.run_cli("resync-asset", "title-theme")
+        self.assertIn("title-theme", result)
+        self.assertIn("placed -> pending", result)
+        self.assertEqual(before, self.manifest.read_bytes())
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as conn:
+            self.assertEqual((None, None), conn.execute(
+                "SELECT expected_path, placed_at FROM pending_assets WHERE asset_id='title-theme'").fetchone())
+        for _ in range(2):
+            self.run_cli("import-assets", "--file", str(self.manifest))
+            self.run_cli("export-assets")
+            self.assertEqual([original, dict(other, status="placed")], self.manifest_entries())
+
+    def test_resync_placed_to_placed_restores_exact_subasset_and_keeps_unrelated_local_data(self):
+        a, b = self.bound_entry(8041038728435681692), self.bound_entry(-21847483648)
+        other = dict(self.minimal, feature="Audio", description="local")
+        self.capture(feature_db.import_assets, [b, other])
+        self.write_manifest([a, dict(other, description="shared")])
+        self.run_cli("resync-asset", "title-theme")
+        self.run_cli("export-assets")
+        self.assertEqual([a, other], self.manifest_entries())
+        self.run_cli("import-assets", "--file", str(self.manifest))
+        self.run_cli("export-assets")
+        self.assertEqual([a, other], self.manifest_entries())
+        self.assertIn("8041038728435681692", self.run_cli("assets", "--status", "placed"))
+
+    def test_legacy_placed_and_new_binding_round_trip_without_changing_id_or_type(self):
+        legacy = dict(self.entry, id="older", status="placed")
+        entries = [legacy, self.bound_entry(-8041038728435681692)]
+        self.capture(feature_db.import_assets, entries)
+        self.write_manifest(entries)
+        self.run_cli("export-assets")
+        self.assertEqual(entries, self.manifest_entries())
+
+    def test_invalid_binding_or_missing_resync_id_cannot_change_local_progress(self):
+        self.register(self.entry)
+        self.capture(feature_db.bind_asset, "title-theme")
+        before = self.database_rows()
+        for args in [(), ("title-theme", "other"), ("missing",)]:
+            with self.assertRaises(ValueError):
+                self.run_cli("resync-asset", *args)
+        asset = self.bound_entry(5)
+        for field, bad in [("unexpected", 1), ("guid", "unknown"), ("localId", True), ("localId", 2**63),
+                           ("localId", "123"), ("localId", 0), ("targetHash", None), ("assetHash", "A")]:
+            with self.subTest(field=field, bad=bad):
+                self.write_manifest([dict(asset, binding=dict(asset["binding"], **{field: bad}))])
+                with self.assertRaisesRegex(ValueError, "title-theme"):
+                    self.run_cli("resync-asset", "title-theme")
+        for invalid in [dict(asset, status="pending"), dict(asset, path=None), dict(asset, target={}),
+                        dict(asset, binding=None), dict(asset, extra=42)]:
+            with self.assertRaises(ValueError):
+                self.capture(feature_db.import_assets, [invalid])
+        self.assertEqual(before, self.database_rows())
+
+    def test_resync_db_failure_is_atomic_and_identifies_recovery(self):
+        self.register(self.entry)
+        self.capture(feature_db.bind_asset, "title-theme")
+        self.write_manifest([self.entry])
+        before = self.manifest.read_bytes()
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as conn:
+            conn.execute("CREATE TRIGGER fail_update BEFORE UPDATE ON pending_assets "
+                         "BEGIN SELECT RAISE(ABORT, 'write failed'); END")
+        with self.assertRaisesRegex(ValueError, "resync-asset title-theme"):
+            self.run_cli("resync-asset", "title-theme")
+        self.assertEqual(before, self.manifest.read_bytes())
+        self.assertEqual("placed", self.database_rows()[0][1])
+
     def test_asset_registration_rejects_invalid_values_before_writing(self):
         for override in ({"path": "../outside.ogg"}, {"description": ""}):
             entry = dict(self.entry, **override)
