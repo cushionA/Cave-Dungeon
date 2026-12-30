@@ -27,6 +27,7 @@ SCREENS = {
 }
 GUID = re.compile(r"^guid:\s*([a-f0-9]{32})\s*$", re.M)
 ENTRY = re.compile(r"^ *- m_GUID: ([a-f0-9]{32})\s*\n +m_Address: (.+)$", re.M)
+LINK = re.compile(r"^ +- \{fileID: [1-9]\d*, guid: ([a-f0-9]{32})(?:, type: \d+)?\} *$", re.M)
 URL = re.compile(r'''/\*.*?\*/|(?P<rule>@import\s+)?\burl\(\s*["']?(?P<url>[^"')]+?)["']?\s*\)|@import\s+["'](?P<sheet>[^"']+)["']''', re.S)
 # コメントと文字列の中のコード例は照合しない。名前が確定する呼び出しだけを拾う。
 CS = re.compile(
@@ -46,6 +47,33 @@ def read(path: Path) -> str:
 def guid(path: Path) -> str | None:
     match = GUID.search(read(path.with_name(path.name + ".meta")))
     return match[1] if match else None
+
+
+def included_addresses(root, errors):
+    folder = root / "Assets/AddressableAssetsData"
+    assets = {}
+    for path in sorted(folder.rglob("*.asset")):
+        if value := guid(path):
+            if value in assets:
+                errors.append(f"Addressables の GUID 重複 {value}: {assets[value]} / {path}")
+            assets[value] = path
+
+    def linked(text, field):
+        block = re.search(rf"^{field}: *\n((?: +- .*\n?)*)", text, re.M)
+        for value in LINK.findall(block[1] if block else ""):
+            if value in assets:
+                yield read(assets[value])
+
+    # 残存ファイルや別のグループのスキーマからはアドレスを補わない。
+    settings = read(folder / "AddressableAssetSettings.asset")
+    addresses = defaultdict(list)
+    for group in linked(settings, "  m_GroupAssets"):
+        schemas = linked(group, r"  m_SchemaSet: *\n    m_Schemas")
+        if any(re.search(r"^  m_IncludeInBuild: 1 *$", schema, re.M)
+               and re.search(r"^  m_IncludeAddressInCatalog: 1 *$", schema, re.M) for schema in schemas):
+            for value, address in ENTRY.findall(group):
+                addresses[address.strip().strip('"')].append(value)
+    return addresses
 
 
 def collect_views(root: Path, ui: Path, errors: list[str]) -> dict:
@@ -162,18 +190,15 @@ def check(root: Path, element: str | None = None) -> dict:
     views = collect_views(root, ui, errors)
     theme = ui / "GameRuntimeTheme.tss"
     settings = ui / "GamePanelSettings.asset"
-    assigned = re.search(r"^ +themeUss: .*guid: ([a-f0-9]{32})", read(settings), re.M)
+    assigned = re.search(r"^ +themeUss: \{fileID: -?[1-9]\d*, guid: ([a-f0-9]{32})\b", read(settings), re.M)
     if not assigned or not theme.is_file() or assigned[1] != guid(theme):
-        errors.append(f"{settings.relative_to(root)}: {theme.name} の参照または GUID を確認してください")
+        errors.append(f"{settings.relative_to(root)}: {theme.name} の参照、fileID、GUID を確認してください")
     matches = []
     by_guid = defaultdict(list)
     for path in views:
         if value := guid(path):
             by_guid[value].append(path)
-    addresses = defaultdict(list)
-    for group in sorted((root / "Assets/AddressableAssetsData/AssetGroups").glob("*.asset")):
-        for value, address in ENTRY.findall(read(group)):
-            addresses[address.strip().strip('"')].append(value)
+    addresses = included_addresses(root, errors)
     screens = []
     count = 0
     for key, (source, controllers) in SCREENS.items():
@@ -183,6 +208,10 @@ def check(root: Path, element: str | None = None) -> dict:
             continue
         address = definitions[0]
         ids = addresses[address]
+        if not ids:
+            errors.append(f"{source}: {key}={address} がカタログにありません。AddressableAssetSettings のグループ登録、"
+                          "IncludeInBuild と IncludeAddressInCatalog を確認してください")
+            continue
         if len(ids) != 1 or len(by_guid[ids[0]]) != 1:
             errors.append(f"{source}: {key}={address} の登録と UXML の GUID を確認してください {ids}")
             continue

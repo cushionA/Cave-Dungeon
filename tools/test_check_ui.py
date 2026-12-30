@@ -26,7 +26,17 @@ class UiChecks(unittest.TestCase):
         self.code.mkdir(parents=True)
         self.group = self.root / "Assets/AddressableAssetsData/AssetGroups/Core.asset"
         self.group.parent.mkdir(parents=True)
-        self.group.write_text("  - m_GUID: " + "a" * 32 + "\n    m_Address: ui/settings\n")
+        self.settings = self.group.parent.parent / "AddressableAssetSettings.asset"
+        self.settings.write_text("  m_GroupAssets:\n  - {fileID: 11400000, guid: " + "c" * 32 + ", type: 2}\n"
+                                 "  m_BuildSettings:\n")
+        self.group.with_suffix(".asset.meta").write_text("guid: " + "c" * 32)
+        self.group.write_text("  - m_GUID: " + "a" * 32 + "\n    m_Address: ui/settings\n"
+                              "  m_SchemaSet:\n    m_Schemas:\n"
+                              "    - {fileID: 11400000, guid: " + "d" * 32 + ", type: 2}\n")
+        self.schema = self.group.parent / "Schemas/Core_BundledAssetGroupSchema.asset"
+        self.schema.parent.mkdir()
+        self.schema.with_suffix(".asset.meta").write_text("guid: " + "d" * 32)
+        self.schema.write_text("  m_IncludeAddressInCatalog: 1\n  m_IncludeInBuild: 1\n")
         (self.ui / "GameRuntimeTheme.tss").write_text('@import url("unity-theme://default");')
         (self.ui / "GameRuntimeTheme.tss.meta").write_text("guid: " + "b" * 32)
         (self.ui / "GamePanelSettings.asset").write_text("  themeUss: {fileID: 1234, guid: " + "b" * 32 + ", type: 3}")
@@ -115,6 +125,26 @@ class UiChecks(unittest.TestCase):
         self.group.write_text(self.group.read_text() * 2)
         self.assertIn("ui/settings", self.errors())
 
+    def test_only_groups_linked_from_settings_count(self):
+        orphan = self.group.with_name("Old.asset")
+        orphan.write_text(self.group.read_text())
+        orphan.with_suffix(".asset.meta").write_text("guid: " + "e" * 32)
+        self.assertEqual("", self.errors())
+        self.settings.write_text("  m_GroupAssets: []\n  m_Other:\n  - {fileID: 11400000, guid: " + "c" * 32 + ", type: 2}\n")
+        self.assertIn("ui/settings", self.errors())
+        self.settings.unlink()
+        self.assertIn("ui/settings", self.errors())
+
+    def test_group_needs_a_linked_schema_that_includes_addresses_in_build(self):
+        original = self.schema.read_text()
+        for field in ("m_IncludeAddressInCatalog", "m_IncludeInBuild"):
+            with self.subTest(field=field):
+                self.schema.write_text(original.replace(field + ": 1", field + ": 0"))
+                self.assertIn("ui/settings", self.errors())
+        self.schema.write_text(original)
+        self.group.write_text(self.group.read_text().replace("d" * 32, "e" * 32))
+        self.assertIn("ui/settings", self.errors())
+
     def test_lookup_finds_template_users_and_source_location(self):
         report = check_ui.check(self.root, "description")
         self.assertEqual(len(report["matches"]), 1)
@@ -129,6 +159,11 @@ class UiChecks(unittest.TestCase):
         errors = self.errors()
         self.assertIn("GamePanelSettings", errors)
         self.assertIn("Row.uxml", errors)
+
+    def test_theme_with_valid_guid_still_needs_nonzero_file_id(self):
+        panel = self.ui / "GamePanelSettings.asset"
+        panel.write_text(panel.read_text().replace("fileID: 1234", "fileID: 0"))
+        self.assertIn("GamePanelSettings", self.errors())
 
     def test_template_guid_mismatch(self):
         uri = "Row.uxml?fileID=123&amp;guid=" + "e" * 32
