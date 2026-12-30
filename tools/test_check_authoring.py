@@ -16,6 +16,8 @@ SCENES = ROOT / "Assets/Scenes"
 DATA = ROOT / "Assets/MyAsset/Data/LongExpedition"
 REACH = SCENES / "LongExpedition/Reach46.unity"
 STREAM = SCENES / "StreamingAreaB3DTestScene.unity"
+MOCK = SCENES / "ExpeditionMock3DScene.unity"
+EVENT = SCENES / "ExpeditionEvent3DScene.unity"
 
 
 class AuthoringTests(unittest.TestCase):
@@ -98,9 +100,50 @@ class AuthoringTests(unittest.TestCase):
         self.assert_found(self.mutate(REACH, pattern, r"\g<1>1"), "collider", "passageBarrier")
 
     def test_event_entry_needs_an_enabled_listener(self):
-        path = SCENES / "ExpeditionMock3DScene.unity"
-        pattern = r"(m_MethodName: Play\n(?:        .*\n)*?        m_CallState: )2"
-        self.assert_found(self.mutate(path, pattern, r"\g<1>0"), "interaction", "onInteracted")
+        for method in ("Play", "SaveCurrentSlot", "Collect"):
+            pattern = rf"(m_MethodName: {method}\n(?:        .*\n)*?        m_CallState: )2"
+            self.assert_found(self.mutate(MOCK, pattern, r"\g<1>0"), "interaction", "onInteracted")
+        # Skip も実在するが、入口を起動できない。
+        self.assert_found(self.mutate(MOCK, "m_MethodName: Play", "m_MethodName: Skip"), "interaction", "onInteracted")
+
+    def test_events_check_the_receiver_and_its_actual_method(self):
+        self.assert_found(self.mutate(MOCK, "m_MethodName: Play", "m_MethodName: PlayOld"), "event", "m_MethodName")
+        self.assert_found(self.mutate(EVENT, "m_MethodName: Finish", "m_MethodName: FinishOld"), "event", "m_MethodName")
+        self.assert_found(self.mutate(REACH, "value: MarkGlobalFlag", "value: OldFlag"), "event", "m_MethodName")
+        pattern = r"m_Target: .*?(?=\n        m_TargetAssemblyTypeName: Game.Runtime.ExpeditionEventEntry3D)"
+        self.assert_found(self.mutate(MOCK, pattern, "m_Target: {fileID: 1995592560}"), "event", "m_Target")
+
+    def test_callback_signature_and_object_argument(self):
+        for method in ("Play", "ApplyConfirmedDialogueMode"):
+            pattern = rf"(m_MethodName: {method}\n        m_Mode: )0"
+            self.assert_found(self.mutate(MOCK, pattern, r"\g<1>5"), "event", "m_Mode")
+        pattern = r"m_ObjectArgument: .*?(?=\n          m_ObjectArgumentAssemblyTypeName: Game.Runtime.CompanionController3D)"
+        for target in ("0", "1995592562"):
+            self.assert_found(self.mutate(MOCK, pattern, "m_ObjectArgument: {fileID: " + target + "}"),
+                              "event", "m_ObjectArgument")
+        # 引数なしの静的呼び出しも有効。任意の通知はオフでよい。
+        self.assertEqual([], self.mutate(MOCK, r"(m_MethodName: Play\n        m_Mode: )0", r"\g<1>1"))
+        self.assertEqual([], self.mutate(MOCK, r"(m_MethodName: set_text\n(?:        .*\n)*?        m_CallState: )2",
+                                         r"\g<1>0"))
+
+    def test_entry_and_playback_must_be_ready(self):
+        for path, component in [(MOCK, "ExpeditionEventEntry3D"), (EVENT, "ExpeditionEventPlayback3D"),
+                                (MOCK, "ConsumablePickup3D"), (MOCK, "ExpeditionSavePoint3D")]:
+            pattern = rf"m_Enabled: 1(?=\n(?:  .*\n){{3}}  m_EditorClassIdentifier: .*\.{component}$)"
+            self.assert_found(self.mutate(path, pattern, "m_Enabled: 0"), "event", "m_Enabled")
+        self.assert_found(self.mutate(EVENT, r"(PlayableDirector:\n(?:  .*\n)*?  m_Enabled: )1", r"\g<1>0"),
+                          "event", "director")
+        # カメラ自体はイベント開始時に有効化される。所属物体は最初から必要。
+        self.assertEqual([], guard.inspect(self.catalog, EVENT, EVENT.read_text(encoding="utf-8-sig")))
+        self.assert_found(self.mutate(EVENT, r"(m_Name: Expedition event camera\n(?:  .*\n)*?  m_IsActive: )1", r"\g<1>0"),
+                          "event", "eventCamera")
+
+    def test_event_interaction_and_player_input_must_be_enabled(self):
+        pattern = r"m_Enabled: 1(?=\n(?:  .*\n){3}  m_EditorClassIdentifier: .*\.NpcInteraction3D\n"
+        pattern += r"(?:  .*\n){3}  onInteracted:\n(?:    .*\n){3}.*ExpeditionEventEntry3D)"
+        self.assert_found(self.mutate(MOCK, pattern, "m_Enabled: 0"), "interaction", "m_Enabled")
+        player = r"m_Enabled: 1(?=\n(?:  .*\n){3}  m_EditorClassIdentifier: .*\.PlayerInput$)"
+        self.assert_found(self.mutate(MOCK, player, "m_Enabled: 0"), "event", "knight")
 
     def test_event_entry_needs_full_scene_path(self):
         path = SCENES / "ExpeditionMock3DScene.unity"

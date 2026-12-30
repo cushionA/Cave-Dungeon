@@ -30,9 +30,9 @@ ENTRY = re.compile(r"^ *- m_GUID: ([a-f0-9]{32})\s*\n +m_Address: (.+)$", re.M)
 LINK = re.compile(r"^ +- \{fileID: [1-9]\d*, guid: ([a-f0-9]{32})(?:, type: \d+)?\} *$", re.M)
 URL = re.compile(r'''/\*.*?\*/|(?P<rule>@import\s+)?\burl\(\s*["']?(?P<url>[^"')]+?)["']?\s*\)|@import\s+["'](?P<sheet>[^"']+)["']''', re.S)
 # コメントと文字列の中のコード例は照合しない。名前が確定する呼び出しだけを拾う。
+NON_CODE = re.compile(r'''//[^\n]*|/\*.*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' ''', re.S | re.X)
 CS = re.compile(
-    r'''//[^\n]*|/\*.*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' '''
-    r'''|\bconst\s+string\s+(?P<key>\w+)\s*=\s*"(?P<address>[^"\\]+)"'''
+    NON_CODE.pattern + r'''|\bconst\s+string\s+(?P<key>\w+)\s*=\s*"(?P<address>[^"\\]+)"'''
     r'''|\b(?P<receiver>\w+)\s*\??\.\s*Q\s*(?:<\s*(?P<type>\w+)\s*>)?\s*\(\s*'''
     r'''(?:name\s*:\s*)?"(?P<name>[^"\\]*)"\s*(?=[,)])'''
     r'''|\b(?P<bind>Bind|BindVolume|BindEffect)\s*\(\s*"(?P<id>[^"\\]+)"\s*,''',
@@ -76,7 +76,8 @@ def included_addresses(root, errors):
     return addresses
 
 
-def collect_views(root: Path, ui: Path, errors: list[str]) -> dict:
+def collect_views(root: Path, ui: Path, errors: list[str]):
+    buttons = defaultdict(set)
     views = {}
     links = defaultdict(list)
 
@@ -139,6 +140,9 @@ def collect_views(root: Path, ui: Path, errors: list[str]) -> dict:
                 instances.append(node.get("template"))
             if name:
                 elements[name].append(kind)
+                if kind == "Button" and node.get("enabled", "true").lower() != "false" and not (
+                        node.get("picking-mode") == "Ignore" and node.get("focusable") == "false"):
+                    buttons[path].add(name)
         views[path] = elements
         for name in instances:
             if not name or name not in templates:
@@ -158,22 +162,87 @@ def collect_views(root: Path, ui: Path, errors: list[str]) -> dict:
                 continue
             for name, kinds in expand(child, parents | {path}).items():
                 result[name].extend(kinds)
+            buttons[path].update(buttons[child])
         return result
 
-    return {path: expand(path, set()) for path in views}
+    return {path: expand(path, set()) for path in views}, buttons
+
+
+# 現行の書き方だけを対象にする。コメントや文字列に書いた登録例は処理と見なさない。
+BUTTON = re.compile(r'\b(?:(\w+)\s*=\s*)?(\w+)\s*\??\.\s*Q\s*<\s*Button\s*>\s*\(\s*(?:name\s*:\s*)?"([^"]+)"\s*\)')
+CLICK = r'\s*\.\s*(?:clicked\s*\+=|RegisterCallback\s*<\s*(?:ClickEvent|NavigationSubmitEvent)\s*>\s*\()\s*(?!\s*null\b)'
+
+
+def button_code(text):
+    def mask(m):
+        return m[0] if re.fullmatch(r'"[\w-]+"', m[0]) else " "
+    return NON_CODE.sub(mask, text)
+
+
+def block_tail(code, start):
+    depth = 0
+    for brace in re.finditer(r"[{}]", code[start:]):
+        depth += 1 if brace[0] == "{" else -1
+        if depth < 0:
+            return code[start:start + brace.start()]
+    return code[start:]
+
+
+def binds_click(code, method):
+    match = re.search(rf"\bvoid\s+{method}\s*\(\s*Button\s+(\w+)[^)]*\)\s*\{{", code)
+    return bool(match and re.search(rf"\b{match[1]}{CLICK}", block_tail(code, match.end())))
+
+
+def belongs_to_screen(controller, key, receiver):
+    # HUD が別画面から探すミニマップと、一覧行専用のテンプレートを分ける。
+    if controller == "ExpeditionHud3D":
+        return receiver != "visualTree"
+    if controller == "ExpeditionInventoryPage3D":
+        return (receiver in ("instance", "row")) == (key == "InventoryRowAddress")
+    return True
+
+
+def button_handlers(controller, key, code, runtime):
+    """この画面の Button 取得と購読を対にする。フィールドは partial をまたいで探す。"""
+    bound = set()
+    helpers = [name for name in ("Bind", "RegisterClick") if binds_click(code, name)]
+    for query in BUTTON.finditer(code):
+        var, receiver, name = query.groups()
+        if not belongs_to_screen(controller, key, receiver):
+            continue
+        if re.match(CLICK, code[query.end():]):
+            bound.add(name)
+        elif var:
+            scope = code if var.startswith("_") else block_tail(code, query.end())
+            if re.search(rf"\b{var}{CLICK}", scope) or any(
+                    re.search(rf"\b{helper}\s*\(\s*{var}\s*,(?!\s*null\b)", scope) for helper in helpers):
+                bound.add(name)
+        elif re.search(r"\bExpeditionItemDisplay\.BindModeButton\s*\(\s*$", code[:query.start()]):
+            item = button_code(read(runtime / "UI/ExpeditionItemDisplay.cs"))
+            if binds_click(item, "BindModeButton"):
+                bound.add(name)
+
+    # 設定の名前経由の Bind と、表・タブから名前を組み立てる二箇所。
+    if controller == "ExpeditionConfigPanel" and "Bind" in helpers:
+        lookup = re.search(r"\b(\w+)\s*=\s*\w+\.Q<Button>\(\s*id\s*\)", code)
+        if lookup and re.search(rf"\bBind\s*\(\s*{lookup[1]}\s*,\s*action\s*\)", block_tail(code, lookup.end())):
+            bound.update(re.findall(r'\bBind\s*\(\s*"([\w-]+)"\s*,(?!\s*null\b)', code))
+            if re.search(r"\bBind\s*\(\s*choice\.id\s*,(?!\s*null\b)", code):
+                bound.update(re.findall(r'\(\s*-?\d+\s*,\s*"(config-fps-[\w-]+)"\s*\)', code))
+    if controller == "ExpeditionLoadoutPanel3D":
+        tab = re.search(r'(\w+)\s*=\s*\w+\.Q<Button>\(\s*"prep-tab-"\s*\+\s*id\s*\)', code)
+        if tab and re.search(rf"\b{tab[1]}{CLICK}", block_tail(code, tab.end())):
+            for suffix in re.findall(r'\bBindTab\s*\(\s*PreparationPage\.\w+\s*,\s*"([\w-]+)"\s*\)', code):
+                bound.add("prep-tab-" + suffix)
+    return bound
 
 
 def queries(source, controller, key):
     for m in CS.finditer(source):
         line = source.count("\n", 0, m.start()) + 1
         if m["name"] is not None:
-            # HUD が別の画面で動的に作るミニマップなどをパネル全体から探す箇所。
-            if controller == "ExpeditionHud3D" and m["receiver"] == "visualTree":
+            if not belongs_to_screen(controller, key, m["receiver"]):
                 continue
-            if controller == "ExpeditionInventoryPage3D":
-                row = m["receiver"] in ("instance", "row")
-                if row != (key == "InventoryRowAddress"):
-                    continue
             yield line, m["name"], m["type"] or "VisualElement"
         elif m["bind"] and controller == "ExpeditionConfigPanel":
             kind = {"Bind": "Button", "BindEffect": "Toggle", "BindVolume": "SliderInt"}[m["bind"]]
@@ -187,7 +256,7 @@ def check(root: Path, element: str | None = None) -> dict:
     ui = root / "Assets/MyAsset/UI"
     runtime = root / "Assets/MyAsset/Runtime"
     errors = []
-    views = collect_views(root, ui, errors)
+    views, buttons = collect_views(root, ui, errors)
     theme = ui / "GameRuntimeTheme.tss"
     settings = ui / "GamePanelSettings.asset"
     assigned = re.search(r"^ +themeUss: \{fileID: -?[1-9]\d*, guid: ([a-f0-9]{32})\b", read(settings), re.M)
@@ -218,10 +287,13 @@ def check(root: Path, element: str | None = None) -> dict:
         path = by_guid[ids[0]][0]
         view = str(path.relative_to(root))
         screens.append({"address": address, "uxml": view, "controllers": controllers})
+        bound = set()
         for controller in controllers:
             files = sorted(p for p in (runtime / "UI").glob(controller + ".*") if p.suffix == ".cs")
             if not files:
                 errors.append(f"{view}: コントローラー {controller} が見つかりません")
+            code = "\n".join(button_code(read(file)) for file in files)
+            bound.update(button_handlers(controller, key, code, runtime))
             for script in files:
                 for line, name, kind in queries(read(script), controller, key):
                     if name == element:
@@ -232,7 +304,15 @@ def check(root: Path, element: str | None = None) -> dict:
                     if len(found) != 1 or (kind != "VisualElement" and kind not in found):
                         errors.append(f"{script.relative_to(root)}:{line}: {view} で {name} ({kind}) が"
                                       f"一意に見つかりません。候補 {found}")
-    return {"uxml": len(views), "screens": screens, "queries": count, "matches": matches, "errors": errors}
+        screens[-1]["buttons"] = sorted(buttons[path])
+        for missing in sorted(buttons[path] - bound):
+            errors.append(f"{view}: {missing} (Button) の操作を確認してください。"
+                          f"取得と clicked の登録を照合できません。対象 {', '.join(controllers)}")
+        for missing in sorted(bound - buttons[path]):
+            if "Button" not in views[path].get(missing, []):
+                errors.append(f"{view}: 登録先の Button {missing} がありません。")
+    return {"buttons": sum(len(screen["buttons"]) for screen in screens), "uxml": len(views),
+            "screens": screens, "queries": count, "matches": matches, "errors": errors}
 
 
 def main():
@@ -245,7 +325,7 @@ def main():
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"UI: UXML {result['uxml']}件、アドレス {len(result['screens'])}件、"
-              f"要素照合 {result['queries']}件、エラー {len(result['errors'])}件")
+              f"要素照合 {result['queries']}件、ボタン {result['buttons']}件、エラー {len(result['errors'])}件")
         for row in result["matches"]:
             print(f"{row['script']}:{row['line']}  {row['name']} ({row['type']})  {row['address']}  {row['uxml']}")
         for error in result["errors"]:

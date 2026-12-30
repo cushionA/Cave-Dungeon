@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import csv
 from dataclasses import dataclass
+from functools import partial
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -152,7 +153,23 @@ def require_reference(assets, value, kind, location, owner=None):
     return linked
 
 
-def validate_asset(asset, assets):
+def array_entries(body, name):
+    """Unity Text の直下の配列のみ。要素内の子フィールドも保持する。"""
+    block = re.search(rf"(?m)^  {name}: *\n((?:(?:  -|    ).*\n?)*)", body)
+    return [s.strip() for s in re.split(r"(?m)^  -", block[1])[1:]] if block else []
+
+
+def body_layers():
+    path = Path("ProjectSettings/TagManager.asset")
+    layers = array_entries(path.read_text(encoding="utf-8-sig"), "layers")
+    expected = {"Player", "Enemy", "Companion"}
+    names = [label(value) for value in layers]
+    if not expected.issubset(names):
+        raise ValueError(f"{path} の layers に Player・Enemy・Companion が必要です。")
+    return sum(1 << i for i, name in enumerate(names) if name in expected)
+
+
+def validate_asset(asset, assets, *, target_mask):
     values = asset.values
     for field in EDITABLE.get(asset.kind, ()):
         if field in values:
@@ -161,6 +178,11 @@ def validate_asset(asset, assets):
         if label(values.get("persistentId", "")) != asset.guid:
             raise ValueError(f"persistentId と .meta の GUID が一致しません。期待値 {asset.guid}")
         require_reference(assets, values.get("motion", ""), "MotionDefinition", "motion", asset.guid)
+        for index, item in enumerate(array_entries(asset.body, "transitions")):
+            target = re.search(r"(?m)^ *next: (.*)$", item)
+            dest = assets.get(key(target[1], asset.guid)) if target else None
+            if not dest or dest.kind not in ("ActionDefinition", "AttackInfo"):
+                raise ValueError(f"transitions[{index}].next に遷移先の行動か技を指定してください。")
     if asset.kind == "CharacterInfo" and "maxHp" not in values:
         raise ValueError("maxHp が未設定です。")
     if asset.kind == "EquipmentDefinition":
@@ -185,8 +207,11 @@ def validate_asset(asset, assets):
     shape = values.get("attack3D.shape")
     if shape not in ("1", "2", "3"):
         raise ValueError("attack3D.shape は近接 1、床 2、飛翔体 3 から選びます。")
-    if not 0 < int(values.get("attack3D.targetLayers.m_Bits", "0")) <= 0xffffffff:
+    mask = int(values.get("attack3D.targetLayers.m_Bits", "0"))
+    if not 0 < mask <= 0xffffffff:
         raise ValueError("attack3D.targetLayers が空です。")
+    if not mask & target_mask:
+        raise ValueError(f"attack3D.targetLayers ({mask}) に Player・Enemy・Companion のいずれかが必要です。")
     if values.get("projectileInfo.hasProjectile", "0") != ("1" if shape == "3" else "0"):
         raise ValueError("attack3D.shape と projectileInfo.hasProjectile が一致しません。")
     if shape == "1":
@@ -270,7 +295,7 @@ def ai_components(path, prefabs, templates, scripts, stack=()):
     for doc in docs:
         if doc.stripped:
             continue
-        if doc.kind in AI_FIELDS:
+        if doc.kind in AI_FIELDS or doc.kind == "CharacterActor3D":
             script_kind(doc, path, scripts, doc.kind)
             values = doc.fields.copy()
             values["_owner"] = doc.owner
@@ -295,12 +320,33 @@ def ai_components(path, prefabs, templates, scripts, stack=()):
                 if prop == "m_Name" and target == values["_owner"]:
                     name = label(value)
                 if target == component:
-                    values[prop] = pointer if prop == "attack" else value
+                    is_ref = prop == "attack" or prop.startswith(("attacks.Array.data[", "attackMotions.Array.data["))
+                    values[prop] = pointer if is_ref else value
             # 6.7 の派生 Prefab で上書き先に使われる local ID。シーンでは配置元と Instance を記録する。
             local = str((int(doc.id) ^ int(component)) & ((1 << 63) - 1))
             values["_owner"] = str((int(doc.id) ^ int(values["_owner"])) & ((1 << 63) - 1))
             yield local, kind, values, raw, name, {"prefab": prefab.as_posix(), "line": doc.line,
                                                   "instance": doc.id, "component": component}
+
+
+def reference_array(assets, body, values, name, types):
+    """技配列と身体固有の技・モーション対に配置先の上書きを重ねる。"""
+    entries = array_entries(body, name)
+    size = int(values.get(f"{name}.Array.size", len(entries)))
+    if size < 0:
+        raise ValueError(f"{name}.Array.size が不正です。{size}")
+    result = []
+    for i in range(size):
+        entry = entries[i] if i < len(entries) else ""
+        for field, kind in types.items():
+            value = entry
+            if field:
+                raw = re.search(rf"(?m)^ *{field}: (.*)$", entry)
+                value = raw[1] if raw else ""
+            suffix = f".{field}" if field else ""
+            pointer = values.get(f"{name}.Array.data[{i}]{suffix}", value)
+            result.append(require_reference(assets, pointer, kind, f"{name}[{i}]{suffix}"))
+    return result
 
 
 def ai_records(assets, errors, scripts):
@@ -315,6 +361,15 @@ def ai_records(assets, errors, scripts):
         if path not in templates:
             templates[path] = list(ai_components(path, prefabs, templates, scripts))
         for component in templates[path]:
+            _, kind, values, body, _, details = component
+            if kind == "CharacterActor3D":
+                # 身体固有のモーションは任意。登録した行は攻撃とモーションの対で必要。
+                try:
+                    reference_array(assets, body, values, "attackMotions",
+                                    {"attack": "AttackInfo", "motion": "MotionDefinition"})
+                except ValueError as exc:
+                    errors.append(f"{path}:{details['line']} {kind} {exc}")
+                continue
             yield ai_row(assets, path, *component, errors)
 
 
@@ -332,9 +387,7 @@ def ai_row(assets, path, file_id, kind, values, body, name, details, errors):
             if field in values:
                 check_number(field, values[field], values)
         if kind == "CompanionController3D":
-            block = re.search(r"(?m)^  attacks: *\n((?:  - .*\n)*)", body)
-            attacks = [require_reference(assets, ref, "AttackInfo", "attacks")
-                       for ref in re.findall(r"(?m)^  - (.*)$", block[1] if block else "")]
+            attacks = reference_array(assets, body, values, "attacks", {"": "AttackInfo"})
             row["attacks"] = [a.name for a in attacks]
             row["modes"] = [label(v) for v in re.findall(r"(?m)^    - modeName: *(.*)$", body)]
             row["slots"] = companion_slots(body, attacks, location)
@@ -378,8 +431,10 @@ def main(argv=None):
         if args.action == "refs":
             print(json.dumps(references(assets, args.target), ensure_ascii=False, indent=2))
             return 0
+        if args.action in ("patch", "check"):
+            validate = partial(validate_asset, target_mask=body_layers())
         if args.action == "patch":
-            result = patch_csv(assets, args.csv, args.apply, validate_asset)
+            result = patch_csv(assets, args.csv, args.apply, validate)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         errors = []
@@ -391,7 +446,7 @@ def main(argv=None):
         else:
             for asset in assets.values():
                 try:
-                    validate_asset(asset, assets)
+                    validate(asset, assets)
                 except ValueError as exc:
                     errors.append(f"{asset.path}#{asset.file_id} {exc}")
             print(json.dumps({"assets": Counter(a.kind for a in assets.values()),

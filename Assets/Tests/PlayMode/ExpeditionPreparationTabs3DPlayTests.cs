@@ -3,6 +3,7 @@ using System.Collections;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -10,6 +11,57 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
+        [UnityTest]
+        public IEnumerator PreparationButtons_GamepadSelectsItemsAndCancelsThenMouseClosesAfterReopening()
+        {
+            using ModalTestInput routing = new();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            Keyboard keys = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock();
+            var panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            var input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            var root = panel.GetComponent<UIDocument>().rootVisualElement;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            panel.Open();
+            yield return null;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            var items = root.Q<Button>("prep-tab-items");
+            Assert.IsNotNull(items);
+            yield return Tap(GamepadButton.DpadRight);
+            Assert.AreSame(items, root.focusController.focusedElement);
+            yield return Tap(GamepadButton.South);
+            Assert.IsTrue(items.ClassListContains("expedition-menu-tab--selected"));
+            Assert.IsNotNull(root.Q<Button>("item-display-mode"));
+            yield return Tap(GamepadButton.East);
+            AssertClosed();
+
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+            panel.Open();
+            yield return null;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Button close = root.Q<Button>("loadout-close");
+            Assert.IsNotNull(close);
+            yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse, ExpeditionEvent3DScenePlayTests.ButtonPosition(close));
+            AssertClosed();
+
+            IEnumerator Tap(GamepadButton button)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+                yield return null;
+            }
+
+            void AssertClosed()
+            {
+                Assert.IsNull(root.Q("expedition-loadout"));
+                Assert.AreEqual("Player", input.currentActionMap.name);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PreparationTabs_SwitchContentAndReturnFromSettingsToThePreviousPage()
         {

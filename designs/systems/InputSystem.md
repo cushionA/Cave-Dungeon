@@ -5,6 +5,8 @@
 
 ## 3D遠征の入力
 
+[画面の事前検査](../../docs/wiki/UI制作.md) では、名前付きの操作ボタンに処理が登録されているかを照合する。[戦闘準備の操作試験](../../Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs) では、ゲームパッドでタブの移動と決定ができ、キャンセルでも再表示後の「閉じる」でも探索入力に戻ることを確認する。
+
 HUDの「消耗品」をクリックして開いたベルトは、「閉じる」かEscで探索へ戻る。移動スティックではHUDのボタンを選択せず、次のEnterは攻撃、パッドの下ボタンは回避・疾走に使う。再クリックで編集を開ける。ポーズ画面から開いた場合はポーズ画面の「消耗品ベルト」に選択を戻す。[探索復帰の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BeltResume.cs)
 
 ボタンを変更するときは、候補の入力を受け取った機器でボタンを離すと割り当てを確定する。解放待ちの間にその機器がリセット、無効化、切断された場合は変更を取り消し、交換前の設定を保持する。別の機器のリセットでは取り消さない。[入力試験](../../Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs)
