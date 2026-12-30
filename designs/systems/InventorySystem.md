@@ -58,7 +58,7 @@ public enum ItemCategory : byte
 | Shield | 不可(各1) | 不可 | 装備 | ShieldDataで定義 |
 | Core | 不可(各1) | 不可 | 装備 | CoreDataで定義 |
 | Consumable | 可（最大数は定義ごと） | 可 | 使用モーションから効果を発揮 | ベルトショートカットに登録可能 |
-| PlayerMagic | 不可(各1) | 不可 | 装備(魔法ベルト) | 探索で習得、ベルトショートカットにセット |
+| PlayerMagic | 不可(各1) | 不可 | 旧セーブの魔法枠を復元 | 現在の攻撃は触媒武器とコアで選択 |
 | CompanionMagic | 不可(各1) | 不可 | セット(連携スロット) | 仲間用。連携ボタンで発動 |
 | Material | 可(最大999) | 可 | 不可 | 売却・交換・装備強化素材 |
 | KeyItem | 不可(各1) | 不可 | 自動/特殊 | 通常枠の対象外。特定場所で自動使用、手動廃棄不可 |
@@ -83,6 +83,14 @@ public enum ItemCategory : byte
 ### 初期案の魔法ベルト
 
 当初は `PlayerMagic` を十字キー上下などで切り替え、魔法ボタンでMPを消費して発動する案だった。MNDなどに応じた枠数の変更も検討事項だった。[現在の3Dの初期操作](InputSystem.md)では、十字キー上は号令、下は次の消耗品に割り当てている。
+
+初期の操作案では探索で魔法を習得して可変枠の回転UIに登録し、次の流れで使用する想定だった。
+
+```
+魔法ベルト → UseMagic(itemId, playerHash)
+    → MP消費チェック → MagicData.Effect 適用
+    → MPは消費するが魔法はインベントリから消えない
+```
 
 ## インタフェース
 `InventoryManager.Add(itemId, category, count, maxStack)` と `Remove(itemId, count)` は実際に増減した個数を返す。カテゴリ別の一覧は `GetByCategory(category)`、ベルト登録・表示・使用で参照する消耗品の合計は `GetConsumableCount(itemId)` を使う。[所持品の実装](../../Assets/MyAsset/Core/Inventory/InventoryManager.cs)
@@ -129,21 +137,13 @@ public enum ItemCategory : byte
 
 効果値は `基礎値 + 使用者の有効能力値 × 係数` を四捨五入して求める。係数が0なら固定値になる。HP回復は最大HPまで、攻撃は既存の属性防御や攻撃側の判定設定に従う。[アイテム定義](../../Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs)・[効果発揮の処理](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs)
 
-## 魔法使用
-```
-魔法ベルト → UseMagic(itemId, playerHash)
-    → MP消費チェック → MagicData.Effect 適用
-    → MPは消費するが魔法はインベントリから消えない
-```
-
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | アイテム追加・削除 | 所持数の増減 | EditMode | High |
 | カテゴリ別取得 | 装備/消耗品/素材/鍵の分類 | EditMode | High |
 | 消耗品使用 | モーション中の回復・攻撃判定、在庫とMPの確定 | PlayMode | High |
-| アイテムベルト | 消耗品ベルトショートカット（可変枠、回転UI） | PlayMode | High |
-| 魔法ベルト | プレイヤー魔法ベルトショートカット（可変枠、回転UI） | PlayMode | High |
+| アイテムベルト | 消耗品4枠の登録・循環・使用 | PlayMode | High |
 | フレーバーテキスト閲覧 | Flavorアイテムのテキスト表示UI | PlayMode | Low |
 | インベントリUI | アイテム一覧・使用・装備 | PlayMode | Medium |
 | 所持上限 | 通常99枠と進行必須品の枠除外 | EditMode / PlayMode | High |
