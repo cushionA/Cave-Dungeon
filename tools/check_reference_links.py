@@ -19,7 +19,8 @@ GUIDES = (
     *(Path(".claude/rules") / f"{name}.md" for name in
       ("game-ui", "asset-workflow", "template-usage", "architecture")),
     *(Path("docs/wiki") / f"{name}.md" for name in
-      ("アセット管理", "開発ワークフロー", "ツール一覧", "探索と成長", "テスト戦略")),
+      ("アセット管理", "3D制作", "演出制作", "UI制作", "区画とフラグ", "配置検査", "マスタデータ管理",
+       "開発ワークフロー", "ツール一覧", "探索と成長", "テスト戦略")),
     *API_TABLES,
     Path("designs/game-design.md"), Path("designs/dependency-graph.md"),
     *(Path("designs/sprints") / f"section-{i}.md" for i in range(1, 5)),

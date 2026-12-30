@@ -1,0 +1,141 @@
+"""UI Toolkit の参照・型・アドレスを実ファイル形式に近い小さなサンプルで検証する。"""
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location("check_ui", Path(__file__).with_name("check_ui.py"))
+check_ui = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(check_ui)
+
+
+def uxml(elements):
+    return f'<ui:UXML xmlns:ui="UnityEngine.UIElements">{elements}</ui:UXML>'
+
+
+class UiChecks(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.ui = self.root / "Assets/MyAsset/UI"
+        self.ui.mkdir(parents=True)
+        self.code = self.root / "Assets/MyAsset/Runtime/UI"
+        self.code.mkdir(parents=True)
+        self.group = self.root / "Assets/AddressableAssetsData/AssetGroups/Core.asset"
+        self.group.parent.mkdir(parents=True)
+        self.group.write_text("  - m_GUID: " + "a" * 32 + "\n    m_Address: ui/settings\n")
+        (self.ui / "GameRuntimeTheme.tss").write_text('@import url("unity-theme://default");')
+        (self.ui / "GameRuntimeTheme.tss.meta").write_text("guid: " + "b" * 32)
+        (self.ui / "GamePanelSettings.asset").write_text("  themeUss: {fileID: 1234, guid: " + "b" * 32 + ", type: 3}")
+        self.view = self.ui / "Settings.uxml"
+        self.view.with_suffix(".uxml.meta").write_text("guid: " + "a" * 32)
+        self.view.write_text(uxml("""
+            <ui:Style src="project://database/Assets/MyAsset/UI/Screen.uss" />
+            <ui:Template name="row" src="Row.uxml" />
+            <ui:Instance template="row" name="template" />
+            <ui:Button name="save" />
+        """))
+        (self.ui / "Row.uxml").write_text(uxml('<ui:Label name="description" />'))
+        (self.ui / "Screen.uss").write_text('/* url("missing.png") */ @import url("Common.uss");')
+        (self.ui / "Common.uss").write_text('.icon { background-image: url("Icon%20A.png"); }')
+        (self.ui / "Icon A.png").touch()
+        (self.code / "Settings.cs").write_text('const string Address = "ui/settings";\n'
+                                                'view.Q<TemplateContainer>("template");\n'
+                                                'view.Q<Button>(name: "save");\n'
+                                                'view.Q<Label>("description");\n')
+        bindings = patch.object(check_ui, "SCREENS", {"Address": ("UI/Settings.cs", ("Settings",))})
+        bindings.start()
+        self.addCleanup(bindings.stop)
+
+    def errors(self):
+        return "\n".join(check_ui.check(self.root)["errors"])
+
+    def test_valid_templates_partial_and_dynamic_calls(self):
+        (self.code / "Settings.Input.cs").write_text('''// root.Q<Label>("no");
+            /* root.Q<Button>("other"); */ var code = @"root.Q(""test"")";
+            root?.Q<VisualElement>("save");
+            root.Q<Label>("prefix-" + key);
+            root.Q<Label>(className: "title");''')
+        report = check_ui.check(self.root)
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["queries"], 4)
+
+    def test_type_and_name_scoped_to_bound_tree(self):
+        (self.ui / "Other.uxml").write_text(uxml('<ui:Button name="save" />'))
+        self.view.write_text(self.view.read_text().replace('ui:Button name="save"', 'ui:Label name="save"'))
+        (self.code / "Settings.Input.cs").write_text('root?.Q<Button>("cancel");')
+        errors = self.errors()
+        self.assertIn("Settings.cs:3", errors)
+        self.assertIn("Button", errors)
+        self.assertIn("Label", errors)
+        self.assertIn("Settings.Input.cs:1", errors)
+        self.assertIn("cancel", errors)
+
+    def test_missing_images_imports_and_uxml_style(self):
+        (self.ui / "Icon A.png").unlink()
+        (self.ui / "Other.tss").write_text('@import url("unity-theme://default"); @import "Missing.uss";')
+        self.view.write_text(self.view.read_text().replace("Screen.uss", "MissingStyles.uss"))
+        errors = self.errors()
+        for key in ("Icon%20A.png", "Missing.uss", "MissingStyles.uss"):
+            self.assertIn(key, errors)
+        self.assertNotIn("unity-theme://default", errors)
+
+    def test_template_cycle_and_bad_instance(self):
+        (self.ui / "Row.uxml").write_text(uxml('<ui:Template name="recurse" src="Settings.uxml"/>'
+                                             '<ui:Instance template="recurse"/><ui:Instance template="typo"/>'))
+        errors = self.errors()
+        self.assertIn("循環", errors)
+        self.assertIn("typo", errors)
+
+    def test_broken_style_uri_reports_the_owning_uxml(self):
+        self.view.write_text(uxml('<ui:Style src="project://[bad/Screen.uss"/>'))
+        self.assertIn("project://[bad/", self.errors())
+
+    def test_malformed_or_missing_template_and_duplicate_lookup(self):
+        (self.ui / "Row.uxml").unlink()
+        self.view.write_text(self.view.read_text().replace('<ui:Button name="save" />', '<ui:Button name="save" />' * 2))
+        (self.ui / "Invalid.uxml").write_text("<ui:UXML")
+        (self.ui / "NoRoot.uxml").write_text('<ui:Label xmlns:ui="UnityEngine.UIElements" />')
+        errors = self.errors()
+        self.assertIn("NoRoot.uxml", errors)
+        self.assertIn("Row.uxml", errors)
+        self.assertIn("Invalid.uxml", errors)
+        self.assertIn("save", errors)
+
+    def test_dropped_address_or_stale_meta(self):
+        self.group.write_text(self.group.read_text().replace("a" * 32, "b" * 32))
+        self.assertIn("ui/settings", self.errors())
+        self.group.unlink()
+        self.assertIn("ui/settings", self.errors())
+
+    def test_duplicate_address(self):
+        self.group.write_text(self.group.read_text() * 2)
+        self.assertIn("ui/settings", self.errors())
+
+    def test_lookup_finds_template_users_and_source_location(self):
+        report = check_ui.check(self.root, "description")
+        self.assertEqual(len(report["matches"]), 1)
+        match = report["matches"][0]
+        self.assertEqual(match["address"], "ui/settings")
+        self.assertEqual(match["line"], 4)
+        self.assertTrue(match["script"].endswith("Settings.cs"))
+
+    def test_missing_theme_reference_or_wrong_uss_import(self):
+        (self.ui / "GamePanelSettings.asset").write_text("  themeUss: {fileID: 0}")
+        (self.ui / "GameRuntimeTheme.tss").write_text('@import url("Row.uxml");')
+        errors = self.errors()
+        self.assertIn("GamePanelSettings", errors)
+        self.assertIn("Row.uxml", errors)
+
+    def test_template_guid_mismatch(self):
+        uri = "Row.uxml?fileID=123&amp;guid=" + "e" * 32
+        self.view.write_text(self.view.read_text().replace("Row.uxml", uri))
+        (self.ui / "Row.uxml.meta").write_text("guid: " + "a" * 32)
+        self.assertIn("GUID", self.errors())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -127,8 +127,20 @@ namespace Game.Editor
                 return;
             }
 
-            int count = 0;
             int warnings = 0;
+            int count = CheckProject((path, owner, message) =>
+            {
+                warnings++;
+                Debug.LogWarning($"{path}　{owner}　{message}", AssetDatabase.LoadMainAssetAtPath(path));
+            });
+            Debug.Log($"3Dの仲間戦術と開幕集合を {count} 件検査しました。警告 {warnings} 件。");
+        }
+
+        public static int CheckProject(Action<string, string, string> report)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("配置した戦術を調べるには再生を停止してください。");
+            int count = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Scenes" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -147,7 +159,7 @@ namespace Game.Editor
                 GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (root != null) Check(root, path);
             }
-            Debug.Log($"3Dの仲間戦術と開幕集合を {count} 件検査しました。警告 {warnings} 件。");
+            return count;
 
             void Check(GameObject root, string path)
             {
@@ -163,9 +175,7 @@ namespace Game.Editor
             void Report(Component owner, string path, List<string> messages)
             {
                 count++;
-                warnings += messages.Count;
-                foreach (string message in messages)
-                    Debug.LogWarning($"{path}　{owner.name}　{message}", AssetDatabase.LoadMainAssetAtPath(path));
+                foreach (string message in messages) report(path, owner.name, message);
             }
         }
     }

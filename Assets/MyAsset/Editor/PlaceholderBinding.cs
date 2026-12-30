@@ -7,7 +7,6 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
-using UnityEditor.AddressableAssets;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -16,7 +15,7 @@ using Object = UnityEngine.Object;
 namespace Game.Editor
 {
     /// <summary>指定された一つの参照を保存し、読み直してから共有の一覧を確定する。</summary>
-    public static class PlaceholderBinding
+    public static partial class PlaceholderBinding
     {
         internal const string Manifest = "designs/asset-manifest.json";
         private const string k_FileMarker = "PLACEHOLDER_";
@@ -50,6 +49,7 @@ namespace Game.Editor
 
         internal sealed class Reference
         {
+            internal readonly Object Value;
             internal readonly string Path;
             internal readonly string Guid;
             internal readonly long LocalId;
@@ -59,6 +59,7 @@ namespace Game.Editor
 
             internal Reference(Object value)
             {
+                Value = value;
                 Path = AssetPath(AssetDatabase.GetAssetPath(value));
                 if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(value, out Guid, out LocalId)
                     || LocalId == 0 || AssetDatabase.GUIDToAssetPath(Guid) != Path || EditorUtility.IsDirty(value))
@@ -92,6 +93,7 @@ namespace Game.Editor
             internal string ManifestPath, Original, File, Hierarchy, CleanHierarchy, Component, Property, Retired, Before;
             internal Hash128 Import;
             internal Reference Previous, Next;
+            internal SharedUse Additional;
             internal JArray Entries;
             internal JObject Row;
             internal readonly List<string> UpdatedIds = new List<string>();
@@ -108,7 +110,7 @@ namespace Game.Editor
         public static Plan Preview(string manifestPath, string id, Object replacement = null, JObject expected = null)
             => CreatePlan(manifestPath, id, replacement, expected, null);
 
-        private static Plan CreatePlan(string manifestPath, string id, Object replacement, JObject expected, string selectedPath)
+        private static Plan CreatePlan(string manifestPath, string id, Object replacement, JObject expected, string selectedPath, SharedUse extra = null)
         {
             CheckEditor();
             string original = File.ReadAllText(manifestPath);
@@ -119,6 +121,17 @@ namespace Game.Editor
             if (placed && replacement == null) throw new InvalidOperationException("再差し替え先の本番素材を選択してください。");
             if (!placed && (string)row["status"] != "pending") throw Changed(manifestPath);
 
+            if (extra != null)
+            {
+                CheckAdditional(extra, row, entries, original);
+                row = (JObject)row.DeepClone();
+                int number = 1;
+                while (entries.Any(item => (string)item["id"] == $"{id}-ref-{number}")) number++;
+                row["id"] = id = $"{id}-ref-{number}";
+                row["target"] = extra.Target;
+                row["description"] = $"共有参照 {extra} （{(string)row["placeholder"]}）";
+                entries.Add(row);
+            }
             JObject target = row["target"] as JObject;
             string hierarchy = (string)target?["object"];
             string component = (string)target?["component"];
@@ -133,12 +146,12 @@ namespace Game.Editor
             if (old != null && AssetPath(old) == file) throw new InvalidOperationException("対象ファイル内部の素材は手動で交換してください。");
             var plan = new Plan
             {
-                Original = original, ManifestPath = manifestPath, Entries = entries, Row = row,
+                Original = original, ManifestPath = manifestPath, Entries = entries, Row = row, Additional = extra,
                 File = file, Hierarchy = hierarchy, CleanHierarchy = hierarchy, Component = component,
                 Before = Fingerprint(file), Import = AssetDatabase.GetAssetDependencyHash(file)
             };
             plan.UpdatedIds.Add(id);
-            if (!placed) PlanRetirement(plan, old);
+            if (!placed && extra == null) PlanRetirement(plan, old);
 
             // Resolve the exact slot and both identities while the temporary scene/Prefab is open.
             Visit(file, hierarchy, component, (owner, contents) =>
@@ -159,6 +172,8 @@ namespace Game.Editor
                 if (old != null)
                 {
                     plan.Previous = new Reference(slot.objectReferenceValue);
+                    if (extra != null && (!extra.Matches(plan.Previous, plan.Before) || Inherited(owner, slot)))
+                        throw Changed(file);
                     if (plan.Retired != null) CheckOtherSlots(contents, owner, plan.Property, old);
                     if (placed && row["binding"] is JObject saved
                         && ((string)saved["guid"] != plan.Previous.Guid || (long)saved["localId"] != plan.Previous.LocalId))
@@ -173,7 +188,8 @@ namespace Game.Editor
                     throw new InvalidOperationException("別の本番素材を選択してください。仮素材の目印も確認してください。");
             }, save: false);
 
-            string scope = plan.Retired != null ? $"退避 {old} → {plan.Retired}（.meta を含む）"
+            string scope = extra != null ? $"追加の一欄だけを {id} に記録。元の行は未完了、仮素材は退避しません。"
+                : plan.Retired != null ? $"退避 {old} → {plan.Retired}（.meta を含む）"
                 : placed ? "この欄だけを変更。以前の本番素材は残します。" : $"改名後 {plan.CleanHierarchy}（一覧 {string.Join(", ", plan.UpdatedIds)} を更新）";
             if (row["binding"] is JObject binding && ((string)binding["assetHash"] != plan.Previous.Hash
                 || (string)binding["targetHash"] != plan.Before))
@@ -246,7 +262,7 @@ namespace Game.Editor
                 {
                     if (slot.propertyType != SerializedPropertyType.ObjectReference || (item == owner && slot.propertyPath == property)) continue;
                     if (slot.objectReferenceValue != null && AssetDatabase.GetAssetPath(slot.objectReferenceValue) == old)
-                        throw new InvalidOperationException($"同じファイルの {item.name}.{slot.propertyPath} でも共有しています。手動で差し替えてください。");
+                        throw new InvalidOperationException($"同じファイルの {item.name}.{slot.propertyPath} でも共有しています。共有先を調べて追加の欄から差し替えてください。");
                 }
             }
         }
@@ -277,6 +293,12 @@ namespace Game.Editor
             if (Fingerprint(file) != plan.Before || AssetDatabase.GetAssetDependencyHash(file) != plan.Import) throw Changed(file);
             Object old = plan.Previous?.Resolve();
             Object next = plan.Next.Resolve();
+            if (plan.Additional != null)
+            {
+                JArray original = Read(plan.Original);
+                var primary = original.OfType<JObject>().Single(row => (string)row["id"] == plan.Additional.Id);
+                CheckAdditional(plan.Additional, primary, original, plan.Original);
+            }
             if (plan.Retired != null)
             {
                 CheckExclusiveUse(plan.Previous.Path, file);
@@ -370,16 +392,11 @@ namespace Game.Editor
 
         private static void CheckExclusiveUse(string old, string file)
         {
-            string guid = AssetDatabase.AssetPathToGUID(old);
-            if (AddressableAssetSettingsDefaultObject.Settings != null
-                && AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(guid, true) != null)
-            {
-                throw new InvalidOperationException("Addressables のアドレスを引き継ぐ必要があります。手動で差し替えてください。");
-            }
+            CheckAddress(old);
             string[] others = AssetDatabase.GetAllAssetPaths().Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)
                 && p != old && p != file && !AssetDatabase.IsValidFolder(p)).ToArray();
             if (AssetDatabase.GetDependencies(others, false).Contains(old))
-                throw new InvalidOperationException("別のファイルにも参照が残っています。共有素材は手動で差し替えてください。");
+                throw new InvalidOperationException("別のファイルにも参照が残っています。共有先を調べて追加の欄から差し替えてください。");
         }
 
         private static void Move(string from, string to)
@@ -389,7 +406,7 @@ namespace Game.Editor
         }
 
         private static string Visit(string file, string hierarchy, string component, Action<Object, IEnumerable<Object>> visit,
-            bool save, string expectedHash = null)
+            bool save, string expectedHash = null, Action<IEnumerable<Object>> scan = null)
         {
             Scene scene = default;
             GameObject prefab = null;
@@ -413,6 +430,8 @@ namespace Game.Editor
                         prefab = PrefabUtility.LoadPrefabContents(file);
                         roots = new[] { prefab };
                     }
+                    contents = roots.SelectMany(root => root.GetComponentsInChildren<Component>(true));
+                    if (scan != null) { scan(contents); return null; }
                     string[] parts = hierarchy.Split('/');
                     IEnumerable<GameObject> level = roots.Where(root => root.name == parts[0]);
                     foreach (string part in parts.Skip(1))
@@ -423,7 +442,6 @@ namespace Game.Editor
                     GameObject[] matches = level.Take(2).ToArray();
                     if (matches.Length != 1) throw new InvalidOperationException($"階層 {hierarchy} を一つに特定できません。名前と親を確認してください。");
                     owners = matches[0].GetComponents<Component>();
-                    contents = roots.SelectMany(root => root.GetComponentsInChildren<Component>(true));
                 }
                 else
                 {
@@ -433,6 +451,7 @@ namespace Game.Editor
                     if (objects.Any(item => item != null && EditorUtility.IsDirty(item)))
                         throw new InvalidOperationException("対象の編集中の変更を保存してください。");
                     contents = objects;
+                    if (scan != null) { scan(contents); return null; }
                     owners = objects.Where(item => item != null && item.name == hierarchy).ToArray();
                 }
 
