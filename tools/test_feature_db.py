@@ -691,6 +691,24 @@ class AssetManifestTests(unittest.TestCase):
         self.assertEqual(before, self.manifest.read_bytes())
         self.assertEqual("placed", self.database_rows()[0][1])
 
+    def test_resync_rolls_back_if_the_selected_manifest_entry_changes_while_waiting_for_db(self):
+        self.register(self.entry)
+        self.capture(feature_db.bind_asset, "title-theme")
+        before = self.database_rows()
+        original_rows = feature_db._database_rows
+        for later in ([], [self.bound_entry(99)]):
+            self.write_manifest([self.entry])
+
+            def change_while_importing(conn, ids):
+                self.write_manifest(later)
+                return original_rows(conn, ids)
+
+            with patch.object(feature_db, "_database_rows", side_effect=change_while_importing):
+                with self.assertRaisesRegex(ValueError, "title-theme.*changed"):
+                    self.run_cli("resync-asset", "title-theme")
+            self.assertEqual(later, self.manifest_entries())
+            self.assertEqual(before, self.database_rows())
+
     def test_asset_registration_rejects_invalid_values_before_writing(self):
         for override in ({"path": "../outside.ogg"}, {"description": ""}):
             entry = dict(self.entry, **override)
@@ -735,6 +753,13 @@ class AssetManifestTests(unittest.TestCase):
              "priority": "medium", "path": "Assets/Audio/blank.ogg", "status": "pending"},
             dict(fixed, status="placed"),
         ], self.manifest_entries())
+
+    def test_normal_import_repairs_invalid_legacy_description_without_erasing_valid_local_path(self):
+        self.register(self.entry)
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as conn, conn:
+            conn.execute("UPDATE pending_assets SET description=''")
+        self.capture(feature_db.import_assets, [dict(self.entry, path=None)])
+        self.assertEqual(self.entry['path'], self.database_rows()[0][3])
 
     def placeholder_project(self):
         audio = self.root / "Assets" / "Audio"

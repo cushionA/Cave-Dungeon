@@ -148,6 +148,14 @@ namespace Game.Editor
                 SerializedProperty slot = serialized.FindProperty(plan.Property);
                 if (old == null && owner is not Component)
                     throw new InvalidOperationException("空欄への設定にはシーンか Prefab の仮オブジェクトを指定してください。");
+                if (old == null)
+                {
+                    Transform current = ((Component)owner).transform;
+                    string cleanName = plan.CleanHierarchy.Split('/').Last();
+                    if (contents.OfType<Transform>().Any(other => other != current && other.parent == current.parent
+                        && other.name == cleanName))
+                        throw new InvalidOperationException($"改名後の階層 {plan.CleanHierarchy} を一つに特定できません。先に同名の対象を確認してください。");
+                }
                 if (old != null)
                 {
                     plan.Previous = new Reference(slot.objectReferenceValue);
@@ -181,10 +189,14 @@ namespace Game.Editor
             if (old != null)
             {
                 string name = Path.GetFileName(old);
-                if (!name.StartsWith(k_FileMarker, StringComparison.Ordinal)
-                    || plan.Entries.Any(other => other != plan.Row && (string)other["status"] == "pending"
-                        && ((string)other["placeholder"] == old || (string)other["target"]?["file"] == old)))
-                    throw new InvalidOperationException("共有する仮素材か、目印のないファイルです。参照先を手動で確認してください。");
+                if (!name.StartsWith(k_FileMarker, StringComparison.Ordinal))
+                    throw new InvalidOperationException("退避対象に仮素材の目印がありません。ファイルを確認してください。");
+                var dependents = plan.Entries.Where(other => other != plan.Row
+                    && ((string)other["target"]?["file"] == old || (string)other["path"] == old
+                        || ((string)other["status"] == "pending" && (string)other["placeholder"] == old)))
+                    .Select(other => (string)other["id"]).ToArray();
+                if (dependents.Length != 0)
+                    throw new InvalidOperationException($"共有する素材のため退避できません。{string.Join(", ", dependents)} の参照先を手動で移行してください。");
                 CheckExclusiveUse(old, plan.File);
                 plan.Retired = AssetDatabase.GenerateUniqueAssetPath(old.Substring(0, old.Length - name.Length)
                     + "Retired_" + name.Substring(k_FileMarker.Length));
@@ -256,7 +268,6 @@ namespace Game.Editor
             return BitConverter.ToString(hash.ComputeHash(pair)).Replace("-", "").ToLowerInvariant();
         }
 
-
         public static void Apply(Plan plan)
         {
             CheckEditor();
@@ -279,7 +290,7 @@ namespace Game.Editor
             bool editing = false;
             try
             {
-                Visit(file, plan.Hierarchy, plan.Component, (owner, _) =>
+                written = Visit(file, plan.Hierarchy, plan.Component, (owner, _) =>
                 {
                     string field = FindReference(owner, plan.Property, plan.Previous?.Path);
                     using SerializedObject serialized = new SerializedObject(owner);
@@ -290,8 +301,7 @@ namespace Game.Editor
                     if (!serialized.ApplyModifiedPropertiesWithoutUndo())
                         throw new InvalidOperationException("指定された欄を変更できません。");
                     if (plan.Previous == null) ((Component)owner).gameObject.name = plan.CleanHierarchy.Split('/').Last();
-                }, save: true);
-                written = Fingerprint(file);
+                }, save: true, expectedHash: plan.Before);
                 Reimport(file);
                 Visit(file, plan.CleanHierarchy, plan.Component, (owner, _) =>
                 {
@@ -325,8 +335,8 @@ namespace Game.Editor
             catch
             {
                 // A later edit belongs to its author. Never restore our snapshot over it.
-                if (written != null && (!File.Exists(file) || Fingerprint(file) != written))
-                    throw new IOException($"処理中に別の変更が入りました。復元せず {file} と一覧を残しました。退避先 {plan.Retired} も確認してください。");
+                if (editing && (!File.Exists(file) || Fingerprint(file) != (written ?? plan.Before)))
+                    throw new InvalidOperationException($"処理中に別の変更が入りました。復元せず {file} と一覧を残しました。退避先 {plan.Retired} も確認してください。");
                 if (moved) Move(plan.Retired, plan.Previous.Path);
                 if (editing)
                 {
@@ -378,7 +388,8 @@ namespace Game.Editor
             if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
         }
 
-        private static void Visit(string file, string hierarchy, string component, Action<Object, IEnumerable<Object>> visit, bool save)
+        private static string Visit(string file, string hierarchy, string component, Action<Object, IEnumerable<Object>> visit,
+            bool save, string expectedHash = null)
         {
             Scene scene = default;
             GameObject prefab = null;
@@ -430,10 +441,21 @@ namespace Game.Editor
                     throw new InvalidOperationException($"{hierarchy} の {component} は {candidates.Length} 件です。一つに特定してください。");
                 Object owner = candidates[0];
                 visit(owner, contents);
-                if (!save) return;
+                if (!save) return null;
                 if (scene.IsValid())
                 {
-                    if (!EditorSceneManager.SaveScene(scene, file)) throw new IOException("シーンの保存に失敗しました。");
+                    // sceneSaved callbacks can change the original while Unity saves. Write a copy
+                    // first so those changes cannot become part of the snapshot we would roll back.
+                    string copy = $"Assets/BindingCopy_{Guid.NewGuid():N}.unity";
+                    try
+                    {
+                        if (!EditorSceneManager.SaveScene(scene, copy, saveAsCopy: true))
+                            throw new IOException("シーンの保存に失敗しました。");
+                        if (Fingerprint(file) != expectedHash) throw Changed(file);
+                        File.Copy(copy, file, overwrite: true);
+                        return Fingerprint(file);
+                    }
+                    finally { if (File.Exists(copy)) AssetDatabase.DeleteAsset(copy); }
                 }
                 else if (prefab != null)
                 {
@@ -441,6 +463,7 @@ namespace Game.Editor
                     if (!saved) throw new IOException("Prefab の保存に失敗しました。");
                 }
                 else AssetDatabase.SaveAssetIfDirty(owner);
+                return Fingerprint(file);
             }
             finally
             {

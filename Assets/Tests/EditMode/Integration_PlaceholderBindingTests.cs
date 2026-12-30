@@ -101,6 +101,24 @@ namespace Game.Tests.EditMode
             return copy;
         }
 
+        [TestCase("target")]
+        [TestCase("path")]
+        public void Preview_PlacedRowStillNeedsOldFile_RejectsRetirement(string usage)
+        {
+            JObject child = (JObject)_entry.DeepClone();
+            child["id"] = "placed-child";
+            child["status"] = "placed";
+            child.Remove("placeholder");
+            if (usage == "target") child["target"]["file"] = _oldClip;
+            else child["path"] = _oldClip;
+            var original = new JArray(_entry, child).ToString();
+            File.WriteAllText(_manifest, original);
+            var error = Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Preview(_manifest, "swing"));
+            StringAssert.Contains("placed-child", error.Message);
+            Assert.IsTrue(File.Exists(_oldClip));
+            Assert.AreEqual(original, File.ReadAllText(_manifest));
+        }
+
         [TestCase("missing")]
         [TestCase("wrongType")]
         [TestCase("staleReference")]
@@ -133,10 +151,12 @@ namespace Game.Tests.EditMode
             Assert.That(AssetDatabase.GetAssetPath(ActiveClip()), Is.EqualTo(_oldClip));
         }
 
-        [TestCase(false, false)]
-        [TestCase(true, false)]
-        [TestCase(true, true)]
-        public void Bind_MarkedObject_AssignsEmptyFieldAndPersistsCleanName(bool sceneFile, bool editManifestDuringSave)
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(true, true, false)]
+        [TestCase(true, true, true)]
+        public void Bind_MarkedObject_AssignsEmptyFieldAndPersistsCleanName(bool sceneFile, bool editManifestDuringSave,
+            bool editTargetDuringSave)
         {
             string source = _folder + "/Rock.asset";
             AssetDatabase.CreateAsset(new Mesh(), source);
@@ -189,13 +209,16 @@ namespace Game.Tests.EditMode
                 var plan = PlaceholderBinding.Preview(_manifest, "swing");
                 void OnSave(Scene saved)
                 {
-                    if (saved.path == target) File.AppendAllText(_manifest, "\n");
+                    if (saved.path != target) return;
+                    File.AppendAllText(_manifest, "\n");
+                    if (editTargetDuringSave) File.AppendAllText(target, "\n# later change\n");
                 }
                 EditorSceneManager.sceneSaved += OnSave;
                 try { Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(plan)); }
                 finally { EditorSceneManager.sceneSaved -= OnSave; }
                 Assert.AreEqual(original + "\n", File.ReadAllText(_manifest));
-                CollectionAssert.AreEqual(before, File.ReadAllBytes(target));
+                if (editTargetDuringSave) StringAssert.EndsWith("# later change\n", File.ReadAllText(target));
+                else CollectionAssert.AreEqual(before, File.ReadAllBytes(target));
                 Assert.IsFalse(SceneManager.GetSceneByPath(target).isLoaded);
                 return;
             }
@@ -256,9 +279,10 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(_motion, AssetDatabase.GetAssetPath(bound));
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void Preview_AmbiguousObjectOrComponent_RejectsBeforeSaving(bool sameObjectName)
+        [TestCase("object")]
+        [TestCase("component")]
+        [TestCase("renamed")]
+        public void Preview_AmbiguousObjectOrComponent_RejectsBeforeSaving(string conflict)
         {
             string path = _folder + "/Room.prefab";
             string mesh = _folder + "/Rock.asset";
@@ -271,8 +295,8 @@ namespace Game.Tests.EditMode
                 GameObject child = new GameObject("[PLACEHOLDER] Rock", typeof(MeshCollider));
                 SceneManager.MoveGameObjectToScene(child, preview);
                 child.transform.SetParent(room.transform);
-                if (sameObjectName) UnityEngine.Object.Instantiate(child, room.transform).name = child.name;
-                else child.AddComponent<MeshCollider>();
+                if (conflict == "component") child.AddComponent<MeshCollider>();
+                else UnityEngine.Object.Instantiate(child, room.transform).name = conflict == "object" ? child.name : "Rock";
                 PrefabUtility.SaveAsPrefabAsset(room, path);
             }
             finally { EditorSceneManager.ClosePreviewScene(preview); }

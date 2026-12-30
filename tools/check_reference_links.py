@@ -110,7 +110,7 @@ def current_lines(text):
             yield number, section, line
 
 
-IGNORE = re.compile(r"<!-- ref:ignore (LINK_PATH|LINK_ANCHOR) (\S+) (\S.*?) -->")
+IGNORE = re.compile(r"<!-- ref:ignore (LINK_PATH|LINK_ANCHOR) ([^<>\s]+) ([^<>\s][^<>]*?) -->")
 
 
 def link_diagnostics(root):
@@ -178,7 +178,7 @@ def public_members(text, owner):
     for delimiter in re.finditer(r"[{};]", code[start:]):
         pos = declaration.end() + delimiter.start()
         if depth == 1:
-            members.append(code[start:pos].strip())
+            members.append(code[start:pos + 1].strip())
         if delimiter[0] == "{":
             depth += 1
         elif delimiter[0] == "}":
@@ -208,7 +208,7 @@ def compare_api(owner, ref, members):
             actual = ", ".join(types) or "公開メソッドなし"
             return "API_SIGNATURE", "error", f"文書は {ref}、宣言は {actual}"
     else:
-        if any(re.search(rf"\bpublic\s+\w+\s+{name}$", m) for m in candidates):
+        if any(re.search(rf"\bpublic\s+\w+\s+{name}\s*;$", m) for m in candidates):
             return None
         if not candidates:
             return "API_FIELD", "error", f"{owner}.{name} の公開フィールドがありません"
@@ -229,7 +229,7 @@ def api_diagnostics(root, guide, owner, target, paths):
     members = public_members(data.decode("utf-8-sig"), owner)
     rows = 0
     for number, line in lines:
-        cell = re.match(r"^\s*\|([^|]*)\|", line)
+        cell = re.match(r"^\s*\|?([^|]+)\|", line)
         if not cell:
             continue
         ref = cell[1].strip().strip("`")

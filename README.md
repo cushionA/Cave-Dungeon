@@ -87,12 +87,12 @@ SisterGame/
 │   │   ├── Runtime/        # MonoBehaviour統合レイヤー
 │   │   └── UI/             # HUD, ダメージポップアップ
 │   └── Tests/
-│       ├── EditMode/       # 単体・結合テスト（120ファイル）
-│       └── PlayMode/       # ゲームプレイテスト（3ファイル）
-├── Architect/              # アーキテクチャ設計文書（8本）
+│       ├── EditMode/       # 単体・結合テスト
+│       └── PlayMode/       # ゲームプレイテスト
+├── Architect/              # アーキテクチャ設計文書
 ├── designs/
 │   ├── game-design.md      # GDD
-│   ├── systems/            # システム設計書（37本）
+│   ├── systems/            # システム設計書
 │   ├── sprints/            # スプリント計画
 │   └── asset-spec.json     # 旧2D試作のタイル・スプライト寸法（履歴）
 ├── tools/                  # Python開発ツール

@@ -840,7 +840,8 @@ def import_assets(entries, *, create_missing_features=False, resync_id=None):
                 try:
                     local[row[0]] = _asset_entry(row)
                 except ValueError:
-                    # The manifest replaces a local row it would refuse; only the local binding is kept.
+                    # The manifest repairs invalid legacy fields. The SQL upsert still preserves
+                    # a local path omitted by a normal import, even when this row could not be decoded.
                     local[row[0]] = {'status': row[-1]}
             replaced, kept_placed = [], []
             for asset in assets:
@@ -865,7 +866,9 @@ def import_assets(entries, *, create_missing_features=False, resync_id=None):
                     ON CONFLICT(asset_id) DO UPDATE SET
                         feature_id=excluded.feature_id, asset_type=excluded.asset_type,
                         description=excluded.description, format=excluded.format, priority=excluded.priority,
-                        expected_path=excluded.expected_path, binding_json=excluded.binding_json,
+                        expected_path=CASE WHEN ? THEN excluded.expected_path
+                                           ELSE COALESCE(excluded.expected_path, pending_assets.expected_path) END,
+                        binding_json=excluded.binding_json,
                         placeholder=excluded.placeholder,
                         target_file=excluded.target_file, target_gameobject=excluded.target_gameobject,
                         target_component=excluded.target_component, target_property=excluded.target_property,
@@ -877,9 +880,14 @@ def import_assets(entries, *, create_missing_features=False, resync_id=None):
                       asset.get('format'), asset['priority'], asset.get('path'), asset.get('placeholder'),
                       target.get('file'), target.get('object'), target.get('component'), target.get('property'),
                       json.dumps(asset['binding'], sort_keys=True) if 'binding' in asset else None,
-                      asset['status'], asset['status']))
+                      asset['status'], asset['status'], resync_id is not None))
             if resync_id is not None:
-                # Don't treat the rest of the manifest as DB-only entries for a scoped import.
+                # SQLite may have waited for a writer. Recheck only the selected ID before commit.
+                current = next((item for item in _read_asset_manifest(asset_manifest_path())
+                                if item['id'] == resync_id), None)
+                if current != assets[0]:
+                    raise ValueError(f"Asset '{resync_id}' changed in the manifest. Local DB sync rolled back. "
+                                     f"Review the file and retry resync-asset {resync_id}.")
                 return local.get(resync_id), assets[0]
             listed = {asset['id'] for asset in assets}
             local_only = [row[0] for row in conn.execute('SELECT asset_id FROM pending_assets')

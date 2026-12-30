@@ -102,6 +102,11 @@ class ReferenceLinkTests(unittest.TestCase):
         self.assertTrue(any(":3:" in issue and "old.md" in issue for issue in issues))
         self.assertTrue(any("IGNORE_FORMAT" in issue for issue in issues))
 
+    def test_invalid_exception_cannot_consume_a_second_link_or_comment(self):
+        self.write("README.md", "[A](a.md) <!-- ref:ignore LINK_PATH a.md --> [B](b.md) <!-- comment -->")
+        issues = list(checker.link_diagnostics(self.root))
+        self.assertEqual(["IGNORE_FORMAT", "LINK_PATH", "LINK_PATH"], [i.rule for i in issues])
+
 
 class ApiReferenceTests(unittest.TestCase):
     def setUp(self):
@@ -174,6 +179,19 @@ class ApiReferenceTests(unittest.TestCase):
                    "public bool Load(int slotIndex) => true; }")
         self.write(self.combat, self.fields + "| getValue<T>() | 範囲外 |\n")
         self.assertEqual(["undetermined"] * 2, [i.severity for i in checker.check_references(self.root)])
+
+    def test_property_with_matching_name_does_not_validate_a_field(self):
+        self.write(self.attack, "public struct AttackMotionData { public float motionValue { get; set; } "
+                   "public int maxHitCount; }")
+        issues = checker.check_references(self.root)
+        self.assertEqual([("API_SYNTAX", "undetermined", 4)],
+                         [(i.rule, i.severity, i.line) for i in issues])
+
+    def test_omitted_outer_table_pipe_does_not_hide_a_bad_signature(self):
+        self.write(self.api, self.signatures.replace("| `SaveManager.Save(int slotIndex)` | 保存 |",
+                                                     "`SaveManager.Save(string slotId)` | 保存"))
+        issues = checker.check_references(self.root)
+        self.assertEqual([("API_SIGNATURE", 4)], [(i.rule, i.line) for i in issues])
 
     def test_stale_hash_is_advisory_grouped_by_source_and_never_updated(self):
         path = self.write("designs/call-paths.json", json.dumps([
