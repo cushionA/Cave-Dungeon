@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using R3;
 using Unity.Profiling;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -18,6 +19,7 @@ namespace Game.Runtime
 
         private const float StationArrival = 0.32f;
         private const float VerticalArrival = 0.6f;
+        [NoAutoStaticsCleanup]
         private static readonly Comparison<EncounterCombatant3D> s_CompareAssignmentPriority = CompareAssignmentPriority;
 
         private sealed class Order
@@ -150,6 +152,7 @@ namespace Game.Runtime
         private ActorRef _openingEnemyRallyCommander;
 
         // 入力元の騎士は永続シーンにいるため、加算区画の戦闘をInspectorで参照できない。
+        [AutoStaticsCleanup]
         private static readonly HashSet<EncounterCombat3D> s_EnabledEncounters = new();
         internal static bool HasEnabledEncounters => s_EnabledEncounters.Count != 0;
         internal EncounterSession3D OrderSession => objective;

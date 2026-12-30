@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.AddressableAssets.ResourceLocators;
@@ -16,6 +17,8 @@ namespace Game.Runtime
         private const string k_LocationsKey = "locations:combat-presentation";
         private const string k_ProjectileVisualLabel = "projectile-visual";
         private const string k_ProjectileLocationsKey = "locations:projectile-visual";
+        // ResetPendingActivation で各ハンドルを解放してから一覧を消す。
+        [NoAutoStaticsCleanup]
         private static readonly Dictionary<Scene, AddressableCombatPrefabs3D> s_PendingActivation = new();
 
         private readonly AddressablePreloadScope _scope = new();

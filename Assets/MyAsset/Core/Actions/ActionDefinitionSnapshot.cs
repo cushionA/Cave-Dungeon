@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
@@ -24,6 +25,7 @@ namespace Game.Core
             }
         }
 
+        [NoAutoStaticsCleanup]
         private static readonly ActionDefinitionData DefaultData = default;
         // 定義の捕捉時だけ確保し、実行snapshotや通知はこの参照1本を共有する。
         private readonly CapturedData _captured;

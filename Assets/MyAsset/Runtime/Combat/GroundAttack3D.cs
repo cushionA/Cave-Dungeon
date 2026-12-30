@@ -1,10 +1,11 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
     /// <summary>予備動作から着弾まで、実際に支えていた床と接触面を保持する。</summary>
-    internal readonly struct GroundAttack3D
+    internal readonly partial struct GroundAttack3D
     {
         private const float k_PlaneTolerance = 0.08f;
         private const float k_MinimumNormalAlignment = 0.9f;
@@ -111,6 +112,7 @@ namespace Game.Runtime
             new Ray(point + normal * k_PlaneTolerance, -normal);
 
 #if UNITY_INCLUDE_TESTS
+        [AutoStaticsCleanup]
         internal static int SurfaceProbeCount { get; private set; }
 #endif
 

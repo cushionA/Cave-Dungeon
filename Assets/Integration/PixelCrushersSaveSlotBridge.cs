@@ -9,6 +9,7 @@ using Newtonsoft.Json.Linq;
 using PixelCrushers;
 using PixelCrushers.DialogueSystem;
 using PixelCrushers.QuestMachine;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using JournalQuestState = PixelCrushers.QuestMachine.QuestState;
 
@@ -17,7 +18,7 @@ namespace Game.Runtime
     /// <summary>Quest Machine と Dialogue System のスナップショットをゲーム本体のスロットへ保存する。</summary>
     [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
-    public sealed class PixelCrushersSaveSlotBridge : MonoBehaviour, IResetOnNextPlaythrough,
+    public sealed partial class PixelCrushersSaveSlotBridge : MonoBehaviour, IResetOnNextPlaythrough,
         ISaveableLoadPreflight, ISaveableWithLoadRollback, ISaveableWithDetachedJson, IExpeditionQuestJournalSource
     {
         public const string k_SaveId = SaveManager.k_StorySaveId;
@@ -53,8 +54,11 @@ namespace Game.Runtime
         private int _observedSlot;
         private Coroutine _initialization;
         private bool _started;
+        [AutoStaticsCleanup]
         private static int _restoreDepth;
+        [AutoStaticsCleanup]
         private static ulong _journalLoadRevision;
+        [AutoStaticsCleanup]
         private static ConditionalWeakTable<SaveManager, StoryHandoff> _handoffs = new();
 
         public string SaveId => k_SaveId;
@@ -84,14 +88,6 @@ namespace Game.Runtime
                 if (!string.IsNullOrWhiteSpace(title)) { quests.Add((title, state == JournalQuestState.Successful)); }
             }
             return true;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetRuntimeState()
-        {
-            _restoreDepth = 0;
-            _journalLoadRevision = 0;
-            _handoffs = new ConditionalWeakTable<SaveManager, StoryHandoff>();
         }
 
         private void OnEnable()

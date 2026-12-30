@@ -671,7 +671,7 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
-        private static bool HasPickupAlert(string message) => Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
+        private static bool HasPickupAlert(string message) => Object.FindObjectsByType<UIDocument>()
             .Select(document => document.rootVisualElement?.Q<Label>("AlertLabel"))
             .Any(label => label != null && label.style.display.value == DisplayStyle.Flex && label.text == message);
 

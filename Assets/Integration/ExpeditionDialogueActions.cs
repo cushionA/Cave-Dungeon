@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Core;
 using PixelCrushers.DialogueSystem;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
@@ -9,12 +10,13 @@ namespace Game.Runtime
 {
     /// <summary>会話から通常の編成画面と確定済み編成の出撃を呼び出す。</summary>
     [DisallowMultipleComponent]
-    public sealed class ExpeditionDialogueActions : MonoBehaviour
+    public sealed partial class ExpeditionDialogueActions : MonoBehaviour
     {
         private const string k_IsAidUnlocked = "ExpeditionIsAidUnlocked";
         private const string k_HasConfirmedSquad = "ExpeditionHasConfirmedSquad";
         private const string k_OpenSquadPanel = "ExpeditionOpenSquadPanel";
         private const string k_TryDeployConfirmed = "ExpeditionTryDeployConfirmed";
+        [AutoStaticsCleanup]
         private static readonly List<ExpeditionDialogueActions> s_Bindings = new List<ExpeditionDialogueActions>();
 
         [SerializeField] private ExpeditionSquadPanel squadPanel;

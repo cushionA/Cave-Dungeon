@@ -1,7 +1,9 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
 {
+    [NoAutoStaticsCleanup] // ResetSession で変更前の表示設定を復元してから初期化する。
     public static class ExpeditionDisplayRuntime
     {
         private static bool s_Initialized;

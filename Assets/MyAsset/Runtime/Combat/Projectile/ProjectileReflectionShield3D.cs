@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
     /// <summary>連携時の騎士の正面に、飛翔体だけが接触する時限の盾を置く。</summary>
+    [NoAutoStaticsCleanup] // Reset で購読を解除し、生成した画像を破棄してから参照を外す。
     internal sealed class ProjectileReflectionShield3D : MonoBehaviour
     {
         internal const float ForwardOffset = 0.95f;

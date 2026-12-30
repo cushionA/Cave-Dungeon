@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -8,8 +9,9 @@ namespace Game.Runtime
     /// <summary>配置した物体の有効状態に、そのシーンの進行条件を反映する。</summary>
     [DefaultExecutionOrder(-90)]
     [DisallowMultipleComponent]
-    public sealed class ExpeditionFlagState3D : MonoBehaviour
+    public sealed partial class ExpeditionFlagState3D : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         private static readonly HashSet<ExpeditionFlagState3D> s_Hints = new();
 
         [SerializeField] private FlagConditionSet conditions;
@@ -24,9 +26,6 @@ namespace Game.Runtime
         private SaveManager _saves;
         private bool _refreshPending;
         private string _hint;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearHints() => s_Hints.Clear();
 
         private void OnEnable()
         {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
@@ -10,7 +11,7 @@ namespace Game.Runtime
     /// Love/HateとGameManagerを接続するブリッジ。
     /// C# standard eventで購読（R3不要）。
     /// </summary>
-    public class LoveHateBridge : MonoBehaviour
+    public partial class LoveHateBridge : MonoBehaviour
     {
         [Header("Deed Templates")]
         [SerializeField] private string _attackDeedTag = "Attack";
@@ -18,9 +19,10 @@ namespace Game.Runtime
         [SerializeField] private string _healDeedTag = "Heal";
 
         private FactionManager _factionManager;
+        private GameEvents _events;
 
-        private static Dictionary<int, DeedReporter> _reporterCache = new Dictionary<int, DeedReporter>();
-        private static bool _sceneCallbackRegistered;
+        [AutoStaticsCleanup]
+        private static readonly Dictionary<int, DeedReporter> _reporterCache = new Dictionary<int, DeedReporter>();
 
         private void Awake()
         {
@@ -29,30 +31,23 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
-            if (GameManager.Events == null)
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
+            _events = GameManager.Events;
+            if (_events != null)
             {
-                return;
-            }
-
-            GameManager.Events.OnDamageDealtEvent += OnDamageDealt;
-            if (!_sceneCallbackRegistered)
-            {
-                SceneManager.sceneUnloaded += OnSceneUnloaded;
-                _sceneCallbackRegistered = true;
+                _events.OnDamageDealtEvent += OnDamageDealt;
             }
         }
 
         private void OnDisable()
         {
-            if (GameManager.Events == null)
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            ClearCache();
+            if (_events != null)
             {
-                return;
+                _events.OnDamageDealtEvent -= OnDamageDealt;
+                _events = null;
             }
-
-            GameManager.Events.OnDamageDealtEvent -= OnDamageDealt;
-            // SceneManager.sceneUnloadedはstaticコールバックのため、
-            // 最後のインスタンス破棄時のみ解除
-            // （複数インスタンスからの重複購読を_sceneCallbackRegisteredで防止済み）
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
@@ -13,8 +14,9 @@ namespace Game.Runtime
 {
     /// <summary>探索側の騎士を残したまま、加算ロードするイベントとの入退場を管理する。</summary>
     [DisallowMultipleComponent]
-    public sealed class ExpeditionEventEntry3D : MonoBehaviour
+    public sealed partial class ExpeditionEventEntry3D : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         private static ExpeditionEventEntry3D s_Active;
 
         [SerializeField] private CharacterActor3D knight;
@@ -49,9 +51,6 @@ namespace Game.Runtime
         public bool IsPlaying => ReferenceEquals(s_Active, this);
         public bool HasCompleted => !string.IsNullOrWhiteSpace(completionFlag) && GameManager.Flags != null
             ? GameManager.Flags.GetGlobalFlag(completionFlag) : _completedInScene;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetActive() => s_Active = null;
 
         private void OnEnable() => BindSaveState();
 

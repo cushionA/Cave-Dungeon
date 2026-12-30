@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    internal sealed class AttackPresentation3D : MonoBehaviour
+    internal sealed partial class AttackPresentation3D : MonoBehaviour
     {
         private sealed class Voice
         {
@@ -28,6 +29,7 @@ namespace Game.Runtime
 
         private const int k_MaxVoices = 32;
         private const float k_DefaultEffectLifetime = 1.25f;
+        [AutoStaticsCleanup]
         private static readonly Dictionary<SceneHandle, AttackPresentation3D> s_Pools = new();
         private readonly List<Voice> _playing = new(k_MaxVoices);
         private readonly Stack<Voice> _available = new(k_MaxVoices);

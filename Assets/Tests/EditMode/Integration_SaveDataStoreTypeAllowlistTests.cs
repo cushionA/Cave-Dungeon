@@ -52,6 +52,33 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void SaveDataStore_AutoRegisteredTypes_RestoreFlagsAndFractionalReserve()
+        {
+            SaveTypeRegistry.AutoRegisterAllSaveables();
+            FlagManager flags = new FlagManager();
+            flags.SetGlobalFlag("survey", true);
+            flags.SwitchMap("mine");
+            flags.SetLocalFlag("chest", true);
+            ISaveable reserve = new ExpeditionCompanionReserve();
+            reserve.Deserialize(new JObject { ["remaining"] = 12.75 });
+
+            SaveSlotData slot = new SaveSlotData(0);
+            slot.entries[flags.SaveId] = ((ISaveable)flags).Serialize();
+            slot.entries[reserve.SaveId] = reserve.Serialize();
+            Assert.IsTrue(_store.TryWriteToDisk(slot));
+
+            SaveSlotData restored = _store.ReadFromDisk(0);
+            Assert.IsNotNull(restored);
+            Assert.IsInstanceOf<FlagSaveData>(restored.entries[flags.SaveId]);
+            FlagSaveData savedFlags = (FlagSaveData)restored.entries[flags.SaveId];
+            Assert.IsTrue(savedFlags.globalFlags["survey"]);
+            Assert.IsTrue(savedFlags.mapLocalFlags["mine"]["chest"]);
+            object savedReserve = restored.entries[reserve.SaveId];
+            Assert.AreEqual(slot.entries[reserve.SaveId].GetType(), savedReserve.GetType());
+            Assert.AreEqual(12.75, (double)JObject.FromObject(savedReserve)["remaining"]);
+        }
+
+        [Test]
         public void SaveDataStore_WriteThenRead_RegisteredCustomType_PreservesType()
         {
             // 許可リストにテスト用 ISaveable 実装型を登録

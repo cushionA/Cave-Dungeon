@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.Assemblies;
 
 namespace Game.Core
 {
@@ -18,13 +20,14 @@ namespace Game.Core
     /// 後方互換:
     /// 既存セーブファイルが ISaveable.Serialize() の戻り値として保存している primitive/BCL 型
     /// (int, string, int[], Dictionary&lt;string,bool&gt; 等) は PrePopulatePrimitives で
-    /// 初期登録される。process 起動時に <see cref="AutoRegisterAllSaveables"/> が
-    /// AppDomain から ISaveable 実装型も自動登録するため、明示登録漏れによる JToken 化を防ぐ。
+    /// 初期登録される。プレイ開始時に <see cref="AutoRegisterAllSaveables"/> が
+    /// Unity が読み込んでいる ISaveable 実装型も自動登録するため、明示登録漏れによる JToken 化を防ぐ。
     ///
     /// テスト時のリセット:
     /// process-wide static state を持つため、テストでは <see cref="Reset"/> でクリアし、
     /// <see cref="PrePopulatePrimitives"/> または <see cref="RegisterType"/> で必要分のみ登録する。
     /// </summary>
+    [NoAutoStaticsCleanup] // Initialize で登録済みの型を消してから現在のアセンブリで再構築する。
     public static class SaveTypeRegistry
     {
         // 許可型の集合。FullName が key (Type.GetType / SaveDataStore の typeName と整合させる)
@@ -32,13 +35,14 @@ namespace Game.Core
         private static readonly HashSet<Type> _allowedTypes = new HashSet<Type>();
 
         /// <summary>
-        /// プロセス起動時に自動的に primitive 型と ISaveable 実装型を allowlist に登録する。
-        /// SubsystemRegistration で domain reload 直後に走らせ、最初の Awake 前に完了させる。
+        /// プレイ開始時に primitive 型と ISaveable 実装型から許可リストを再構築する。
+        /// ドメインリロードを無効にした場合も、前回の型登録を最初の Awake 前に破棄する。
         /// テスト時は Reset / PrePopulatePrimitives で個別に状態を制御する。
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Initialize()
         {
+            Reset();
             PrePopulatePrimitives();
             AutoRegisterAllSaveables();
         }
@@ -148,7 +152,7 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// AppDomain から ISaveable 実装型を全て検出して allowlist に登録する。
+        /// 現在の実行コンテキストから ISaveable 実装型を全て検出して allowlist に登録する。
         /// 抽象クラス / インターフェース / generic 定義型は除外する (具象型のみ)。
         /// 例外を投げるアセンブリは個別 skip し、全体は継続する。
         ///
@@ -161,8 +165,8 @@ namespace Game.Core
         /// </summary>
         public static void AutoRegisterAllSaveables()
         {
-            Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-            for (int i = 0; i < assemblies.Length; i++)
+            IReadOnlyList<Assembly> assemblies = CurrentAssemblies.GetLoadedAssemblies();
+            for (int i = 0; i < assemblies.Count; i++)
             {
                 Type[] types;
                 try
@@ -248,8 +252,7 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// 許可リストを完全クリアする。テスト用途のみ想定。
-        /// プロダクションコードからは呼び出さないこと (process-wide state を破壊するため)。
+        /// プレイ開始時とテストの初期化時に許可リストをクリアする。
         /// </summary>
         public static void Reset()
         {

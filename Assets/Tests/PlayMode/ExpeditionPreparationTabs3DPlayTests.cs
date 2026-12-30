@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections;
 using Game.Runtime;
 using NUnit.Framework;
@@ -88,3 +89,4 @@ namespace Game.Tests.PlayMode
         }
     }
 }
+#endif

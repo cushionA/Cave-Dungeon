@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,8 +8,9 @@ namespace Game.Runtime
 {
     /// <summary>近くにいる騎士からの操作を、NPCに設定した会話や取引へ渡す。</summary>
     [DisallowMultipleComponent]
-    public sealed class NpcInteraction3D : MonoBehaviour, IInteractable
+    public sealed partial class NpcInteraction3D : MonoBehaviour, IInteractable
     {
+        [AutoStaticsCleanup]
         private static readonly HashSet<NpcInteraction3D> s_active = new HashSet<NpcInteraction3D>();
 
         [SerializeField] private InteractionType interactionType = InteractionType.NpcDialog;
@@ -56,9 +58,6 @@ namespace Game.Runtime
                 interactionPrompt = chest ? "開ける" : "拾う";
             }
         }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetActiveInteractions() => s_active.Clear();
 
         private void OnEnable() => s_active.Add(this);
         private void OnDisable() => s_active.Remove(this);

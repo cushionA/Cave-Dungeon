@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.LowLevel;
 
 namespace Game.Runtime
 {
+    [NoAutoStaticsCleanup] // Reset で PlayerLoop の登録解除と手動リセットをまとめて行う。
     public sealed class GameLoop : IDisposable
     {
         private sealed class FixedPhase { }

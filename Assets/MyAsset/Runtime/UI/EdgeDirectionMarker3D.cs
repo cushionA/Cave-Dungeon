@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,12 +10,13 @@ namespace Game.Runtime
     [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
-    public sealed class EdgeDirectionMarker3D : MonoBehaviour
+    public sealed partial class EdgeDirectionMarker3D : MonoBehaviour
     {
         private const float k_Margin = 48f;
         private const float k_ArrowSize = 28f;
         private static readonly Color s_ArrowColor = new Color(1f, 0.84f, 0.4f);
 
+        [AutoStaticsCleanup]
         private static EdgeDirectionMarker3D s_Active;
 
         [SerializeField] private Camera gameplayCamera;
@@ -29,9 +31,6 @@ namespace Game.Runtime
         public bool IsPointing => _target != null && _remaining > 0f;
         /// <summary>矢印を画面に出しているか（対象が画面内なら出さない）。</summary>
         public bool IsArrowVisible => _arrow != null && _arrow.style.display.value == DisplayStyle.Flex;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_Active = null;
 
         private void Awake() => _document = GetComponent<UIDocument>();
 

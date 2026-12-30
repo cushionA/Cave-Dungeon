@@ -1,11 +1,14 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
 {
-    internal static class ActorObjectKeys
+    internal static partial class ActorObjectKeys
     {
+        [AutoStaticsCleanup]
         private static readonly Dictionary<EntityId, (int Key, int Owners)> s_Keys = new();
+        [AutoStaticsCleanup]
         private static int s_LastKey;
 
         internal static int Acquire(EntityId objectId)
@@ -38,13 +41,6 @@ namespace Game.Runtime
             bool found = s_Keys.TryGetValue(objectId, out (int Key, int Owners) entry);
             key = entry.Key;
             return found;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset()
-        {
-            s_Keys.Clear();
-            s_LastKey = 0;
         }
     }
 }

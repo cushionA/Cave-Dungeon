@@ -74,14 +74,14 @@ namespace Game.Core
             summary = default;
             newer = false;
             if (!File.Exists(path)) { return false; }
-            char[] buffer = null;
+            using IMemoryOwner<char> rented = MemoryPool<char>.Shared.Rent(k_IndexReadSize);
+            Span<char> buffer = rented.Memory.Span;
             try
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 using var reader = new StreamReader(stream);
-                buffer = ArrayPool<char>.Shared.Rent(k_IndexReadSize);
-                int count = reader.ReadBlock(buffer, 0, k_IndexReadSize);
-                ReadOnlySpan<char> first = buffer.AsSpan(0, count);
+                int count = reader.ReadBlock(buffer.Slice(0, k_IndexReadSize));
+                ReadOnlySpan<char> first = buffer.Slice(0, count);
                 bool indexed = TryReadIndexHash(first, out ulong expected);
 
                 // mtime/長さを維持した外部書き換えでも、古い要約を使わない。
@@ -96,13 +96,13 @@ namespace Game.Core
                         && TryReadBodyVersion(first.Slice(lineEnd + 1), out int bodyVersion)
                         && SaveFileMigrator.NormalizeVersion(bodyVersion) == _migrator.CurrentVersion)
                     {
-                        metadata = new string(buffer, s_MetadataStart, comma - s_MetadataStart);
+                        metadata = first.Slice(s_MetadataStart, comma - s_MetadataStart).ToString();
                     }
                 }
-                while ((count = reader.Read(buffer, 0, buffer.Length)) > 0)
+                while ((count = reader.Read(buffer)) > 0)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    hash = Fingerprint(hash, buffer.AsSpan(0, count));
+                    hash = Fingerprint(hash, buffer.Slice(0, count));
                 }
                 lock (_summaries)
                 {
@@ -141,7 +141,7 @@ namespace Game.Core
             }
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
-            finally { if (buffer != null) { ArrayPool<char>.Shared.Return(buffer); } }
+            finally { buffer.Clear(); }
         }
 
         private static bool TryReadIndexHash(ReadOnlySpan<char> source, out ulong hash)

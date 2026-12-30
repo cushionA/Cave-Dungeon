@@ -1,4 +1,5 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -6,6 +7,7 @@ namespace Game.Runtime
 {
     internal sealed partial class ExpeditionConfigPanel
     {
+        [NoAutoStaticsCleanup]
         private static readonly (int rate, string id)[] s_FrameRateChoices =
         {
             (0, "config-fps-default"), (-2, "config-fps-vsync"),

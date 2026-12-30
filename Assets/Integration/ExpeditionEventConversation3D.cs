@@ -1,4 +1,5 @@
 using PixelCrushers.DialogueSystem;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -11,13 +12,14 @@ namespace Game.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ExpeditionEventPlayback3D))]
-    public sealed class ExpeditionEventConversation3D : MonoBehaviour
+    public sealed partial class ExpeditionEventConversation3D : MonoBehaviour
     {
         [SerializeField, Tooltip("会話の話し手（Dialogue System の actor）にする役名。")]
         private string actorRole = ExpeditionEventPlayback3D.k_KnightRole;
         [SerializeField, Tooltip("会話の聞き手（Dialogue System の conversant）にする役名。空なら会話の設定に任せる。")]
         private string conversantRole;
 
+        [AutoStaticsCleanup]
         private static int s_ActiveCount;
 
         private ExpeditionEventPlayback3D _playback;
@@ -27,9 +29,6 @@ namespace Game.Runtime
 
         /// <summary>イベントの Timeline から始めた会話が進行中か。</summary>
         public static bool IsConversationActive => s_ActiveCount > 0;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_ActiveCount = 0;
 
         private void Awake() => _playback = GetComponent<ExpeditionEventPlayback3D>();
 

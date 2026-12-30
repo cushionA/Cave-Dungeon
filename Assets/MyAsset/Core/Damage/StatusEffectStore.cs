@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
@@ -25,6 +26,7 @@ namespace Game.Core
         private int _nextInstanceId = 1;
         private long _nextActivationOrder;
         private long[] _activationOrders;
+        [NoAutoStaticsCleanup]
         private static readonly IComparer<StatusEffectTick> s_PulseOrder = Comparer<StatusEffectTick>.Create((left, right) =>
         {
             int time = left.firstPulseDelay.CompareTo(right.firstPulseDelay);

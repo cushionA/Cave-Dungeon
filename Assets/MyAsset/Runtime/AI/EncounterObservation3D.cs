@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Unity.Profiling;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -397,6 +398,7 @@ namespace Game.Runtime
                 || (candidateDistance == currentDistance && CompareActors(candidate.actor, current.actor) < 0);
         }
 
+        [NoAutoStaticsCleanup]
         private static readonly Comparison<(float distanceSquared, ActorRef actor)> s_CompareCandidates = CompareCandidates;
 
         private static int CompareCandidates((float distanceSquared, ActorRef actor) left, (float distanceSquared, ActorRef actor) right)

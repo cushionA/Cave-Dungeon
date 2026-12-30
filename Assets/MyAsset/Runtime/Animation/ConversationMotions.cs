@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -16,6 +17,8 @@ namespace Game.Runtime
             Rejected = ScriptedMotionTracker.PlayResult.Rejected,
         }
 
+        // ResetStatics では再生中のモーションに触れず記録だけを消す。
+        [NoAutoStaticsCleanup]
         private static readonly ScriptedMotionTracker s_Tracker = new ScriptedMotionTracker();
 
         /// <summary>現在の会話で始め、まだ実行中のモーションの数。</summary>

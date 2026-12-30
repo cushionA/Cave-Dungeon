@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Unity.Collections;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Pool;
@@ -15,8 +16,9 @@ namespace Game.Runtime
     /// <remarks>状態は保存しない。エリアシーンを読み直すと初期状態に戻る。</remarks>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcInteraction3D))]
-    public sealed class Lever3D : MonoBehaviour
+    public sealed partial class Lever3D : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         private static readonly HashSet<Lever3D> s_Active = new();
 
         [SerializeField, Tooltip("AIが立って引く床の上の点。未設定ならこのオブジェクトの位置。")]
@@ -50,9 +52,6 @@ namespace Game.Runtime
         public Vector3 OperationPosition => operationPoint != null ? operationPoint.position : transform.position;
         internal float OperationReach => operationReach;
         internal float TrapWaitSeconds => float.IsFinite(trapWaitSeconds) ? trapWaitSeconds : 0f;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetActive() => s_Active.Clear();
 
         private void Awake() => TryGetComponent(out _interaction);
 

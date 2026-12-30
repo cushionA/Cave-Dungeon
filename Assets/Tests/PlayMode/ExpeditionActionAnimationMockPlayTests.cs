@@ -9,6 +9,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Assemblies;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -1392,7 +1393,7 @@ namespace Game.Tests.PlayMode
 
         private static IEnumerable<GameObject> VendorSaveRoots()
         {
-            System.Type saveSystem = System.AppDomain.CurrentDomain.GetAssemblies()
+            System.Type saveSystem = CurrentAssemblies.GetLoadedAssemblies()
                 .Select(assembly => assembly.GetType("PixelCrushers.SaveSystem")).FirstOrDefault(type => type != null);
             if (saveSystem == null) { yield break; }
             foreach (Object save in Resources.FindObjectsOfTypeAll(saveSystem))

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
@@ -68,6 +69,7 @@ namespace Game.Core
         public int CurrentVersion { get; }
 
         /// <summary>ゲーム本体が使う移行処理。版を上げるときは、ここに前の版からの移行処理を足す。</summary>
+        [NoAutoStaticsCleanup]
         public static SaveFileMigrator Default { get; } = new SaveFileMigrator(
             SaveDataStore.k_CurrentVersion, Array.Empty<ISaveFileMigration>());
 

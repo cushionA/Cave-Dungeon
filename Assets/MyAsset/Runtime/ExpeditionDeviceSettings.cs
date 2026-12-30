@@ -1,9 +1,11 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Runtime
 {
     /// <summary>端末単位の音量・描画設定。操作中は直ちに反映し、確定時にまとめて保存する。</summary>
+    [NoAutoStaticsCleanup] // ResetSession で Application の購読と設定の状態を一緒に解除する。
     public static class ExpeditionDeviceSettings
     {
         private const string k_Preference = "CaveDungeon.DeviceSettings.v1";

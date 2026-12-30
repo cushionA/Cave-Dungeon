@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Runtime
 {
@@ -9,6 +10,7 @@ namespace Game.Runtime
         // 同じ敵の報告が複数ある場合は最も新しいものを陣営で共有する。
         private readonly Dictionary<ActorRef, int> _targetIndices = new();
 
+        [NoAutoStaticsCleanup]
         private static readonly Comparison<EncounterSighting3D> s_CompareSightings = CompareSightings;
 
         private static int CompareSightings(EncounterSighting3D left, EncounterSighting3D right)

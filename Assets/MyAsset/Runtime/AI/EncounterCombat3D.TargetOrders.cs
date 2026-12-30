@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Runtime
 {
     public sealed partial class EncounterCombat3D
     {
+        [NoAutoStaticsCleanup]
         private static readonly Comparison<EncounterCombatant3D> s_CompareTargetOrderPriority = CompareTargetOrderPriority;
         private readonly List<EncounterCombatant3D> _targetOrderCandidates = new();
         private readonly List<ActorRef> _releasedFocusRecipients = new();

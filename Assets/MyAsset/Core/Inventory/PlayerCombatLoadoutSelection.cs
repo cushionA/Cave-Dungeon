@@ -49,7 +49,7 @@ namespace Game.Core
         {
             public bool initialized;
             [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-            public StarterSelection? pendingStarterSelections;
+            public StarterSelection? pendingStarterSelections { get; set; }
             [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
             public StarterGrant[] resolvedStarterGrants;
             public int weaponId = k_EmptyItem;
@@ -57,9 +57,9 @@ namespace Game.Core
             public int activeSpellSlot;
             public int[] spellIds;
             public bool cooperationInitialized;
-            public int? cooperationId;
-            public int? warpDestination;
-            public JToken cooperationSteps;
+            public int? cooperationId { get; set; }
+            public int? warpDestination { get; set; }
+            public JToken cooperationSteps { get; set; }
             public int[] weaponIds;
             public int activeWeaponSlot = -1;
             public int shieldId = k_EmptyItem;

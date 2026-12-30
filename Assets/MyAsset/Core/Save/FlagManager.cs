@@ -10,8 +10,8 @@ namespace Game.Core
     [Serializable]
     public class FlagSaveData
     {
-        public Dictionary<string, bool> globalFlags;
-        public Dictionary<string, Dictionary<string, bool>> mapLocalFlags;
+        public Dictionary<string, bool> globalFlags { get; set; }
+        public Dictionary<string, Dictionary<string, bool>> mapLocalFlags { get; set; }
         public string currentMapId;
     }
 

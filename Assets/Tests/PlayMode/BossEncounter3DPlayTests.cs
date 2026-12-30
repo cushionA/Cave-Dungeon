@@ -5,6 +5,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.AddressableAssets.ResourceLocators;
@@ -21,6 +22,7 @@ namespace Game.Tests.PlayMode
         private const string k_BossId = "bound-sentinel";
         private const string k_AidSpecies = "sentinel-aid";
         private const string k_Scout = "scout";
+        [NoAutoStaticsCleanup]
         private static readonly ExpeditionSquad.Selection[] s_OneScout = { new ExpeditionSquad.Selection(k_Scout, 1) };
 
         private readonly List<ScriptableObject> _assets = new();

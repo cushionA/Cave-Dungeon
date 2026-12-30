@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,13 +10,15 @@ namespace Game.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
-    public sealed class CombatLineDisplay3D : MonoBehaviour
+    public sealed partial class CombatLineDisplay3D : MonoBehaviour
     {
         // 左下の消耗品ベルトと中央の照準警告を避ける、画面下の帯。
         private const float k_BottomOffset = 96f;
         private const float k_SideInsetPercent = 22f;
 
+        [AutoStaticsCleanup]
         private static CombatLineDisplay3D s_Active;
+        [AutoStaticsCleanup]
         private static ICombatLineSource s_Source;
 
         [SerializeField] private CombatLineTiming timing = CombatLineTiming.Default;
@@ -32,13 +35,6 @@ namespace Game.Runtime
         public string ShownSpeaker => _queue.HasCurrent ? _queue.Current.Speaker : string.Empty;
         public string ShownText => _queue.HasCurrent ? _queue.Current.Text : string.Empty;
         public int PendingCount => _queue.PendingCount;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
-        {
-            s_Active = null;
-            s_Source = null;
-        }
 
         /// <summary>台詞の文章を引く仕組みを登録し、それまでのものを返す。null で外す。</summary>
         public static ICombatLineSource SetSource(ICombatLineSource source)

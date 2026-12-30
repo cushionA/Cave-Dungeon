@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Core
 {
@@ -18,6 +19,7 @@ namespace Game.Core
             First = first; Cache = cache; Second = second;
         }
 
+        [NoAutoStaticsCleanup]
         private static readonly LongExpeditionRoute[] s_Routes =
         {
             new("燐光の水路・取水堰",     1, -1,  2,  1,  3, -3,  0),
