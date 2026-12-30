@@ -7,20 +7,26 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
 
 from check_build_placeholders import GUID, REFERENCE, ADDRESSABLE_ENTRY, ADDRESSABLE_ADDRESS
 
 ROOT = Path(__file__).resolve().parents[1]
+AUDIO = {".wav", ".mp3", ".ogg", ".aif", ".aiff", ".flac", ".xm", ".mod", ".it", ".s3m"}
 TEXT = {".unity", ".prefab", ".asset", ".controller", ".overrideController", ".anim",
         ".mat", ".playable", ".mask", ".signal", ".spriteatlas", ".renderTexture"}
 LOCAL_ID = re.compile(rb"fileID: *(-?\d+), *$")
 VISUAL_FIELD = re.compile(rb"(?m)^ +visualPrefabReference: *\r?\n +\Z")
-STYLES = re.compile(r"""(?:src=|url\(|@import\s+)["'](?:project://database/)?([^"'?#]+)""")
+STYLES = re.compile(r"""(?:src\s*=\s*|url\(\s*|@import\s+(?!url\())["']?(?:project://database/)?([^"'?#)<>]+)""")
 
 
-def project_files():
-    data = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "Assets"], cwd=ROOT)
-    return [Path(name) for name in data.decode().split("\0") if name.endswith(".meta")]
+def git_assets(root):
+    data = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "Assets"], cwd=root)
+    return [Path(name) for name in data.decode().split("\0") if name]
+
+
+def project_files(root=None):
+    return [path for path in git_assets(root or ROOT) if path.suffix == ".meta"]
 
 
 class AssetIndex:
@@ -29,42 +35,49 @@ class AssetIndex:
         self.guid = {}
         self.paths = {}
         self.refs = defaultdict(list)
+        self.missing = {}
+        self.unresolved = defaultdict(list)
         self.visual_uses = defaultdict(int)
         self.addresses = defaultdict(list)
         self.yaml = set()
         for meta in sorted(metas):
             source = root / meta
             path = meta.with_suffix("").as_posix()
-            if not source.is_file() or not (root / path).is_file():
+            if not source.is_file() or (root / path).is_dir():
                 continue
             match = GUID.search(source.read_bytes())
             if not match:
                 continue
             guid = match[1].decode().lower()
+            if not (root / path).is_file():
+                self.missing[guid] = path
+                continue
             if guid in self.paths:
                 raise ValueError(f"GUID 重複 {guid}: {self.paths[guid]} / {path}")
             self.paths[guid] = path
             self.guid[path] = guid
         for path in self.guid:
             ext = Path(path).suffix
-            if ext in TEXT:
-                self.scan_yaml(path)
-            elif ext in (".uxml", ".uss", ".tss"):
+            if ext in (".uxml", ".uss", ".tss"):
                 for i, line in enumerate((root / path).read_text(encoding="utf-8-sig").splitlines(), 1):
                     for url in STYLES.findall(line):
+                        url = unquote(url.strip())
                         target = Path(url) if url.startswith("Assets/") else Path(path).parent / url
                         target = (root / target).resolve()
                         if target.is_relative_to(root):
                             self.add(target.relative_to(root).as_posix(), path, i, None)
+            else:
+                self.scan_yaml(path)
 
     def add(self, target, path, line, local_id):
         if target in self.guid and target != path:
             self.refs[target].append(dict(file=path, line=line, localId=local_id))
 
     def scan_yaml(self, path):
-        data = (self.root / path).read_bytes()
-        if not data.startswith(b"%YAML"):
-            return
+        with (self.root / path).open("rb") as stream:
+            if stream.read(5) != b"%YAML":
+                return
+            data = b"%YAML" + stream.read()
         self.yaml.add(path)
         if path.startswith("Assets/AddressableAssetsData/AssetGroups/"):
             entries = list(ADDRESSABLE_ENTRY.finditer(data))
@@ -86,9 +99,12 @@ class AssetIndex:
         for match in REFERENCE.finditer(data):
             line += data.count(b"\n", previous, match.start())
             previous = match.start()
-            target = self.paths.get(match[1].decode().lower())
+            guid = match[1].decode().lower()
+            target = self.paths.get(guid)
+            local = LOCAL_ID.search(data[max(0, previous - 56):previous])
+            if not target and (guid in self.missing or local and local[1] == b"8300000"):
+                self.unresolved[path].append((line, self.missing.get(guid, "AudioClip " + guid)))
             if target:
-                local = LOCAL_ID.search(data[max(0, previous - 56):previous])
                 self.add(target, path, line, local[1].decode() if local else None)
                 if (target != path and target.endswith(".prefab") and path.endswith((".unity", ".prefab"))
                         and match[0].startswith(b"m_AssetGUID:")
@@ -192,7 +208,7 @@ def audit(index, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("query", nargs="?", default="", help="ID、機能、種類、ファイル名、区画、GUID、説明の部分一致")
-    parser.add_argument("--check", action="store_true", help="配置済み binding とファイルを照合")
+    parser.add_argument("--check", action="store_true", help="仮素材の代表欄、配置済み binding とファイルを照合")
     parser.add_argument("--files", action="store_true", help="未登録の素材もパス・GUID で検索")
     parser.add_argument("--status", choices=["pending", "placed"])
     parser.add_argument("--warning", help="確認項目。manual は代表欄の情報不足、addressable は直接登録")
@@ -207,12 +223,15 @@ def main():
     rows = json.loads((ROOT / "designs/asset-manifest.json").read_text(encoding="utf-8-sig"))
     index = AssetIndex(ROOT, project_files())
     if args.check:
+        import asset_targets
         errors, review = audit(index, rows)
+        errors.extend(asset_targets.check(index, rows))
         count = sum("binding" in item for item in rows)
+        targets = sum(item["status"] == "pending" and "target" in item for item in rows)
         if args.json:
-            print(json.dumps(dict(bindings=count, errors=errors, review=review), ensure_ascii=False))
+            print(json.dumps(dict(targets=targets, bindings=count, errors=errors, review=review), ensure_ascii=False))
         else:
-            print(f"保存済み参照 {count} 件、エラー {len(errors)} 件、要確認 {len(review)} 件")
+            print(f"台帳 {len(rows)} 件、代表欄と目印 {targets} 件、保存済み参照 {count} 件、エラー {len(errors)} 件、要確認 {len(review)} 件")
             for message in errors + review:
                 print(message)
         return int(bool(errors))

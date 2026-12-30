@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMANDS = {
     "assets": ("asset_impact.py", "--check"),
     "manifest": ("feature-db.py", "check-asset-manifest"),
+    "inventory": ("asset_inventory.py",),
     "combat": ("check_combat_assets.py",),
     "layout": ("check_authoring.py",),
     "master": ("master_data.py", "check"),
@@ -31,7 +32,7 @@ def main(argv):
         args = defaults if argv[0] == "manifest" else []
         return subprocess.run([sys.executable, "-B", f"tools/{tool}", *args, *argv[1:]], cwd=ROOT).returncode
     parser = argparse.ArgumentParser(description=__doc__, epilog=(
-        "assets 素材検索・影響範囲 / promote 登録素材の交換 / rehearse 試験交換と復元 / combat 戦闘 Addressables / manifest 仮素材台帳 / layout 配置・参照 / master マスタ・AI・CSV / "
+        "assets 素材検索・影響範囲 / promote 登録素材の交換 / rehearse 試験交換と復元 / combat 戦闘 Addressables / manifest 仮素材台帳 / inventory 通常素材の収録 / layout 配置・参照 / master マスタ・AI・CSV / "
         "world 区画とイベント / flags フラグ / scenes 読込先 / ui 画面と取得欄。例: cave.py assets --help"))
     parser.add_argument("command", choices=["check", *EDITS, *COMMANDS])
     parser.add_argument("checks", nargs="*", help="検査名を列挙。省略時は全件")
