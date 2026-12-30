@@ -18,6 +18,10 @@ python3 -B tools/cave.py ui --json
 | アドレス未登録・重複、対象 UXML の GUID 不一致、グループの登録やビルド対象からの除外、カタログにアドレスを含めない設定 | 非同期ロード完了、画面を閉じた後の再読込 |
 | 対象クラスと partial の `Q("名前")`・`Q<T>("名前")`、設定の `Bind`・`BindVolume`・`BindEffect` の直接指定、同名候補の重複 | 文字列の結合・補間、動的に生成する子、クラス名での検索、別のパネル、フォーカスと操作順 |
 
+名前付きの `Button` は一覧を `--json` の各画面の `buttons` に表示する。画面側からも `Q<Button>` の取得と `clicked +=` または `RegisterCallback<ClickEvent>` などの登録をたどる。`Bind`・`RegisterClick`・`BindModeButton`、準備タブ、フレームレートの表にも対応する。準備タブやフレームレートも画面内で名前を一意にする。取得した変数を登録前に別のボタンで上書きしない。コメント、解除、フォーカスだけの処理は登録に数えない。`enabled="false"` や `picking-mode="Ignore" focusable="false"` を指定した要素は除く。
+
+新しい登録方法を使うときは [検査のテスト](../../tools/test_check_ui.py) で正常な例と処理を外した例を確認する。実行時に追加するボタン、無効から有効にするボタン、登録した処理の内容や入力の重複は PlayMode で試す。
+
 検査対象は `Assets/MyAsset/UI` とプロジェクトの Assets 内の参照。基本型 `VisualElement` 以外は UXML の要素型名が一致するかを見る。Instance は TemplateContainer として扱う。C# の任意の派生型・全分岐や、同一テンプレートを複数配置したときの検索範囲は推論しない。検査はコントローラーごとの画面単位で、所持品のページと行を分けている。HUD が `visualTree` から動的に探す別画面の要素は対象外。
 
 ## 既存画面の変更
@@ -37,14 +41,15 @@ Unity 6.7 と 7 のマニュアルはいずれも既存の UI Document を引き
 
 ## 操作と見た目を実測する
 
-Editor が閉じている Linux では [テスト手順](../../.claude/skills/run-tests/SKILL.md)に従う。下の例は設定と地図を絞り込む。表示用のファイル名とテストクラス名が異なるためテスト名で指定している。
+Editor が閉じている Linux では [テスト手順](../../.claude/skills/run-tests/SKILL.md)に従う。下の例は戦闘準備と設定、地図を絞り込む。表示用のファイル名とテストクラス名が異なるためテスト名で指定している。
 
 ```bash
-UNITY_TEST_FILTER='Title_ConfigOffersDeviceAndControlSettingsAndReturnsToTheSlotScreen;AuthoredExpedition_Config;AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay' bash scripts/run-unity-tests.sh PlayMode
+UNITY_TEST_FILTER='PreparationButtons_Gamepad;Title_ConfigOffersDeviceAndControlSettingsAndReturnsToTheSlotScreen;AuthoredExpedition_Config;AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay' bash scripts/run-unity-tests.sh PlayMode
 ```
 
 起動中は [Unity Pipeline の接続確認](../../.claude/rules/unity-hooks.md) 後、テストと Game ビューの撮影を分ける。Unity が提供するコマンド名と引数は `unity commands --grep capture` で照合する。
 
+- [戦闘準備の試験](../../Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs) はパッドで隣の所持品タブに移動して決定し、キャンセルで探索に戻る。開き直してマウスで「閉じる」を押した後も `Player` に戻ることを確かめる。
 - 設定は再割当中の取り消し、保存、開き直し、タイトルのスロット画面への復帰、遠征操作への復帰を試す。戦術・編成は決定を長押ししてフィールド入力への漏れを確認する。
 - 例として 1280×720 と基準の 1920×1080、横長または縦長で、長い日本語と最大桁数を使う。Game ビューの実寸で撮影し、フォーカスの枠、表示範囲外へのはみ出し、地名と地図ピンの重なりを見る。HUD は明暗両方の背景で確認する。
 - レイアウト確定後の `worldBound` 同士と親の表示領域を比較する。幅・高さ、入力機器、画面状態、テスト名、結果、撮影先を記録する。切り替え前のスクリーンショットを使い回さない。

@@ -44,9 +44,14 @@ class MasterDataTests(unittest.TestCase):
         self.data.mkdir(parents=True)
         self.scenes = self.root / "Assets/Scenes"
         self.scenes.mkdir()
+        self.layers = self.root / "ProjectSettings/TagManager.asset"
+        self.layers.parent.mkdir()
+        self.layers.write_text("TagManager:\n  layers:\n  - Default\n" + "  - \n  -\n" * 2 +
+                               "  - UI\n  - Ground\n  - Player\n  - Enemy\n  - Companion\n")
         self.scripts = {}
         for i, kind in enumerate(("AttackInfo", "MotionDefinition", "CharacterInfo",
-                                  "CompanionController3D", "EncounterCombatant3D", "EquipmentDefinition")):
+                                  "CompanionController3D", "EncounterCombatant3D", "EquipmentDefinition",
+                                  "CharacterActor3D", "ActionDefinition")):
             guid = f"{100+i:032x}"
             script = self.data / f"{kind}.cs"
             script.touch()
@@ -210,6 +215,73 @@ class MasterDataTests(unittest.TestCase):
         self.invoke("check")
         path.write_text(path.read_text().replace(HIT, SECOND))
         self.assertIn("Sword.asset", self.invoke("check", fail=True))
+
+    def test_target_layers_require_at_least_one_current_body_layer(self):
+        original = self.first.read_bytes()
+        for mask in (128, 256, 512, 896, 288, 4294967295):
+            self.first.write_bytes(original)
+            self.rewrite("m_Bits: 256", f"m_Bits: {mask}")
+            self.invoke("check")
+        for mask in (32, 64, 96):
+            with self.subTest(mask=mask):
+                self.first.write_bytes(original)
+                self.rewrite("m_Bits: 256", f"m_Bits: {mask}")
+                self.assertIn("targetLayers", self.invoke("check", fail=True))
+        self.first.write_bytes(original)
+        self.layers.write_text(self.layers.read_text().replace("  - Enemy", "  - Wall\n  - Enemy"))
+        self.assertIn("targetLayers", self.invoke("check", fail=True))
+
+    def test_transitions_accept_actions_and_attacks_but_need_real_destinations(self):
+        action = "5" * 32
+        self.asset("Dodge", action, "ActionDefinition", f"  persistentId: {action}\n  motion: {MOTION_REF}\n")
+        original = self.first.read_text() + f"  transitions:\n  - trigger: 8\n    next: {HIT_REF}\n  - trigger: 9\n"
+        self.first.write_text(original + f"    next: {HIT_REF.replace(HIT, action)}\n")
+        self.invoke("check")
+        for dest in ("", "    next: {fileID: 0}\n", f"    next: {MOTION_REF}\n"):
+            with self.subTest(dest=dest):
+                self.first.write_text(original + dest)
+                self.assertIn("transitions[1].next", self.invoke("check", fail=True))
+
+    def test_body_motion_requires_a_pair_only_when_authored(self):
+        path = self.scenes / "Actor.unity"
+        actor = "%YAML 1.1\n" + self.document("Body", "CharacterActor3D", "  attackMotions:")
+        path.write_text(actor + " []\n")
+        self.invoke("check")
+        binding = f"\n  - attack: {HIT_REF}\n    motion: {MOTION_REF}\n"
+        path.write_text(actor + binding)
+        self.invoke("check")
+        for source, target, field in ((HIT_REF, MOTION_REF, "attack"), (MOTION_REF, "{fileID: 0}", "motion")):
+            with self.subTest(field=field):
+                path.write_text(actor + binding.replace(source, target))
+                self.assertIn(f"attackMotions[0].{field}", self.invoke("check", fail=True))
+
+    def test_prefab_overrides_are_checked_against_inherited_motion_and_tactic(self):
+        prefab = self.data / "Sister.prefab"
+        self.meta(prefab, ACTOR)
+        body = self.document("Body", "CharacterActor3D",
+                             f"  attackMotions:\n  - attack: {HIT_REF}\n    motion: {MOTION_REF}\n", "81")
+        ally = self.document("Sister", "CompanionController3D",
+                             f"  attacks:\n  - {HIT_REF}\n  tactics:\n    modes:\n    - modeName: 近接\n"
+                             f"      actions:\n      - execType: 0\n        actionDefinitionId: {HIT}\n", "82")
+        prefab.write_text("%YAML 1.1\n" + body + ally)
+        path = self.scenes / "Room.unity"
+
+        def place(component, prop, pointer):
+            path.write_text("%YAML 1.1\n--- !u!1001 &3\nPrefabInstance:\n  m_Modification:\n    m_Modifications:\n"
+                            f"    - target: {{fileID: {component}, guid: {ACTOR}, type: 3}}\n"
+                            f"      propertyPath: {prop}\n      value:\n      objectReference: {pointer}\n"
+                            f"  m_SourcePrefab: {{fileID: 100100000, guid: {ACTOR}, type: 3}}\n")
+
+        place(81, "attackMotions.Array.data[0].motion", MOTION_REF)
+        self.invoke("check")
+        other = "5" * 32
+        self.asset("Other", other, "AttackInfo", f"  persistentId: {other}\n" + ATTACK)
+        for component, prop, pointer in ((81, "attackMotions.Array.data[0].motion", HIT_REF),
+                                         (82, "attacks.Array.data[0]", HIT_REF.replace(HIT, other)),
+                                         (82, "'attacks.Array.data[0]'", "{fileID: 0}")):
+            with self.subTest(prop=prop):
+                place(component, prop, pointer)
+                self.assertIn("Room.unity", self.invoke("check", fail=True))
 
     def test_reference_to_subasset_in_same_file(self):
         path = self.data / "Motion.asset"

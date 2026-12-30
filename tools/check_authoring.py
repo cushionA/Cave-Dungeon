@@ -12,6 +12,7 @@ import re
 import sys
 
 from check_build_placeholders import GUID
+from check_expedition_scenes import rows
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ("Assets/Scenes", "Assets/MyAsset")
@@ -52,6 +53,10 @@ INTERACTION = {"Lever3D": ("5", "Switch"), "ExpeditionShop3D": ("1", "Shop"),
                "ExpeditionSavePoint3D": ("0", "SavePoint"), "ExpeditionFastTravelPoint3D": ("0", "SavePoint")}
 ARRAYS = {"linkedExplosives": "ExplosiveProp3D", "linkedProps": "ExplosiveProp3D",
           "toggledObjects": "GameObject", "activeWhenMet": "GameObject", "activeWhenUnmet": "GameObject"}
+ON_INTERACTED = {"ExpeditionEventEntry3D": "Play", "ExpeditionSavePoint3D": "SaveCurrentSlot",
+                 "ConsumablePickup3D": "Collect"}
+RECEIVERS = {*ON_INTERACTED, "ExpeditionFlagState3D", "ExpeditionEventPlayback3D", "ExpeditionLoadoutPanel3D",
+             "ExpeditionReinforcementDrill3D", "ExpeditionSummonDeployment3D", "CompanionAISettingsController"}
 
 
 def scalar(raw):
@@ -126,6 +131,8 @@ class Catalog:
         self.prefabs = {}
         self.asset_types = {}
         self.requires = {}
+        self.callbacks = {name: defaultdict(set) for name in RECEIVERS}
+        self.callbacks.update(GameObject={"SetActive": {"bool"}}, TextMesh={"set_text": {"string"}})
         self.scenes = set()
         assets = root / "Assets"
         for folder in (*FOLDERS, "Assets/Integration", "Assets/Animations", "Assets"):
@@ -147,6 +154,11 @@ class Catalog:
             types = re.findall(r"\bRequireComponent\s*\(([^\]]+)\)", text)
             if types:
                 self.requires[path.stem] = set(re.findall(r"typeof\(\s*(\w+)\s*\)", " ".join(types)))
+            # 同名の partial ファイルを含め、現在 Inspector で使う引数なし・単一引数の宣言を読む。
+            receiver = path.stem.split(".")[0]
+            if receiver in RECEIVERS:
+                for name, arg in re.findall(r"\bpublic\s+void\s+(\w+)\s*\(\s*(?:(\w+)\s+\w+\s*)?\)", text):
+                    self.callbacks[receiver][name].add(arg)
 
     def type_of(self, guid, local_id):
         path = self.assets.get(guid)
@@ -177,17 +189,53 @@ def flatten(doc):
             values[key + ".Array.size"] = str(len(rows))
             for index, row in enumerate(rows):
                 values[f"{key}.Array.data[{index}]"] = row[4:].strip()
-    events = re.finditer(r"^  (\w+): *\n    m_PersistentCalls:\n      m_Calls: *\n((?:      - .*\n|        .*\n)*)", doc.text, re.M)
-    for event in events:
-        prefix = event[1] + ".m_PersistentCalls.m_Calls.Array"
-        calls = re.split(r"^      - ", event[2], flags=re.M)[1:]
+    # SignalReceiver は m_Events の配列内に UnityEvent を保持する。
+    events = re.finditer(r"^(?:  (\w+): *\n    |    - )m_PersistentCalls:\n( +)m_Calls: *(?:\[\])?\n"
+                         r"((?:\2- .*\n|\2  .*\n)*)", doc.text, re.M)
+    for number, event in enumerate(events):
+        name = event[1] or f"m_Events.m_Events.Array.data[{number}]"
+        prefix = name + ".m_PersistentCalls.m_Calls.Array"
+        calls = re.split(r"^" + event[2] + "- ", event[3], flags=re.M)[1:]
         values[prefix + ".size"] = str(len(calls))
         for index, call in enumerate(calls):
             for name, value in re.findall(r"^ *(m_\w+): *(.*)$", call, re.M):
-                if name == "m_StringArgument":
+                if "Argument" in name and name != "m_Arguments":
                     name = "m_Arguments." + name
                 values[f"{prefix}.data[{index}].{name}"] = scalar(value)
     return values
+
+
+def check_callback(catalog, values, item, objects, error):
+    method = values[item + ".m_MethodName"]
+    local, guid = ref(values[item + ".m_Target"])
+    target = objects(item + ".m_Target").get(local) if not guid else None
+    declared = values.get(item + ".m_TargetAssemblyTypeName", "").split(",")[0].split(".")[-1]
+    kind = target.kind if target else ""
+    if ((declared in catalog.callbacks and declared != kind)
+            or (method in ("MarkGlobalFlag", "MarkLocalFlag") and kind != "ExpeditionFlagState3D")):
+        error("event", "m_Target", f"{method} の呼び先の型が一致しません。Inspector で相手を選び直してください。")
+        return
+    if kind not in catalog.callbacks:
+        return
+    signature = catalog.callbacks[kind].get(method)
+    if not signature:
+        error("event", "m_MethodName", f"{kind}.{method} を確認できません。呼び出す関数を選び直してください。")
+        return
+    # 動的な引数を渡すのは現行では onDeploymentResult の bool のみ。
+    dynamic = "bool" if item.startswith("onDeploymentResult.") else ""
+    mode = values.get(item + ".m_Mode")
+    arg = {"0": dynamic, "1": "", "3": "int", "4": "float", "5": "string", "6": "bool"}.get(mode)
+    if mode == "2":
+        key = item + ".m_Arguments.m_ObjectArgument"
+        arg = values.get(key + "AssemblyTypeName", "").split(",")[0].split(".")[-1]
+        obj, guid = ref(values.get(key, ""))
+        assigned = objects(key).get(obj) if not guid else None
+        if not assigned or arg != assigned.kind:
+            error("event", "m_ObjectArgument", f"{kind}.{method} に渡すオブジェクトと引数の型を確認してください。")
+    if arg not in signature:
+        error("event", "m_Mode", f"{kind}.{method} の引数が一致しません。関数と引数を選び直してください。")
+    if method in ("MarkGlobalFlag", "MarkLocalFlag") and not values.get(item + ".m_Arguments.m_StringArgument"):
+        error("event", "m_StringArgument", f"{kind}.{method} にフラグ ID を設定してください。")
 
 
 def check_settings(catalog, doc, objects, overrides, scene, observed, error):
@@ -209,11 +257,22 @@ def check_settings(catalog, doc, objects, overrides, scene, observed, error):
         if key == "m_PanelSettings" and ref(values.get("m_ParentUI", ""))[0] != "0":
             continue
         target = reference(key, expected)
+        if kind == "ExpeditionEventEntry3D" and key == "knight" and target and not target.stripped:
+            if not any(d.kind == "PlayerInput" and d.owner == target.owner and d.fields.get("m_Enabled") == "1"
+                       for d in objects(key).values()):
+                error("event", key, "イベントを起動する騎士に有効な PlayerInput が必要です。")
+        if kind == "ExpeditionEventPlayback3D" and target and not target.stripped:
+            owner = objects(key).get(target.owner)
+            if ((owner and owner.fields.get("m_IsActive") == "0")
+                    or (key == "director" and target.fields.get("m_Enabled") != "1")):
+                error("event", key, f"再生開始時に {expected} の物体を有効にし、PlayableDirector をオンにしてください。")
         if target and not target.stripped and key in ("closedCollider", "hitCollider"):
             if target.fields.get("m_IsTrigger") != "0" or (key == "hitCollider" and (
                     doc.owner != target.owner or target.fields.get("m_Enabled") != "1")):
                 error("collider", key, "非 Trigger の Collider を指定してください。爆発物は同じ物体の有効な Collider を使います。")
 
+    if scene and (kind in ON_INTERACTED or kind == "ExpeditionEventPlayback3D") and values.get("m_Enabled") != "1":
+        error("event", "m_Enabled", f"{kind} が無効なのでイベントを開始できません。")
     if kind == "AreaBoundaryTrigger3D":
         if message := barrier_error(values, objects("passageBarrier")):
             error("collider", "passageBarrier", message)
@@ -274,17 +333,13 @@ def check_settings(catalog, doc, objects, overrides, scene, observed, error):
             if values.get(item + ".m_CallState") == "0":
                 continue
             method = values.get(item + ".m_MethodName")
-            target_id, guid = ref(values.get(item + ".m_Target", ""))
+            target_id, _ = ref(values.get(item + ".m_Target", ""))
             if target_id == "0":
                 error("event", "m_Target", f"{key}[{index}] の呼び先を指定してください。")
             elif not method:
                 error("event", "m_MethodName", f"{key}[{index}] の関数を選択してください。")
-            elif method in ("MarkGlobalFlag", "MarkLocalFlag"):
-                target = objects(item + ".m_Target").get(target_id)
-                if guid or not target or target.kind != "ExpeditionFlagState3D":
-                    error("event", "m_Target", f"{key}[{index}] の相手に ExpeditionFlagState3D を指定してください。")
-                if values.get(item + ".m_Mode") != "5" or not values.get(item + ".m_Arguments.m_StringArgument"):
-                    error("event", "m_StringArgument", f"{key}[{index}] に文字列引数のフラグ ID を設定してください。")
+            else:
+                check_callback(catalog, values, item, objects, error)
             if key == "onPulled":
                 connected = True
 
@@ -345,11 +400,34 @@ def inspect(catalog, path, text):
             by_kind["EncounterSession3D"] = by_kind.get("BossEncounter3D") or by_kind["EncounterGoal3D"]
         for name in sorted(catalog.requires.get(doc.kind, set()) - by_kind.keys()):
             report(doc, "require", name, f"{doc.kind} と同じ物体に {name} を追加してください。", instance=instance)
-        if scene and doc.kind == "NpcInteraction3D" and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"})):
+        if scene and doc.kind == "NpcInteraction3D":
             config = flatten(doc) | (overrides or {}).get(doc.id, {})
             prefix = "onInteracted.m_PersistentCalls.m_Calls.Array"
             count = array_size(config.get(prefix + ".size", ""), config) or 0
-            if not any(config.get(f"{prefix}.data[{i}].m_CallState") != "0" for i in range(count)):
+            active = [f"{prefix}.data[{i}]" for i in range(count)
+                      if config.get(f"{prefix}.data[{i}].m_CallState") in ("1", "2")]
+            required = by_kind.keys() & ON_INTERACTED.keys()
+            if required and config.get("m_Enabled") != "1":
+                report(doc, "interaction", "m_Enabled", "操作を受け取る NpcInteraction3D を有効にしてください。", instance=instance)
+            for receiver in sorted(required):
+                target = by_kind[receiver]
+                method = ON_INTERACTED[receiver]
+                if not any(config.get(key + ".m_MethodName") == method and
+                           ref(config.get(key + ".m_Target", "")) == (target.id, "") for key in active):
+                    report(doc, "interaction", "onInteracted",
+                           f"同じ物体の {receiver}.{method} を有効な On Interacted に登録してください。", instance=instance)
+            if instance is None and "ExpeditionEventEntry3D" in required:
+                # 同じシーンの入口はストリーミング先の自動検索に含まれない。
+                entry = by_kind["ExpeditionEventEntry3D"]
+                knight = docs.get(ref(entry.fields.get("knight", ""))[0])
+                if knight and not knight.stripped:
+                    inputs = [part for part in components.get(knight.owner, {}).values()
+                              if part.kind == "PlayerCharacterInput3D" and part.fields.get("m_Enabled") == "1"]
+                    if not any(ref(row.strip()) == (doc.id, "") for part in inputs
+                               for row in rows(part.text, "interactionTargets")):
+                        report(entry, "event", "interactionTargets",
+                               f"騎士の PlayerCharacterInput3D を有効にし、操作対象に NpcInteraction3D ({doc.id}) を追加してください。")
+            if not required and not active and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"})):
                 report(doc, "interaction", "onInteracted", "操作を受け取るコンポーネントまたは有効な On Interacted を指定してください。", instance=instance)
         if doc.kind in INTERACTION and "NpcInteraction3D" in by_kind:
             npc = by_kind["NpcInteraction3D"]

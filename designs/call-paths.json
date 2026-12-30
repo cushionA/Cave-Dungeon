@@ -22648,7 +22648,7 @@
         "Assets/Scenes/ExpeditionTitle.unity": "e5f7939dfe8503f29b1a679893224eb85c1230ea9f6d2d6d2dbbe7ec10a9bd3a",
         "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "655db7ee1f5d6ef1b2eac8ddae69b1332a265dc5ca47f52d3a0c4f963b699662",
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "60ef4365f12b886d24d77d90c889cd3c1ee6e5011b4827829bf3f12d72e3583a"
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "5b93da9b3438d52b3ca325fdc9c5f95362142bbdf2b1199d5bb47946ac159326"
       }
     }
   },
@@ -28988,6 +28988,16 @@
           "file": "tools/check_ui.py",
           "symbol": "check",
           "kind": "call"
+        },
+        {
+          "file": "tools/check_authoring.py",
+          "symbol": "check_callback",
+          "kind": "call"
+        },
+        {
+          "file": "tools/master_data.py",
+          "symbol": "reference_array",
+          "kind": "call"
         }
       ],
       "tests": [
@@ -29000,20 +29010,20 @@
         "tools/test_world.py",
         "tools/test_check_ui.py"
       ],
-      "notes": "Python の実データ検査と破損例を使用。ゲーム実行中の動的な解決は含まない。",
+      "notes": "保存したイベントの関数と引数、起動に必要な部品、技の遷移と対象層、身体・仲間の技配列の上書き、画面の参照を実データと破損例で照合する。動的な解決は再生時に確認する。",
       "verification_hashes": {
         "tools/asset_impact.py": "70d5f4faf1fdf8591f499ba82716970aaa5e3e52a9fa5c0d794e8739e04a0954",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_authoring.py": "ef3fd94096a2b381c50e2d9683046a5334b731c54e4ffbc7cc8186ff8d92ee68",
-        "tools/check_ui.py": "93d056b0e5227fe9eb75d56fe3502868b40d18d4c141bf68092ebdeee2738a67",
-        "tools/master_data.py": "bee0c4dd32a5ed51ad68a62fd6e457a98b159d99adf6b214ca6f2bdc1f803b73",
+        "tools/check_authoring.py": "e8cee7ac679668a6d4d7b842215fd8040f9a5922767856efaed49ad59aa0f429",
+        "tools/check_ui.py": "3b8077c062452eef9380e02baa92ac5cc391db80b8e1978c4ec7ab765cbb5fdb",
+        "tools/master_data.py": "97d2b73e6f5923dba17f1f1580c2166186e5ab1b6dd90ee5fc79ab803f28d936",
         "tools/test_asset_impact.py": "31b2a7835070984d13e98d2a8750325e39851959f9a19551bd40cca2285eea93",
         "tools/test_asset_report.py": "648be11921769128bcc781352196349172f4663421837bceadb072f45a047f47",
         "tools/test_cave.py": "4db4236e80997fe6cc2f725b2f3c1fe2621375c2c05cc7a0d8c8e47cf9c6c4e8",
-        "tools/test_check_authoring.py": "9d98b071654e516b2f2c14fe5909da3270d0f5e38a99fba3880693d2c5bb8deb",
+        "tools/test_check_authoring.py": "be9475d35eab52ed2f7c844c87dd6eecae23562fbf8fd7ec6ba8b186979f8197",
         "tools/test_check_flags.py": "9cad8a1921915c3d64a0c2b639359a3dd00a2ca898befa4b2142c6fa84e07c18",
-        "tools/test_check_ui.py": "704b94da8fb72757f4e370b96deaa60db152d74bb718b967b4bae10cb2909050",
-        "tools/test_master_data.py": "ff3a0501083fba664a482a48f260e9cc602aa257e14e304558e23b7add494aab",
+        "tools/test_check_ui.py": "2cc1ebe7c331943ab9f8e4f67ec27839b7b70852c318254d5d115b550cf7d344",
+        "tools/test_master_data.py": "8409cc1ee5f2ee27bcaed484021752a4df3f89f44f43e6ab39839884baff7fc5",
         "tools/test_world.py": "9cece98b39e562c3f78b13600e351f836899f4e9417cbc9eb2b2bc2aad8e67de",
         "tools/world.py": "b6d33f5f06393724503f8491140ceb097f99a1eca2c3905fa2928d2125e6ee55"
       }
@@ -29196,18 +29206,61 @@
           "file": "tools/check_combat_assets.py",
           "symbol": "catalog",
           "kind": "read"
+        },
+        {
+          "file": "tools/check_combat_assets.py",
+          "symbol": "visual_errors",
+          "kind": "call"
         }
       ],
       "tests": [
         "tools/test_check_combat_assets.py",
         "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs"
       ],
-      "notes": "Unity Text の登録・参照・継承の検査と PlayMode の読込を確認。出荷用バンドルは別途確認する。",
+      "notes": "登録・参照・継承に加え、召喚外見の描画と骨、番人の再生制御と発射点を確認する。モデル内のサブアセットと出荷用バンドルは別途確認する。",
       "verification_hashes": {
         "Assets/Tests/PlayMode/AssetPromotionPlayTests.cs": "75df47c544e1775499314ccf4c7d82f55caff2c50cddbf6ed599336846a16781",
         "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
-        "tools/check_combat_assets.py": "e4276e52c3157612ad38d0cc016e47180a5c81e4843f3a8aff57a094aec20c7b",
-        "tools/test_check_combat_assets.py": "acee7379aaca778d9608a684765a7f6ae49f4d915ea9f2a518b02e1745033e04"
+        "tools/check_combat_assets.py": "2b9b77c726ea7ce00a46c68ccbb1a576e0e1b3aa5fba4692a2447090546ee642",
+        "tools/test_check_combat_assets.py": "57a28885531fa3c0aaec0c7b47005e31915d7fa7d5feadd62db1a590dae96828"
+      }
+    }
+  },
+  {
+    "feature": "Authoring3D",
+    "path": {
+      "key": "verify-ui-button-actions",
+      "title": "名前付きボタンの登録を照合し、戦闘準備の決定・キャンセル・再表示を試す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/cave.py",
+          "symbol": "main",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/check_ui.py",
+          "symbol": "check",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_ui.py",
+          "symbol": "button_handlers",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "tools/test_check_ui.py",
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs"
+      ],
+      "notes": "対象の UXML と C# を照合し、戦闘準備は PlayMode の仮想ゲームパッドとマウスで操作して探索入力への復帰を確認する。",
+      "verification_hashes": {
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "5b93da9b3438d52b3ca325fdc9c5f95362142bbdf2b1199d5bb47946ac159326",
+        "tools/cave.py": "2b8a3e8ad9be84c26f18fe650319350aef738b03b29e9cbebade8a78adb8d66d",
+        "tools/check_ui.py": "3b8077c062452eef9380e02baa92ac5cc391db80b8e1978c4ec7ab765cbb5fdb",
+        "tools/test_check_ui.py": "2cc1ebe7c331943ab9f8e4f67ec27839b7b70852c318254d5d115b550cf7d344"
       }
     }
   }

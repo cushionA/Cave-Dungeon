@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import check_combat_assets as combat
-from check_authoring import records
+from check_authoring import records, ref
 from check_ui import guid
 
 
@@ -28,14 +28,19 @@ def direct(path, role):
 BOLT = direct(ATTACK, "projectilePrefabReference")
 ACTOR = direct(SCENE, "prefabReference")
 BODY = direct(SCENE, "visualPrefabReference")
+SENTINEL = re.search(r"m_GUID: (\w+)\n    m_Address: combat/summon/cave-sentinel-body", (ROOT / GROUP).read_text())[1]
+SKIN = DATA / "FieldRoute/EngineerHi3D/Prefabs/EngineerChief.prefab"
 
 
 class CombatAssetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         text = (ROOT / GROUP).read_text()
-        cls.prefabs = {key: path.relative_to(ROOT) for path in (ROOT / DATA).rglob("*.prefab")
-                       if (key := guid(path)) and key in text}
+        assets = combat.asset_paths(ROOT)
+        cls.prefabs = {key: path.relative_to(ROOT) for key, path in assets.items()
+                       if path.suffix == ".prefab" and key in text}
+        cls.dependencies = {key: assets[key].relative_to(ROOT) for path in (cls.prefabs[SENTINEL], cls.prefabs[BODY], SKIN)
+                            for key in re.findall(r"guid: (\w+)", (ROOT / path).read_text()) if key in assets}
 
     def test_project_assets_and_scene_instances(self):
         report = combat.check(ROOT)
@@ -49,7 +54,7 @@ class CombatAssetTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        for path in [SETTINGS, GROUP, SCHEMA, SCENE, ATTACK, *self.prefabs.values(),
+        for path in [SETTINGS, GROUP, SCHEMA, SCENE, ATTACK, *self.prefabs.values(), *self.dependencies.values(),
                      Path("Assets/MyAsset/Runtime/Character/CharacterActor3D.cs")]:
             (self.root / path).parent.mkdir(exist_ok=True, parents=True)
             for file in [path, Path(str(path) + ".meta")]:
@@ -222,6 +227,69 @@ class CombatAssetTests(unittest.TestCase):
         (self.root / SCENE).write_bytes(original)
         self.change(SCENE, "m_AssetGUID: " + BODY, "m_AssetGUID: " + ACTOR)
         self.assertIn("visualPrefabReference", self.errors())
+
+    def test_sentinel_needs_its_visual_even_when_another_species_already_uses_the_asset(self):
+        original = (self.root / SCENE).read_bytes()
+        self.change(SCENE, "m_AssetGUID: " + SENTINEL, "m_AssetGUID: " + BODY)
+        self.assertIn("ShotAnchor", self.errors())
+        (self.root / SCENE).write_bytes(original)
+        self.change(SCENE, "m_AssetGUID: " + SENTINEL, "m_AssetGUID: ''")
+        self.assertIn("visualPrefabReference", self.errors())
+
+    def test_sentinel_needs_playback_and_active_direct_children(self):
+        path = self.prefabs[SENTINEL]
+        docs = list(records((ROOT / path).read_text()))
+        display = next(d.kind for d in docs if d.kind in ("MeshRenderer", "SkinnedMeshRenderer"))
+        for kind in ["CharacterAnimationController", "Animator", display]:
+            with self.subTest(kind=kind):
+                shutil.copyfile(ROOT / path, self.root / path)
+                doc = next(d for d in docs if d.kind == kind)
+                self.change(path, doc.text, doc.text.replace("m_Enabled: 1", "m_Enabled: 0"))
+                errors = self.errors()
+                self.assertIn(kind, errors)
+                self.assertIn(path.as_posix(), errors)
+        shutil.copyfile(ROOT / path, self.root / path)
+        controller = next(d.fields["m_Controller"] for d in docs if d.kind == "Animator")
+        self.change(path, controller, controller.replace("fileID: " + ref(controller)[0], "fileID: 9100001"))
+        self.assertIn("m_Controller", self.errors())
+        for name in ["ShotAnchor", "Body"]:
+            node = next(d for d in docs if d.fields.get("m_Name") == name)
+            for old, new in [(f"m_Name: {name}", "m_Name: Renamed"), ("m_IsActive: 1", "m_IsActive: 0")]:
+                with self.subTest(name=name, change=old):
+                    shutil.copyfile(ROOT / path, self.root / path)
+                    self.change(path, node.text, node.text.replace(old, new))
+                    self.assertIn(name, self.errors())
+
+    def test_visual_renderer_needs_a_mesh_and_material_assets(self):
+        for key in [BODY, SENTINEL]:
+            path = self.prefabs[key]
+            docs = list(records((ROOT / path).read_text()))
+            renderer = next(d for d in docs if d.kind in ("MeshRenderer", "SkinnedMeshRenderer"))
+            mesh = next(d for d in docs if d.owner == renderer.owner and "m_Mesh" in d.fields)
+            material = next(combat.rows(renderer.text, "m_Materials")).strip()
+            for field, value in [("m_Mesh", mesh.fields["m_Mesh"]), ("m_Materials", material)]:
+                with self.subTest(key=key, field=field):
+                    shutil.copyfile(ROOT / path, self.root / path)
+                    self.change(path, value, "{fileID: 0}")
+                    self.assertIn(field, self.errors())
+            shutil.copyfile(ROOT / path, self.root / path)
+            if dependency := self.dependencies.get(ref(material)[1]):
+                (self.root / dependency).unlink()
+                self.assertIn("m_Materials", self.errors())
+                shutil.copyfile(ROOT / dependency, self.root / dependency)
+
+    def test_skin_accepts_a_rig_and_requires_local_bones(self):
+        path = self.prefabs[BODY]
+        skin = next(d for d in records((ROOT / SKIN).read_text()) if d.kind == "SkinnedMeshRenderer")
+        shutil.copyfile(ROOT / SKIN, self.root / path)
+        self.assertEqual("", self.errors())
+        for name, value in [("m_RootBone", skin.fields["m_RootBone"]),
+                            ("m_Bones", next(combat.rows(skin.text, "m_Bones")).strip()),
+                            ("m_Mesh", skin.fields["m_Mesh"])]:
+            with self.subTest(name=name):
+                shutil.copyfile(ROOT / SKIN, self.root / path)
+                self.change(path, skin.text, skin.text.replace(value, "{fileID: 0}"))
+                self.assertIn(name, self.errors())
 
     def test_ignores_unrelated_fields_and_empty_overrides_but_checks_assigned_override(self):
         text = """%YAML 1.1
