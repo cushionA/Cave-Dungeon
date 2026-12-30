@@ -1,14 +1,22 @@
 # System: BacktrackReward
 Section: 3 — 世界の広がり
 
-## 責務
+## 3Dで再訪する動機
+
+装備や探索で得た能力を使い、以前は通れなかった道を開く。3Dでは [恒久能力の取得](../../Assets/MyAsset/Runtime/World/PermanentAbilityReward3D.cs) と装備から現在の能力を求め、[通路を再評価する](GateSystem.md#3d遠征の一時能力ゲート)。装備を外す前後と再入場時の違いは [通路の試験](../../Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs) で確認できる。
+
+[共通の報酬管理](../../Assets/MyAsset/Core/World/Backtrack/BacktrackRewardManager.cs) は報酬IDごとに回収を記録し、[マーカーの判定](../../Assets/MyAsset/Core/World/Backtrack/BacktrackMapMarker.cs) は能力と回収状況を区別する。[3D地図のピン](MapSystem.md#3d遠征のマップピン) はプレイヤーが置く。能力取得時に再訪先を自動表示する案は [回収済みの扱い](ExpeditionClassAudit.md#探索挑戦ゲート) を含めて未接続。
+
+## 提案｜隠し報酬と地図表示の初期案
+
+### 責務
 新能力獲得後に過去エリアへ戻ることで発見できる隠し報酬を管理する。能力ゲートで塞がれた報酬の追跡、マップ上のマーカー表示、回収状態の永続化を担う。
 
-## 依存
+### 依存
 - 入力: MapSystem（ミニマップ、エリア情報）、EquipmentSystem（AbilityFlag）、GateSystem（AbilityGate再評価）、SaveSystem（回収状態永続化）
 - 出力: OnBacktrackRewardAvailable, OnBacktrackRewardCollected イベント → MapSystem（マーカー更新）、UISystem（通知）
 
-## コンポーネント構成
+### コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
@@ -17,9 +25,9 @@ Section: 3 — 世界の広がり
 | BacktrackRewardTable | エリアごとのバックトラック報酬定義 | No (ScriptableObject) |
 | BacktrackRewardPickup | ワールド上の報酬インタラクトオブジェクト | Yes |
 
-## インタフェース
+### インタフェース
 
-### GameManager.Events.OnAbilityAcquired → BacktrackRewardManager
+#### GameManager.Events.OnAbilityAcquired → BacktrackRewardManager
 - 新能力獲得時に全BacktrackEntryを再評価
 - 新たにアクセス可能になった報酬を通知
 ```csharp
@@ -29,16 +37,16 @@ GameManager.Events.OnAbilityAcquired += (AbilityFlag newAbility) =>
 };
 ```
 
-### BacktrackRewardManager → MapSystem
+#### BacktrackRewardManager → MapSystem
 - アクセス可能な未回収報酬をマップマーカーとして表示
 - 報酬回収後にマーカーを「回収済み」に変更
 - 能力獲得前は非表示（存在を知らない）
 
-### BacktrackRewardManager → SaveSystem
+#### BacktrackRewardManager → SaveSystem
 - ISaveable実装で回収済み報酬リストを永続化
 - マップローカルフラグとして各エリアの回収状態を管理
 
-### BacktrackRewardManager → GameManager.Events
+#### BacktrackRewardManager → GameManager.Events
 ```csharp
 // 新たにアクセス可能になった報酬を通知
 GameManager.Events.OnBacktrackRewardAvailable?.Invoke(rewardId, requiredAbility);
@@ -47,7 +55,7 @@ GameManager.Events.OnBacktrackRewardAvailable?.Invoke(rewardId, requiredAbility)
 GameManager.Events.OnBacktrackRewardCollected?.Invoke(rewardId);
 ```
 
-## データフロー
+### データフロー
 
 ```
 プレイヤーが新能力を獲得（例: 滑空）
@@ -69,9 +77,9 @@ GameManager.Events.OnBacktrackRewardCollected?.Invoke(rewardId);
         → SaveSystem: 状態保存
 ```
 
-## データ構造
+### データ構造
 
-### BacktrackRewardTable (ScriptableObject)
+#### BacktrackRewardTable (ScriptableObject)
 ```csharp
 [CreateAssetMenu(menuName = "Game/World/BacktrackRewardTable")]
 public class BacktrackRewardTable : ScriptableObject
@@ -85,7 +93,7 @@ public class BacktrackRewardTable : ScriptableObject
 }
 ```
 
-### BacktrackRewardData (Serializable)
+#### BacktrackRewardData (Serializable)
 ```csharp
 [System.Serializable]
 public struct BacktrackRewardData
@@ -106,7 +114,7 @@ public struct BacktrackRewardData
 }
 ```
 
-### BacktrackRewardManager (Pure Logic)
+#### BacktrackRewardManager (Pure Logic)
 ```csharp
 public class BacktrackRewardManager : ISaveable
 {
@@ -131,7 +139,7 @@ public class BacktrackRewardManager : ISaveable
 }
 ```
 
-### BacktrackRewardChecker (Pure Logic)
+#### BacktrackRewardChecker (Pure Logic)
 ```csharp
 public class BacktrackRewardChecker
 {
@@ -143,7 +151,7 @@ public class BacktrackRewardChecker
 }
 ```
 
-### BacktrackRewardPickup (MonoBehaviour)
+#### BacktrackRewardPickup (MonoBehaviour)
 ```csharp
 public class BacktrackRewardPickup : MonoBehaviour
 {
@@ -160,7 +168,7 @@ public class BacktrackRewardPickup : MonoBehaviour
 }
 ```
 
-## 報酬種別ごとの処理
+### 報酬種別ごとの処理
 
 | 種別 | 付与処理 | 既存システム連携 |
 |------|---------|-----------------|
@@ -170,7 +178,7 @@ public class BacktrackRewardPickup : MonoBehaviour
 | Shortcut | GateRegistry.Open(gateId) | GateSystem |
 | Lore | UIにテキスト表示（コレクション登録） | UISystem |
 
-## 機能分解
+### 機能分解
 
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
@@ -180,7 +188,7 @@ public class BacktrackRewardPickup : MonoBehaviour
 | BacktrackReward_MapIntegration | マップマーカー表示/更新（アクセス可能/回収済み） | EditMode | Medium |
 | BacktrackReward_Pickup | ワールド上のインタラクトオブジェクト制御 | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - **メトロイドヴァニアの核心**。新能力獲得→過去エリア再訪→新発見のループがコアループの一部
 - AbilityOrbを回収すると新能力が得られ、それにより更に別のバックトラック報酬が解放される連鎖が可能
 - BacktrackRewardTableはエリアごとにScriptableObjectで定義。レベルデザイナーがInspectorで編集可能

@@ -1,11 +1,17 @@
 # System: AdvancedAITemplates
 Section: 4 — エンドコンテンツ
 
-## 責務
+## 遠征で戦術を再利用する範囲
+
+[シスターの戦術画面](../ui/CompanionAISettings.md) で設定を編集し、[遠征用の設定](../../Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs) を保存する。局面に合う戦術を選ぶ発想は引き継ぐ。[テンプレートの自動推薦](ExpeditionClassAudit.md#混乱戦術召喚) は保留中で、以下の保存形式と推薦画面は初期の設計案。
+
+## 提案｜テンプレートの保存と推薦
+
+### 責務
 AIルールのテンプレート管理。既存 PresetManager / CompanionAIConfig を拡張し、
 カテゴリ分類・タグ付け・状況別推薦を提供する。
 
-## 依存
+### 依存
 - 入力:
   - `PresetManager` (Section 2) — 既存プリセット管理。AIPreset / CompanionAIConfig の保存・読込
   - `RuleEditorLogic.BuildConfig()` (Section 2) — CompanionAIConfig の生成
@@ -15,28 +21,28 @@ AIルールのテンプレート管理。既存 PresetManager / CompanionAIConfi
   - テンプレート適用 → `CompanionAIConfig` を仲間AIに反映
   - `GameEvents.OnCustomRulesChanged` — テンプレート適用後にAIルール変更を通知
 
-## 旧設計からの変更点
+### 旧設計からの変更点
 
-### PresetManager との関係整理
+#### PresetManager との関係整理
 - 旧設計: `AITemplateManager` が独自の `AITemplateData` リストを管理（PresetManager と重複）
 - **新設計**: `AITemplateManager` は `PresetManager` を内部で使用し、メタ情報（カテゴリ・タグ）を `AITemplateData` で管理
 - `AITemplateData.config` フィールドが既存 `CompanionAIConfig` をそのまま内包
 - PresetManager の `AIPreset.config` と `AITemplateData.config` は同じ型
 
-### ImportExport の除外
+#### ImportExport の除外
 - 旧設計: `AITemplates_ImportExport` を4つ目の機能として定義
 - **新設計**: 除外。将来のオンライン共有は別セクションで検討。現時点では YAGNI
 
-## コンポーネント構成
+### コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | AITemplateManager | テンプレートの保存・読込・一覧・削除（ISaveable） | No |
 | AITemplateSuggester | 状況に応じたテンプレートの推薦 | No (static class) |
 
-## データ構造
+### データ構造
 
-### AITemplateData (Common_Section4 で定義)
+#### AITemplateData (Common_Section4 で定義)
 
 実装は`Assets/MyAsset/Core/AI/Templates/AITemplateData.cs`。型別ファイルへの移動後も、型名・`Game.Core` namespace・データ定義は維持する。
 
@@ -55,7 +61,7 @@ public struct AITemplateData
 }
 ```
 
-### AITemplateManager (Pure Logic, ISaveable)
+#### AITemplateManager (Pure Logic, ISaveable)
 ```csharp
 /// <summary>
 /// AIテンプレートの管理。
@@ -107,7 +113,7 @@ public class AITemplateManager : ISaveable
 }
 ```
 
-### AITemplateSuggester (Static Pure Logic)
+#### AITemplateSuggester (Static Pure Logic)
 ```csharp
 /// <summary>
 /// 現在の戦闘状況に適したテンプレートを推薦する。
@@ -133,9 +139,9 @@ public static class AITemplateSuggester
 }
 ```
 
-## インタフェース
+### インタフェース
 
-### システム間接続点
+#### システム間接続点
 
 | 接続先 | 方式 | 用途 |
 |--------|------|------|
@@ -144,7 +150,7 @@ public static class AITemplateSuggester
 | GameEvents.OnCustomRulesChanged | R3 Observable発火 | テンプレート適用後のAI更新通知 |
 | SaveManager.Register() | メソッド呼び出し | テンプレートリスト永続化 |
 
-## 機能分解
+### 機能分解
 
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
@@ -152,7 +158,7 @@ public static class AITemplateSuggester
 | AITemplates_ApplyRevert | テンプレート適用・元のAIに戻す・GameEvents連携 | EditMode | High |
 | AITemplates_Suggester | 状況別テンプレート推薦（ボス戦/雑魚/低HP判定） | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - テンプレートの核は CompanionAIConfig（Section 2 で完成済み）。新しいデータ構造を作らない
 - PresetManager の既存プリセット → AITemplateData への変換は `ImportFromPresetManager()` で一括対応
 - システムテンプレート（authorName="System"）はゲーム開始時に 5-10 種プリインストール

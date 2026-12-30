@@ -312,6 +312,10 @@ namespace Game.Tests.PlayMode
             Submit(DialogButton("即時行動"));
             Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(button => button.text == "レバーを引く"),
                 "レバーがつながっていないシスターには出さない");
+            Button explosive = DialogButton("爆発物を撃つ");
+            Assert.IsFalse(explosive.enabledInHierarchy);
+            Assert.IsTrue(explosive.parent.focusable);
+            Assert.That(explosive.parent.tooltip, Does.Contain("射撃と爆発物"));
         }
 
         [UnityTest]

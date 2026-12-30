@@ -1,5 +1,7 @@
 # Common Design: Section 3 — 世界の広がり
 
+世界を広げる初期計画。ボスのフェーズ変化や再訪を引き継ぐ。[3Dの召喚](SummonSystem.md) は探索編成と増援を分ける。属性扉は [接続を検討する案](ElementalGate.md)。以下は初期の型と接続例。
+
 ## 共通インターフェース
 
 ### IPhaseTransitionTarget

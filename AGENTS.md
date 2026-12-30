@@ -35,6 +35,8 @@
 | 保存・転移・区画遷移 | [保存と転移の設計](designs/systems/SaveSystem.md) | [3D転移の実装](Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)、[3D転移テスト](Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs) |
 | シーン・プレハブ・仮素材 | [シーン作業ガイド](Assets/Scenes/CLAUDE.md)、[アセット規約](.claude/rules/asset-workflow.md)、[テンプレート利用規約](.claude/rules/template-usage.md) | 対象のシーンとプレハブ、[遠征モックの操作・検証記録](docs/reports/experiments/2026-11-25_expedition-mock-3d.md) |
 
+制作時は [3D素材の基準](.claude/rules/asset-workflow.md#3d素材の基準) と [資料の適用範囲](docs/wiki/開発ワークフロー.md#制作資料の読み分け) を確認します。旧2Dの寸法や未実装の提案は現行3Dの受入条件に含めません。
+
 予定機能の接続状況は、対象ブランチのコードとテストを [機能経路の記録](designs/call-paths.json) と照合します。移動の基準は [CharacterMotor3D](Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs) と CharacterController です。旧試作の設定や記録は、明示的に過去版を調べる場合だけ参照します。設計と実装が食い違う場合は、対象ブランチのテストと新しい仕様を確認し、今回守る挙動を明確にします。
 
 ## Unityとパッケージの資料

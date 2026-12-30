@@ -6,11 +6,15 @@ Section: 1 — MVP
 
 遠征の戦闘準備では、同じシーンで現在のセーブを扱える依頼元が一つあるときに「依頼」タブを表示する。依頼元は有効化・無効化時に登録を更新し、依頼の内容はタブを開いたときに読む。準備画面を開いたまま依頼元が切り替わると、タブと表示内容も切り替わる。[戦闘準備画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
 
-## 依存
+[HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) と [戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs) はどちらも UI Toolkit の `UIDocument` を使う。HP・MPや連携の待ち時間を戦いながら読めるようにする目的を引き継ぐ。現在の [常時表示](#3d遠征の常時表示) と [メニュー](#3d遠征のメニュー) は下記を参照。
+
+## 履歴｜HUDとメニューを分ける初期案
+
+### 依存
 - 入力: DataContainer（HP/MP/スタミナ）、CurrencySystem、MapSystem
 - 出力: UI表示更新
 
-## コンポーネント構成
+### コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | HUDController | 常時表示UIの管理 | Yes |
@@ -24,7 +28,7 @@ Section: 1 — MVP
 | ShopScreen | ショップUI | Yes |
 | LevelUpScreen | レベルアップ振り分けUI | Yes |
 
-## HUDレイアウト
+### HUDレイアウト
 ```
 ┌─────────────────────────────────────────────────────┐
 │ [HP████████░░]  [MP████░░░░]  [STA████████]         │
@@ -37,11 +41,11 @@ Section: 1 — MVP
 └─────────────────────────────────────────────────────┘
 ```
 
-## UI Toolkit vs uGUI
+### UI Toolkit vs uGUI
 - HUD（常時更新）: uGUI（パフォーマンス優先）
 - メニュー画面: UI Toolkit（レイアウト柔軟性優先）
 
-## 機能分解
+### 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | HP/MP/スタミナバー | プレイヤー・仲間のステータス表示 | PlayMode | High |
@@ -52,7 +56,7 @@ Section: 1 — MVP
 | 装備変更画面 | 武器/盾/コア変更UI | PlayMode | Medium |
 | ダメージ数字表示 | ヒット時のフローティングダメージ | PlayMode | Low |
 
-## 設計メモ
+### 設計メモ
 - UIシーンはAdditive Loadでゲームシーンに重畳
 - HPバーの更新はイベント駆動（毎フレームポーリングしない）
 - スタミナバーは変動が速いため、SmoothDampで滑らかに追従

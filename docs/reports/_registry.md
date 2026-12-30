@@ -65,6 +65,8 @@
 
 ### experiments/
 
+- [2026-12-30 3D遠征の仕様と動作確認](experiments/2026-12-30_3d-spec-verification.md)
+
 - [2026-12-27 遠征の操作と武器魔法の試遊](experiments/2026-12-27_expedition-combat.md)
 
 - [2026-12-26 3D遠征の試遊　移動と同時押し、全機能の確認](experiments/2026-12-26_3d-playtest.md)

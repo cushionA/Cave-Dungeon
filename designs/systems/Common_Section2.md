@@ -1,5 +1,7 @@
 # Common: Section 2 — AI・仲間・連携
 
+仲間と連携の初期計画。シスターの戦術と連携を引き継ぐ。[3Dの個体AI](AIDataFlow3D.md) と [支援の発動](CoopAction.md) で現在の接続を確認する。以下は初期の型と接続例。
+
 ## 概要
 Section 2で追加される8システム（AICore, CompanionAI_Basic, EnemySystem, MagicSystem, CoopAction, AIRuleBuilder, GateSystem, CooldownReward）にまたがる共通要素。
 

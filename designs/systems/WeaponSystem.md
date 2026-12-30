@@ -84,7 +84,9 @@ public class WeaponHolder : MonoBehaviour, IAbility
 
 ## コンボシステム詳細
 
-### isAutoChain の動作
+以下の自動遷移・通常コンボ・攻撃フローは初期案。3Dで使う [攻撃データ](../../Assets/MyAsset/Core/Combat/AttackMotionData.cs) と [連撃の受付](#3d遠征の剣の連撃と固有技) を参照する。
+
+### 提案｜isAutoChain の動作
 ```
 [モーション0: motionValue=0.3, isAutoChain=true]   ← 入力なしで自動遷移
     ↓ (自動)
@@ -93,13 +95,13 @@ public class WeaponHolder : MonoBehaviour, IAbility
 [モーション2: motionValue=1.5, isChainEndPoint=true] ← チェーン終端（大技）
 ```
 
-### 通常コンボ（isAutoChain=false）
+### 提案｜通常コンボ（isAutoChain=false）
 ```
 [弱1: inputWindow=0.4s] → (弱入力) → [弱2: inputWindow=0.4s] → (弱入力) → [弱3]
                          → (強入力) → [派生強1]
 ```
 
-### 攻撃フロー
+### 提案｜攻撃フロー
 ```
 1. RequestAttack(inputType)
 2. ComboTracker.GetNextMotion(inputType) → AttackMotionData or null
@@ -180,7 +182,7 @@ public class AttackMover
    - Shield skill → 盾の攻撃力
 ```
 
-## 機能分解
+## 提案｜MVPの機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | 弱攻撃チェーン | lightAttacks配列を順に実行 | PlayMode | High |
@@ -196,7 +198,7 @@ public class AttackMover
 | 飛翔体発射 | ProjectileConfig設定に基づく弾発射 | PlayMode | Medium |
 | ヒット数制限 | 対象数と、対象ごとの命中回数・間隔を制御 | EditMode / PlayMode | Medium |
 
-## 設計メモ
+## 履歴｜MVPの設計メモ
 - 参考コードのWeaponAbillity.csを大幅リビルド。ActType enumの冗長な分岐を排除
 - isCombo → isAutoChain にリネーム（意味を明確化）
 - 攻撃モーションはすべてAttackMotionData配列で統一管理

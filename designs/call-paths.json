@@ -4462,7 +4462,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。\n発射待ちを含めた更新内の接触時刻順で処理し、同時だけ発射登録順。射手死亡と発射・寿命と被弾の前後も切り分ける。回避無敵への貫通は残数を維持し、命中派生は自然終了と同じ更新まで受け付ける。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 60件、PlayMode.IbQaouVV 43件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 60件、PlayMode.T8YUI0Re 43件成功。\n2026-12-24 東橋の試遊調整。通常弾の追尾強度の毎秒変化量を飛行へ渡す。隊長の初速時の強度6、変化量−8。通常射手は変化なし。\n2026-12-24 東橋の試遊記録06。対象選択後の発射時に実弾と同じ初回接触を予測し、同じ身体に当たりそうな副弾だけを控える。東橋の敵射手のみ有効。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で126件成功。\n2026-12-24 東橋の試遊記録07。手動で印を付けた攻撃魔法で、射出前に倒れた印だけ死亡地点へ直進。出現と発射の待機中も射出口と追加弾の角度を反映する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で202件成功。\n発射待ちを含めた更新内の接触時刻順で処理し、同時だけ発射登録順。射手死亡と発射・寿命と被弾の前後も切り分ける。回避無敵への貫通は残数を維持し、命中派生は自然終了と同じ更新まで受け付ける。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n追加試験 MultiLockProjectile3D_AiLosesOneOfThreeMarksBeforeRelease_FiresOncePerSurvivor では、AIが印を付けた3体のうち発射前に失効した1体を除き、残り2体だけに1発ずつ命中した（a47b4c90、Unity 6000.7.0f1、Linux）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
@@ -4475,7 +4475,7 @@
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "c5e6b2bd53e5847249cc661a2cef65ff5791bb592238fcd3f4df39bfd598def0",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "3b2604ca11ded034801d6cff45299f04a8cb36c9f28ae7597c20e6e1e1ef41d3",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "400d08899db75a1adfe67932a1d400b8262998492a346a3f2f0ae3441ce27a87",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "aa78df9791427a35dfbf3794e5cc83140a70db361db8bc1f42ca4700e60172d4",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "586096aff5ab4a8ffb83d8d87b9e62b4ae9d48cc9d146dc833c514496a688cf2",
@@ -8102,7 +8102,8 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
       "notes": "公開APIで発令した集合は、同室の指揮官の権限と発令者の登録世代を固定更新ごとに確認する。指揮官を観測・攻撃対象や移動担当に追加せず、登録済み召喚の移動、再登録・身体無効化・別室移動による旧号令の失効と、騎士の集合を検証した。配布シーンのAI自動発令と個体別応答は別経路。2026-12-01、Unity 6000.6.8f1 Play Mode。562e51e では発令成功後も召喚が動かず新規回帰が失敗。33a3066 では遭遇、号令入力、集団戦シーン、遠征モックの26件すべて成功、失敗・スキップ0。実行ID: goal-feature-db-sol-rally-commander-red/PlayMode.LnFVzBV1、goal-feature-db-sol-rally-commander-green/PlayMode.spMIT69D。 実シーンの開始集合を統合後、既存回帰も再実行。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはRally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはAuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally、Rally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはRally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent。 cde515b（PlayMode.XPF1H3hS）の同じ試験本体と観測・接近処理の証跡を参照する。統合後の遭遇試験差分は直進弾とガード結果の照合のみ。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 80件成功。",
       "verification_hashes": {
@@ -8111,7 +8112,8 @@
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "d952c39a3fb1d619236b86e41d54341ef33ec081906ea4a36f4ac4d719b1831b",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6519d31e5e9bef015ae861abb180cb10e5af3611fb17df8480b8c65a98afe264"
       }
     }
   },
@@ -13563,7 +13565,7 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "F／十字キー下の短押しで発令し、長押しして離すと号令枠を送る。標的の世代と遮蔽、または実在する床のコライダーを照合する。対象消失・離脱時に任務を解き、無効な入力では直前の有効指示を維持する。 Unity 6000.6.8f1でPlayerFieldOrderInput3DPlayTests 2件、EncounterCombat3DPlayTests 2件、GroupBattle3DScenePlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、GamepadFieldOrder_MapChangeCancelsAndFocusUsesTheRightStick、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt、OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments。 別の検証記録。1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt、OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments。 20f35f6の65件に続き、同じソースの304afbbで不足していた入口を再確認した。Unity 6000.6.8f1 PlayMode 5件成功。実行ID: goal-feature-db-sol-pr226-evidence-complement/PlayMode.xOEF2sbh。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_KeyboardRally_ReportsTheAssignedActorsGeneration。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。号令入出力の段をBeginFieldOrderとReleaseFieldOrderに合わせ、入力と集団戦のPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 100件成功。",
+      "notes": "F／十字キー上の短押しで発令し、移動方向を入れずに長押しして離すと号令枠を送る。移動方向を指定した長押しはシスターの戦術モード切替に使う。標的の世代と遮蔽、または実在する床のコライダーを照合する。対象消失・離脱時に任務を解き、無効な入力では直前の有効指示を維持する。 Unity 6000.6.8f1でPlayerFieldOrderInput3DPlayTests 2件、EncounterCombat3DPlayTests 2件、GroupBattle3DScenePlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、GamepadFieldOrder_MapChangeCancelsAndFocusUsesTheRightStick、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt、OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments。 別の検証記録。1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt、OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments。 20f35f6の65件に続き、同じソースの304afbbで不足していた入口を再確認した。Unity 6000.6.8f1 PlayMode 5件成功。実行ID: goal-feature-db-sol-pr226-evidence-complement/PlayMode.xOEF2sbh。該当ケースはKeyboardFieldOrder_TapIssuesAndHoldCycles_RespectingCoverAndTheSelectedFloor、OrderReceipt3D_KeyboardRally_ReportsTheAssignedActorsGeneration。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。号令入出力の段をBeginFieldOrderとReleaseFieldOrderに合わせ、入力と集団戦のPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 100件成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
@@ -13911,9 +13913,10 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "V／十字キー上で発動し、同一シーンの騎士とシスターを照合する。初回とクールタイム明けは無料、待機中の再使用はMPを消費する。発動中の重複と古い入力を拒否し、終了後は追従へ戻る。 Unity 6000.6.8f1でCompanionController3DPlayTests 2件、PlayerCooperationInput3DPlayTests 2件が成功。 遠征の戦闘準備で所持している支援を選び、支援別のクールタイムと共用MPを使う経路はequip-and-cast-native-3d-cooperationで検証した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 51件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 51件成功。",
+      "notes": "V／十字キー右で発動し、同一シーンの騎士とシスターを照合する。初回とクールタイム明けは無料、待機中の再使用はMPを消費する。発動中の重複と古い入力を拒否し、終了後は追従へ戻る。 Unity 6000.6.8f1でCompanionController3DPlayTests 2件、PlayerCooperationInput3DPlayTests 2件が成功。 遠征の戦闘準備で所持している支援を選び、支援別のクールタイムと共用MPを使う経路はequip-and-cast-native-3d-cooperationで検証した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 51件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 51件成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "71b3c6c32c8aa875fa597464d7423c141589619cecacea14b21ca72f9721ceab",
         "Assets/MyAsset/Core/AI/Coop/CoopCooldownTracker.cs": "e9cf5933ddae7fd7d56b540555649085da4977da37075d6522b1d62d50a79cab",
@@ -13925,7 +13928,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "660264cd80405fa9271f9a6c3f2ea542bd9f1584bba6f298abe21cc22263445a"
       }
     }
   },
@@ -13986,7 +13990,8 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
       "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 60件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 60件成功。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR でシスターの戦術実行を確認。編集試験6件では、標的と行動の判定間隔の大小、入力順、負値の補正を変え、保存前の表示・適用・再編集が一致した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。",
       "verification_hashes": {
@@ -13999,7 +14004,8 @@
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "3449e0b6fb44a02dcb85ba33d681448d47ae0cc60c2443ec37a2a8ab99450601",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "49d894b78094915dbb49dc8824459af249a2164eb1fb3bafe3966acfa3e0fdca",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "ec03a4847def7326895ff7e292c9b033d8f130a108f09f6ae1c1ffbc075fa0d7",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "660264cd80405fa9271f9a6c3f2ea542bd9f1584bba6f298abe21cc22263445a"
       }
     }
   },
@@ -21580,7 +21586,7 @@
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
       "key": "notify-full-inventory-at-authored-expedition-consumable-supplies",
-      "title": "開始地点の回復薬・火炎瓶を1個も受け取れないとき、操作した騎士に満杯を通知する",
+      "title": "野営地の回復薬・火炎瓶の受取数を保存し、空き不足で1個も入らないときに通知する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -21589,6 +21595,16 @@
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
           "symbol": "Healing draught supplies / Ember flask supplies",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "Healing draught supplies / Ember flask supplies",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.FindInteractionTarget",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
@@ -21601,9 +21617,34 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.WorldItems / Saves",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
           "symbol": "InventoryManager.Add",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Loaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs",
+          "symbol": "ConsumablePickup3D.OnSaveLoaded / RefreshSupply",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.GetRemaining",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
@@ -21618,18 +21659,29 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
       ],
-      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 39件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 39件成功。",
+      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 39件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 39件成功。\n2026-12-30 Unity 6000.7.0f1（Linux）。通常遠征と暁鐘遠征の回復薬3個・火炎瓶2個は、配置IDごとに受け取った数を保存する。StarterSupplies_BothWorlds_HaveStableReceiptsAndInteractionTargets で両シーンで騎士の操作対象への登録、操作イベントの接続先、補給品の定義と配置IDを検査。StarterSupplies_LoadAnotherSlot_RestoresOnlyUnclaimedStock で一部取得時の保存枠切替、StarterSupplies_RestAndResumeTwice_KeepsReceiptsAfterSpending で消費前後の再開、AuthoredMockMerchant_ReopeningSlotDoesNotReplenishSoldDraughts で売り切った後の再開を確認。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "3900d765f645f74c73d4524081358afad8a3509b9e707b93eaba7be5ee9765fa",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "7cf446f8ac53e828c0f1592f8ae6c449cec2c15351a538e9d216f50681581a1d",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs": "19c8ba42e442ac28babf976a3d1d4280bec1a02f5ed8a25514f7bdf49809ca7a",
+        "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs": "246d5a2ce8d61b00a3197ea7a14c3c50e119e493810ec3b28e6bf772331a6eb0",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
+        "Assets/MyAsset/Runtime/GameManager.cs": "16e92ce8a914b714495924833caa1b00571b3059d35dbfc5372bc8d6eeb2ec45",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "7605fd12b3edb997736bb750444a68847df09f9758a79e60189fe14d9da22388",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "e444c0f13d190e09929e8749760d4a2826efe79682f89e606e662a50ad6f62cc",
+        "Assets/Scenes/LongExpedition3D.unity": "483cb1465aac3ccfd0b8cd48598c9e94b60a69a64f6f4ba582f800872c96819e",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "fa583f8c4b204f9ddd5cf9a403f9f3603d75a4cbdafaea0d5d70a53eaca6b158",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "88c2c9cb52719bdb60e65e2d9a62b9e6737f6efa9954da70036d0b5892982fb4",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b86481ab679cf7af8fb9c381a924ef8c37a7ad1d3e1e87e6944a8538b8d4cc95",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "2e7ed8fca6967edb71d5fc8a3750a0c7b8d7dabb69f8fbdca88b4b95da38110d"
       }
     }
   },
@@ -21685,7 +21737,7 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "activate-saved-sister-tactic-shortcuts-from-native-gameplay-input",
-      "title": "移動方向と連携の組合せで戦術卓に保存したシスターのモードを発動する",
+      "title": "移動方向と号令の長押しで戦術卓に保存したシスターのモードを選ぶ",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -21696,13 +21748,13 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
-          "symbol": "PlayerCharacterInput3D.QueueCooperation",
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.BeginFieldOrder",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
-          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
           "kind": "call"
         },
         {
@@ -21725,15 +21777,16 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。 レビュー反映後、シスター・連携入力・探索号令のPlayMode 57件（PlayMode.9ahmTnYw）が成功した。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 33件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動方向を先に入れる場合と、連携と同時に入れる場合の両方で、4方向の割り当てを確認。",
+      "notes": "Player/FieldOrder を0.35秒以上押して離したときの Player/Move で、シスターの戦術に割り当てた上下左右のモードを指定する。未割当なら手動指定しない。連携は Player/Cooperation で別に発動する。MovementAndFieldOrders_SelectOnlyAssignedTacticModesDuringGameplay でパッドの4方向、UI切替、キーボードで同じ長押しをしたときの割当の有無を確認する。\n旧入力の検証記録（当時は移動と連携の組合せ）。Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。 レビュー反映後、シスター・連携入力・探索号令のPlayMode 57件（PlayMode.9ahmTnYw）が成功した。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 33件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動方向を先に入れる場合と、連携と同時に入れる場合の両方で、4方向の割り当てを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "6e654419fdd3742819ce672d60ec85c76d86d36916ed9a8bea4b0c1ba0a6949d",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "0e08f5022e48798d8f0a14e494d7f19caf2dcb03b224550f3400e787eb12d93f",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "de15d587b6ee86e45f016ab89dcca579e972999c41535f9442a34eb9628e5091",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "3845bab1be34142d7de5412610efbad474d84cc79ab43f2004b12fb1c75ef6c6",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "74fb5578a44aec184ba946427e22d35022553a6540f7aeed0e84d1ffc8b4647c",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "c697a590989649f19f26d6eef7533f061e53811a007d0fe399d732c0b3c16657"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "b8521dfa0b2395487c5444b277f1d592997fb8094b92d684289353422744d7b4",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "d9c0c1d9ef89b172d90a4a3c792e9d9ddda0aa75bf65f6e1dcdc7871c571ce31"
       }
     }
   },
@@ -21741,7 +21794,7 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "switch-sister-tactic-preset-from-guard-and-dpad",
-      "title": "ガードを押しながら十字キー左右でシスターの戦術プリセットを切り替える",
+      "title": "ガードを押しながらベルトの前／次でシスターの戦術プリセットを切り替える",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -21791,7 +21844,7 @@
         "Assets/Tests/EditMode/TacticalPresetCycleTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "#345。ガード（L1／マウス右）を押している間の Player/Previous・Player/Next を、消耗品ベルトではなく戦術プリセットの前後切り替えとして扱う（仲間がいない場面ではベルトのまま）。並びは戦術卓の一覧（TacticalPresetRegistry.GetAll）と同じで、末尾の次は先頭。確定戦術がプリセットと結びつかないときは次で先頭、前で末尾。反映は ConfirmAIConfig と同じで、号令中や行動の途中は区切りまで待つ。HUD の hud-tactic に 2 秒表示する。選択とセーブ後の継続は EditMode で確認（.NET の単体実行で選択の 14 件が成功）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 16件、PlayMode.IbQaouVV 3件成功。遠征モックでガード中の十字キー右・左により戦術とHUDが切り替わり、消耗品ベルトの選択が変わらないことを確認。\nUnity 6000.7.0f1（Linux、73759c7）#389 0件・1件の通知、左右の循環、ガード解除後のベルト操作、攻撃継続、保存・読込後の次の選択と戦術卓の内容、長い名前の表示を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 16件、PlayMode.T8YUI0Re 3件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと十字キー右の同時押しで戦術とHUDだけが変わる。ガード解放と十字キー左の同時操作ではベルトだけが変わる。\nPR #479 の追加検証。左トリガーでガードを保持し、0.45まで緩めて十字キーを押したときは戦術切替、0に戻して押したときはベルト移動となることを検証。解放後に物理更新を待たず0.30から0.45まで浅く押し直しても、戦術は変わらずベルトが動くことを確認。",
+      "notes": "現行の初期設定は前が1、次が2／十字キー下。パッドの前は未割当。#345。ガード（L1／マウス右）を押している間の Player/Previous・Player/Next を、消耗品ベルトではなく戦術プリセットの前後切り替えとして扱う（仲間がいない場面ではベルトのまま）。並びは戦術卓の一覧（TacticalPresetRegistry.GetAll）と同じで、末尾の次は先頭。確定戦術がプリセットと結びつかないときは次で先頭、前で末尾。反映は ConfirmAIConfig と同じで、号令中や行動の途中は区切りまで待つ。HUD の hud-tactic に 2 秒表示する。選択とセーブ後の継続は EditMode で確認（.NET の単体実行で選択の 14 件が成功）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 16件、PlayMode.IbQaouVV 3件成功。遠征モックでガード中の十字キー右・左により戦術とHUDが切り替わり、消耗品ベルトの選択が変わらないことを確認。\nUnity 6000.7.0f1（Linux、73759c7）#389 0件・1件の通知、左右の循環、ガード解除後のベルト操作、攻撃継続、保存・読込後の次の選択と戦術卓の内容、長い名前の表示を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 16件、PlayMode.T8YUI0Re 3件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと十字キー右の同時押しで戦術とHUDだけが変わる。ガード解放と十字キー左の同時操作ではベルトだけが変わる。\nPR #479 の追加検証。左トリガーでガードを保持し、0.45まで緩めて十字キーを押したときは戦術切替、0に戻して押したときはベルト移動となることを検証。解放後に物理更新を待たず0.30から0.45まで浅く押し直しても、戦術は変わらずベルトが動くことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "96f31cdf9208ed1bb8f8ba349c8a18fab3aa0dc12609a603ea87f7d782ffb61a",
         "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetCycle.cs": "813cb8c54b3cfe1c1c0483b25a7b0570a777ec76a86f93d0094075098ee2b5bc",
@@ -22322,7 +22375,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。F／十字キー下の長押しで次の探索号令を選び、短押しで発令する。専用の集団戦試験シーンには表示があるが、実遠征では選択名の読み手がなく、旧HUDも2D PlayerCharacterの入力だけを参照する。遠征モックの手操作記録にも、味方の動きでしか切替結果を判別できないとある。受入はシスター・工兵へ発令できる実遠征で現在の号令名が見え、長押しで変わり、短押しで表示と同じ号令が届くこと。 診断では現在の号令がRallyでも通常画面に表示されなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。実遠征のF長押しで選ばれた次の号令名が、短押しの発令に使う同じ選択値に追従する。既存ExplorationKeyboardOrders_RallyAndDefendYieldToTheEncounterAndRestoreFollowが受け手への発令を検証する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 53件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 55件成功。",
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。当時のF／十字キー下（現在の初期操作はF／十字キー上）の長押しで次の探索号令を選び、短押しで発令する。専用の集団戦試験シーンには表示があるが、実遠征では選択名の読み手がなく、旧HUDも2D PlayerCharacterの入力だけを参照する。遠征モックの手操作記録にも、味方の動きでしか切替結果を判別できないとある。受入はシスター・工兵へ発令できる実遠征で現在の号令名が見え、長押しで変わり、短押しで表示と同じ号令が届くこと。 診断では現在の号令がRallyでも通常画面に表示されなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。実遠征のF長押しで選ばれた次の号令名が、短押しの発令に使う同じ選択値に追従する。既存ExplorationKeyboardOrders_RallyAndDefendYieldToTheEncounterAndRestoreFollowが受け手への発令を検証する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 53件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 55件成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
@@ -22507,6 +22560,11 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.SpaceAreaLabels",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
           "symbol": "ExpeditionWorldMap3D.LateUpdate / PositionMarker",
           "kind": "update"
         },
@@ -22529,19 +22587,21 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs",
-        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs"
       ],
-      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンは #337 で追跡する。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。 PR #289では空間表の行が未サンプルの間に騎士のマーカーを隠し、次の固定更新後に新しい位置で再表示することを遠征の実シーンで確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 9件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 11件成功。",
+      "notes": "全体マップでは地名だけに間隔を設け、区画・現在位置・ピンの投影は変えない。AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay と WorldMap_OpeningAtSouthernCamp_ShowsCurrentLocationInTheViewport で、6区画・73区画のラベルが重ならず、中心がそれぞれの床の縦範囲に収まることを確認する。\n従来の記録。[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンは #337 で追跡する。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。 PR #289では空間表の行が未サンプルの間に騎士のマーカーを隠し、次の固定更新後に新しい位置で再表示することを遠征の実シーンで確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 9件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 11件成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Map/AreaDefinition.cs": "49d211324d73c763463de57af665050576b9a94d0fcae56b1b7f82f017454ddf",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "93a0f2f647d8ebfd36e2112bcbcb3f5496d986cd52cf0c6c96bc516136e1a309",
         "Assets/MyAsset/UI/ExpeditionWorldMap.uxml": "9d3520f73231aa0b837b6be8f82936c467fbec9caea4f3c0b37be32dca9d4e90",
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs": "2a9647d798365a62c0b5d1fc0047a2a60dab90c3862817c7e561bd2c2077e2b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87",
-        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "baaf0f3dcff26d6f0a8bc55778b998228f9e2e7a332539cab81dac49fa9268b5",
-        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "6f6ec02a12c3a7f0867d27642ab5a973243171c286736271d9804e8a1ba4d224",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "28d977db4bc5e39e710c95f46ec893a8de87a04008fdc782b8fb775ac3429dea",
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "baaf0f3dcff26d6f0a8bc55778b998228f9e2e7a332539cab81dac49fa9268b5"
       }
     }
   },
@@ -24191,6 +24251,11 @@
           "kind": "read"
         },
         {
+          "file": "tools/feature-db.py",
+          "symbol": "def resync_asset",
+          "kind": "update"
+        },
+        {
           "file": ".claude/skills/bind-assets/SKILL.md",
           "symbol": "import-assets --file designs/asset-manifest.json",
           "kind": "output"
@@ -24200,14 +24265,14 @@
         "tools/test_feature_db.py",
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の4回目のレビュー対応）: add-asset が一覧に書けない値をDBに書く前に拒否し、bind も同じ行を変更前に止めること、旧版の行の任意項目の空文字を「なし」として書き出すこと、一覧に書けない行は素材IDと import-assets を案内し、取り込みで一覧の値に置き換わり差し替え済みが残ることを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n再検証（e575834、Linux）　147件を取り込み、差し替え待ちの一覧と照合。test_feature_db.py 38件、test_asset_production.py 10件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）補助ツールのテスト130件成功。仮ファイル116件と仮オブジェクト34件に登録漏れなし。",
+      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の4回目のレビュー対応）: add-asset が一覧に書けない値をDBに書く前に拒否し、bind も同じ行を変更前に止めること、旧版の行の任意項目の空文字を「なし」として書き出すこと、一覧に書けない行は素材IDと import-assets を案内し、取り込みで一覧の値に置き換わり差し替え済みが残ることを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n再検証（e575834、Linux）　147件を取り込み、差し替え待ちの一覧と照合。test_feature_db.py 38件、test_asset_production.py 10件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）補助ツールのテスト130件成功。仮ファイル116件と仮オブジェクト34件に登録漏れなし。\n#643で通常取込と別に resync-asset を追加。Pythonテストと一時Git・DBで対象だけの pending 復元、placed 間の64ビットID復元、別IDの維持を確認。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "128408aea5ce7333936e94bf06709c8c16ab41db38eaf735678f4f158728b984",
-        "designs/asset-manifest.json": "0f8007135d470bc253c32c47394d885de8ad9ae53c6a5aec4596ca873609a367",
-        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
+        ".claude/skills/bind-assets/SKILL.md": "0ad3b162ea135e78092f8906bf3b57e6ab99a693c241e6f8f6f2c934ee3fa52c",
+        "designs/asset-manifest.json": "d8d725b6d63529b02f8092117cab11d67c5f513c4739b89e93f5eefd3b36bee5",
+        "tools/feature-db.py": "304149c03df87bfba67b5feb54af130fcb903bacc3968f60bdcdff5e82e31322",
         "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278",
-        "tools/test_feature_db.py": "0784d30fc760c72054348b72754447b431320c54c1e12c64f8a3dc18acf5be95"
+        "tools/test_feature_db.py": "f74c63887d348a44a9e17bd46988a0419f13d97ff4b0af3a39ddf96050bbe607"
       }
     }
   },
@@ -27032,7 +27097,7 @@
     "feature": "AssetManagement_ProductionPipeline",
     "path": {
       "key": "bind-placeholders-from-editor",
-      "title": "仮素材をメニューで差し替え、台帳と残りの参照を確認する",
+      "title": "単一参照の変更予定を確認し、選んだ素材を保存・再読込して再差し替えする",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "logic_tested",
@@ -27049,6 +27114,11 @@
         },
         {
           "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Preview",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
           "symbol": "PlaceholderBinding.Apply",
           "kind": "write"
         }
@@ -27056,11 +27126,11 @@
       "tests": [
         "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。階層、参照、改名、共有の拒否、失敗時の復元と再検査を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。EditModeで複数Clipからの選択、確認時の不変性、配列、曖昧さの拒否、競合、復元、再差し替えを検証。GUIの手動操作は未確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "0434eab3f35a916169dcd9ab4593afa083105040e7c7524be5eae327474d1956",
-        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "f929d0b5fdb08992a964b5d4d4f5fd2c7593960f4aaa51674ebb507b10bec839",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "2f92df6152e331c2bebd37f8f15c2ae04ebca3f9ead9e2fd2279cfe7378ef9be"
+        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "1ff95c06d7a111c21174b1cec3f72447d0bbc53c8442ae9458bf45cebc308b74",
+        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "779088e07d518d8471652a137e90299c022e9b77f8c685cc24924debbdf718f0",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "506df3476a0baa4999ba7e9c2531775a46ce16783fb1d0c78397a36c2c7857f5"
       }
     }
   },
@@ -28696,6 +28766,51 @@
         "Assets/MyAsset/Runtime/GameManager.cs": "9a3000027a5f9d7a3790fe932630c784cc7433c68222239913563965f5a8fefe",
         "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "8f635c91471f665cf06497631229999c12faa6fe8c44cbbea4fe85ab7dd52d79",
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "9488504aee24578cc7f775ddb73201ffe71b4c53b98e7ea6020c6cc847a4fd88"
+      }
+    }
+  },
+  {
+    "feature": "DevelopmentGuide_References",
+    "path": {
+      "key": "check-current-production-guide-references",
+      "title": "現行の制作資料の相対リンクと明示API参照を検査する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "check_references",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "current_lines",
+          "kind": "read"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "link_diagnostics",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "api_diagnostics",
+          "kind": "call"
+        },
+        {
+          "file": "tools/check_reference_links.py",
+          "symbol": "Diagnostic",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_check_reference_links.py"
+      ],
+      "notes": "Pythonの再現テストで旧署名・旧フィールド・リンク切れ・検証後の差分と例外を照合。現行資料の検査は確定エラーなし。コード例や提案・履歴は適用外。",
+      "verification_hashes": {
+        "tools/check_reference_links.py": "8a7bd330e4ee360af41982357c54e301d8fc37a8a97b4977c4cd0572419179b1",
+        "tools/test_check_reference_links.py": "98fec2fe8911a5d852eadd973305511476a684528ef50484fbff17c4b79ba174"
       }
     }
   }

@@ -423,7 +423,7 @@ AICondition[] + ActionSlot でカウンター系を実現。Sustained行動中�
 | カウンター回避 | Guard | NearbyHostileProjectileCount | Instant(Dodge) |
 
 ### Broadcast（自分は何もしない、他キャラのAI状態を操作）
-paramIdでBroadcastAction enum値を引く。
+初期の行動表では `paramId` から `BroadcastAction` を選んだ。下表はIDの意味を示す。3Dで発令できる種類は、発令者の権限と受け手側の実装で決まる。
 
 | BroadcastAction | 説明 |
 |-----------------|------|
@@ -437,7 +437,11 @@ paramIdでBroadcastAction enum値を引く。
 | DefendPoint | 指定地点を守る |
 | ReleaseOrder | 現在の任務を終了し、元の個体設定を再開する |
 
-号令のIDはデータに保存される。既存の0～6を維持し、地点防衛と指示解除を末尾に追加した。各定義の使用者マスクをプレイヤー用の装備候補と実行時の検査で共用する。一回の発令には、実際の発令者に対応する一つのビットと、世代付きの個体参照を渡す。使用者の区分と受け手の陣営は別々に検査する。敵専用の挑発なら敵指揮官が発行し、効果を受けるのは対立陣営のAIである。AIの作者は `ActType.FieldOrder` の行動をモードに載せ、`ActData.fieldOrder` に号令を指定する。AIが地点防衛を出したときは、判断時に観測した発令者の位置が持ち場になる。2D試作では集合・標的指定・集中攻撃・地点防衛・解除・挑発を受信できる。散開・戦闘離脱・モード同期には将来用のIDと発令権限を割り当てている。[号令と権限](../../Assets/MyAsset/Core/AI/Core/FieldOrder.cs)・[2D戦場での配送](../../Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs)
+号令のIDはデータに保存される。既存の0～6を維持し、地点防衛と指示解除を末尾に追加した。各定義の使用者マスクをプレイヤー用の装備候補と実行時の検査で共用する。一回の発令には、実際の発令者に対応する一つのビットと、世代付きの個体参照を渡す。使用者の区分と受け手の陣営は別々に検査する。[号令と権限](../../Assets/MyAsset/Core/AI/Core/FieldOrder.cs)
+
+3Dでは [騎士の入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs) から、[探索中の同行者](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs) と [遭遇中の部隊](AIDataFlow3D.md#通知号令任務) へ状況に応じて指示を渡す。[3Dの遭遇処理](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) で地点防衛を指示するには、指定位置とその場所を支える床が必要になる。挑発は敵指揮官に発令権限があるが、この遭遇処理は受け付けない。
+
+[旧2Dの配送処理（fb744102）](https://github.com/cushionA/Cave-Dungeon/blob/fb744102a817901773944ecf940d261e24732a0f/Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs) では集合・標的指定・集中攻撃・地点防衛・解除・挑発を受信できた。敵指揮官の挑発は対立陣営のAIに届いた。作者は [旧AI設定](https://github.com/cushionA/Cave-Dungeon/blob/fb744102a817901773944ecf940d261e24732a0f/Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs) の `ActType.FieldOrder` と `ActData.fieldOrder` で行動と号令を指定した。AIの地点防衛では判断時に観測した発令者の位置を持ち場にした。散開・戦闘離脱・モード同期には将来用のIDと発令権限を割り当てていた。
 
 ---
 

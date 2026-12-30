@@ -42,15 +42,21 @@ Section: 3 — 世界の広がり
 - 解除時は表示の実行と個体の紐付けを解く。シーン内で出現地点数を上限に、同種で同じ見た目の Prefab だけを次に渡す。メッシュ、共有マテリアル、骨の対応、階層と表示用部品を照合し、再出撃時は位置、回転、拡縮とブレンドシェイプを元の値に戻す。個体の実行フェーズ、トリガーや Animator パラメータは引き継がない。
 - 複数の Animator、追加の Collider、任意のスクリプト、変更されたマテリアルを含むモデルは再利用対象から外す。[モデルの管理](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs)・[骨入りモデルの実行検証](../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.SkinnedVisual.cs)・[ひな形の差し替え検証](../../Assets/Tests/EditMode/CharacterPrefabTemplate3DTests.cs)
 
+## 固定枠から遠征編成へ
+
+仲間ごとに登場と退場を管理する考え方を残す。3Dでは [ExpeditionSquad](../../Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs) が解放済みの種・体数・コストを照合し、[出撃処理](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs) が通常隊と遭遇中の増援を分ける。[試験](../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs) でも両者を区別する。
+
 ## 召喚魔法の固定枠
 
 `SummonManager` は同時召喚2体、`PartyManager` はパーティ上限4人を定義する。満員時は `TrySummon` が失敗し、`TrySummonWithReplace` では残り時間が最も短い1体を解除して入れ替える。以下はこの固定枠を前提にしたセクション3の設計。[SummonManager](../../Assets/MyAsset/Core/AI/Summon/SummonManager.cs) · [PartyManager](../../Assets/MyAsset/Core/Common/Section3Utilities.cs) · [SummonMagicBridge](../../Assets/MyAsset/Core/AI/Summon/SummonMagicBridge.cs)
 
-## 依存
+## 履歴｜固定枠と2Dの出現位置を使う設計例
+
+### 依存
 - 入力: MagicSystem（MagicCaster, MagicDefinition）、CompanionAI_Basic（FollowBehavior再利用）、AICore（AIBrain）、PartyManager
 - 出力: OnSummonCreated, OnSummonDismissed イベント → UISystem（召喚枠表示）、AICore（召喚獣AI）
 
-## コンポーネント構成
+### コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
@@ -59,27 +65,27 @@ Section: 3 — 世界の広がり
 | SummonDefinition | 召喚獣のデータ定義（AIMode、寿命、タイプ等） | No (ScriptableObject) |
 | SummonSpawner | 召喚獣のインスタンス生成・初期化・プール管理 | No |
 
-## インタフェース
+### インタフェース
 
-### MagicCaster → SummonManager
+#### MagicCaster → SummonManager
 - MagicType.Summon のMagicDefinition発動時にSummonManager.TrySummon()を呼ぶ
 - 既存MagicCasterのCast()フローに乗る（MP消費、キャスト時間、クールダウン）
 
-### SummonManager → PartyManager
+#### SummonManager → PartyManager
 - 召喚前にPartyManager.CanSummon()で枠チェック
 - 枠満杯時は最も古い召喚獣を解除して新しいものと入れ替え
 
-### SummonedCharacterController → CompanionAI FollowBehavior
+#### SummonedCharacterController → CompanionAI FollowBehavior
 - 追従ロジックはFollowBehaviorを再利用（コンポジション）
 - 追従対象はデフォルトでプレイヤー、SummonType.Combatは敵へ向かう
 
-### SummonManager → GameManager.Events
+#### SummonManager → GameManager.Events
 ```csharp
 GameManager.Events.OnSummonCreated?.Invoke(summonerHash, summonHash);
 GameManager.Events.OnSummonDismissed?.Invoke(summonerHash, summonHash);
 ```
 
-## データフロー
+### データフロー
 
 ```
 プレイヤー/仲間が召喚魔法を発動
@@ -106,9 +112,9 @@ GameManager.Events.OnSummonDismissed?.Invoke(summonerHash, summonHash);
     → SummonManager.DismissAll()
 ```
 
-## データ構造
+### データ構造
 
-### SummonDefinition (ScriptableObject)
+#### SummonDefinition (ScriptableObject)
 ```csharp
 [CreateAssetMenu(menuName = "Game/Summon/SummonDefinition")]
 public class SummonDefinition : ScriptableObject
@@ -131,7 +137,7 @@ public class SummonDefinition : ScriptableObject
 }
 ```
 
-### SummonManager (Pure Logic)
+#### SummonManager (Pure Logic)
 ```csharp
 public class SummonManager
 {
@@ -160,7 +166,7 @@ public class SummonManager
 }
 ```
 
-### SummonedCharacterController (MonoBehaviour)
+#### SummonedCharacterController (MonoBehaviour)
 ```csharp
 public class SummonedCharacterController : MonoBehaviour, ISummonable
 {
@@ -180,7 +186,7 @@ public class SummonedCharacterController : MonoBehaviour, ISummonable
 }
 ```
 
-### SummonSpawner (Pure Logic)
+#### SummonSpawner (Pure Logic)
 ```csharp
 public class SummonSpawner
 {
@@ -192,7 +198,7 @@ public class SummonSpawner
 }
 ```
 
-## MagicType拡張
+### MagicType拡張
 
 既存の `MagicType` enum に `Summon` を追加:
 ```csharp
@@ -208,7 +214,7 @@ public enum MagicType : byte
 MagicCasterでMagicType.Summon分岐を追加:
 - Projectile生成の代わりにSummonManager.TrySummon()を呼ぶ
 
-## 機能分解
+### 機能分解
 
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
@@ -218,7 +224,7 @@ MagicCasterでMagicType.Summon分岐を追加:
 | SummonSystem_MagicIntegration | MagicCasterからの召喚フロー統合 | EditMode | Medium |
 | SummonSystem_PartyLimit | パーティサイズ制限（最古置換ロジック） | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - 召喚獣のAIは既存AIBrainをそのまま使用。SummonDefinitionのAIInfoにAIMode配列が定義されている
 - 召喚獣はSoAコンテナに通常キャラクターと同じ方法で登録される。ハッシュアクセスでO(1)データ取得
 - セクション3の初期構成はプレイヤー1人、常駐仲間1人、一時召喚0〜2体。

@@ -1,14 +1,22 @@
 # System: ElementalGate
 Section: 3 — 世界の広がり
 
-## 責務
+## 属性攻撃で道を開く条件
+
+炎で氷壁を溶かすなど、手に入れた攻撃を探索にも使う案を残す。[ElementalGateLogic](../../Assets/MyAsset/Core/World/Gate/ElementalGateLogic.cs) は指定属性に合い、最低ダメージを満たす命中だけを数える。必要回数に達した一撃で一度だけ開放を通知する。[複数回命中の試験](../../Assets/Tests/EditMode/ElementalGate_MultiHitTests.cs) はこの判定を扱う。
+
+現行の [能力ゲート](GateSystem.md#3d遠征の一時能力ゲート) は騎士の能力を読む。3Dの近接・飛翔体から属性扉へ命中を渡し、通路と表示を切り替える経路は未接続。[採用時の確認点](ExpeditionClassAudit.md#探索挑戦ゲート) に沿い、扉の必要属性とヒントも照合する。
+
+## 提案｜旧2Dの接触処理を使う初期案
+
+### 責務
 属性を使った環境パズルギミックを管理する。特定の属性攻撃で反応するオブジェクト（氷壁を炎で溶かす、雷で機械を起動する等）を既存GateSystemの拡張として実現する。
 
-## 依存
+### 依存
 - 入力: GateSystem（GateController, GateConditionChecker, GateRegistry）、DamageSystem（属性ダメージ検知）、Element enum
 - 出力: ゲート開放イベント（既存OnGateOpened）、マップアイコン更新
 
-## コンポーネント構成
+### コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
@@ -16,21 +24,21 @@ Section: 3 — 世界の広がり
 | ElementalGateDefinition | 属性ゲートのデータ定義（必要属性、必要ダメージ量、演出設定） | No (ScriptableObject) |
 | ElementalGateConditionChecker | GateConditionCheckerの拡張。Elemental条件の評価 | No |
 
-## インタフェース
+### インタフェース
 
-### ElementalGateInteractor → GateController
+#### ElementalGateInteractor → GateController
 - 属性条件達成時に `GateController.TryOpen()` を呼ぶ
 - GateControllerは既存の開閉ロジック（コライダー無効化、ビジュアル切替）を実行
 
-### ElementalGateInteractor → DamageSystem
+#### ElementalGateInteractor → DamageSystem
 - `OnTriggerEnter2D` / `OnDamageReceived` で属性攻撃を検知
 - Projectileの `attackElement` またはWeaponSystemの `attackElement` を参照
 - IDamageableを実装するが、キャラクターではなく環境オブジェクトとして機能
 
-### ElementalGateInteractor → MapSystem
+#### ElementalGateInteractor → MapSystem
 - 属性ヒント（「炎が必要」等）をミニマップアイコンに反映
 
-## データフロー
+### データフロー
 
 ```
 プレイヤー/仲間が属性攻撃を属性ゲートにヒット
@@ -42,9 +50,9 @@ Section: 3 — 世界の広がり
     → GameManager.Events.OnGateOpened
 ```
 
-## データ構造
+### データ構造
 
-### ElementalGateDefinition (ScriptableObject)
+#### ElementalGateDefinition (ScriptableObject)
 ```csharp
 [CreateAssetMenu(menuName = "Game/Gate/ElementalGateDefinition")]
 public class ElementalGateDefinition : ScriptableObject
@@ -65,7 +73,7 @@ public class ElementalGateDefinition : ScriptableObject
 }
 ```
 
-### ElementalGateInteractor (MonoBehaviour)
+#### ElementalGateInteractor (MonoBehaviour)
 ```csharp
 public class ElementalGateInteractor : MonoBehaviour
 {
@@ -82,13 +90,13 @@ public class ElementalGateInteractor : MonoBehaviour
 }
 ```
 
-### ElementalGateConditionChecker (既存GateConditionChecker拡張)
+#### ElementalGateConditionChecker (既存GateConditionChecker拡張)
 ```csharp
 // GateConditionChecker.Evaluate() 内で GateType.Elemental の分岐を追加
 // ElementalGateInteractorの状態（hitCount達成済みか）を参照
 ```
 
-## ElementalRequirement → Element マッピング
+### ElementalRequirement → Element マッピング
 
 | ElementalRequirement | 対応する Element フラグ | ゲームプレイ例 |
 |---------------------|----------------------|--------------|
@@ -100,7 +108,7 @@ public class ElementalGateInteractor : MonoBehaviour
 | Strike | Element.Strike | ひび割れ壁を破壊 |
 | Pierce | Element.Pierce | 小さな穴を穿つ、圧力板を押す |
 
-## 機能分解
+### 機能分解
 
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
@@ -109,7 +117,7 @@ public class ElementalGateInteractor : MonoBehaviour
 | ElementalGate_Integration | GateController/GateRegistryとの統合、永続化 | EditMode | High |
 | ElementalGate_HintDisplay | ヒントテキスト表示とマップアイコン連携 | EditMode | Low |
 
-## 設計メモ
+### 設計メモ
 - **既存GateSystemの自然な拡張**。GateTypeにElementalを追加し、GateConditionCheckerにElemental分岐を追加するだけ
 - ElementalGateInteractorはIDamageableではなく、**専用のヒット検知**を使う。キャラクターのダメージ処理パイプラインに乗せると不要な処理（ノックバック等）が発生するため
 - 代わりにProjectileのOnTriggerEnter2Dまたは武器ヒットボックスのレイヤーマスクで「環境オブジェクト」レイヤーを検知し、ElementalGateInteractorに通知する

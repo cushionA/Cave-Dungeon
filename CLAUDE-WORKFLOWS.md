@@ -4,7 +4,7 @@
 
 ## 環境とプロジェクト設定
 - プロジェクトルートはこのファイルのあるディレクトリ。Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt) を参照する。
-- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/import-assets/export-assets/check-asset-manifest/summary)。差し替え待ちの素材一覧は [designs/asset-manifest.json](designs/asset-manifest.json) が正本
+- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/import-assets/resync-asset/export-assets/check-asset-manifest/summary)。差し替え待ちの素材一覧は [designs/asset-manifest.json](designs/asset-manifest.json) が正本
 - 描画パイプラインは [GraphicsSettings](ProjectSettings/GraphicsSettings.asset) と [QualitySettings](ProjectSettings/QualitySettings.asset) の両方を確認する。品質設定が指定するパイプラインは既定の設定を上書きする。
 - **Input System**: New Input System（`activeInputHandler: 1`）
 - **Scripting Backend**: Mono (Standalone/Editor) / IL2CPP (Android) / **.NET**: Standard 2.1 相当
@@ -27,7 +27,7 @@
 - **スプリント**: セクションの実装計画。`/design-systems` で生成（旧 `/plan-sprint` は 2026-04-24 に統合）
 - **機能 (Feature)**: `/create-feature` で実装可能な最小単位（テスト 5 個以内）
 - **システム**: 機能の集合体（例: PlayerSystem = Movement + Combat + Health）
-- **ステージ**: ゲーム内のレベル/マップデータ（3D 向けの設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する）
+- **ステージ**: ゲーム内のレベル/マップデータ。3D遠征は [区画と遭遇の調整手順](docs/reports/experiments/long-expedition-chapters.md#調整と素材の差し替え) を参照する
 - **シーン**: Unity の .unity ファイル。ステージを含む Unity 上の実体
 - **システム系**: 他の機能から使われる汎用処理（入力、物理、UI 基盤等）
 - **コンテンツ系**: システムを使うゲーム固有データ（敵配置、ステージ構成等）
@@ -103,8 +103,8 @@
 ## アセット・コンテンツ生成
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
 - **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
-- **アセット仕様**: `designs/asset-manifest.json` と対象の 3D モデル、Prefab、PanelSettings を照合する
-- **ステージ設計**: 2D 横スクロール用の `/design-stage`・`/adjust-stage` は 2026-12-08 にアーカイブした。3D の区画と遭遇の設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する
+- **アセット仕様**: [3D素材の基準](.claude/rules/asset-workflow.md#3d素材の基準) から用途別の設定と共有一覧を照合する。[制作資料の読み分け](docs/wiki/開発ワークフロー.md#制作資料の読み分け) に従い設計案・旧試作を区別する
+- **ステージ設計**: 2D 横スクロール用の `/design-stage`・`/adjust-stage` は 2026-12-08 にアーカイブした。汎用編集ツール [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) は見送り。手配置を守る候補確認方式は [#650](https://github.com/cushionA/Cave-Dungeon/issues/650) で検討中
 - **3D 検証**は `/playtest`、性能測定は `bash scripts/run-unity-performance.sh All` を使う。
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定
 - **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットで AI が構成を書き、Unity 上で組み立てる（変換ツールの AnimatorBuilder は未実装）

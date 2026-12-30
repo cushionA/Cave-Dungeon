@@ -1,5 +1,7 @@
 # API早見表
 
+[現行の保存API](#savemanager) 以外のコード例は初期設計を含む。利用前に対象型の宣言を確認する。
+
 ## GameManager
 
 ```csharp
@@ -144,11 +146,18 @@ BossPhaseManager.EvaluatePhase(float hpRatio, float elapsedTime, int actionCount
 
 ## SaveManager
 
-```csharp
-// セーブ/ロード
-SaveManager.Save(string slotId);
-SaveManager.Load(string slotId);
+[SaveManager](../../Assets/MyAsset/Core/Save/SaveManager.cs) のインスタンスに 0 以上 `k_MaxSlots` 未満の番号を渡す。表の型名は宣言の所属を示す。
 
-// 登録
-SaveManager.Register(ISaveable saveable);
+| API | 用途 |
+|---|---|
+| `SaveManager.Save(int slotIndex)` | メモリ上の枠に保存して `SaveSlotData` を返す。範囲外や処理中は `null`。 |
+| `SaveManager.Load(int slotIndex)` | メモリ上の枠を復元し、成功したら `true`。 |
+| `SaveManager.Register(ISaveable saveable)` | 保存対象を登録する。 |
+
+```csharp
+// 登録済みの manager で先頭の枠に保存して復元する
+SaveSlotData slot = manager.Save(0);
+bool restored = slot != null && manager.Load(0);
 ```
+
+ディスクへの永続化とバックアップは [保存設計](../../designs/systems/SaveSystem.md#スロットの読み込み) と [SaveDataStore](../../Assets/MyAsset/Core/Save/SaveDataStore.cs) を参照する。

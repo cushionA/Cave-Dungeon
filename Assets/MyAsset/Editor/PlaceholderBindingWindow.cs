@@ -13,11 +13,14 @@ namespace Game.Editor
 {
     public sealed class PlaceholderBindingWindow : EditorWindow
     {
-        private JObject[] _pending = Array.Empty<JObject>();
+        private JObject[] _rows = Array.Empty<JObject>();
         private JObject _selected;
         private Object _replacement;
         private string _query = "";
         private bool _placedOnly;
+        private bool _rebind;
+        private PlaceholderBinding.Plan _plan;
+        private Vector2 _detailScroll;
         private bool _running;
         private string _message;
         private string _report;
@@ -37,12 +40,13 @@ namespace Game.Editor
         {
             _selected = null;
             _replacement = null;
+            _plan = null;
             _message = null;
-            _pending = Array.Empty<JObject>();
+            _rows = Array.Empty<JObject>();
             try
             {
-                _pending = PlaceholderBinding.Read(File.ReadAllText(PlaceholderBinding.Manifest)).OfType<JObject>()
-                    .Where(row => (string)row["status"] == "pending")
+                _rows = PlaceholderBinding.Read(File.ReadAllText(PlaceholderBinding.Manifest)).OfType<JObject>()
+                    .Where(row => (string)row["status"] == (_rebind ? "placed" : "pending"))
                     .OrderByDescending(HasFile).ThenByDescending(row => (string)row["priority"] == "high").ToArray();
             }
             catch (Exception error) { _message = error.Message; }
@@ -56,15 +60,25 @@ namespace Game.Editor
             {
                 using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
                 {
-                    if (GUILayout.Button("再読込", EditorStyles.toolbarButton)) Reload();
-                    if (GUILayout.Button("リリース検査", EditorStyles.toolbarButton)) Check(false);
+                    if (GUILayout.Button("再読込", EditorStyles.toolbarButton))
+                    {
+                        Reload();
+                        _report = null;
+                    }
+                    if (GUILayout.Button("リリース検査", EditorStyles.toolbarButton)) Check();
+                    if (GUILayout.Toggle(_rebind, "再差し替え", EditorStyles.toolbarButton) != _rebind)
+                    {
+                        _rebind = !_rebind;
+                        _report = null;
+                        Reload();
+                    }
                     _query = EditorGUILayout.TextField(_query, EditorStyles.toolbarSearchField);
                     _placedOnly = GUILayout.Toggle(_placedOnly, "配置済みのみ", EditorStyles.toolbarButton);
                 }
-                EditorGUILayout.LabelField($"差し替え待ち {_pending.Length} 件　うち本番素材を配置済み {_pending.Count(HasFile)} 件",
+                EditorGUILayout.LabelField($"{(_rebind ? "差し替え済み" : "差し替え待ち")} {_rows.Length} 件　うち本番ファイルあり {_rows.Count(HasFile)} 件",
                     EditorStyles.boldLabel);
-                _listScroll = EditorGUILayout.BeginScrollView(_listScroll);
-                foreach (JObject row in _pending)
+                _listScroll = EditorGUILayout.BeginScrollView(_listScroll, GUILayout.MinHeight(55));
+                foreach (JObject row in _rows)
                 {
                     bool placed = HasFile(row);
                     string label = $"{(placed ? "配置済み" : "未配置")}　{row["priority"]}　{row["type"]}　{row["id"]}";
@@ -73,14 +87,23 @@ namespace Game.Editor
                     if (GUILayout.Toggle(row == _selected, label, EditorStyles.miniButton) && row != _selected)
                     {
                         _selected = row;
-                        _replacement = placed ? AssetDatabase.LoadMainAssetAtPath((string)row["path"]) : null;
+                        _replacement = null;
+                        _plan = null;
+                        _message = null;
+                        _report = null;
+                        _detailScroll = Vector2.zero;
                     }
                 }
                 EditorGUILayout.EndScrollView();
-                if (_selected != null) DrawSelection();
+                if (_selected != null)
+                {
+                    _detailScroll = EditorGUILayout.BeginScrollView(_detailScroll, GUILayout.MaxHeight(position.height * 0.55f));
+                    DrawSelection();
+                    EditorGUILayout.EndScrollView();
+                }
             }
 
-            if (_running) EditorGUILayout.HelpBox("リリース対象のシーンと依存素材を検査中…", MessageType.Info);
+            if (_running) EditorGUILayout.HelpBox("ローカル DB とリリース対象を確認中…", MessageType.Info);
             if (!string.IsNullOrEmpty(_message)) EditorGUILayout.HelpBox(_message, MessageType.Warning);
             if (!string.IsNullOrEmpty(_report))
             {
@@ -94,30 +117,46 @@ namespace Game.Editor
         {
             JToken target = _selected["target"];
             EditorGUILayout.LabelField((string)_selected["description"], EditorStyles.wordWrappedLabel);
-            EditorGUILayout.LabelField($"仮素材　{_selected["placeholder"]}\n置き場所　{_selected["path"]}", EditorStyles.wordWrappedLabel);
+            string current = (string)_selected[_rebind ? "path" : "placeholder"];
+            if (_rebind && _selected["binding"] is JObject saved)
+                current += $"（一覧の GUID {saved["guid"]} / local ID {saved["localId"]}）";
+            string destination = _rebind ? "本番素材を選択してください" : (string)_selected["path"];
+            EditorGUILayout.LabelField($"現在　{current}\n交換先　{destination}", EditorStyles.wordWrappedLabel);
             EditorGUILayout.LabelField($"差し替え先　{target?["file"]}\n{target?["object"]}　{target?["component"]}.{target?["property"]}",
                 EditorStyles.wordWrappedLabel);
-            _replacement = EditorGUILayout.ObjectField("本番素材", _replacement, typeof(Object), false);
-            if (target?["file"] == null || target["object"] == null || target["component"] == null || target["property"] == null)
+            EditorGUI.BeginChangeCheck();
+            _replacement = EditorGUILayout.ObjectField("本番素材・サブアセット", _replacement, typeof(Object), false);
+            if (EditorGUI.EndChangeCheck())
             {
-                EditorGUILayout.HelpBox("差し替え先が未指定です。共有の一覧に追記するか、手動で差し替えてください。", MessageType.Info);
-                return;
+                _plan = null;
+                _message = null;
             }
-            using (new EditorGUI.DisabledScope(_replacement == null))
+
+            if (GUILayout.Button("変更予定を確認"))
             {
-                if (!GUILayout.Button("この欄に差し替えて保存・検査")) return;
-                try
-                {
-                    PlaceholderBinding.Apply(PlaceholderBinding.Manifest, (string)_selected["id"],
-                        AssetDatabase.GetAssetPath(_replacement), _selected);
-                    Reload();
-                    Check(true);
-                }
+                _plan = null;
+                _message = null;
+                try { _plan = PlaceholderBinding.Preview(PlaceholderBinding.Manifest, (string)_selected["id"], _replacement, _selected); }
                 catch (Exception error) { _message = error.Message; }
+            }
+            if (_plan == null) return;
+            EditorGUILayout.HelpBox(_plan.Description, MessageType.Info);
+            if (!GUILayout.Button(_rebind ? "この欄を再差し替えして保存・検査" : "この欄に差し替えて保存・検査")) return;
+            try
+            {
+                PlaceholderBinding.Apply(_plan);
+                var applied = _plan;
+                Reload();
+                Check(applied);
+            }
+            catch (Exception error)
+            {
+                _plan = null;
+                _message = error.Message;
             }
         }
 
-        private async void Check(bool import)
+        private async void Check(PlaceholderBinding.Plan applied = null)
         {
             _running = true;
             _report = "";
@@ -128,16 +167,22 @@ namespace Game.Editor
                 _report = await Task.Run(() =>
                 {
                     string message = "";
-                    if (import)
+                    if (applied != null)
                     {
-                        try
+                        message = "参照と共有一覧を保存しました。\n" + applied.Description + "\n";
+                        foreach (string id in applied.UpdatedIds)
                         {
-                            Run(python, root, "tools/feature-db.py init");
-                            Run(python, root, "tools/feature-db.py import-assets --file designs/asset-manifest.json --create-missing-features");
-                        }
-                        catch (Exception error)
-                        {
-                            message = $"共有の一覧は保存済みです。ローカル DB の再取り込みが必要です。{error.Message}\n";
+                            try
+                            {
+                                if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[\w.-]+\z"))
+                                    throw new InvalidOperationException("特殊文字を含む ID は手動で同期してください。");
+                                Run(python, root, "tools/feature-db.py init");
+                                message += Run(python, root, "tools/feature-db.py resync-asset " + id);
+                            }
+                            catch (Exception error)
+                            {
+                                message += $"ローカル DB の同期を確認できません。交換を繰り返さず、原因を解消して python3 tools/feature-db.py resync-asset {id} を実行してください。{error.Message}\n";
+                            }
                         }
                     }
                     try { return message + Run(python, root, "tools/check_build_placeholders.py --mode release", release: true); }
@@ -154,7 +199,7 @@ namespace Game.Editor
 
         private static string Run(string python, string root, string arguments, bool release = false)
         {
-            // 一覧の値をコマンドラインに渡さず、既存の検査と DB への取り込みだけを実行する。
+            // 外部からの引数は検証した素材 ID のみに限定する。
             using Process process = Process.Start(new ProcessStartInfo(python, "-X utf8 " + arguments)
             {
                 WorkingDirectory = root,
