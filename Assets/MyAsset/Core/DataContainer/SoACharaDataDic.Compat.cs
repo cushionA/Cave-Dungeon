@@ -247,7 +247,7 @@ namespace Game.Core
             EnsureCanChangeStructure();
             vitals.level = Math.Max(1, vitals.level);
             CharacterBaseStats basis = CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams);
-            bool existed = _storage.TryGetIndexByHash(hash, out _);
+            int countBefore = _storage.Count;
             int index = _storage.AddByHash(hash, vitals.Resources, vitals.Limits, vitals.Recovery,
                 combatStats.Values, combatStats.statusDefense, ActorCombatSummary.From(combatStats), flags, moveParams,
                 equipmentStatus, statusEffects, animationState, defenseState, new CharacterInnateCombatInputs(basis),
@@ -258,7 +258,7 @@ namespace Game.Core
             }
             catch
             {
-                if (!existed) { _storage.RemoveByHash(hash); }
+                if (_storage.Count > countBefore) { _storage.RemoveByHash(hash); }
                 throw;
             }
             return index;

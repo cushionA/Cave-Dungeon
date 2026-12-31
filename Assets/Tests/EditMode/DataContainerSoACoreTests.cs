@@ -366,6 +366,12 @@ namespace Game.Tests.EditMode
                 Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
                 Assert.AreEqual(2, dic.BaseStatsCountForTest);
 
+                // 容量上限でも既存キーの上書きは成功し、_baseStats も最新値へ同期される。
+                dic.Add(20, new CharacterVitals { currentHp = 250, maxHp = 250, level = 3 }, default, default, default);
+                Assert.AreEqual(2, dic.Count);
+                Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
+                Assert.AreEqual(250, dic.GetBaseStats(20).maxHp);
+
                 // 容量超過時に例外が出ても _baseStats 側に孤立エントリを残さない。
                 Assert.Throws<System.InvalidOperationException>(() =>
                     dic.Add(30, new CharacterVitals { currentHp = 300, maxHp = 300, level = 3 }, default, default, default));
