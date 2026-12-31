@@ -1,16 +1,23 @@
 using System;
+using System.Collections.Generic;
+using Game.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
+    [NoAutoStaticsCleanup]
     internal static class ExpeditionSceneLoading
     {
         internal const string TitlePath = "Assets/Scenes/ExpeditionTitle.unity";
         internal const string TrainingPath = "Assets/Scenes/LongExpeditionTutorial.unity";
         internal const string LongTitlePath = "Assets/Scenes/LongExpeditionTitle.unity";
 
-        // 保存データとシーン上の遷移先が使うパスをそのままカタログのキーにする。
+        private static readonly List<ExpeditionWorldCatalog> s_RegisteredCatalogs = new List<ExpeditionWorldCatalog>();
+        private static readonly List<string> s_DynamicCatalogPaths = new List<string>();
+
+        // 既存の通常遠征・暁鐘 72 区画の互換用既定リスト。本番の新規ステージは ExpeditionWorldCatalog から動的登録する。
         private static readonly string[] s_CatalogPaths =
         {
             "Assets/Scenes/ExpeditionMock3DScene.unity",
@@ -97,14 +104,76 @@ namespace Game.Runtime
             "Assets/Scenes/LongExpedition/Reach72.unity",
         };
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegisteredCatalogs()
+        {
+            s_RegisteredCatalogs.Clear();
+            s_DynamicCatalogPaths.Clear();
+        }
+
+        internal static void RegisterCatalog(ExpeditionWorldCatalog catalog)
+        {
+            if (catalog == null) { return; }
+            for (int i = 0; i < s_RegisteredCatalogs.Count; i++)
+            {
+                if (ReferenceEquals(s_RegisteredCatalogs[i], catalog))
+                {
+                    RebuildDynamicPaths();
+                    return;
+                }
+            }
+            s_RegisteredCatalogs.Add(catalog);
+            RebuildDynamicPaths();
+        }
+
+        internal static void UnregisterCatalog(ExpeditionWorldCatalog catalog)
+        {
+            if (catalog == null) { return; }
+            for (int i = s_RegisteredCatalogs.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(s_RegisteredCatalogs[i], catalog) || s_RegisteredCatalogs[i] == null)
+                {
+                    s_RegisteredCatalogs.RemoveAt(i);
+                }
+            }
+            RebuildDynamicPaths();
+        }
+
+#if UNITY_INCLUDE_TESTS
+        internal static void ClearRegisteredCatalogsForTest() => ResetRegisteredCatalogs();
+#endif
+
+        private static void RebuildDynamicPaths()
+        {
+            s_DynamicCatalogPaths.Clear();
+            for (int i = s_RegisteredCatalogs.Count - 1; i >= 0; i--)
+            {
+                if (s_RegisteredCatalogs[i] == null)
+                {
+                    s_RegisteredCatalogs.RemoveAt(i);
+                }
+            }
+            for (int i = 0; i < s_RegisteredCatalogs.Count; i++)
+            {
+                s_RegisteredCatalogs[i].CollectCatalogScenePaths(s_DynamicCatalogPaths);
+            }
+        }
+
         internal static string CanonicalPath(string path) => FindCatalogPath(path) ?? path;
 
         internal static bool IsCatalogScene(string path) => FindCatalogPath(path) != null;
 
         private static string FindCatalogPath(string path)
         {
-            foreach (string candidate in s_CatalogPaths)
+            if (string.IsNullOrWhiteSpace(path)) { return null; }
+            for (int i = 0; i < s_DynamicCatalogPaths.Count; i++)
             {
+                string candidate = s_DynamicCatalogPaths[i];
+                if (string.Equals(candidate, path, StringComparison.OrdinalIgnoreCase)) { return candidate; }
+            }
+            for (int i = 0; i < s_CatalogPaths.Length; i++)
+            {
+                string candidate = s_CatalogPaths[i];
                 if (string.Equals(candidate, path, StringComparison.OrdinalIgnoreCase)) { return candidate; }
             }
             return null;

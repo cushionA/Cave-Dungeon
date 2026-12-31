@@ -26,6 +26,8 @@ namespace Game.Runtime
         private const float k_FloorSearchHeight = 0.22f;
 
         [SerializeField] private UIDocument document;
+        [SerializeField, Tooltip("設定すると転移先一覧をカタログから自動展開する（destinations が空のとき）。")]
+        private ExpeditionWorldCatalog worldCatalog;
         [SerializeField] private Destination[] destinations = Array.Empty<Destination>();
         [SerializeField, Tooltip("別区画への転移に成功したら、出発地点がある加算区画を解放する。")]
         private bool unloadDepartureOnTravel;
@@ -52,10 +54,43 @@ namespace Game.Runtime
         public bool IsOpen => _overlay != null;
         public bool IsTraveling => _pending.HasValue;
 
+#if UNITY_INCLUDE_TESTS
+        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
+        {
+            worldCatalog = catalog;
+            ResolveDestinationsFromCatalog();
+        }
+
+        internal int DestinationCountForTest => destinations != null ? destinations.Length : 0;
+#endif
+
         private void Awake()
         {
             _knight = GetComponent<CharacterActor3D>();
             _input = GetComponent<PlayerInput>();
+            ResolveDestinationsFromCatalog();
+        }
+
+        internal void ResolveDestinationsFromCatalog()
+        {
+            if (worldCatalog == null || (destinations != null && destinations.Length > 0)) { return; }
+            System.Collections.Generic.IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
+            System.Collections.Generic.List<Destination> resolved = new System.Collections.Generic.List<Destination>(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ExpeditionStageEntry entry = entries[i];
+                if (string.IsNullOrWhiteSpace(entry.fastTravelPointId)) { continue; }
+                string displayName = !string.IsNullOrWhiteSpace(entry.fastTravelDisplayName)
+                    ? entry.fastTravelDisplayName.Trim()
+                    : entry.area.displayName;
+                resolved.Add(new Destination
+                {
+                    pointId = entry.fastTravelPointId.Trim(),
+                    displayName = displayName ?? string.Empty,
+                    areaScenePath = entry.isPersistentHub ? string.Empty : (entry.scenePath != null ? entry.scenePath.Trim() : string.Empty),
+                });
+            }
+            destinations = resolved.ToArray();
         }
 
         private void OnDisable() => Close();

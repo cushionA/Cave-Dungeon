@@ -147,3 +147,13 @@ Standalone では起動時に環境変数 `CAVE_ENTRY_TIMING=1` を指定する�
 | `late` | フレーム番号、要求からの経過ミリ秒、前回の LateUpdate からの実時間 `dt`。初回描画で待った時間は次の `dt` に現れ得る |
 
 同じ非 Development の Player を同一解像度で起動し、新規スロットで野営地から北へ歩く。区画を解放するまで野営地へ戻り、同じ経路で再入場する。初回と再入場について、実 GPU とソフトウェア描画でそれぞれ環境変数を設定した場合と外した場合を比較する。両方で外部からフレーム提示間隔を記録し、描画デバイス、キャッシュの状態、最長フレーム、境界での移動継続、保存した枠からの再開を照合する。`superseded`（次の要求で打切り）、`sample-limit`（記録上限）、`save-timeout`（300フレーム以内に確定を観測できず）は完走に数えない。
+
+## 本番ステージのデータ駆動カタログと運用境界（#673）
+
+本制作で手作業のステージを追加する際は、C# 配列（`ExpeditionSceneLoading.s_CatalogPaths` や `LongExpeditionRoute`）を編集せず、[ExpeditionWorldCatalog](../../Assets/MyAsset/Core/Map/ExpeditionWorldCatalog.cs) の ScriptableObject アセットを正本とする。
+
+- 1 つの `ExpeditionWorldCatalog` エントリに、`scenePath`、`stageId`、`isPersistentHub`、`includeInMap`、`area`、`fastTravelPointId` / `fastTravelDisplayName`、`autosaveOnArrive`、`minimapCorridors` をまとめて記述する。
+- 永続ハブシーンの `LevelStreamingController`・`ExpeditionWorldMap3D`・`ExpeditionFastTravel3D`・`ExpeditionAutosave3D` に同じカタログを割り当てると、各コンポーネントのローカル配列が空の場合に自動で展開され、`ExpeditionSceneLoading` への動的登録とミニマップの任意通路描画も行われる（既存の通常遠征・暁鐘遠征の Inspector 配列はそのまま後方互換を維持する）。
+- 静的検査（[check_build_placeholders.py](../../tools/check_build_placeholders.py) / [check_expedition_scenes.py](../../tools/check_expedition_scenes.py)）も `ExpeditionWorldCatalog` アセットに登録されたシーンパスをカタログ対象として認識する。
+- **運用境界**: `Assets/Scenes/LongExpedition/` 配下は `LongExpeditionBuilder` の再生成対象（試験・検証盤面）であり、再構築すると直接編集が上書きされる。本番の手作業ステージは別フォルダ（例: `Assets/Scenes/Production/`）と専用の `ExpeditionWorldCatalog`・Addressables グループに分離して運用する。
+

@@ -201,3 +201,24 @@ class ExpeditionSceneTests(unittest.TestCase):
     def test_wrong_waystone_in_scene(self):
         self.replace(FIRST, "reach-01", "reach-02")
         self.check(FIRST, "pointId", "reach-01", "reach-02")
+
+    def test_world_catalog_asset_registers_scene_without_editing_csharp(self):
+        script_guid = "7f4c9a2e1b8d40e593a6c1d7e8f02b41"
+        self.write("Assets/MyAsset/Core/Map/ExpeditionWorldCatalog.cs.meta", f"guid: {script_guid}\n")
+        extra_scene = "Assets/Scenes/Production/Crypt01.unity"
+        extra_guid = "9" * 32
+        self.write(extra_scene, "GameObject:\n  m_Name: Crypt01\n")
+        self.write(extra_scene + ".meta", f"guid: {extra_guid}\n")
+        self.replace(GROUP, "  m_SchemaSet:",
+                     f"  - m_GUID: {extra_guid}\n    m_Address: {extra_scene}\n  m_SchemaSet:")
+        # C# の s_CatalogPaths には書かず、ExpeditionWorldCatalog アセットだけに登録する。
+        self.write("Assets/MyAsset/Data/ProductionWorldCatalog.asset", f"""%YAML 1.1
+MonoBehaviour:
+  m_Script: {{fileID: 11500000, guid: {script_guid}, type: 3}}
+  stages:
+  - scenePath: {extra_scene}
+    stageId: crypt-01
+  additionalScenePaths: []
+""")
+        self.check()
+
