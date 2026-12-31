@@ -3808,5 +3808,41 @@
       "object": "LongExpeditionStall/[PLACEHOLDER] Travelling merchant"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-elevator3d-prefab",
+    "feature": "Elevator3D",
+    "type": "Prefab",
+    "description": "上下階の乗り場と柵を含む昇降台。台上面を原点とし、両階の呼び出しレバーの高さに合わせる。",
+    "priority": "low",
+    "format": "Unity Prefab",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Elevator3D.prefab",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionDebug3DScene.unity",
+      "object": "Expedition Debug",
+      "component": "ExpeditionDebug3D",
+      "property": "elevatorPrefab"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-elevator-lever3d-prefab",
+    "feature": "Elevator3D",
+    "type": "Prefab",
+    "description": "エレベーターの両乗り場と台上で使う操作レバー。Lever3D と NpcInteraction3D を残し、外見を差し替える。",
+    "priority": "low",
+    "format": "Unity Prefab",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ElevatorLever3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-elevator-shuttle3d-prefab",
+    "feature": "Elevator3D",
+    "type": "Prefab",
+    "description": "始点・終点の位置を指定できる移動台。上階の水平移動と隠し部屋への斜行に共用し、乗り場と台側の柵を開閉する。",
+    "priority": "low",
+    "format": "Unity Prefab",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ElevatorShuttle3D.prefab",
+    "status": "pending"
   }
 ]

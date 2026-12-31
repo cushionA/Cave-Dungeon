@@ -30,10 +30,18 @@ namespace Game.Runtime
                     : _drill != null && _drill.IsTraining ? "drill" : null,
                 knight = Describe(_knight), sister = Describe(_sister), boss = Describe(_boss != null ? _boss.ActiveBoss : null),
                 phase = _boss != null ? _boss.CurrentPhase : -1, summons = _deployment != null ? _deployment.ActiveCount : 0,
+                elevators = Array.ConvertAll(_elevators, DescribeElevator),
                 sustain = _refill, level = GameManager.PlayerLevel?.Level, funds = GameManager.Currency?.Balance,
                 stations = Array.ConvertAll(stations, station => new { station.id, station.label, station.hint }),
                 commands = Commands
             };
+        }
+
+        private static object DescribeElevator(Elevator3D lift)
+        {
+            if (lift == null || lift.Platform == null) { return null; }
+            Vector3 position = lift.Platform.transform.position;
+            return new { lift.name, active = lift.isActiveAndEnabled, state = lift.State.ToString(), position.x, position.y, position.z };
         }
 
         private static object Describe(CharacterActor3D actor)

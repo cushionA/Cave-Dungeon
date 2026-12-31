@@ -40,7 +40,10 @@ namespace Game.Runtime
         private const float k_LoadTimeout = 15f;
         [SerializeField] private Station[] stations = Array.Empty<Station>();
         [SerializeField] private LayerMask groundLayers;
+        [SerializeField] private Elevator3D elevatorPrefab;
+        [SerializeField] private Vector3 elevatorPosition;
 
+        private Elevator3D[] _elevators = Array.Empty<Elevator3D>();
         private readonly Collider[] _overlaps = new Collider[16];
         private readonly List<ExpeditionSummonDeployment3D.DeployedSummon> _summons = new();
         private Scene _world;
@@ -128,6 +131,9 @@ namespace Game.Runtime
             if (path != k_World || GameManager.Instance == null || GameManager.Instance.OriginScene != scene) { return; }
 
             _world = scene;
+            Elevator3D lift = Instantiate(elevatorPrefab, elevatorPosition, Quaternion.identity,
+                new InstantiateParameters { scene = scene });
+            _elevators = lift.GetComponentsInChildren<Elevator3D>(true);
             LastLanding = null;
             foreach (GameObject root in scene.GetRootGameObjects())
             {

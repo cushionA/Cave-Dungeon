@@ -11,6 +11,16 @@ Section: 1 — MVP
 
 [境界を出る前に引き返す試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs) は `AuthoredReturnBoundary_ReversingInsideOverlapRestoresThePassage`。境界内で待つ場合は [滞在中の再試行](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs) で確認する。
 
+## 同一区画のエレベーター
+
+[Elevator3D](../../Assets/MyAsset/Runtime/World/Elevator3D.cs) は2つの [ElevatorStop3D](../../Assets/MyAsset/Runtime/World/ElevatorStop3D.cs) の位置を直線で往復する。水平、垂直、斜めのどの方向でも経路に沿った速度は一定。停留所の[レバー](../../Assets/MyAsset/Runtime/World/Lever3D.cs)はそこに台を呼び、台上のレバーは反対側へ出発させる。移動中はレバーの操作を無効にして両端の柵を閉じ、到着側の柵だけを開く。騎士、シスター、出撃中の召喚兵、敵のうち台に接地している個体へ同じ移動量を加える。歩行やジャンプは通常どおり受け付ける。区画を読み直すと始点に戻る。
+
+### 配置と連動
+
+1. [往復台のPrefab](../../Assets/MyAsset/Data/PLACEHOLDER_ElevatorShuttle3D.prefab) を置き、`Start stop` と `End stop` を台の上面の中心に合わせる。2点を台の子にしない。高低差は2点の Y 座標で決まり、ギミック固有の上限はない。レバーは乗り場に合わせて個別に動かせる。固定床を台の縁にそろえ、経路全体に台・柵・乗員が通る空間を確保する。移動中は台の下や進路に入れない構造にする。
+2. 出発する停留所の `On Departure` か、到着する停留所の `On Arrival` に連動先の台を登録し、`MoveToStart` または `MoveToEnd` を選ぶ。複数登録すればまとめて動かせる。移動中、無効な台、指定先にいる台は指示を無視する。初期配置では到着イベントは発火しない。
+3. [遠征デバッグの配置例](../../Assets/MyAsset/Data/PLACEHOLDER_Elevator3D.prefab) では水平移動台の終点で壁を消し、隠し通路を有効にして、奥にある台を中継地点へ呼ぶ。乗り継いで戻るときも操作できる。[試遊手順](../../docs/wiki/遠征デバッグ.md#エレベーターの試遊)
+
 ## 履歴｜旧2Dの境界と先読みの設計
 
 ### 責務
