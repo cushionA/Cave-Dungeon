@@ -35,6 +35,10 @@ Section: 1 — MVP
 
 飛翔体は [接触時刻の早い順](MagicSystem.md) にガード・状態異常・撃破を解決する。直撃は入射方向、巻き込まれた相手は爆心を基準にする。回避無敵の個体に対する無効な直撃では貫通回数を消費しない。
 
+## 遠征の与ダメージ表示（#667）
+
+[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は騎士から敵への `DamageResult.totalDamage` が正なら、怯みの有無にかかわらず被弾時の体の中心を基準に右側へ数値を出す。頭上の反応と中央のロック印はそのまま残す。表示の仮設定は同じ世代への0.25秒以内の連撃を合算し、最後の命中から0.75秒で消す。画面外とカメラの後方では隠す。退場・再生成後も数値は元の地点に固定し、HUDの無効化や遠征の再開で破棄する。[表示と世代交代](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs)・[リトライ](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs)
+
 ## 3D飛翔体と反射盾の表示
 
 東橋の射手は `EncounterCombatant3D.avoidOverlappingShots` を有効にする。AIが複数を狙うとき、発射直前に主標的側から順に [ProjectileManager3D.FirstActorOnShot](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) で初回接触を予測する。実弾と同じ球の掃引、身体、陣営、世代、障害物の判定を使い、同じ身体に届く2発目以降を控える。手前の第三者も判定に含め、ロック先は変更しない。
@@ -88,6 +92,10 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 - **変更時**: 着脱のたびに基礎値から再導出し、補正を累積しない。免疫取得で既存異常・過去蓄積を自動解除しない。閾値変更も次の有効な蓄積入力から評価し、自動発症や治療を追加しない。
 
 非有限な防御値は副作用の前に拒否する。装備入口でも先に検証し、不正装備で旧装備の解除やcallbackだけが実行される状態を防ぐ。低水準の `StatusEffectStore` / `StatusEffectManager` は従来のcut引数の互換入口と、防御値を明示する入口を持つ。ゲーム内の通常付与は現在の防御値を解決する `StatusEffectSystem` を使う。
+
+### 未発症の蓄積の減衰（#665）
+
+[StatusEffectStore](../../Assets/MyAsset/Core/Damage/StatusEffectStore.cs) は、軽減後の蓄積が正のときだけ同じ対象・効果の猶予を更新する。最後の入力から戦闘時間で5秒経過した時点で10、以後1秒ごとに合計から10ずつ減らす。複数人から付与されても減少量は同じ。0に達した未発症の行は通知せず破棄する。次の入力で残量に加算し、閾値以上ならその攻撃の付与元で発症する。発症中の継続時間と周期は独立し、終了しても次回分の残量を維持する。退場時は蓄積と経過時間をともに破棄する。[単体・一括更新の境界](../../Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs)・[戦闘中の再付与](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs)
 
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |

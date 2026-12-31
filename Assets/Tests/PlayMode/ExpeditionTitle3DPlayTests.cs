@@ -510,6 +510,13 @@ namespace Game.Tests.PlayMode
             List<ExpeditionSummonDeployment3D.DeployedSummon> priorSummons = PrepareRosterBeforeDefeat(originalWorld);
             ActorRef oldOpponent = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Drill opponent").Actor;
             Assert.IsTrue(GameManager.Actors.IsCurrent(oldOpponent));
+            VisualElement oldHud = Find<UIDocument>(originalWorld, "[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            ActorRef attacker = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight").Actor;
+            GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                attackerRef = attacker, defenderRef = oldOpponent, totalDamage = 19,
+            }, attacker.Hash, oldOpponent.Hash);
+            Assert.IsNotNull(oldHud.Q("hud-damage-0"));
             string original = File.ReadAllText(SlotFile(1));
             GameManager.Currency.Add(67);
             Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, GameManager.Inventory, 4101, ItemCategory.Consumable, 20));
@@ -573,6 +580,8 @@ namespace Game.Tests.PlayMode
                 .transform.Find("Resume anchor");
             Assert.That(originalWorld.isLoaded, Is.False);
             Assert.That(GameManager.Instance, Is.Not.SameAs(defeatedManager));
+            Assert.IsNull(oldHud.Q("hud-damage-0"));
+            Assert.IsNull(Find<UIDocument>(world, "[PLACEHOLDER] 3D warning HUD").rootVisualElement.Q("hud-damage-0"));
             Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
             Assert.That(resumed.Actor, Is.Not.EqualTo(fallen));
             Assert.That(Quaternion.Angle(standing, resumed.transform.Find("Knight pose").localRotation), Is.LessThan(1f));

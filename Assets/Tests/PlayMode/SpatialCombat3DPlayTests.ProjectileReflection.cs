@@ -250,7 +250,8 @@ namespace Game.Tests.PlayMode
             return (knight, sister);
         }
 
-        private long LaunchAtShieldBearer(CharacterActor3D caster, CharacterActor3D bearer, float homingSearchRadius3D = 0f)
+        private long LaunchAtShieldBearer(CharacterActor3D caster, CharacterActor3D bearer,
+            float homingSearchRadius3D = 0f, ChildBulletConfig child = default)
         {
             Vector3 offset = bearer.transform.position - caster.transform.position;
             caster.transform.rotation = Quaternion.LookRotation(offset);
@@ -260,6 +261,7 @@ namespace Game.Tests.PlayMode
             attack.attack3D.targetLayers = LayerMask.GetMask("Player");
             attack.projectileInfo.speed = 50f;
             attack.projectileInfo.homingSearchRadius3D = homingSearchRadius3D;
+            attack.projectileInfo.childBullet = child;
             Assert.That(GameManager.Actions.Execute3D(caster, attack, bearer.Actor, out long instanceId), Is.True);
             Step(0.18f);
             Step(0.025f);

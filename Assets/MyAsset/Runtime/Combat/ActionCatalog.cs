@@ -331,6 +331,7 @@ namespace Game.Runtime
                 projectilePrefabGuid = attack.projectileInfo.ProjectilePrefabGuid,
                 groundImpactRange = attack.projectileInfo.groundImpactRange,
                 additionalShots = attack.projectileInfo.additionalShots,
+                childBullet = attack.projectileInfo.childBullet,
                 bulletProfile = new BulletProfile
                 {
                     moveType = attack.projectileInfo.trajectory, speed = attack.projectileInfo.speed,
@@ -516,6 +517,12 @@ namespace Game.Runtime
                 || !Enum.IsDefined(typeof(BulletMoveType), projectile.trajectory)))
             {
                 throw new ArgumentException("Invalid projectile settings.", nameof(attack));
+            }
+            if (projectile.childBullet.trigger != ChildBulletTrigger.None
+                && (!projectile.hasProjectile
+                    || !projectile.childBullet.IsValid3D(attack.magicType, projectile.groundImpactRange > 0f)))
+            {
+                throw new ArgumentException("Invalid child projectile settings.", nameof(attack));
             }
             if (projectile.hasProjectile && projectile.additionalShots is { Length: > 0 })
             {

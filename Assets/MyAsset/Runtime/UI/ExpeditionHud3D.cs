@@ -159,6 +159,7 @@ namespace Game.Runtime
         private PartyMember _knightRow, _sisterRow;
         private const double k_TacticNoticeSeconds = 2d;
         private const double k_CombatNoticeSeconds = 0.75d;
+        private const double k_DamageMergeSeconds = 0.25d;
         private GameEvents _damageEvents;
         private IDisposable _factionChange;
         private ActorRef _guardOwner;
@@ -176,6 +177,10 @@ namespace Game.Runtime
             internal Label label;
             internal Vector3 deathPosition;
             internal double deathUntil;
+            internal Label damageLabel;
+            internal Vector3 impact;
+            internal double lastHit;
+            internal long damage;
         }
 
         private Label _currency, _cooperation, _order, _tactic, _boss, _interaction;
@@ -292,6 +297,7 @@ namespace Game.Runtime
             for (int i = 0; i < _reactions.Length; i++)
             {
                 _reactions[i].label?.RemoveFromHierarchy();
+                _reactions[i].damageLabel?.RemoveFromHierarchy();
                 _reactions[i] = default;
             }
             if (_damageEvents == null) { return; }
@@ -307,9 +313,9 @@ namespace Game.Runtime
         private void RecordCombatHit(DamageResult hit, int attackerHash, int defenderHash)
         {
             if (_knight == null || !hit.defenderRef.IsValid || !_knight.Actor.IsValid) { return; }
-            if (hit.attackerRef == _knight.Actor && (hit.isKill || hit.hitReaction != HitReaction.None))
+            if (hit.attackerRef == _knight.Actor && (hit.totalDamage > 0 || hit.isKill || hit.hitReaction != HitReaction.None))
             {
-                TrackEnemyReaction(hit.defenderRef, hit.isKill);
+                TrackEnemyReaction(hit.defenderRef, hit.isKill, hit.totalDamage);
             }
             if (hit.guardResult == GuardResult.NoGuard || hit.defenderRef != _knight.Actor) { return; }
             _guardOwner = hit.defenderRef;
@@ -325,7 +331,7 @@ namespace Game.Runtime
             }
         }
 
-        private void TrackEnemyReaction(ActorRef target, bool defeated)
+        private void TrackEnemyReaction(ActorRef target, bool defeated, int damage = 0)
         {
             if (_reactionLayer == null || GameManager.Actors?.IsCurrent(target) != true
                 || (GameManager.Data.GetFlags(target.Hash).OriginalBelong & CharacterBelong.Enemy) == 0
@@ -344,20 +350,32 @@ namespace Game.Runtime
                 Array.Resize(ref _reactions, slot * 2);
             }
             ref EnemyReaction reaction = ref _reactions[slot];
-            if (reaction.label == null)
-            {
-                reaction.label = new Label
-                {
-                    name = $"hud-reaction-{slot}", pickingMode = PickingMode.Ignore,
-                    usageHints = UsageHints.DynamicTransform,
-                };
-                reaction.label.AddToClassList("enemy-reaction");
-                _reactionLayer.Add(reaction.label);
-            }
+            reaction.label ??= CreateCombatLabel($"hud-reaction-{slot}", "enemy-reaction");
             reaction.target = target;
+            double now = Time.timeAsDouble;
             // 死亡通知の直後に敵が回収されても、再利用された敵の位置へ表示を移さない。
-            reaction.deathUntil = defeated ? Time.timeAsDouble + k_CombatNoticeSeconds : 0d;
+            reaction.deathUntil = defeated ? now + k_CombatNoticeSeconds : 0d;
             if (defeated) { reaction.deathPosition = AboveHead(actor); }
+            if (damage <= 0) { return; }
+            reaction.damageLabel ??= CreateCombatLabel($"hud-damage-{slot}", "enemy-damage");
+            reaction.damage = now - reaction.lastHit <= k_DamageMergeSeconds ? reaction.damage + damage : damage;
+            reaction.lastHit = now;
+            reaction.impact = actor.Body.bounds.center;
+            const int maxDamageDigits = 19;
+            Span<char> text = stackalloc char[maxDamageDigits];
+            reaction.damage.TryFormat(text, out int length, provider: CultureInfo.InvariantCulture);
+            reaction.damageLabel.SetText(text[..length]);
+        }
+
+        private Label CreateCombatLabel(string name, string styleClass)
+        {
+            Label label = new Label
+            {
+                name = name, pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform,
+            };
+            label.AddToClassList(styleClass);
+            _reactionLayer.Add(label);
+            return label;
         }
 
         private static Vector3 AboveHead(CharacterActor3D actor)
@@ -388,25 +406,33 @@ namespace Game.Runtime
                         _ => null,
                     };
                 }
-                Label label = reaction.label;
-                if (caption == null)
+                bool hasDamage = reaction.damage > 0 && Time.timeAsDouble < reaction.lastHit + k_CombatNoticeSeconds;
+                if (reaction.damageLabel != null)
                 {
-                    reaction.target = default;
-                    Show(label, false);
-                    continue;
+                    PositionFeedback(reaction.damageLabel, camera, reaction.impact, live && hasDamage);
                 }
-                if (!live || camera == null || _reactionLayer.panel == null
-                    || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
+                if (!hasDamage)
                 {
-                    Show(label, false);
-                    continue;
+                    reaction.damage = 0;
+                    if (caption == null) { reaction.target = default; }
                 }
-                Vector2 panel = RuntimePanelUtils.ScreenToPanel(_reactionLayer.panel, new Vector2(screen.x, Screen.height - screen.y));
-                Vector2 position = _reactionLayer.WorldToLocal(panel);
-                label.style.translate = new Translate(position.x, position.y, 0f);
-                if (label.text != caption) { label.text = caption; }
-                Show(label, true);
+                if (caption != null && reaction.label.text != caption) { reaction.label.text = caption; }
+                PositionFeedback(reaction.label, camera, world, live && caption != null);
             }
+        }
+
+        private void PositionFeedback(Label label, Camera camera, Vector3 world, bool visible)
+        {
+            if (!visible || camera == null || _reactionLayer.panel == null
+                || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
+            {
+                Show(label, false);
+                return;
+            }
+            Vector2 panel = RuntimePanelUtils.ScreenToPanel(_reactionLayer.panel, new Vector2(screen.x, Screen.height - screen.y));
+            Vector2 position = _reactionLayer.WorldToLocal(panel);
+            label.style.translate = new Translate(position.x, position.y, 0f);
+            Show(label, true);
         }
 
         private void RefreshCombatFeedback(ActorRef knight)

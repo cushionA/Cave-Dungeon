@@ -55,6 +55,20 @@
     -unity-text-align: middle-center;
 }
 
+.enemy-damage {
+    position: absolute;
+    left: 32px;
+    top: -16px;
+    height: 32px;
+    margin: 0;
+    color: rgb(255, 224, 143);
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(38, 22, 14);
+    -unity-text-align: middle-left;
+}
+
 #hud-mine-guide {
     display: none;
     max-width: 76%;

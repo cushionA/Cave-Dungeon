@@ -29970,5 +29970,210 @@
         "tools/test_check_ui.py": "2cc1ebe7c331943ab9f8e4f67ec27839b7b70852c318254d5d115b550cf7d344"
       }
     }
+  },
+  {
+    "feature": "StatusEffect_BuildupDecay",
+    "path": {
+      "key": "decay-untriggered-status-buildup",
+      "title": "未発症の蓄積を対象・効果単位で減らす",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.AccumulateInternal",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.Tick / TickAllInternal",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.DecayBuildup / ExpireRow",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 で成功。#665。EditMode 81件。単体・一括・複数付与元・時間分割・発症中の再蓄積を検査。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "829a116a9f501898c2c5aaf30f42f68f4576cab227b36794631488e872cac7c3",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "46846cd830273fcb03f51a70f6b351b7b5fafd165b1b19ea69867b89f85805de",
+        "Assets/Tests/EditMode/StatusEffectStoreBoundaryTests.cs": "b0ecd7b9d5e8d0ae690fb490d630ef06b4f24a61502e35a8e48614b219021631"
+      }
+    }
+  },
+  {
+    "feature": "StatusEffect_BuildupDecay",
+    "path": {
+      "key": "apply-combat-clock-to-pending-status",
+      "title": "戦闘の更新で蓄積の猶予を進め、退場時に破棄する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "ISimulationTickWorld.AdvanceSimulationActions",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.TickInternal / ClearAll",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.TickAll / ClearAll",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 で成功。#665。PlayMode Buildup_ 1件。連続付与・時間を空けた付与・再登録を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "829a116a9f501898c2c5aaf30f42f68f4576cab227b36794631488e872cac7c3",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
+        "Assets/MyAsset/Runtime/GameManager.cs": "16e92ce8a914b714495924833caa1b00571b3059d35dbfc5372bc8d6eeb2ec45",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "01cad73c33d08b1c7f3eb4a419c34e04b6d0c826a493587391a88c968760b7f4"
+      }
+    }
+  },
+  {
+    "feature": "Projectile_ChildSpawn",
+    "path": {
+      "key": "select-one-level-child-trigger",
+      "title": "直撃・消滅・飛行時間に応じて子弾の発射条件を判定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Combat/Projectile/ChildBulletConfig.cs",
+          "symbol": "ChildBulletConfig.EmitsOnContact",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Combat/Projectile/ChildBulletConfig.cs",
+          "symbol": "ChildBulletClock.Advance / TryGetDue / Consume",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ChildBulletConfigTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 で成功。#666。EditMode 16件。直撃と停止の組合せ、周期、寿命ちょうどと寿命後の境界を検査。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Combat/Projectile/ChildBulletConfig.cs": "f94ce8a62286a35cd123de947a52fbc27e137f18d4175f138162b84e81a61342",
+        "Assets/Tests/EditMode/ChildBulletConfigTests.cs": "cc3322b613707b0615e2b4bb9367d31abb3ea73f5bda626f4c86ca4697a861ad"
+      }
+    }
+  },
+  {
+    "feature": "Projectile_ChildSpawn",
+    "path": {
+      "key": "emit-one-generation-of-child-projectiles-3d",
+      "title": "3Dの攻撃弾から指定したタイミングで一段だけ子弾を放つ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "ProjectileInfo.childBullet",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Entry.CreateMagic",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CreateShot / ActivateShot / BeginFlight / Reflect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.TryNextImpact / ResolveDirectHit / HitObstruction / FinishFlightStep",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.EmitChildren",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 で成功。#666。登録時の検証と3D発射の ChildBullet_ 19件。6種類の発射、回避・ガード・壁・寿命・反射・世代交代・回復弾の除外を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "51f598c539eb629199eb778e048acaad6827836aef752af360a842842bb54652",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "6812951138de7aa98f37f1a351d609e62ded43d4f35a31ae3e5bf5460b1093ac",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs": "57915892ca0631f027b7d1d896c120e2f57b7e20975df3fed1464161d76f64f4",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a7ccedc48a767f7c9c51a8e4194a0217574f282c253b771ea2e4ecfc3ffe111b",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dacd212019f84ad7ecbc9b8cc87c2c27fd67aa1cec24d7a8e59d83ec83844b93",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs": "436a89223eb4e82e0c507d8fc2d4bc4b0d98f13e76b6f61b19182beadb984e05",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "6bb09afd8f1e0fb4ac1e040670cae37d9d7e635120ce8654b102f2c1ef9bb2dd"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "display-expedition-damage-at-impact",
+      "title": "遠征で騎士が敵に与えたダメージを命中位置の近くに表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireDamageDealt",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RecordCombatHit",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.TrackEnemyReaction",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RefreshEnemyReactions / PositionFeedback",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/ExpeditionHud.uss",
+          "symbol": ".enemy-damage",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 で成功。#667。PlayMode 6件。CombatHud_ で与ダメージの合算、二体同時表示、世代交代と画面外の非表示、Defeat_ExplicitRetry で再開時の破棄を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "a917e12be2380611777bf884a7bc0641529cc0e6bbc7d79141782b85d27018c2",
+        "Assets/MyAsset/UI/HUD/ExpeditionHud.uss": "c1194f05aceedf010892e53e6e184acff84d6cf6a50dec682c0c09e63192b125",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "12eeded83c3473acd28472fa2ebecb8acd75a2509e2b3c2bd70444be4bf87503",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "aceb9441b5e365886225b120aee20994eecb48ea33560c03b6708ca25c2cde43"
+      }
+    }
   }
 ]

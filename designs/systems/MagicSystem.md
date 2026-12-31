@@ -41,6 +41,22 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 [追加弾の発射](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) では、基本弾と同じ魔法定義と攻撃データを読み取り専用で渡し、各弾の `BulletProfile` だけを選んで発射時に固定する。登録後の編集や別の詠唱と干渉しないよう、カタログと実行時の追加弾配列、状態付与の配列は別に複製する。
 
+## 3D攻撃弾の子弾（#666）
+
+方向を指定する攻撃技の [ProjectileInfo](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) で `childBullet` を設定する。基本弾・追加弾ごとに、親弾の進行方向を基準として `count` 発を水平の全角 `spreadAngle` に等分する。子弾は [BulletProfile](../../Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs) の直進・追尾・速度・寿命・貫通・接触爆発を使う。出現と移動の待ちは0、`spawnAtTarget` は無効とする。地面着弾・回復・支援には設定しない。
+
+| trigger | 発射の条件 |
+|---|---|
+| `None` | 子弾なし。既存の技の初期値 |
+| `OnActivate` | 親弾が待機を終えて飛び始める時に1回 |
+| `OnTimer` | 飛行開始から `seconds` 秒後に1回 |
+| `OnInterval` | 飛行開始から `seconds` 秒ごと。最小間隔は0.01秒。1更新で複数回をまたいでも各時刻の位置から出す |
+| `OnHit` | 貫通中も直撃ごと。ダメージ0のガードを含む。回避・無敵・爆風の巻き込み・壁・寿命切れは除く |
+| `OnFinalHit` | 上記の直撃で親弾の残り命中数が0になった時だけ |
+| `OnDestroy` | 親弾が直撃・障害物との接触・寿命切れで消える時。シーン退場や一括回収は除く |
+
+[発射の判定](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs) は各親弾につき1種類。子弾は親の表示・攻撃入力・対象条件・報酬帰属を使い、反射後は反射側の攻撃になる。命中通知中に射手や被弾者の世代が失効した場合は生成を中止する。起点になった被弾者の枠には再命中せず、孫弾も発射しない。飛翔体の更新中に生まれた子弾は次の固定更新から進む。[時間の境界](../../Assets/Tests/EditMode/ChildBulletConfigTests.cs) と [接触・反射の試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs) を参照。
+
 ## 現行実装
 
 - **3D** [ProjectileManager3D](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) が移動、追尾、3Dの衝突判定と命中処理を行う。
