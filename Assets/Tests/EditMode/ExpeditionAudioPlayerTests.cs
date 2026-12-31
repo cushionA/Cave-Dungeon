@@ -73,6 +73,56 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void InterruptingFadeIn_DoesNotSpikeOutgoingVolumeAndSmoothlyResumesSameClip()
+        {
+            GameObject host = new GameObject("InterruptHost");
+            _created.Add(host);
+            ExpeditionMusicAmbiencePlayer3D player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+            AudioClip first = CreateDummyClip("FirstTheme");
+            AudioClip second = CreateDummyClip("SecondTheme");
+
+            // 途中までフェードイン（0.2）させた直後に停止フェードを指示しても音量が跳ね上がらない。
+            player.PlayMusic(first, fadeSeconds: 1f);
+            player.TickFade(0.2f);
+            Assert.AreEqual(0.2f, player.MusicActiveFadeForTest, 0.001f);
+
+            player.StopMusic(fadeSeconds: 1f);
+            Assert.IsTrue(player.IsMusicFading);
+            player.TickFade(0.5f);
+            Assert.AreEqual(0.1f, player.MusicOutgoingFadeForTest, 0.001f);
+
+            // フェードアウト中の同一曲を再指定すると、0.1 から 1.0 へ滑らかに復帰する。
+            player.PlayMusic(first, fadeSeconds: 1f);
+            Assert.AreSame(first, player.ActiveMusicClip);
+            player.TickFade(0.5f);
+            Assert.AreEqual(0.55f, player.MusicActiveFadeForTest, 0.001f);
+
+            // 同一曲を fade=0 で再指定すると即座にフェードを確定する。
+            player.PlayMusic(first, fadeSeconds: 0f);
+            Assert.IsFalse(player.IsMusicFading);
+            Assert.AreEqual(1f, player.MusicActiveFadeForTest, 0.001f);
+
+            // 別曲へフェード中に即時切替しても問題ない。
+            player.PlayMusic(second, fadeSeconds: 1f);
+            player.TickFade(0.25f);
+            player.PlayMusic(second, fadeSeconds: 0f);
+            Assert.IsFalse(player.IsMusicFading);
+            Assert.AreEqual(1f, player.MusicActiveFadeForTest, 0.001f);
+        }
+
+        [Test]
+        public void StopMusic_WhenAlreadySilent_DoesNotStartEmptyFade()
+        {
+            GameObject host = new GameObject("SilentStopHost");
+            _created.Add(host);
+            ExpeditionMusicAmbiencePlayer3D player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+
+            player.StopMusic(fadeSeconds: 1f);
+            Assert.IsFalse(player.IsMusicFading);
+            Assert.IsNull(player.ActiveMusicClip);
+        }
+
+        [Test]
         public void ChannelSource_MultipliesAuthoredFadeAndDeviceSettingVolumes()
         {
             GameObject host = new GameObject("ChannelHost");

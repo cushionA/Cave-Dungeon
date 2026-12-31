@@ -186,7 +186,7 @@ Codex Cloud では認証と最新 main の確認後、作業開始時に `python
 - 許諾済みのOdin、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。復元時は AnyPortrait、ProCamera2D、SensorToolkit、2D デモとその専用素材を `.meta` ごと除外する。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
 
-この3Dプロジェクトでは Pixel Crushers の `USE_PHYSICS2D` と Master Audio の `PHY2D_ENABLED` を無効にする。セットアップ時には Physics 2D がない状態でこれらの定義が残っていないか確認する。Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
+この3Dプロジェクトでは Pixel Crushers の `USE_PHYSICS2D`（および旧アーカイブに Master Audio が残る場合の `PHY2D_ENABLED`）を無効にする。セットアップ時には Physics 2D がない状態でこれらの定義が残っていないか確認する。Quest Machine の Demo は Physics 2D を要求するため、手動導入時も本体だけを導入する。以前の作業コピーには[旧2Dアセットの退避](#旧2dアセットの退避)が必要な場合がある。
 
 `Assets/Editor Default Resources/` の下では、`Dialogue System/` 直下の `.uss` と `.png`、`Quest Machine/` 直下の `.png` を非公開アーカイブから復元できる。各ファイルと親フォルダーの `.meta` も含める。Editor 素材が `Quest Machine/questMachineLogo.png` だけの旧アーカイブも使える。これらの素材と `.meta` は Git の管理対象外とする。
 

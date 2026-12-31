@@ -16,25 +16,31 @@ namespace Game.Runtime
     {
         private sealed class Deck : IDisposable
         {
-            private readonly ExpeditionAudioChannel _channel;
+            private readonly UnityEngine.Object _logContext;
             private readonly AudioSource[] _sources = new AudioSource[2];
             private readonly ExpeditionAudioChannelSource[] _bindings = new ExpeditionAudioChannelSource[2];
             private readonly AsyncOperationHandle<AudioClip>[] _handles = new AsyncOperationHandle<AudioClip>[2];
             private readonly bool[] _hasHandle = new bool[2];
+            private readonly string[] _assetGuids = new string[2];
 
             private int _activeIndex;
             private float _fadeDuration;
             private float _fadeElapsed;
+            private float _incomingStartFade;
+            private float _outgoingStartFade;
             private bool _fading;
+            private bool _disposed;
             private int _loadGeneration;
             private string _pendingAssetGuid;
 
-            public AudioClip ActiveClip => _sources[_activeIndex] != null ? _sources[_activeIndex].clip : null;
-            public bool IsFading => _fading;
+            public AudioClip ActiveClip => !_disposed && _sources[_activeIndex] != null ? _sources[_activeIndex].clip : null;
+            public bool IsFading => !_disposed && _fading;
+            public float ActiveFadeFactor => !_disposed && _bindings[_activeIndex] != null ? _bindings[_activeIndex].FadeFactor : 0f;
+            public float OutgoingFadeFactor => !_disposed && _bindings[1 - _activeIndex] != null ? _bindings[1 - _activeIndex].FadeFactor : 0f;
 
-            public Deck(Transform parent, ExpeditionAudioChannel channel, AudioMixerGroup mixerGroup)
+            public Deck(Transform parent, ExpeditionAudioChannel channel, AudioMixerGroup mixerGroup, UnityEngine.Object logContext)
             {
-                _channel = channel;
+                _logContext = logContext;
                 for (int i = 0; i < 2; i++)
                 {
                     GameObject child = new GameObject($"{channel}Deck_{i}");
@@ -53,6 +59,7 @@ namespace Game.Runtime
 
             public void SetMixerGroup(AudioMixerGroup mixerGroup)
             {
+                if (_disposed) { return; }
                 for (int i = 0; i < 2; i++)
                 {
                     if (_bindings[i] != null) { _bindings[i].SetOutputMixerGroup(mixerGroup); }
@@ -61,6 +68,7 @@ namespace Game.Runtime
 
             public void PlayClip(AudioClip clip, float fadeSeconds, float baseVolume = 1f)
             {
+                if (_disposed) { return; }
                 _loadGeneration++;
                 _pendingAssetGuid = null;
                 if (clip == null)
@@ -68,56 +76,83 @@ namespace Game.Runtime
                     Stop(fadeSeconds);
                     return;
                 }
-                if (_sources[_activeIndex] != null && ReferenceEquals(_sources[_activeIndex].clip, clip)
-                    && _sources[_activeIndex].isPlaying)
-                {
-                    _bindings[_activeIndex].SetAuthoredVolume(baseVolume);
-                    return;
-                }
-                StartTransition(clip, fadeSeconds, baseVolume, default, false);
+                if (TryResumeExistingClip(clip, null, fadeSeconds, baseVolume)) { return; }
+                StartTransition(clip, null, fadeSeconds, baseVolume, default, false);
             }
 
             public async UniTask<bool> PlayAddressableAsync(AssetReferenceT<AudioClip> clipRef, float fadeSeconds,
                 float baseVolume, CancellationToken cancellationToken)
             {
+                if (_disposed) { return false; }
                 if (clipRef == null || !clipRef.RuntimeKeyIsValid())
                 {
                     Stop(fadeSeconds);
                     return false;
                 }
                 string guid = clipRef.AssetGUID;
-                if (!string.IsNullOrEmpty(guid) && string.Equals(_pendingAssetGuid, guid, StringComparison.Ordinal))
+                if (!string.IsNullOrEmpty(guid))
                 {
-                    return false;
+                    if (TryResumeExistingClip(null, guid, fadeSeconds, baseVolume))
+                    {
+                        _loadGeneration++;
+                        _pendingAssetGuid = null;
+                        return true;
+                    }
+                    if (string.Equals(_pendingAssetGuid, guid, StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
                 }
+
                 int generation = ++_loadGeneration;
                 _pendingAssetGuid = guid;
-                AsyncOperationHandle<AudioClip> handle = Addressables.LoadAssetAsync<AudioClip>(clipRef);
+                AsyncOperationHandle<AudioClip> handle = default;
                 try
                 {
-                    AudioClip clip = await handle.ToUniTask(cancellationToken: cancellationToken);
-                    if (generation != _loadGeneration || clip == null)
+                    handle = Addressables.LoadAssetAsync<AudioClip>(clipRef);
+                    AudioClip clip = await AwaitHandleAsync(handle, cancellationToken);
+                    if (_disposed || generation != _loadGeneration || clip == null)
                     {
                         if (handle.IsValid()) { Addressables.Release(handle); }
                         return false;
                     }
                     _pendingAssetGuid = null;
-                    StartTransition(clip, fadeSeconds, baseVolume, handle, true);
+                    StartTransition(clip, guid, fadeSeconds, baseVolume, handle, true);
                     return true;
                 }
-                catch
+                catch (OperationCanceledException)
                 {
                     if (generation == _loadGeneration) { _pendingAssetGuid = null; }
                     if (handle.IsValid()) { Addressables.Release(handle); }
+                    return false;
+                }
+                catch (Exception error)
+                {
+                    if (generation == _loadGeneration) { _pendingAssetGuid = null; }
+                    if (handle.IsValid()) { Addressables.Release(handle); }
+                    Debug.LogException(error, _logContext);
                     return false;
                 }
             }
 
             public void Stop(float fadeSeconds)
             {
+                if (_disposed) { return; }
                 _loadGeneration++;
                 _pendingAssetGuid = null;
-                if (fadeSeconds <= 0f)
+
+                AudioSource activeSource = _sources[_activeIndex];
+                ExpeditionAudioChannelSource activeBinding = _bindings[_activeIndex];
+                int otherIndex = 1 - _activeIndex;
+                AudioSource otherSource = _sources[otherIndex];
+                ExpeditionAudioChannelSource otherBinding = _bindings[otherIndex];
+
+                bool activeHasAudio = activeSource != null && activeSource.clip != null
+                    && activeBinding != null && activeBinding.FadeFactor > 0f;
+                bool otherHasAudio = otherSource != null && otherSource.clip != null
+                    && otherBinding != null && otherBinding.FadeFactor > 0f;
+
+                if (fadeSeconds <= 0f || (!activeHasAudio && !otherHasAudio))
                 {
                     for (int i = 0; i < 2; i++)
                     {
@@ -126,9 +161,21 @@ namespace Game.Runtime
                     _fading = false;
                     return;
                 }
-                int nextIndex = 1 - _activeIndex;
-                StopSlot(nextIndex);
-                _activeIndex = nextIndex;
+
+                // アクティブ側に音声があればそれをフェードアウトさせ、なければ既存の outgoing フェードを継続短縮する。
+                if (activeHasAudio)
+                {
+                    StopSlot(otherIndex);
+                    _outgoingStartFade = activeBinding.FadeFactor;
+                    _incomingStartFade = 0f;
+                    _activeIndex = otherIndex;
+                }
+                else
+                {
+                    StopSlot(_activeIndex);
+                    _outgoingStartFade = otherBinding.FadeFactor;
+                    _incomingStartFade = 0f;
+                }
                 _fadeDuration = fadeSeconds;
                 _fadeElapsed = 0f;
                 _fading = true;
@@ -136,17 +183,17 @@ namespace Game.Runtime
 
             public void Tick(float deltaTime)
             {
-                if (!_fading || deltaTime <= 0f) { return; }
+                if (_disposed || !_fading || deltaTime <= 0f) { return; }
                 _fadeElapsed += deltaTime;
                 float t = _fadeDuration > 0f ? Mathf.Clamp01(_fadeElapsed / _fadeDuration) : 1f;
                 int outgoing = 1 - _activeIndex;
-                if (_sources[_activeIndex] != null && _sources[_activeIndex].clip != null)
+                if (_sources[_activeIndex] != null && _sources[_activeIndex].clip != null && _bindings[_activeIndex] != null)
                 {
-                    _bindings[_activeIndex].SetFadeFactor(t);
+                    _bindings[_activeIndex].SetFadeFactor(Mathf.Lerp(_incomingStartFade, 1f, t));
                 }
-                if (_sources[outgoing] != null && _sources[outgoing].clip != null)
+                if (_sources[outgoing] != null && _sources[outgoing].clip != null && _bindings[outgoing] != null)
                 {
-                    _bindings[outgoing].SetFadeFactor(1f - t);
+                    _bindings[outgoing].SetFadeFactor(Mathf.Lerp(_outgoingStartFade, 0f, t));
                 }
                 if (t >= 1f)
                 {
@@ -155,33 +202,100 @@ namespace Game.Runtime
                 }
             }
 
-            public float ActiveFadeFactor => _bindings[_activeIndex] != null ? _bindings[_activeIndex].FadeFactor : 0f;
-            public float OutgoingFadeFactor => _bindings[1 - _activeIndex] != null ? _bindings[1 - _activeIndex].FadeFactor : 0f;
-
             public void Dispose()
             {
+                if (_disposed) { return; }
+                _disposed = true;
                 _loadGeneration++;
                 _pendingAssetGuid = null;
+                _fading = false;
                 for (int i = 0; i < 2; i++)
                 {
                     StopSlot(i);
                 }
             }
 
-            private void StartTransition(AudioClip clip, float fadeSeconds, float baseVolume,
+            private bool MatchesSlot(int slot, AudioClip clip, string guid)
+            {
+                if (_sources[slot] == null || _sources[slot].clip == null) { return false; }
+                if (clip != null && ReferenceEquals(_sources[slot].clip, clip)) { return true; }
+                return !string.IsNullOrEmpty(guid) && string.Equals(_assetGuids[slot], guid, StringComparison.Ordinal);
+            }
+
+            private bool TryResumeExistingClip(AudioClip clip, string guid, float fadeSeconds, float baseVolume)
+            {
+                if (MatchesSlot(_activeIndex, clip, guid))
+                {
+                    ExpeditionAudioChannelSource activeBinding = _bindings[_activeIndex];
+                    if (activeBinding != null) { activeBinding.SetAuthoredVolume(baseVolume); }
+                    if (fadeSeconds <= 0f)
+                    {
+                        if (activeBinding != null) { activeBinding.SetFadeFactor(1f); }
+                        StopSlot(1 - _activeIndex);
+                        _fading = false;
+                    }
+                    else if (_fading)
+                    {
+                        _incomingStartFade = activeBinding != null ? activeBinding.FadeFactor : 0f;
+                        ExpeditionAudioChannelSource outBinding = _bindings[1 - _activeIndex];
+                        _outgoingStartFade = outBinding != null ? outBinding.FadeFactor : 0f;
+                        _fadeDuration = fadeSeconds;
+                        _fadeElapsed = 0f;
+                    }
+                    return true;
+                }
+
+                int outgoing = 1 - _activeIndex;
+                if (MatchesSlot(outgoing, clip, guid))
+                {
+                    // フェードアウト中の同一曲を途切れさせず、現在のフェード値から滑らかに復帰させる。
+                    ExpeditionAudioChannelSource resumedBinding = _bindings[outgoing];
+                    ExpeditionAudioChannelSource prevActiveBinding = _bindings[_activeIndex];
+                    if (resumedBinding != null) { resumedBinding.SetAuthoredVolume(baseVolume); }
+                    _activeIndex = outgoing;
+                    if (fadeSeconds <= 0f)
+                    {
+                        if (resumedBinding != null) { resumedBinding.SetFadeFactor(1f); }
+                        StopSlot(1 - _activeIndex);
+                        _fading = false;
+                    }
+                    else
+                    {
+                        _incomingStartFade = resumedBinding != null ? resumedBinding.FadeFactor : 0f;
+                        _outgoingStartFade = prevActiveBinding != null ? prevActiveBinding.FadeFactor : 0f;
+                        _fadeDuration = fadeSeconds;
+                        _fadeElapsed = 0f;
+                        _fading = true;
+                    }
+                    return true;
+                }
+
+                return false;
+            }
+
+            private void StartTransition(AudioClip clip, string assetGuid, float fadeSeconds, float baseVolume,
                 AsyncOperationHandle<AudioClip> handle, bool ownsHandle)
             {
                 int nextIndex = 1 - _activeIndex;
                 StopSlot(nextIndex);
-                _handles[nextIndex] = handle;
-                _hasHandle[nextIndex] = ownsHandle;
 
                 AudioSource incoming = _sources[nextIndex];
                 ExpeditionAudioChannelSource incomingBinding = _bindings[nextIndex];
+                if (incoming == null || incomingBinding == null)
+                {
+                    if (ownsHandle && handle.IsValid()) { Addressables.Release(handle); }
+                    return;
+                }
+
+                _handles[nextIndex] = handle;
+                _hasHandle[nextIndex] = ownsHandle;
+                _assetGuids[nextIndex] = assetGuid;
+
                 incoming.clip = clip;
                 incomingBinding.SetAuthoredVolume(baseVolume);
 
                 int previousIndex = _activeIndex;
+                ExpeditionAudioChannelSource previousBinding = _bindings[previousIndex];
                 _activeIndex = nextIndex;
 
                 if (fadeSeconds <= 0f)
@@ -193,6 +307,8 @@ namespace Game.Runtime
                     return;
                 }
 
+                _incomingStartFade = 0f;
+                _outgoingStartFade = previousBinding != null ? previousBinding.FadeFactor : 0f;
                 incomingBinding.SetFadeFactor(0f);
                 incoming.Play();
                 _fadeDuration = fadeSeconds;
@@ -212,6 +328,7 @@ namespace Game.Runtime
                 {
                     _bindings[index].SetFadeFactor(0f);
                 }
+                _assetGuids[index] = null;
                 if (_hasHandle[index])
                 {
                     _hasHandle[index] = false;
@@ -220,6 +337,44 @@ namespace Game.Runtime
                         Addressables.Release(_handles[index]);
                     }
                     _handles[index] = default;
+                }
+            }
+
+            private static async UniTask<AudioClip> AwaitHandleAsync(AsyncOperationHandle<AudioClip> handle,
+                CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (handle.IsDone)
+                {
+                    if (handle.Status == AsyncOperationStatus.Succeeded) { return handle.Result; }
+                    throw handle.OperationException ?? new InvalidOperationException("Failed to load Addressable AudioClip.");
+                }
+
+                UniTaskCompletionSource<AudioClip> completion = new UniTaskCompletionSource<AudioClip>();
+                void OnCompleted(AsyncOperationHandle<AudioClip> completed)
+                {
+                    if (completed.Status == AsyncOperationStatus.Succeeded)
+                    {
+                        completion.TrySetResult(completed.Result);
+                        return;
+                    }
+                    completion.TrySetException(completed.OperationException
+                        ?? new InvalidOperationException("Failed to load Addressable AudioClip."));
+                }
+
+                handle.Completed += OnCompleted;
+                CancellationTokenRegistration registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+                try
+                {
+                    return await completion.Task;
+                }
+                finally
+                {
+                    registration.Dispose();
+                    if (handle.IsValid())
+                    {
+                        handle.Completed -= OnCompleted;
+                    }
                 }
             }
         }
@@ -231,6 +386,7 @@ namespace Game.Runtime
         private Deck _musicDeck;
         private Deck _ambienceDeck;
         private bool _initialized;
+        private bool _destroyed;
 
         public AudioClip ActiveMusicClip => _musicDeck != null ? _musicDeck.ActiveClip : null;
         public AudioClip ActiveAmbienceClip => _ambienceDeck != null ? _ambienceDeck.ActiveClip : null;
@@ -243,13 +399,14 @@ namespace Game.Runtime
 
         private void OnDestroy()
         {
+            _destroyed = true;
             _musicDeck?.Dispose();
             _ambienceDeck?.Dispose();
         }
 
         public void SetMixerGroups(AudioMixerGroup musicGroup, AudioMixerGroup ambienceGroup)
         {
-            EnsureInitialized();
+            if (!EnsureInitialized()) { return; }
             musicMixerGroup = musicGroup;
             ambienceMixerGroup = ambienceGroup;
             _musicDeck.SetMixerGroup(musicGroup);
@@ -258,47 +415,45 @@ namespace Game.Runtime
 
         public void PlayMusic(AudioClip clip, float fadeSeconds = -1f, float baseVolume = 1f)
         {
-            EnsureInitialized();
+            if (!EnsureInitialized()) { return; }
             _musicDeck.PlayClip(clip, ResolveFade(fadeSeconds), baseVolume);
         }
 
         public void PlayAmbience(AudioClip clip, float fadeSeconds = -1f, float baseVolume = 1f)
         {
-            EnsureInitialized();
+            if (!EnsureInitialized()) { return; }
             _ambienceDeck.PlayClip(clip, ResolveFade(fadeSeconds), baseVolume);
         }
 
         public UniTask<bool> PlayMusicAddressableAsync(AssetReferenceT<AudioClip> clipRef, float fadeSeconds = -1f,
             float baseVolume = 1f, CancellationToken cancellationToken = default)
         {
-            EnsureInitialized();
-            return _musicDeck.PlayAddressableAsync(clipRef, ResolveFade(fadeSeconds), baseVolume,
-                cancellationToken == default ? this.GetCancellationTokenOnDestroy() : cancellationToken);
+            if (!EnsureInitialized()) { return UniTask.FromResult(false); }
+            return PlayAddressableLinkedAsync(_musicDeck, clipRef, ResolveFade(fadeSeconds), baseVolume, cancellationToken);
         }
 
         public UniTask<bool> PlayAmbienceAddressableAsync(AssetReferenceT<AudioClip> clipRef, float fadeSeconds = -1f,
             float baseVolume = 1f, CancellationToken cancellationToken = default)
         {
-            EnsureInitialized();
-            return _ambienceDeck.PlayAddressableAsync(clipRef, ResolveFade(fadeSeconds), baseVolume,
-                cancellationToken == default ? this.GetCancellationTokenOnDestroy() : cancellationToken);
+            if (!EnsureInitialized()) { return UniTask.FromResult(false); }
+            return PlayAddressableLinkedAsync(_ambienceDeck, clipRef, ResolveFade(fadeSeconds), baseVolume, cancellationToken);
         }
 
         public void StopMusic(float fadeSeconds = -1f)
         {
-            EnsureInitialized();
+            if (!EnsureInitialized()) { return; }
             _musicDeck.Stop(ResolveFade(fadeSeconds));
         }
 
         public void StopAmbience(float fadeSeconds = -1f)
         {
-            EnsureInitialized();
+            if (!EnsureInitialized()) { return; }
             _ambienceDeck.Stop(ResolveFade(fadeSeconds));
         }
 
         internal void TickFade(float deltaTime)
         {
-            if (!_initialized) { return; }
+            if (!_initialized || _destroyed) { return; }
             _musicDeck.Tick(deltaTime);
             _ambienceDeck.Tick(deltaTime);
         }
@@ -308,12 +463,25 @@ namespace Game.Runtime
         internal float MusicOutgoingFadeForTest => _musicDeck != null ? _musicDeck.OutgoingFadeFactor : 0f;
 #endif
 
-        private void EnsureInitialized()
+        private async UniTask<bool> PlayAddressableLinkedAsync(Deck deck, AssetReferenceT<AudioClip> clipRef,
+            float fadeSeconds, float baseVolume, CancellationToken externalToken)
         {
-            if (_initialized) { return; }
-            _musicDeck = new Deck(transform, ExpeditionAudioChannel.Music, musicMixerGroup);
-            _ambienceDeck = new Deck(transform, ExpeditionAudioChannel.Ambience, ambienceMixerGroup);
+            if (!externalToken.CanBeCanceled)
+            {
+                return await deck.PlayAddressableAsync(clipRef, fadeSeconds, baseVolume, destroyCancellationToken);
+            }
+            using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(externalToken, destroyCancellationToken);
+            return await deck.PlayAddressableAsync(clipRef, fadeSeconds, baseVolume, linked.Token);
+        }
+
+        private bool EnsureInitialized()
+        {
+            if (_destroyed) { return false; }
+            if (_initialized) { return true; }
+            _musicDeck = new Deck(transform, ExpeditionAudioChannel.Music, musicMixerGroup, this);
+            _ambienceDeck = new Deck(transform, ExpeditionAudioChannel.Ambience, ambienceMixerGroup, this);
             _initialized = true;
+            return true;
         }
 
         private float ResolveFade(float fadeSeconds) => fadeSeconds < 0f ? defaultFadeSeconds : fadeSeconds;
