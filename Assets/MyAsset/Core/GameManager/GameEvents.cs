@@ -145,7 +145,7 @@ namespace Game.Core
         // ===== C# Standard Events (Integration層専用) =====
         // 使い分けルール:
         //   - Game.Core asmdef 内: R3 Observable を使用（OnDamageDealt, OnCharacterDeath等）
-        //   - Integration層 (LoveHateBridge, MasterAudioBridge等): C# event を使用
+        //   - Integration層 (LoveHateBridge等): C# event を使用
         //     理由: Integration層はGame.Coreのasmdefに含まれず、R3依存を避けるため
         // 新規購読時は上記ルールに従うこと。
         // 登録変更時だけ一覧を作る。毎打撃の割当を避け、同期中の登録変更と例外を購読ごとに分離する。

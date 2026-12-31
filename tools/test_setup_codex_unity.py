@@ -20,7 +20,6 @@ REQUIRED = (
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Attributes.dll",
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinInspector.Editor.dll",
     "Assets/Plugins/Sirenix/Assemblies/Sirenix.OdinValidator.Editor.dll",
-    "Assets/Plugins/DarkTonic/MasterAudio/Scripts/Singleton/MasterAudio.cs",
     "Assets/Plugins/Pixel Crushers/Common/Scripts/Message System/MessageSystem.cs",
     "Assets/Plugins/Pixel Crushers/Dialogue System/Scripts/Manager/DialogueManager.cs",
     "Assets/Plugins/Pixel Crushers/Quest Machine/Scripts/Quest Machine/QuestMachine.cs",
@@ -143,14 +142,14 @@ for name in %r:
         assert '--download' in sys.argv
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text('pinned')
-""" % (REQUIRED[4:],))
+""" % (REQUIRED[3:],))
         archive = self.asset_archive(QUEST + "/legacy.png", EDITOR + ".meta",
                                      "Assets/Plugins/Pixel Crushers.meta")
         self.write("Assets/Plugins/Pixel Crushers.meta", "tracked")
         for args in ((), (), ("--check",)):
             result = self.setup(*args, archive=archive)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((self.project / REQUIRED[4]).read_text(), "pinned")
+            self.assertEqual((self.project / REQUIRED[3]).read_text(), "pinned")
             self.assertEqual((self.project / REQUIRED[0]).read_text(), "x")
             self.assertEqual((self.project / "Assets/Plugins/Pixel Crushers.meta").read_text(), "tracked")
             self.assertFalse((self.project / (EDITOR + ".meta")).exists())
