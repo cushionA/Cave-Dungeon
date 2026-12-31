@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using Game.Runtime;
 using Newtonsoft.Json.Linq;
 using Unity.Pipeline.Commands;
 using UnityEditor;
@@ -158,6 +159,28 @@ namespace Game.Editor
         [CliGroupCommand(k_Group, "召喚用外見の比較画像を Library に保存", Effect = CommandEffect.Additive)]
         internal static ExitCode RenderVisual(CommandContext cmd, string template, string candidate) =>
             Run(cmd, () => VisualAssembly.Render(template, candidate));
+
+        private static ExpeditionDebug3D DebugExpedition()
+        {
+            var expedition = EditorApplication.isPlaying ? ExpeditionDebug3D.Instance : null;
+            if (expedition == null) { throw new InvalidOperationException("ExpeditionDebug3DScene を単独で開いて Play してください。"); }
+            return expedition;
+        }
+
+        [CliGroupCommand(k_Group, "遠征デバッグの状態・移動先・操作を確認", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Expedition(CommandContext cmd) => Run(cmd, () => DebugExpedition().Inspect());
+
+        [CliGroupCommand(k_Group, "遠征デバッグの一時データで移動・状態変更を実行", Name = "debug", Effect = CommandEffect.Additive)]
+        internal static ExitCode DebugExpeditionCommand(CommandContext cmd,
+            [CliArg("id", "cave expedition の移動先または操作 ID", Required = true)] string id) => Run(cmd, () =>
+        {
+            ExpeditionDebug3D debug = DebugExpedition();
+            if (!debug.TryRun(id))
+            {
+                throw new InvalidOperationException($"実行できませんでした ({id})。cave expedition で地点・戦闘・操作可能状態を確認してください。");
+            }
+            return new { id, moving = debug.IsMoving, status = debug.Status };
+        });
 
         [CliGroupCommand(k_Group, "既存の仲間戦術・開幕集合検査を実行", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Decisions(CommandContext cmd) => Run(cmd, () =>

@@ -70,6 +70,11 @@ namespace Game.Runtime
         {
             if (retreatGround == null || Knight.Motor.Ground.Surface != retreatGround) { return; }
             WithdrawToStart();
+        }
+
+        internal override void WithdrawToStart()
+        {
+            base.WithdrawToStart();
             if (formationRoot == null) { return; }
             // 騎士・シスター・召喚中の工兵は編成外に置き、戦場の固定兵だけを登録し直す。
             formationRoot.gameObject.SetActive(false);

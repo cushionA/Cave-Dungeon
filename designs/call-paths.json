@@ -59,6 +59,96 @@
     }
   },
   {
+    "feature": "ExpeditionDebug3D",
+    "path": {
+      "key": "debug-expedition-stations-3d",
+      "title": "Editorで遠征の地点と状態を指定して戦闘・探索・保存を再現する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionDebug3DScene.unity",
+          "symbol": "Expedition Debug",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs",
+          "symbol": "ExpeditionDebug3D.Start",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs",
+          "symbol": "ExpeditionDebug3D.OnSceneLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.UseSaveStore",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/CaveAgent.cs",
+          "symbol": "CaveAgent.DebugExpeditionCommand",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs",
+          "symbol": "ExpeditionDebug3D.TryRun",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs",
+          "symbol": "ExpeditionDebug3D.Jump",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.TryActivateLoadedArea",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.WithdrawToStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs",
+          "symbol": "EncounterGoal3D.WithdrawToStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/CaveAgent.cs",
+          "symbol": "CaveAgent.Expedition",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs",
+          "symbol": "ExpeditionDebug3D.Inspect",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionDebug3DSceneTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の main 535fbc33 に変更を適用。ExpeditionDebug3DSceneTests は EditMode.SuakNRzT で1件成功。PlayMode.sURCXr3a では ExpeditionDebug3DScenePlayTests 5件と既存の FieldRoute_ContactOnBridgeAndWithdrawalAllowASecondAttempt 1件が成功。着地判定を追加後、Unity Pipeline で対象の EditMode 1件と PlayMode 5件を再実行し全件成功。cave debug と cave expedition で19地点の接地、洞穴と野営地の反復移動、17操作、番人の形態変化と専用スロットへの保存・再読込を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
+        "Assets/MyAsset/Editor/CaveAgent.cs": "7a62c0f07f960c6d2139f5fa028141db6c2da7bcc3a589f65f59d7242ec452e4",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs": "e3822778abd8b818e6a097772d2a2ec95f79fa7a3ac97fa69141289c1bbee5cc",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs": "a94c11921a65da26adcacc4f050d90eec9dd384c5d5b75ddf23a9f15cdef6a28",
+        "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs": "fe2800b7393f5b4cd2c7100f3bfc727f7a390e80b81c9a50ffc5cb112a4b4c6f",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ac861e83d82dbbbd88949a4466c52f1cf6e7ee33f939f691b67b7a03c7d2eb57",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "aa9f18e9d16b4b375c61e287dc661db4b0099c406dded9f713185c8f14edb344",
+        "Assets/Scenes/ExpeditionDebug3DScene.unity": "9621840014c633c30c7d3960daa8a0322a96df404319091e8d7cec5af4fbf650",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "e444c0f13d190e09929e8749760d4a2826efe79682f89e606e662a50ad6f62cc",
+        "Assets/Tests/EditMode/ExpeditionDebug3DSceneTests.cs": "cfc78e598ec1edd518ec352bd968b77f5f7d1aaa17df2e3646f2fd8b5069ea22",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.cs": "04650efc7ab24b9646d5b5f84dff1fb962b8088cacc1f488ce0476d6a5574cb5"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "save-warden-victory-and-unlock-cycle-at-bell",

@@ -218,7 +218,7 @@ namespace Game.Runtime
             if (_runner.Abort()) { NotifyEnded(); }
         }
 
-        protected void WithdrawToStart()
+        internal virtual void WithdrawToStart()
         {
             AbortEncounter();
             _waitingForAutomaticStart = startAutomatically && startGround != null;
