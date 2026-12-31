@@ -23,6 +23,27 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Buildup_SeparatedHitsFallShortAndReusedTargetStartsClean()
+        {
+            CharacterActor3D source = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D enemy = CreateActor(_room, "Target", Vector3.forward * 2f);
+            yield return null;
+            StatusEffectInfo poison = new() { effect = StatusEffectId.Poison, accumulateValue = 50f, duration = 5f };
+            bool Strike() => GameManager.StatusEffects.Accumulate(enemy.Actor.Hash, poison, 0f, source.Actor.Hash);
+            Assert.IsFalse(Strike());
+            Step(5f);
+            Assert.IsFalse(Strike());
+            Assert.AreEqual(90f, GameManager.StatusEffects.Store.GetAccumulation(enemy.Actor.Hash, poison.effect));
+            ActorRef old = enemy.Actor;
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            Assert.AreNotEqual(old, enemy.Actor);
+            Assert.IsFalse(Strike());
+            Step(0.2f);
+            Assert.IsTrue(Strike());
+        }
+
+        [UnityTest]
         public IEnumerator CombatBoundary_ShieldOnlyReducesBuildupOnSuccessfulDefense(
             [ValueSource(nameof(ShieldContactCases))] (ShieldContact contact, bool projectile) sample)
         {

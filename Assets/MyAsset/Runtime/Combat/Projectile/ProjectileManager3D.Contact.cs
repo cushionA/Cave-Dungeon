@@ -30,7 +30,13 @@ namespace Game.Runtime
                     BeginFlight(first, deltaTime);
                     continue;
                 }
-                if (first.groundImpact is GroundAttack3D landing)
+                if (contact.emitTimed)
+                {
+                    AdvanceUnobstructed(first, contact.distance);
+                    first.childClock.Consume();
+                    EmitChildren(first, first.position);
+                }
+                else if (first.groundImpact is GroundAttack3D landing)
                 {
                     AdvanceGroundImpact(first, landing, contact.distance, allowLanding: true);
                 }
@@ -40,7 +46,7 @@ namespace Game.Runtime
 
                 first.stepStart = time;
                 first.remainingDistance -= contact.distance;
-                if (first.active && first.remainingDistance <= 0f)
+                if (first.active && first.remainingDistance <= 0f && (!contact.emitTimed || time >= first.stepEnd))
                 {
                     first.remainingDistance = 0f;
                     FinishFlightStep(first);
@@ -62,7 +68,11 @@ namespace Game.Runtime
             if (shot.remainingDistance > 0f) { AdvanceUnobstructed(shot, shot.remainingDistance); }
             float life = shot.profile.lifeTime - shot.elapsed;
             shot.elapsed += shot.stepDuration;
-            if (shot.stepDuration >= life) { Retire(shot); }
+            if (shot.stepDuration >= life)
+            {
+                Retire(shot);
+                if (shot.child.trigger == ChildBulletTrigger.OnDestroy) { EmitChildren(shot, shot.position); }
+            }
             shot.stepDuration = 0f;
         }
 
@@ -86,9 +96,19 @@ namespace Game.Runtime
                 {
                     if (shot.stepDuration <= 0f) { continue; }
                     candidate = NextContact(shot);
-                    if (!candidate.found) { continue; }
-                    arrival = Mathf.Min(shot.stepEnd,
-                        shot.stepStart + (shot.Speed > 0f ? candidate.distance / shot.Speed : 0f));
+                    arrival = candidate.found ? Mathf.Min(shot.stepEnd,
+                        shot.stepStart + (shot.Speed > 0f ? candidate.distance / shot.Speed : 0f)) : float.PositiveInfinity;
+                    // 接触と同じ時間軸で比較し、反射や壁を越えた位置から時間指定の子弾を出さない。
+                    if (TryNextEmission(shot, out float emission) && emission < arrival)
+                    {
+                        arrival = emission;
+                        candidate = new Contact
+                        {
+                            emitTimed = true,
+                            distance = Mathf.Min(shot.remainingDistance, (emission - shot.stepStart) * shot.Speed),
+                        };
+                    }
+                    else if (!candidate.found) { continue; }
                 }
                 if (first != null && (arrival > time || (arrival == time && shot.leaseId > first.leaseId))) { continue; }
                 first = shot;
@@ -96,6 +116,14 @@ namespace Game.Runtime
                 time = arrival;
             }
             return first != null;
+        }
+
+        private static bool TryNextEmission(Shot shot, out float time)
+        {
+            time = 0f;
+            if (!shot.childClock.TryGetDue(out float remaining)) { return false; }
+            time = Mathf.Max(shot.stepStart, shot.stepEnd - remaining);
+            return true;
         }
 
         private void AdvanceUnobstructed(Shot shot, float distance)
@@ -110,6 +138,10 @@ namespace Game.Runtime
         private void HitObstruction(Shot shot, in Contact contact)
         {
             Retire(shot);
+            if (shot.child.trigger == ChildBulletTrigger.OnDestroy)
+            {
+                EmitChildren(shot, shot.position + shot.direction * contact.distance);
+            }
             if (contact.propCollider != null)
             {
                 if (shot.explosiveContact.Allows(contact.propCollider))
@@ -148,7 +180,7 @@ namespace Game.Runtime
             }
             if (shot.profile.explodeRadius <= 0f)
             {
-                ApplyDamage(shot, recipient, contact.actor, impact, shot.direction);
+                ResolveDirectHit(shot, recipient, contact.actor, impact);
                 return;
             }
 
@@ -156,7 +188,7 @@ namespace Game.Runtime
             CollectBurstTargets(shot, contact.actor, impact);
             try
             {
-                if (!dodged) { ApplyDamage(shot, recipient, contact.actor, impact, shot.direction); }
+                if (!dodged) { ResolveDirectHit(shot, recipient, contact.actor, impact); }
                 foreach (ActorRef actor in _impactTargets)
                 {
                     if (continues && !shot.active) { break; }
@@ -167,6 +199,38 @@ namespace Game.Runtime
                 }
             }
             finally { _impactTargets.Clear(); }
+        }
+
+        private void ResolveDirectHit(Shot shot, CharacterActor3D recipient, ActorRef target, Vector3 impact)
+        {
+            DamageResult result = ApplyDamage(shot, recipient, target, impact, shot.direction);
+            // 回避・無敵は世代付きの命中結果を返さない。完全防御はダメージ0でも直撃。
+            if (shot.child.EmitsOnContact(result.defenderRef == target, shot.remainingHits == 0))
+            {
+                EmitChildren(shot, impact, target);
+            }
+        }
+
+        private void EmitChildren(Shot parent, Vector3 origin, ActorRef target = default)
+        {
+            ChildBulletConfig config = parent.child;
+            for (int i = 0; i < config.count; i++)
+            {
+                // 命中通知や表示の有効化中に ClearAll・再登録が起き得る。
+                if (!_visualPools.TryGetValue(parent.scene, out ProjectileVisualPool3D pool) || pool != parent.visualPool
+                    || (target.IsValid && GameManager.Actors?.IsCurrent(target) != true)) { return; }
+                float angle = SpreadOffset(i, config.count, config.spreadAngle);
+                Vector3 heading = Quaternion.AngleAxis(angle, Vector3.up) * parent.direction;
+                Shot child = CreateShot(parent.scene, origin, heading, parent.shape, default, config.profile,
+                    parent.attack, parent.context, default);
+                if (child == null) { return; }
+                child.splitTargetHash = target.Hash;
+                child.assignedTarget = parent.assignedTarget;
+                child.reflectedFrom = parent.reflectedFrom;
+                child.explosiveContact = parent.explosiveContact;
+                GroundAttackWarning3D.Lease warning = default;
+                if (!ActivateShot(child, parent.visualPrefab, ref warning, parent)) { return; }
+            }
         }
 
         private void CollectBurstTargets(Shot shot, ActorRef direct, Vector3 impact)

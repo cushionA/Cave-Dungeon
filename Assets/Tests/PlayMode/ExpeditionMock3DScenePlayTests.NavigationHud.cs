@@ -596,6 +596,72 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CombatHud_DamageUsesResolvedHitsAndKeepsTheImpactOfEachGeneration()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D enemy = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            UIDocument document = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
+            VisualElement root = document.rootVisualElement;
+            ExpeditionHud3D hud = document.GetComponent<ExpeditionHud3D>();
+            GameManager.Instance.enabled = false;
+            Vector3 origin = knight.transform.position + Vector3.forward * 2f;
+            ExpeditionSavePoint3D.PlaceKnight(enemy, origin, Quaternion.identity);
+            ActorRef first = enemy.Actor;
+            Hit(first, 0);
+            yield return null;
+            Assert.IsNull(root.Q("hud-damage-0"));
+            Hit(first, 17);
+            Hit(first, 12, true);
+            yield return null;
+            Label damage = root.Q<Label>("hud-damage-0");
+            Assert.IsNotNull(damage);
+            Assert.AreEqual("29", damage.text);
+            Assert.AreEqual(DisplayStyle.Flex, damage.style.display.value);
+            Assert.AreEqual("撃破", root.Q<Label>("hud-reaction-0").text);
+            Vector3 impact = enemy.Body.bounds.center;
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            Assert.AreNotEqual(first, enemy.Actor);
+            ExpeditionSavePoint3D.PlaceKnight(enemy, origin + Vector3.right * 2f, Quaternion.identity);
+            Hit(first, 100);
+            Hit(enemy.Actor, 8);
+            yield return null;
+            Assert.AreEqual("29", damage.text);
+            Assert.AreEqual("8", root.Q<Label>("hud-damage-1").text);
+            Camera camera = knight.GetComponent<PlayerCharacterInput3D>().GameplayCamera;
+            Assert.IsTrue(PlayerCharacterInput3D.TryProjectMark(camera, impact, out Vector2 screen));
+            Vector2 panel = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
+            Assert.AreEqual(root.Q("hud-reactions").WorldToLocal(panel).x, damage.style.translate.value.x.value, 1f);
+            hud.enabled = false;
+            Assert.IsNull(root.Q("hud-damage-0"));
+            hud.enabled = true;
+            yield return null;
+            Hit(enemy.Actor, 11);
+            yield return null;
+            damage = root.Q<Label>("hud-damage-0");
+            Assert.AreEqual("11", damage.text);
+            yield return new WaitForSeconds(0.95f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, damage.style.display.value);
+            ExpeditionSavePoint3D.PlaceKnight(enemy, camera.transform.position - camera.transform.forward * 10f,
+                Quaternion.identity);
+            Hit(enemy.Actor, 4);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, damage.style.display.value);
+
+            void Hit(ActorRef target, int amount, bool kill = false)
+            {
+                GameManager.Events.FireDamageDealt(new DamageResult
+                {
+                    attackerRef = knight.Actor, defenderRef = target, totalDamage = amount, isKill = kill,
+                    guardResult = amount == 0 ? GuardResult.JustGuard : GuardResult.NoGuard,
+                }, knight.Actor.Hash, target.Hash);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CombatHud_EnemyReactionsFollowEachTargetAndClearAfterRecovery()
         {
             yield return LoadMock(makeActive: true);
@@ -607,18 +673,31 @@ namespace Game.Tests.PlayMode
             GameManager.Instance.enabled = false;
             Place(first, -1f);
             Place(second, 1f);
-            Assert.AreEqual(HitReaction.Flinch, Strike(first).hitReaction);
+            DamageResult dealt = Strike(first);
+            Assert.AreEqual(HitReaction.Flinch, dealt.hitReaction);
             Assert.AreEqual(HitReaction.Knockback, Strike(second, new Vector2(1f, 1f)).hitReaction);
             yield return null;
             var weak = root.Q<Label>("hud-reaction-0");
             var strong = root.Q<Label>("hud-reaction-1");
             Assert.IsNotNull(weak);
+            Assert.Greater(dealt.totalDamage, 0);
+            Assert.AreEqual(dealt.totalDamage.ToString(), root.Q<Label>("hud-damage-0").text);
             Assert.IsNotNull(strong);
             Assert.AreEqual("怯み", weak.text);
             Assert.AreEqual("吹き飛び", strong.text);
             Assert.AreEqual(DisplayStyle.Flex, weak.style.display.value);
             Assert.AreEqual(DisplayStyle.Flex, strong.style.display.value);
             Assert.AreNotEqual(weak.style.translate, strong.style.translate);
+            Rect firstDamage = root.Q<Label>("hud-damage-0").worldBound;
+            Rect secondDamage = root.Q<Label>("hud-damage-1").worldBound;
+            Assert.Greater(firstDamage.width, 0f);
+            Assert.Greater(secondDamage.width, 0f);
+            Assert.IsFalse(firstDamage.Overlaps(secondDamage), "二体のダメージが重なっています");
+            foreach (Rect number in new[] { firstDamage, secondDamage })
+            {
+                Assert.IsFalse(number.Overlaps(weak.worldBound) || number.Overlaps(strong.worldBound),
+                    "ダメージが被弾反応を隠しています");
+            }
             GameManager.Actions.Execution.Tick(0.5f);
             yield return null;
             Assert.AreEqual(DisplayStyle.None, weak.style.display.value);

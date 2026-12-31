@@ -40,7 +40,12 @@ namespace Game.Core
         private ProjectileReward?[] _projectileRewards;
         private ActorRef[] _targetRefs;
         private StatusEffectId[] _effectIds;
+        private const double k_FirstDecaySeconds = 5d;
+        private const double k_DecayInterval = 1d;
+        private const double k_DecayUnits = 10d * DamageCalculator.k_UnitsPerPoint;
+        private readonly Dictionary<(int target, StatusEffectId effect), double> _decayRemaining = new();
         private double[] _accumulationUnits;
+        private double[] _decayTimers;
         private double[] _elapsedTimes;
         private double[] _durations;
         private double[] _tickTimers;
@@ -70,6 +75,7 @@ namespace Game.Core
             _targetRefs = new ActorRef[length];
             _effectIds = new StatusEffectId[length];
             _accumulationUnits = new double[length];
+            _decayTimers = new double[length];
             _elapsedTimes = new double[length];
             _durations = new double[length];
             _tickTimers = new double[length];
@@ -153,7 +159,7 @@ namespace Game.Core
         public float GetAccumulation(int targetHash, StatusEffectId id)
             => (float)(GetAccumulationUnits(targetHash, id) / DamageCalculator.k_UnitsPerPoint);
 
-        private double GetAccumulationUnits(int targetHash, StatusEffectId id)
+        private double GetAccumulationUnits(int targetHash, StatusEffectId id, bool restartDecay = false)
         {
             double accumulation = 0d;
             for (int i = 0; i < _count; i++)
@@ -161,6 +167,7 @@ namespace Game.Core
                 if (_targetHashes[i] == targetHash && _effectIds[i] == id)
                 {
                     accumulation += _accumulationUnits[i];
+                    if (restartDecay) { _decayTimers[i] = k_DecayInterval - k_FirstDecaySeconds; }
                 }
             }
             return accumulation;
@@ -215,7 +222,7 @@ namespace Game.Core
                 index = AddRow(targetHash, info.effect, sourceHash, targetRef, sourceRef);
             }
             _accumulationUnits[index] += amount;
-            if (GetAccumulationUnits(targetHash, info.effect) < DamageCalculator.ToUnits(threshold))
+            if (GetAccumulationUnits(targetHash, info.effect, restartDecay: true) < DamageCalculator.ToUnits(threshold))
             {
                 return false;
             }
@@ -319,6 +326,37 @@ namespace Game.Core
             return (int)Math.Min(int.MaxValue, total / DamageCalculator.k_UnitsPerPoint);
         }
 
+        private void DecayBuildup(int index, double step)
+        {
+            if (_accumulationUnits[index] <= 0d) { return; }
+            // 同じ対象・効果の時計は付与元にかかわらず同時に再開し、減らす量だけを全行で分ける。
+            ref double timer = ref _decayTimers[index];
+            timer += step;
+            if (!SimulationTime.ReachedEffectTime(timer, k_DecayInterval)) { return; }
+            double periods = SimulationTime.ConsumePeriods(ref timer, k_DecayInterval,
+                timer + k_FirstDecaySeconds - k_DecayInterval);
+            (int, StatusEffectId) key = (_targetHashes[index], _effectIds[index]);
+            if (!_decayRemaining.TryGetValue(key, out double remaining)) { remaining = periods * k_DecayUnits; }
+            double loss = Math.Min(remaining, _accumulationUnits[index]);
+            _decayRemaining[key] = remaining - loss;
+            _accumulationUnits[index] -= loss;
+        }
+
+        private void ExpireRow(int index)
+        {
+            // 同じ付与元から次の発症に向けて蓄積している場合、終了した効果のIDや周期の端数は引き継がない。
+            double pending = _accumulationUnits[index];
+            if (pending <= 0d) { RemoveRow(index); return; }
+            double timer = _decayTimers[index];
+            int target = _targetHashes[index], source = _sourceHashes[index];
+            ActorRef targetRef = _targetRefs[index], sourceRef = _sourceRefs[index];
+            StatusEffectId effect = _effectIds[index];
+            RemoveRow(index);
+            int row = AddRow(target, effect, source, targetRef, sourceRef);
+            _accumulationUnits[row] = pending;
+            _decayTimers[row] = timer;
+        }
+
         public int Tick(int targetHash, float deltaTime)
         {
             if (deltaTime <= 0f || !IsFinite(deltaTime))
@@ -326,19 +364,23 @@ namespace Game.Core
                 return 0;
             }
             double step = SimulationTime.EffectSeconds(deltaTime);
+            _decayRemaining.Clear();
             int totalDamage = 0;
             ulong expired = 0;
             for (int i = _count - 1; i >= 0; i--)
             {
-                if (_targetHashes[i] != targetHash || _stackCounts[i] <= 0)
+                if (_targetHashes[i] != targetHash) { continue; }
+                DecayBuildup(i, step);
+                if (_stackCounts[i] <= 0)
                 {
+                    if (_accumulationUnits[i] == 0d) { RemoveRow(i); }
                     continue;
                 }
                 totalDamage = (int)Math.Min(int.MaxValue, (long)totalDamage + AdvanceRow(i, step));
                 if (Remaining(i) <= 0d)
                 {
                     expired |= 1UL << (int)_effectIds[i];
-                    RemoveRow(i);
+                    ExpireRow(i);
                 }
             }
             PublishChanges(targetHash, expired, StatusEffectChangeKind.Expired);
@@ -362,11 +404,14 @@ namespace Game.Core
                 return;
             }
             double step = SimulationTime.EffectSeconds(deltaTime);
+            _decayRemaining.Clear();
             _expired.Clear();
             for (int i = _count - 1; i >= 0; i--)
             {
+                DecayBuildup(i, step);
                 if (_stackCounts[i] <= 0)
                 {
+                    if (_accumulationUnits[i] == 0d) { RemoveRow(i); }
                     continue;
                 }
                 double timer = _tickTimers[i];
@@ -394,7 +439,7 @@ namespace Game.Core
                 if (Remaining(i) <= 0d)
                 {
                     _expired.Add((_targetHashes[i], _targetRefs[i], _effectIds[i]));
-                    RemoveRow(i);
+                    ExpireRow(i);
                 }
             }
             // 行ごとの一括ダメージは維持し、詰め替え順には依存させない。
@@ -593,6 +638,7 @@ namespace Game.Core
             _projectileRewards[index] = _projectileRewards[last];
             _effectIds[index] = _effectIds[last];
             _accumulationUnits[index] = _accumulationUnits[last];
+            _decayTimers[index] = _decayTimers[last];
             _elapsedTimes[index] = _elapsedTimes[last];
             _durations[index] = _durations[last];
             _tickTimers[index] = _tickTimers[last];
@@ -616,6 +662,7 @@ namespace Game.Core
             Array.Resize(ref _projectileRewards, capacity);
             Array.Resize(ref _effectIds, capacity);
             Array.Resize(ref _accumulationUnits, capacity);
+            Array.Resize(ref _decayTimers, capacity);
             Array.Resize(ref _elapsedTimes, capacity);
             Array.Resize(ref _durations, capacity);
             Array.Resize(ref _tickTimers, capacity);

@@ -14,6 +14,73 @@ namespace Game.Tests.EditMode
                 tickDamage = 1f, tickInterval = 1f, modifier = 0.25f,
             };
 
+        [TestCase(false, 1, 6f)]
+        [TestCase(false, 300, 0.02f)]
+        [TestCase(true, 1, 6f)]
+        [TestCase(true, 300, 0.02f)]
+        public void Buildup_DecaysOncePerTargetAndEffectAcrossSources(bool all, int steps, float step)
+        {
+            StatusEffectStore store = new StatusEffectStore(1);
+            StatusEffectInfo info = Info();
+            info.accumulateValue = 30f;
+            store.Accumulate(20, info, 0f, 1);
+            store.Accumulate(21, info, 0f, 1);
+            store.Accumulate(20, info, 0.5f, 2);
+            List<StatusEffectTick> ticks = new();
+            for (int i = 0; i < steps; ++i)
+            {
+                if (all) { store.TickAll(step, ticks); }
+                else { Assert.AreEqual(0, store.Tick(20, step)); }
+            }
+            Assert.IsEmpty(ticks);
+            Assert.AreEqual(25f, store.GetAccumulation(20, info.effect));
+            Assert.AreEqual(all ? 10f : 30f, store.GetAccumulation(21, info.effect));
+            info.accumulateValue = 75f;
+            Assert.IsTrue(store.Accumulate(20, info, 0f, 3));
+            Assert.AreEqual(3, store.GetActiveEffect(20, 0).sourceHash);
+            store.Tick(21, 10f);
+            Assert.AreEqual(0f, store.GetAccumulation(21, info.effect));
+            Assert.AreEqual(1, store.Count);
+            Assert.AreEqual(1, store.Tick(20, 1f));
+        }
+
+        [Test]
+        public void Buildup_OnlyPositiveInputRestartsGraceAndClearResetsTime()
+        {
+            StatusEffectStore store = new();
+            StatusEffectInfo info = Info();
+            info.accumulateValue = 5f;
+            store.Accumulate(20, info, 0f, 1);
+            store.Tick(20, 2f);
+            store.Accumulate(20, info, 0f, 2);
+            store.Tick(20, 4.99f);
+            Assert.AreEqual(10f, store.GetAccumulation(20, info.effect));
+            store.Accumulate(20, info, 1f, 1);
+            store.Tick(20, 0.01f);
+            Assert.AreEqual(0, store.Count);
+            store.Accumulate(20, info, 0f, 1);
+            store.Tick(20, 4.99f);
+            store.ClearAll(20);
+            store.Accumulate(20, info, 0f, 1);
+            store.Tick(20, 0.02f);
+            Assert.AreEqual(5f, store.GetAccumulation(20, info.effect));
+        }
+
+        [Test]
+        public void Buildup_ActivePulsesAndPendingBuildupHaveIndependentLifetimes()
+        {
+            StatusEffectStore store = new();
+            StatusEffectInfo info = Info();
+            info.accumulateValue = 20f;
+            store.Apply(20, info, 1);
+            store.Accumulate(20, info, 0f, 1);
+            Assert.AreEqual(1, store.Tick(20, 1f));
+            Assert.AreEqual(0, store.ActiveCount);
+            Assert.AreEqual(20f, store.GetAccumulation(20, info.effect));
+            Assert.AreEqual(0, store.Tick(20, 5f));
+            Assert.AreEqual(0, store.Count);
+        }
+
         [TestCase(0.5f, 4, 8)]
         [TestCase(0.75f, 2, 6)]
         [TestCase(1.5f, 2, 12)]

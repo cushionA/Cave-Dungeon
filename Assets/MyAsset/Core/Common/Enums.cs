@@ -365,6 +365,8 @@ namespace Game.Core
         OnTimer,
         OnHit,
         OnDestroy,
+        OnFinalHit,
+        OnInterval,
     }
 
     public enum AIConditionType : byte

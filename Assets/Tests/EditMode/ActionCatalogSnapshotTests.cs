@@ -123,6 +123,33 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ChildBullet_CapturesSettingsAndRejectsInvalidFlightAndTiming()
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.childBullet = new ChildBulletConfig
+            {
+                trigger = ChildBulletTrigger.OnInterval, count = 2, spreadAngle = 90f,
+                profile = new BulletProfile { speed = 12f, lifeTime = 1f },
+            };
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            attack.projectileInfo.childBullet.trigger = ChildBulletTrigger.OnHit;
+            attack.projectileInfo.childBullet.profile.spawnAtTarget = true;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            attack.projectileInfo.childBullet.profile.spawnAtTarget = false;
+            attack.projectileInfo.childBullet.spreadAngle = float.NaN;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            attack.projectileInfo.childBullet.spreadAngle = 90f;
+            int id = _catalog.Register(attack);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+            attack.projectileInfo.childBullet.count = 4;
+            MagicDefinition packet = entry.CreateMagic();
+            Assert.AreEqual(2, packet.childBullet.count);
+            packet.childBullet.profile.speed = 100f;
+            Assert.AreEqual(12f, entry.CreateMagic().childBullet.profile.speed);
+        }
+
+        [Test]
         public void ProjectileLaunch3D_CopiesEachFlightProfileAtRegistrationAndExecution()
         {
             AttackInfo attack = CreateAttack();

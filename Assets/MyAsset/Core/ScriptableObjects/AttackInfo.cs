@@ -246,6 +246,9 @@ namespace Game.Core
         [Tooltip("基本の射撃に加えて同じアクションで放つ弾。各設定につき1発。")]
         public BulletProfile[] additionalShots;
         [ToggleGroup("hasProjectile")]
+        [Tooltip("親弾の位置から一段だけ発射。子弾の出現・移動待ちは0、標的からの発射は無効にする。")]
+        public ChildBulletConfig childBullet;
+        [ToggleGroup("hasProjectile")]
         [Tooltip("直接命中の後に通り抜けられる個体数。0は初撃停止。壁は貫通しない。")]
         [MinValue(0)] public int pierceCount;
         [ToggleGroup("hasProjectile")]
