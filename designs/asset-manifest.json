@@ -3844,5 +3844,155 @@
     "format": "Unity Prefab",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ElevatorShuttle3D.prefab",
     "status": "pending"
+  },
+  {
+    "id": "ph-guard-hurt",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "ガードが成立しなかったときの低い打撃音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatHurt.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PlayerInfo.asset",
+      "object": "PlayerInfo",
+      "component": "CharacterInfo",
+      "property": "damageSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-block",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "盾で受け止めたときの鈍い衝突音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatBlock.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PlayerInfo.asset",
+      "object": "PlayerInfo",
+      "component": "CharacterInfo",
+      "property": "guardSound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-deflect",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "素手・試作盾・弓のジャストガードで鳴る弾き音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflect.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PlayerInfo.asset",
+      "object": "PlayerInfo",
+      "component": "CharacterInfo",
+      "property": "justGuard.sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-deflect-iron",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "鉄盾・重弩のジャストガードで鳴る厚みのある金属音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectIron.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset",
+      "object": "PLACEHOLDER_ExpeditionIronShield3D",
+      "component": "EquipmentDefinition",
+      "property": "_justGuard.sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-deflect-sword",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "剣・触媒剣のジャストガードで鳴る鋭い金属音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectSword.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_justGuard.sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-deflect-arcane",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "魔導書のジャストガードで鳴る二重の響き。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectArcane.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset",
+      "object": "PLACEHOLDER_ExpeditionGrimoire",
+      "component": "EquipmentDefinition",
+      "property": "_justGuard.sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-gold",
+    "feature": "ParryGuard_Feedback",
+    "type": "Prefab",
+    "description": "素手・試作盾・重弩のジャストガードで散る金色の火花。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashGold.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-frost",
+    "feature": "ParryGuard_Feedback",
+    "type": "Prefab",
+    "description": "鉄盾のジャストガードで散る水色の火花。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashFrost.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-silver",
+    "feature": "ParryGuard_Feedback",
+    "type": "Prefab",
+    "description": "剣・弓のジャストガードで散る青緑の火花。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashSilver.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-violet",
+    "feature": "ParryGuard_Feedback",
+    "type": "Prefab",
+    "description": "触媒剣・魔導書のジャストガードで散る紫の火花。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashViolet.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-ready-sound",
+    "feature": "ParryGuard_Feedback",
+    "type": "Audio",
+    "description": "騎士がガードを構えた瞬間だけ鳴らす、約0.1秒の軽い金属音。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatGuardReady.wav",
+    "target": {
+      "file": "Assets/MyAsset/Data/PlayerInfo.asset",
+      "object": "PlayerInfo",
+      "component": "CharacterInfo",
+      "property": "justGuardReady.sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-guard-ready-light",
+    "feature": "ParryGuard_Feedback",
+    "type": "Prefab",
+    "description": "ジャストガードの受付開始を知らせる淡い光の輪。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardReady.prefab",
+    "status": "pending"
   }
 ]

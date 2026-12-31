@@ -126,6 +126,16 @@ namespace Game.Core
                 guardResult, statusCut, new CapturedSourceWriter(this, source, target), equipmentApplications);
         }
 
+        public StatusEffectId ApplyJustGuardEffects(IReadOnlyList<StatusEffectApplicationData> effects,
+            ActorRef defender, ActorRef attacker)
+        {
+            if (_actors == null || !_actors.IsCurrent(defender)) { return StatusEffectId.None; }
+            // 射手が消えた弾も弾ける。持ち主への効果だけは残し、後から同じ枠に入った相手には渡さない。
+            ActorRef target = _actors.IsCurrent(attacker) ? attacker : default;
+            return StatusEffectApplicationLogic.Apply(effects, defender.Hash, target.Hash, GuardResult.JustGuard, 0f,
+                new CapturedSourceWriter(this, defender, target));
+        }
+
         public StatusEffectId ApplyApplications(in AttackContext context, int hitTargetHash,
             GuardResult guardResult, float statusCut, in ProjectileReward? reward = null)
         {

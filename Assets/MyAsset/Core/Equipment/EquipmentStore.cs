@@ -141,6 +141,10 @@ namespace Game.Core
                 ? holder.GetOnHitEffects(source) : Array.Empty<StatusEffectApplicationData>();
         }
 
+        public IReadOnlyList<StatusEffectApplicationData> GetJustGuardEffects(int ownerHash)
+            => _holders.TryGetValue(ownerHash, out EquipmentHolder holder)
+                ? holder.JustGuardEffects : Array.Empty<StatusEffectApplicationData>();
+
         internal void CaptureAttackBonuses(int ownerHash, AttackEquipmentSource source, in StatModifier attributes,
             GripMode grip, out ElementalStatus equipmentBonus, out ElementalStatus coreBonus)
         {

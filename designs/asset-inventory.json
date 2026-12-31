@@ -39,6 +39,8 @@
   "Assets/MyAsset/Data/FieldRoute/GoblinEngineer/Motion/Idle.anim": "429781b7a475bee49803146dccbfc468",
   "Assets/MyAsset/Data/FieldRoute/GoblinEngineer/Motion/Walk.anim": "1a2a1b24918cba544a2eac618962e518",
   "Assets/MyAsset/Data/GoblinEngineer3D/Body.prefab": "7372d942df8641e8b068d73800799ecc",
+  "Assets/MyAsset/Data/GuardReady.mat": "82d3c3ae8b0ef8f00a8fddc783b98584",
+  "Assets/MyAsset/Data/GuardReady.shader": "066fa698780acbb919f8cfb2cffcd5b7",
   "Assets/MyAsset/Data/LongExpedition/Aqueduct.prefab": "07be2ec5c37011ea496298fe49f6e4c0",
   "Assets/MyAsset/Data/LongExpedition/AqueductVista.prefab": "b6fa2e653848a2851b3697caca7f6f2d",
   "Assets/MyAsset/Data/LongExpedition/Archives.prefab": "adcbd82227132a997ad85d7d7378c584",

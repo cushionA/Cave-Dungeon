@@ -64,6 +64,41 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0.5f, store.GetSummary(k_TargetHash).MoveSpeedMultiplier);
         }
 
+        [TestCase(GuardResult.NoGuard)]
+        [TestCase(GuardResult.Guarded)]
+        [TestCase(GuardResult.GuardBreak)]
+        [TestCase(GuardResult.JustGuard)]
+        public void JustGuardCondition_OnlySuccessfulDeflectionActivatesTheEffect(GuardResult result)
+        {
+            StatusEffectStore store = new();
+            StatusEffectApplicationData buff = Application(StatusEffectId.AttackUp, guardRule: StatusEffectGuardRule.JustGuard);
+            StatusEffectId applied = StatusEffectApplicationLogic.Apply(new[] { buff },
+                k_SourceHash, k_TargetHash, result, 0f, store);
+
+            bool success = result == GuardResult.JustGuard;
+            Assert.AreEqual(success ? StatusEffectId.AttackUp : StatusEffectId.None, applied);
+            Assert.AreEqual(success ? 1.5f : 1f, store.GetSummary(k_TargetHash).AttackMultiplier);
+        }
+
+        [Test]
+        public void JustGuardCondition_AccumulatesOnlyOnSuccess()
+        {
+            StatusEffectStore store = new();
+            StatusEffectApplicationData[] effects =
+            {
+                Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate,
+                    guardRule: StatusEffectGuardRule.JustGuard, accumulation: 60f),
+            };
+
+            StatusEffectId Apply(GuardResult result) => StatusEffectApplicationLogic.Apply(
+                effects, k_SourceHash, k_TargetHash, result, 0f, store);
+
+            Assert.AreEqual(StatusEffectId.None, Apply(GuardResult.JustGuard));
+            Assert.AreEqual(StatusEffectId.None, Apply(GuardResult.Guarded));
+            Assert.AreEqual(60f, store.GetAccumulation(k_TargetHash, StatusEffectId.Poison));
+            Assert.AreEqual(StatusEffectId.Poison, Apply(GuardResult.JustGuard));
+        }
+
         [TestCase(GuardResult.NoGuard, 80f)]
         [TestCase(GuardResult.GuardBreak, 80f)]
         [TestCase(GuardResult.Guarded, 40f)]

@@ -151,7 +151,8 @@ namespace Game.Core
         [MinValue(0)] public float dodgeBufferBeforeRecovery;
 
         [TitleGroup("コンボ")]
-        [Range(0f, 100f)]
+        [LabelText("ジャストガード抵抗（％）"), Range(0f, 100f)]
+        [Tooltip("近接攻撃を弾かれたとき、攻撃者が受けるアーマー削りの軽減率。100でもジャストガード自体は成立する。")]
         public float justGuardResistance;
 
         [TitleGroup("魔法")]

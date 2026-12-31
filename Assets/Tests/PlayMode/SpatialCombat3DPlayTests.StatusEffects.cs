@@ -38,10 +38,14 @@ namespace Game.Tests.PlayMode
             {
                 overridesGuard = true,
                 guardStats = new GuardStats { guardDirection = GuardDirection.Front, statusCut = 0.5f },
-            }));
+            }, new[] { OnJustGuard(StatusEffectId.AttackUp, StatusEffectTarget.Source) }));
             AttackInfo attack = sample.projectile ? CreateProjectile(BulletMoveType.Straight) : CreateAttack(AttackShape3D.Melee);
             attack.equipmentSource = AttackEquipmentSource.None;
             attack.guardDamage = 15;
+            attack.armorBreakValue = 4;
+            attack.justGuardResistance = 50f;
+            GameManager.Data.GetVitalLimits(source.Actor.Hash).maxArmor = 8f;
+            GameManager.Data.GetResources(source.Actor.Hash).currentArmor = 8f;
             StatusEffectApplication poison = BuildUp(StatusEffectId.Poison, 80f);
             poison.guardRule = contact == ShieldContact.Block || contact == ShieldContact.OpenBlock
                 ? StatusEffectGuardRule.Block : StatusEffectGuardRule.Ignore;
@@ -78,9 +82,109 @@ namespace Game.Tests.PlayMode
                 _ => GuardResult.NoGuard,
             };
             Assert.AreEqual(expected, _hits[0].result.guardResult);
+            float sourceArmor = expected == GuardResult.JustGuard && !sample.projectile ? 6f : 8f;
+            Assert.AreEqual(sourceArmor, GameManager.Data.GetResources(source.Actor.Hash).currentArmor);
+            Assert.AreEqual(expected == GuardResult.JustGuard ? 1.25f : 1f, GameManager.Data.GetStatusEffects(hash).AttackMultiplier);
             bool guarded = expected == GuardResult.Guarded || expected == GuardResult.JustGuard;
             float amount = contact == ShieldContact.Block ? 0f : guarded ? 40f : 80f;
             Assert.AreEqual(amount, GameManager.StatusEffects.Store.GetAccumulation(hash, StatusEffectId.Poison));
+        }
+
+        private StatusEffectApplication OnJustGuard(StatusEffectId effect, StatusEffectTarget target)
+        {
+            StatusEffectApplication application = BuildUp(effect, 0f);
+            application.definition.duration = 3f;
+            application.definition.modifier = .25f;
+            application.mode = StatusEffectApplicationMode.Immediate;
+            application.guardRule = StatusEffectGuardRule.JustGuard;
+            application.target = target;
+            return application;
+        }
+
+        [UnityTest]
+        public IEnumerator JustGuardCondition_UsesTheGuardingHandAndCoreAndExpires()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Enemy", Vector3.zero, CharacterBelong.Enemy);
+            CharacterActor3D guard = CreateActor(_room, "Guard", Vector3.forward, CharacterBelong.Ally);
+            yield return null;
+            int owner = guard.Actor.Hash;
+            EquipmentStatModifiers defense = new()
+            {
+                overridesGuard = true, guardStats = new GuardStats { guardDirection = GuardDirection.Both },
+            };
+            GameManager.Equipment.Equip(owner, CreateEquipment(EquipSlot.Shield, defense, new[]
+            {
+                OnJustGuard(StatusEffectId.AttackUp, StatusEffectTarget.Source),
+                BuildUp(StatusEffectId.Burn, 100f),
+            }));
+            GameManager.Equipment.Equip(owner, CreateEquipment(EquipSlot.Weapon, defense, new[]
+            {
+                OnJustGuard(StatusEffectId.DefenseUp, StatusEffectTarget.Source),
+            }));
+            GameManager.Equipment.Equip(owner, CreateEquipment(EquipSlot.Core, onHit: new[]
+            {
+                OnJustGuard(StatusEffectId.Weakness, StatusEffectTarget.HitTarget),
+            }));
+            DamageReceiver receiver = guard.GetComponent<DamageReceiver>();
+            DamageData hit = new() { motionValue = 1f, feature = AttackFeature.JustGuardImmune };
+            AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Enemy, null)
+                .ApplyTo(ref hit, guard.Actor);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(hit, attacker.transform.position).guardResult);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(owner).ActiveCount);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(attacker.Actor.Hash).ActiveCount);
+
+            hit.feature &= ~AttackFeature.JustGuardImmune;
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, attacker.transform.position).guardResult);
+            Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(owner).AttackMultiplier);
+            Assert.AreEqual(1f, GameManager.Data.GetStatusEffects(owner).DefenseMultiplier);
+            Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(attacker.Actor.Hash).DamageTakenMultiplier);
+            Assert.IsTrue(GameManager.StatusEffects.Store.TryGetEffect(attacker.Actor.Hash, StatusEffectId.Weakness, out ActiveEffect debuff));
+            Assert.AreEqual(owner, debuff.sourceHash);
+            GameManager.StatusEffects.Tick(3f);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(owner).ActiveCount);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(attacker.Actor.Hash).ActiveCount);
+
+            receiver.SetGuarding(false);
+            Assert.IsTrue(GameManager.Equipment.Stats.SetGripMode(owner, GripMode.TwoHanded));
+            receiver.SetGuarding(true);
+            hit.isProjectile = true;
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveProjectileDamage3D(
+                hit, attacker.transform.position, _room.GetPhysicsScene()).guardResult);
+            Assert.AreEqual(1f, GameManager.Data.GetStatusEffects(owner).AttackMultiplier);
+            Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(owner).DefenseMultiplier);
+            Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(attacker.Actor.Hash).DamageTakenMultiplier);
+        }
+
+        [UnityTest]
+        public IEnumerator JustGuardCondition_ExpiredShooterDoesNotLoseSelfBuffOrDebuffAReplacement()
+        {
+            CharacterActor3D shooter = CreateActor(_room, "Caster", Vector3.zero, CharacterBelong.Enemy);
+            CharacterActor3D guard = CreateActor(_room, "Guard", Vector3.forward, CharacterBelong.Ally);
+            yield return null;
+            int owner = guard.Actor.Hash;
+            GameManager.Equipment.Equip(owner, CreateEquipment(EquipSlot.Shield, new EquipmentStatModifiers
+            {
+                overridesGuard = true, guardStats = new GuardStats { guardDirection = GuardDirection.Both },
+            }, new[]
+            {
+                OnJustGuard(StatusEffectId.Weakness, StatusEffectTarget.HitTarget),
+                OnJustGuard(StatusEffectId.AttackUp, StatusEffectTarget.Source),
+            }));
+            DamageData hit = new() { motionValue = 1f, isProjectile = true };
+            ActorRef firedBy = shooter.Actor;
+            AttackContext.Capture(firedBy, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Enemy, null)
+                .ApplyTo(ref hit, guard.Actor);
+            shooter.gameObject.SetActive(false);
+            shooter.gameObject.SetActive(true);
+            yield return null;
+            Assert.AreNotEqual(firedBy, shooter.Actor);
+            DamageReceiver receiver = guard.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            DamageResult result = receiver.ReceiveProjectileDamage3D(hit, shooter.transform.position, _room.GetPhysicsScene());
+            Assert.AreEqual(GuardResult.JustGuard, result.guardResult);
+            Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(owner).AttackMultiplier);
+            Assert.AreEqual(0, GameManager.Data.GetStatusEffects(shooter.Actor.Hash).ActiveCount);
         }
 
         private static readonly float[] s_ShortLocks = { 0.01f, 0.02f, 0.04f };

@@ -38,11 +38,19 @@ namespace Game.Runtime
         private Transform _inactiveParent;
         private SceneHandle _sceneHandle;
 
-        internal static void Play(Scene scene, Vector3 position, Quaternion rotation, in AttackPresentationCue cue)
+        private PauseClock _hitStop;
+        private float _remainingStop;
+        private int _stopFrame;
+
+        internal static bool IsHitStopped(Scene scene)
+            => s_Pools.TryGetValue(scene.handle, out AttackPresentation3D pool) && pool._hitStop.IsPaused;
+
+        internal static void Play(Scene scene, Vector3 position, Quaternion rotation, in AttackPresentationCue cue,
+            float hitStop = 0f)
         {
-            if (!scene.isLoaded || !cue.IsConfigured) { return; }
+            if (!scene.isLoaded) { return; }
             GameObject effect = GameManager.ResolveCombatPrefab3D(cue.EffectPrefabGuid, cue.Effect);
-            if (cue.Sound == null && effect == null) { return; }
+            if (cue.Sound == null && effect == null && hitStop <= 0f) { return; }
 
             SceneHandle sceneHandle = scene.handle;
             if (!s_Pools.TryGetValue(sceneHandle, out AttackPresentation3D pool))
@@ -56,6 +64,12 @@ namespace Game.Runtime
             Voice voice = cue.Sound != null ? pool.PlayVoice(position, rotation, cue.Sound) : null;
             if (effect != null) { pool.PlayEffect(effect, position, rotation, voice); }
             pool.enabled = true;
+            if (hitStop > 0f && pool.isActiveAndEnabled && pool._hitStop.TryPause(Time.timeScale))
+            {
+                pool._remainingStop = hitStop;
+                pool._stopFrame = Time.frameCount;
+                Time.timeScale = 0f;
+            }
         }
 
         private static GameObject CreateSceneRoot(Scene scene, string name)
@@ -175,8 +189,21 @@ namespace Game.Runtime
             _playing.RemoveAt(index);
         }
 
+        private void EndHitStop()
+        {
+            if (_hitStop.IsPaused) { Time.timeScale = _hitStop.Resume(Time.timeScale); }
+        }
+
+        private void OnDisable() => EndHitStop();
+
         private void LateUpdate()
         {
+            // 命中フレームの経過時間は停止前のもの。停止中も実時間で復帰させる。
+            if (_hitStop.IsPaused && _stopFrame != Time.frameCount)
+            {
+                _remainingStop -= Time.unscaledDeltaTime;
+                if (_remainingStop <= 0f || Time.timeScale != 0f) { EndHitStop(); }
+            }
             double now = Time.unscaledTimeAsDouble;
             for (int i = _playing.Count - 1; i >= 0; i--)
             {
@@ -221,7 +248,7 @@ namespace Game.Runtime
                 _playingEffects[i] = _playingEffects[last];
                 _playingEffects.RemoveAt(last);
             }
-            enabled = _playing.Count > 0 || _playingEffects.Count > 0;
+            enabled = _hitStop.IsPaused || _playing.Count > 0 || _playingEffects.Count > 0;
         }
 
         internal static void ClearAll()

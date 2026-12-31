@@ -161,7 +161,8 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 
 ### 付与・更新・解除
 
-- 命中時は技と装備の設定を順に処理する。ガード成功時は `Block` の項目だけを除外する。`Ignore` でも対象の免疫は有効。
+- 命中時は技と攻撃装備の設定を順に処理する。`Block` は通常ガードとジャストガードで不発、`Ignore` はガード結果を問わない。技の `JustGuard` はその技がジャストガードされたときだけ発動し、`Source` は技の使用者、`HitTarget` は防いだ相手。
+- その後、[防御側の装備](EquipmentSystem.md#ジャストガード成功時の状態効果)の `JustGuard` を処理する。付与元は防御者。射手がすでに退場した場合も防御者への効果は有効で、同じ枠に登録された別の個体に反撃効果を渡さない。対象の免疫、耐性、即時付与・蓄積の処理は共通。
 - 蓄積は現在の耐性を適用してから同じ対象・効果の合計を閾値と照合する。到達時に蓄積をリセットして発症する。盾または個別耐性で80%軽減した蓄積100なら、5回目で発症する。カット率・蓄積・周期ダメージは小数6桁までで元の単精度入力に戻せる最短の小数を使う。盾と耐性を合成した後も判定まで精度を保つ。33.3と66.7の合計は100に達し、実際に閾値を下回る値は切り上げない。[軽減と発症の境界](../../Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs)発症による耐性の自動上昇は実装されていない。
 - [StatusEffectStore](../../Assets/MyAsset/Core/Damage/StatusEffectStore.cs) は同じ対象・効果・付与元への再付与で残り時間を更新し、指定上限まで重複数を増やす。周期の進み具合を引き継ぎ、期限までの回数分だけダメージを計上する。失効・解除後の再付与は1段階から始まる。
 - 飛翔体から発症した毒などの周期被害には、[発射時の報酬の帰属](LevelUpSystem.md#レベルアップフロー)も記録する。即時付与では付与した攻撃、蓄積では閾値に達した攻撃の情報を使う。同じ対象・効果・付与元への再発症では周期被害の設定と帰属を一緒に更新する。飛翔体以外から付与した効果は、致死時の付与元の所属で判定する。
@@ -207,7 +208,7 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 ## 3Dのデータフロー
 
 1. [ActionExecutionSystem](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs) は固定更新で予備動作から判定へ入る攻撃について、他の行動の経過を進めてから判定開始を通知する。[GameActionRuntime](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs) は `Active` の公開後に実行と世代を再確認し、有効なら命中判定または発射へ進む。
-2. [DamageReceiver](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) は対象の世代・物理空間・陣営を照合し、行動中の効果とガードの経過を実行器から読む。連続ジャストガードには近接と飛翔体で同じ固定更新の時刻を使い、更新外の直接被弾は `Time.time` を使う。
+2. [DamageReceiver](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) は対象の世代・物理空間・陣営を照合し、行動中の効果とガードの経過を実行器から読む。[ジャストガード後の構え直し](ParryGuardSystem.md#ガード成立と復帰)には近接と飛翔体で同じ固定更新の時刻を使い、更新外は `Time.time` を使う。近接を弾いたときの削りは `HitResolution.attackerArmorBreak` として現行の攻撃者に通知前に適用する。防御者の `DamageResult.armorDamage` と `actionArmorDamage` には含めない。
 3. [HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) がガード、ダメージ、アーマー、被弾反応を解決する。生存中は反応の開始、技と装備の状態付与、混乱中の誤爆集計へ進む。シスターのバリアではMPを精算する。被害量の表示には実際に減った `hpLost`・`mpLost` と被弾時点の `defenderMaxHp` を使い、`totalDamage` の既存の用途と区別する。
 4. 直接被弾と周期ダメージのどちらでも致死時は死亡を確定し、進行所有者が撃破を裁定する。元の世代が有効なら残存する状態効果を消去する。
 5. [GameEvents](../../Assets/MyAsset/Core/GameManager/GameEvents.cs) が被弾を通知し、防御判定があればガード通知、致死なら世代付き死亡通知、互換の死亡通知へ進む。最後に同じ騎士・スロット・ロード世代なら経験値、レベル、通貨の変化を通知する。途中で交代した所有者に再裁定させない。

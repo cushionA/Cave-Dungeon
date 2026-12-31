@@ -21,6 +21,7 @@ namespace Game.Core
     {
         Block,
         Ignore,
+        [InspectorName("ジャストガード成功時")] JustGuard,
     }
 
     [Serializable]
@@ -29,6 +30,7 @@ namespace Game.Core
         public StatusEffectDefinition definition;
         public StatusEffectApplicationMode mode;
         public StatusEffectTarget target;
+        [LabelText("発動条件"), Tooltip("ジャストガード成功時は、装備なら持ち主が弾いたとき、技なら相手に弾かれたときに発動する。")]
         public StatusEffectGuardRule guardRule;
         [ShowIf(nameof(mode), StatusEffectApplicationMode.Accumulate)]
         [Min(0f)] public float accumulateValue;
@@ -116,7 +118,8 @@ namespace Game.Core
             for (int i = 0; i < applications.Count; i++)
             {
                 StatusEffectApplicationData application = applications[i];
-                if (guardSucceeded && application.guardRule == StatusEffectGuardRule.Block)
+                if ((guardSucceeded && application.guardRule == StatusEffectGuardRule.Block)
+                    || (application.guardRule == StatusEffectGuardRule.JustGuard && guardResult != GuardResult.JustGuard))
                 {
                     continue;
                 }

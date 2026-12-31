@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -79,6 +81,225 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DefenseDrill_ContactFeedback_OnlySignalsANewGuardWindow()
+        {
+            yield return LoadDefenseDrill();
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            int owner = knight.Actor.Hash;
+            GameActionRuntime actions = GameManager.Actions;
+            Assert.IsTrue(actions.TrySetGuarding(owner, true, out long guard));
+            Assert.IsTrue(actions.TrySetGuarding(owner, true, out long held));
+            Assert.AreEqual(guard, held);
+            Assert.AreEqual(1, ContactVoices().Length);
+            AudioClip ready = ContactVoices().Single().clip;
+            Assert.LessOrEqual(ready.length, .15f);
+            Assert.AreSame(knight.Definition.justGuardReady.sound, ready);
+            ParticleSystem glow = ContactFlashes().Single();
+            Assert.IsTrue(glow.isPlaying);
+            Assert.IsFalse(glow.main.useUnscaledTime, "受付の光はガードと同じ時間で進む");
+            Assert.AreEqual(GuardJudgmentLogic.k_JustGuardWindow, glow.main.startLifetime.constant, .001f);
+            Assert.AreEqual(1f, Time.timeScale);
+
+            actions.Execution.Tick(.25f);
+            Assert.IsTrue(actions.TrySetGuarding(owner, true, out held));
+            Assert.AreEqual(guard, held);
+            Assert.AreEqual(1, ContactVoices().Length);
+            Assert.IsTrue(actions.TrySetGuarding(owner, false, out _));
+            Assert.IsTrue(actions.TrySetGuarding(owner, true, out long next));
+            Assert.AreNotEqual(guard, next);
+            Assert.AreEqual(2, ContactVoices().Length);
+            Assert.IsTrue(ContactVoices().All(v => v.clip == ready));
+            Assert.AreEqual(2, ContactFlashes().Length);
+            actions.TrySetGuarding(owner, false, out _);
+            CombatStats stats = GameManager.Data.GetCombatStats(owner);
+            stats.guardStats.guardDirection = GuardDirection.None;
+            GameManager.Data.SetCombatStats(owner, stats);
+            Assert.IsFalse(actions.TrySetGuarding(owner, true, out _));
+            Assert.AreEqual(2, ContactVoices().Length);
+            Assert.AreEqual(2, ContactFlashes().Length);
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseDrill_JustGuard_OnlyReguardSkipsStartupAndSignalsAtTheActualWindow()
+        {
+            yield return LoadDefenseDrill();
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            int owner = knight.Actor.Hash;
+            CombatStats stats = GameManager.Data.GetCombatStats(owner);
+            stats.guardStats.justGuardStartTime = .25f;
+            stats.guardStats.justGuardDuration = .0625f;
+            GameManager.Data.SetCombatStats(owner, stats);
+            GameActionRuntime actions = GameManager.Actions;
+            DamageReceiver receiver = knight.GetComponent<DamageReceiver>();
+            Vector3 front = knight.Body.bounds.center + knight.Motor.Facing;
+            DamageData hit = DefenseDrillHit(caster, knight);
+            AudioClip ready = knight.Definition.justGuardReady.sound;
+            int Signals() => ContactVoices().Count(voice => voice.clip == ready);
+            GuardResult Block() => receiver.ReceiveDamage3D(hit, front).guardResult;
+            void Advance(float delta)
+            {
+                actions.Execution.Tick(delta);
+                actions.Tick();
+            }
+
+            receiver.SetGuarding(true);
+            Assert.AreEqual(0, Signals());
+            Assert.AreEqual(GuardResult.Guarded, Block());
+            Advance(.25f);
+            Assert.AreEqual(1, Signals());
+            Assert.AreEqual(GuardResult.JustGuard, Block());
+            Advance(.08f);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(1, Signals());
+            Assert.AreEqual(GuardResult.Guarded, Block());
+
+            receiver.SetGuarding(false);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(2, Signals());
+            Assert.AreEqual(GuardResult.JustGuard, Block());
+            Advance(.25f);
+            Assert.AreEqual(GuardResult.Guarded, Block());
+            Assert.AreEqual(2, Signals());
+            receiver.SetGuarding(false);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(3, Signals(), "再成功で次の補正を得る");
+            receiver.SetGuarding(false);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(3, Signals(), "空振りした構えの次は発生を待つ");
+            Assert.AreEqual(GuardResult.Guarded, Block());
+            receiver.SetGuarding(false);
+            Advance(.25f);
+            Assert.AreEqual(3, Signals(), "発生前に解除した構えの合図は残さない");
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseDrill_ContactFeedback_JustGuardStopsBrieflyAndRespectsPause()
+        {
+            yield return LoadDefenseDrill();
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            DamageReceiver receiver = knight.GetComponent<DamageReceiver>();
+            Vector3 front = knight.Body.bounds.center + knight.Motor.Facing;
+            DamageData hit = DefenseDrillHit(caster, knight);
+            float scale = Time.timeScale;
+            try
+            {
+                Time.timeScale = .5f;
+                receiver.SetGuarding(true);
+                hit.feature |= AttackFeature.JustGuardImmune;
+                Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(hit, front).guardResult);
+                Assert.AreEqual(.5f, Time.timeScale);
+
+                hit.feature &= ~AttackFeature.JustGuardImmune;
+                Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, front).guardResult);
+                Assert.AreEqual(0f, Time.timeScale);
+                Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, front).guardResult);
+                Assert.AreEqual(2, ContactFlashes().Count(p => p.main.useUnscaledTime), "成功の火花は停止中も進む");
+                yield return new WaitForSecondsRealtime(.12f);
+                yield return null;
+                Assert.AreEqual(.5f, Time.timeScale);
+
+                Time.timeScale = 0f;
+                Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, front).guardResult);
+                yield return new WaitForSecondsRealtime(.12f);
+                Assert.AreEqual(0f, Time.timeScale, "既存のポーズを解除しない");
+
+                Time.timeScale = .5f;
+                Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, front).guardResult);
+                Assert.AreEqual(0f, Time.timeScale);
+                _mock.GetRootGameObjects().Single(o => o.name == "[Attack Presentation 3D]").SetActive(false);
+                Assert.AreEqual(.5f, Time.timeScale, "シーンの演出終了時に停止が残らない");
+            }
+            finally { Time.timeScale = scale; }
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseDrill_ContactFeedback_DistinguishesGuardDamageAndJustGuard()
+        {
+            yield return LoadDefenseDrill();
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            DamageReceiver receiver = knight.GetComponent<DamageReceiver>();
+            Vector3 front = knight.Body.bounds.center + knight.Motor.Facing;
+            DamageData hit = DefenseDrillHit(caster, knight);
+            receiver.SetGuarding(true);
+            AudioClip ready = ContactVoices().Single().clip;
+            ParticleSystem glow = ContactFlashes().Single();
+            DamageData invalid = hit;
+            invalid.defenderRef = caster.Actor;
+            receiver.ReceiveDamage3D(invalid, front);
+            Assert.AreSame(ready, ContactVoices().Single().clip);
+
+            hit.feature |= AttackFeature.JustGuardImmune;
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(hit, front).guardResult);
+            AudioClip block = ContactVoices().Single(voice => voice.clip != ready).clip;
+            Assert.AreSame(glow, ContactFlashes().Single());
+            hit.feature &= ~AttackFeature.JustGuardImmune;
+            hit.isProjectile = true;
+            AttackPresentationCue cue = new(null, block);
+            Assert.AreEqual(GuardResult.JustGuard,
+                receiver.ReceiveProjectileDamage3D(hit, front, _mock.GetPhysicsScene(), cue).guardResult);
+            Assert.AreEqual(3, ContactVoices().Length, "攻撃側の音と重ねない");
+            AudioClip deflect = ContactVoices().Single(voice => voice.clip != block && voice.clip != ready).clip;
+            ParticleSystem flash = ContactFlashes().Single(p => p != glow);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsFalse(flash.main.loop);
+            Assert.IsTrue(flash.isPlaying);
+
+            receiver.SetGuarding(false);
+            hit.isProjectile = false;
+            Assert.Greater(receiver.ReceiveDamage3D(hit, front).totalDamage, 0);
+            AudioSource[] voices = ContactVoices();
+            Assert.AreEqual(4, voices.Length);
+            Assert.IsTrue(voices.Any(voice => voice.clip != block && voice.clip != ready && voice.clip != deflect));
+            Assert.AreEqual(2, ContactFlashes().Length);
+            yield return new WaitForSeconds(.45f);
+            Assert.IsFalse(flash.IsAlive());
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseDrill_ContactFeedback_FollowsTheShieldAndTwoHandedWeapon()
+        {
+            yield return LoadDefenseDrill();
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            DamageReceiver receiver = knight.GetComponent<DamageReceiver>();
+            Vector3 front = knight.Body.bounds.center + knight.Motor.Facing;
+
+            void Block()
+            {
+                receiver.SetGuarding(true);
+                DamageData hit = DefenseDrillHit(caster, knight);
+                Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(hit, front).guardResult);
+                receiver.SetGuarding(false);
+            }
+
+            Block();
+            GameManager.Inventory.Add(4232, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipShield(4232));
+            Block();
+            Assert.IsTrue(loadout.TrySwitchGrip(knight.Actor));
+            Block();
+            Assert.AreEqual(4, ContactVoices().Select(source => source.clip).Distinct().Count());
+            Assert.AreEqual(4, ContactFlashes().Select(flash => flash.main.startColor.color).Distinct().Count());
+        }
+
+        private AudioSource[] ContactVoices() => _mock.GetRootGameObjects()
+            .Where(root => root.name == "[Attack Presentation 3D]")
+            .SelectMany(root => root.GetComponentsInChildren<AudioSource>()).Where(voice => voice.clip != null).ToArray();
+
+        private ParticleSystem[] ContactFlashes() => _mock.GetRootGameObjects()
+            .Where(root => root.name == "[Attack Presentation 3D]")
+            .SelectMany(root => root.GetComponentsInChildren<ParticleSystem>()).ToArray();
+
+        [UnityTest]
         public IEnumerator DefenseDrill_SisterBarrierDuringCooperationUsesOnlyMpFromAnyDirection()
         {
             yield return LoadDefenseDrill();
@@ -156,7 +377,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DefenseDrill_JustGuardRecoversWithoutStaggeringMeleeOrProjectileSource()
+        public IEnumerator DefenseDrill_JustGuardRecoversAndReducesOnlyTheMeleeAttackersArmor()
         {
             yield return LoadDefenseDrill();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -166,26 +387,37 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetResources(hash).currentArmor = 0f;
             GameManager.Data.GetResources(hash).currentStamina = 20f;
             int hp = GameManager.Data.GetVitals(hash).currentHp;
-            ActState sourceState = GameManager.Data.GetFlags(caster.Actor.Hash).ActState;
+            int source = caster.Actor.Hash;
+            ActState sourceState = GameManager.Data.GetFlags(source).ActState;
+            GameManager.Data.GetVitalLimits(source).maxArmor = 8f;
+            GameManager.Data.GetResources(source).currentArmor = 8f;
+            GameManager.Data.GetDefenseState(source).armorRecoveryDelay = 1f;
+            int sourceHp = GameManager.Data.GetResources(source).currentHp;
             DamageData hit = DefenseDrillHit(caster, knight);
             Vector3 front = knight.Body.bounds.center + knight.Motor.Facing;
             var receiver = knight.GetComponent<DamageReceiver>();
             receiver.SetGuarding(true);
             DamageResult melee = receiver.ReceiveDamage3D(hit, front);
             Assert.AreEqual(GuardResult.JustGuard, melee.guardResult);
-            Assert.AreEqual(2f, melee.armorDamage);
-            Assert.AreEqual(8f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.AreEqual(0f, melee.armorDamage);
+            Assert.AreEqual(10f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.AreEqual(6f, GameManager.Data.GetResources(source).currentArmor);
+            Assert.AreEqual(1f, GameManager.Data.GetDefenseState(source).armorRecoveryTimer);
             Assert.AreEqual(35f, GameManager.Data.GetVitals(hash).currentStamina);
             Assert.AreEqual(sourceState, GameManager.Data.GetFlags(caster.Actor.Hash).ActState);
 
             GameManager.Actions.Execution.Tick(0.25f);
             GameManager.Actions.Tick();
             Assert.Greater(GameManager.Data.GetDefenseState(hash).guardElapsedTime, GuardJudgmentLogic.k_JustGuardWindow);
+            receiver.SetGuarding(false);
+            receiver.SetGuarding(true);
             hit.isProjectile = true;
             DamageResult projectile = receiver.ReceiveProjectileDamage3D(hit, front, _mock.GetPhysicsScene());
             Assert.AreEqual(GuardResult.JustGuard, projectile.guardResult);
             Assert.AreEqual(0f, projectile.armorDamage);
-            Assert.AreEqual(18f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.AreEqual(20f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.AreEqual(6f, GameManager.Data.GetResources(source).currentArmor);
+            Assert.AreEqual(sourceHp, GameManager.Data.GetResources(source).currentHp);
             Assert.AreEqual(50f, GameManager.Data.GetVitals(hash).currentStamina);
             Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
             Assert.AreEqual(sourceState, GameManager.Data.GetFlags(caster.Actor.Hash).ActState);
@@ -214,6 +446,7 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetResources(hash).currentStamina = 9f;
             DamageResult broken = receiver.ReceiveDamage3D(hit, front);
             Assert.AreEqual(GuardResult.GuardBreak, broken.guardResult);
+            Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(HitReaction.GuardBreak, broken.hitReaction);
             Assert.AreEqual(9f, broken.guardDamage);
             Assert.AreEqual(ActState.GuardBroken, GameManager.Data.GetFlags(hash).ActState);

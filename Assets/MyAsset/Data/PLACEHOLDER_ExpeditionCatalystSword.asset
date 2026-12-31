@@ -240,3 +240,11 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+  _justGuard:
+    sound: {fileID: 8300000, guid: e62acdd0155963512afb072a8fca6bef, type: 3}
+    effectPrefabReference:
+      m_AssetGUID: 2aeab8e3283fa8adea5258614c32f0de
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+      m_EditorAssetChanged: 0

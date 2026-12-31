@@ -6,7 +6,7 @@ namespace Game.Tests.EditMode
     /// <summary>
     /// ガード判定ロジックのテスト。新仕様:
     /// - ダメージ軽減はGuardStats属性別カットで決まる。GetDamageReductionは廃止。
-    /// - JustGuardはダメージ完全0。通常窓(0.1s) or 連続JG窓中で成立。
+    /// - JustGuardはダメージ完全0。構え直しの補正は発生待ちだけを省略する。
     /// - 即ブレイク判定(attackPower > guardStrength)は廃止。
     ///   ブレイクは「スタミナ削り(guardDamage - guardStrength)がcurrentStaminaを超えた時」のみ。
     /// - GuardAttack効果中はスタミナ不足でもブレイクしない。
@@ -84,14 +84,13 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void GuardJudgmentLogic_Judge_Unguardable_InContinuousJustGuardWindow_ReturnsJustGuard()
+        public void GuardJudgmentLogic_Judge_Unguardable_HeldBeyondReguardWindow_ReturnsNoGuard()
         {
-            // Unguardable: 連続ジャスガ窓中ならジャスガ成立
             GuardResult result = Judge(
                 isGuarding: true, guardTimeSinceStart: 0.5f,
                 inContinuousJustGuardWindow: true,
                 feature: AttackFeature.Unguardable);
-            Assert.AreEqual(GuardResult.JustGuard, result);
+            Assert.AreEqual(GuardResult.NoGuard, result);
         }
 
         [Test]
@@ -118,27 +117,25 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(GuardResult.Guarded, result);
         }
 
-        // --- 連続ジャストガード窓 ---
-
         [Test]
-        public void GuardJudgmentLogic_Judge_InContinuousJustGuardWindow_ReturnsJustGuard()
+        public void GuardJudgmentLogic_Judge_ReguardDoesNotExtendDuration()
         {
-            // 通常JG窓外(guardTimeSinceStart=0.5)でも、連続JG窓中なら即JustGuard
-            GuardResult result = Judge(
-                isGuarding: true, guardTimeSinceStart: 0.5f,
-                inContinuousJustGuardWindow: true);
-            Assert.AreEqual(GuardResult.JustGuard, result);
+            Assert.AreEqual(GuardResult.Guarded, Judge(true, 0.5f, inContinuousJustGuardWindow: true));
+            Assert.AreEqual(GuardResult.Guarded, Judge(true, 0f, AttackFeature.JustGuardImmune,
+                inContinuousJustGuardWindow: true));
         }
 
-        [Test]
-        public void GuardJudgmentLogic_Judge_ContinuousWindow_DoesNotBypassJustGuardImmune()
+        [TestCase(11.999f, true)]
+        [TestCase(12f, false)]
+        [TestCase(12.01f, false)]
+        public void JustGuard_ReguardChecksTheDeadlineOnlyWhenTheNewGuardStarts(float start, bool immediate)
         {
-            // JustGuardImmune攻撃は連続窓中でもJustGuard成立しない
-            GuardResult result = Judge(
-                isGuarding: true, guardTimeSinceStart: 0.5f,
-                inContinuousJustGuardWindow: true,
-                feature: AttackFeature.JustGuardImmune);
-            Assert.AreEqual(GuardResult.Guarded, result);
+            CharacterDefenseState defense = new() { continuousJustGuardUntil = 12f };
+            GuardJudgmentLogic.BeginGuard(ref defense, start);
+            Assert.AreEqual(immediate, defense.skipJustGuardStartup);
+            Assert.IsFalse(defense.justGuardReadySignaled);
+            GuardJudgmentLogic.BeginGuard(ref defense, start);
+            Assert.IsFalse(defense.skipJustGuardStartup, "構え直しに失敗した後は新たな成功が必要");
         }
 
         // --- スタミナ削りによるガードブレイク ---

@@ -289,9 +289,67 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ActState.GuardBroken, flags.ActState);
         }
 
-        [TestCase(false, 15f)]
-        [TestCase(true, 30f)]
-        public void HitResolver_JustGuard_RecoversBeforeApplyingAllowedArmorDamage(bool projectile, float expectedArmor)
+        [TestCase(0f, 30f)]
+        [TestCase(50f, 15f)]
+        [TestCase(100f, 0f)]
+        public void HitResolver_JustGuard_AttackResistanceReducesOnlyTheMeleeAttackersArmorLoss(
+            float resistance, float expectedBreak)
+        {
+            CharacterVitals vitals = Vitals(20f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new() { isGuarding = true };
+            DamageData attack = Attack(0f, 30f);
+            attack.justGuardResistance = resistance;
+            HitContext context = Context();
+            context.actionEffects.actionArmorValue = 5f;
+            HitResolution hit = HitResolver.Resolve(attack, ref vitals, Combat(), ref flags, ref defense, context);
+            Assert.AreEqual(expectedBreak, hit.attackerArmorBreak);
+            Assert.AreEqual(30f, vitals.currentArmor);
+            Assert.AreEqual(0f, hit.result.actionArmorDamage);
+            defense.guardElapsedTime = 0.25f;
+            HitResolution normal = HitResolver.Resolve(attack, ref vitals, Combat(), ref flags, ref defense, context);
+            Assert.AreEqual(GuardResult.Guarded, normal.result.guardResult);
+            Assert.AreEqual(0f, normal.attackerArmorBreak);
+            Assert.AreEqual(5f, normal.result.actionArmorDamage);
+            Assert.AreEqual(5f, vitals.currentArmor);
+        }
+
+        [Test]
+        public void HitResolver_JustGuard_ReguardSkipsDelayWithoutReopeningDuringTheSameHold()
+        {
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new() { isGuarding = true };
+            CombatStats combat = Combat();
+            combat.guardStats.justGuardStartTime = .25f;
+            combat.guardStats.justGuardDuration = .125f;
+            HitContext context = Context();
+
+            GuardResult HitAt(float time, float elapsed)
+            {
+                context.currentTime = time;
+                defense.guardElapsedTime = elapsed;
+                return HitResolver.Resolve(Attack(), ref vitals, combat, ref flags, ref defense, context).result.guardResult;
+            }
+
+            GuardJudgmentLogic.BeginGuard(ref defense, 10f);
+            Assert.AreEqual(GuardResult.Guarded, HitAt(10f, 0f));
+            Assert.AreEqual(GuardResult.JustGuard, HitAt(10.25f, .25f));
+            Assert.AreEqual(GuardResult.JustGuard, HitAt(10.375f, .375f));
+            Assert.AreEqual(GuardResult.Guarded, HitAt(10.5f, .5f));
+            Assert.AreEqual(12.375f, defense.continuousJustGuardUntil);
+            GuardJudgmentLogic.BeginGuard(ref defense, 12.35f);
+            Assert.AreEqual(GuardResult.JustGuard, HitAt(12.4f, .05f), "構えた時点で受付が早まる");
+            Assert.AreEqual(14.4f, defense.continuousJustGuardUntil, .0001f);
+            Assert.AreEqual(GuardResult.Guarded, HitAt(12.6f, .25f), "元の発生時刻に二度目の判定を出さない");
+            GuardJudgmentLogic.BeginGuard(ref defense, defense.continuousJustGuardUntil);
+            Assert.AreEqual(GuardResult.Guarded, HitAt(14.4f, 0f));
+            Assert.AreEqual(GuardResult.JustGuard, HitAt(14.65f, .25f));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HitResolver_JustGuard_DoesNotDamageDefenderArmor(bool projectile)
         {
             CharacterVitals vitals = Vitals(20f, 40f);
             CharacterFlags flags = default;
@@ -307,9 +365,33 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0, resolution.result.totalDamage);
             Assert.AreEqual(0f, resolution.result.guardDamage);
             Assert.AreEqual(55f, vitals.currentStamina);
-            Assert.AreEqual(expectedArmor, vitals.currentArmor);
-            Assert.AreEqual(16f, defense.continuousJustGuardUntil);
+            Assert.AreEqual(30f, vitals.currentArmor);
+            Assert.AreEqual(projectile ? 0f : 15f, resolution.attackerArmorBreak);
+            Assert.AreEqual(0f, resolution.result.armorDamage);
+            Assert.AreEqual(12f, defense.continuousJustGuardUntil);
             Assert.IsFalse(resolution.interruptAction);
+        }
+
+        [Test]
+        public void HitResolver_JustGuard_HoldingDoesNotExtendOrRefreshTheWindow()
+        {
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new() { isGuarding = true };
+            HitContext context = Context();
+
+            GuardResult HitAt(float time)
+            {
+                context.currentTime = time;
+                return HitResolver.Resolve(Attack(), ref vitals, Combat(), ref flags, ref defense, context).result.guardResult;
+            }
+
+            Assert.AreEqual(GuardResult.JustGuard, HitAt(10f));
+            defense.guardElapsedTime = .2f;
+            Assert.AreEqual(GuardResult.Guarded, HitAt(10.2f));
+            defense.guardElapsedTime = 1.99f;
+            Assert.AreEqual(GuardResult.Guarded, HitAt(11.99f));
+            Assert.AreEqual(12f, defense.continuousJustGuardUntil);
         }
 
         [Test]
@@ -427,7 +509,7 @@ namespace Game.Tests.EditMode
         }
 
         [TestCase(0f, -1f, GuardResult.JustGuard)]
-        [TestCase(1f, 12f, GuardResult.JustGuard)]
+        [TestCase(1f, 12f, GuardResult.Guarded)]
         [TestCase(1f, -1f, GuardResult.Guarded)]
         public void HitResolver_GuardPoint_PreservesManualJustGuardTiming(float elapsed,
             float continuousUntil, GuardResult expected)

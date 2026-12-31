@@ -58,6 +58,36 @@ MonoBehaviour:
     m_SerializedLabels:
     - combat-presentation
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2aeab8e3283fa8adea5258614c32f0de
+    m_Address: combat/guard/violet
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 52387716adddad130900ffa894ab6a3e
+    m_Address: combat/guard/silver
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9acb8195e8877e6487f35ed423d85f0
+    m_Address: combat/guard/gold
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9b47bd7675f34dfdb53da54dbbf506f
+    m_Address: combat/guard/frost
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f04d75881e34205289f80b51aec6a02
+    m_Address: combat/guard/ready
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:

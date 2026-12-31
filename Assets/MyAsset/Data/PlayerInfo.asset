@@ -84,3 +84,21 @@ MonoBehaviour:
     strikeResist: 0
     pierceResist: 0
   initialActState: 0
+  damageSound: {fileID: 8300000, guid: 29ea1961c0d2ca7b4bb14009024be9bd, type: 3}
+  guardSound: {fileID: 8300000, guid: edcf8edc5b166852ebad6dfd6d308993, type: 3}
+  justGuardReady:
+    sound: {fileID: 8300000, guid: 49b61ee6162fa4d0b826d6512741a933, type: 3}
+    effectPrefabReference:
+      m_AssetGUID: 5f04d75881e34205289f80b51aec6a02
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+      m_EditorAssetChanged: 0
+  justGuard:
+    sound: {fileID: 8300000, guid: 7360c13b8225185ac8d69ecc4b146953, type: 3}
+    effectPrefabReference:
+      m_AssetGUID: e9acb8195e8877e6487f35ed423d85f0
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+      m_EditorAssetChanged: 0

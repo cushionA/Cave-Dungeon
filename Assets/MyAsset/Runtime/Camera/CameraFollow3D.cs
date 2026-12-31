@@ -43,6 +43,8 @@ namespace Game.Runtime
                 return;
             }
 
+            // 成功演出の一瞬だけカーソルの捕捉を解除すると、復帰時に視点が飛ぶ。
+            if (Time.timeScale == 0f && AttackPresentation3D.IsHitStopped(_target.gameObject.scene)) { return; }
             Vector2 look = _orbitInput.ReadCameraLook(out bool captureMouse, out Game.Core.ActorRef focus, out bool canRotate);
             SetCapture(captureMouse && Application.isFocused && !Application.isBatchMode);
             Vector3 pivot = _target.position;

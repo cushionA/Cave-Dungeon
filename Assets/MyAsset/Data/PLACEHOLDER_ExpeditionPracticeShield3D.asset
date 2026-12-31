@@ -122,3 +122,11 @@ MonoBehaviour:
         threshold: 0
         immune: 0
   _onHitStatusEffects: []
+  _justGuard:
+    sound: {fileID: 8300000, guid: 7360c13b8225185ac8d69ecc4b146953, type: 3}
+    effectPrefabReference:
+      m_AssetGUID: e9acb8195e8877e6487f35ed423d85f0
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+      m_EditorAssetChanged: 0

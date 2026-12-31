@@ -496,6 +496,15 @@ namespace Game.Runtime
             return _gripWeapon.ResolveLight(_appliedCore, CurrentGrip);
         }
 
+        internal JustGuardPresentation ResolveJustGuard(ref Vector3 position)
+        {
+            bool twoHanded = CurrentGrip == GripMode.TwoHanded;
+            EquipmentDefinition equipment = twoHanded ? _appliedWeapon : _selectedShield;
+            GameObject visual = twoHanded ? _shownWeapon?.Visual : _shownShield?.Visual;
+            if (visual != null && visual.activeInHierarchy) { position = visual.transform.position; }
+            return equipment != null ? equipment.JustGuard : default;
+        }
+
         internal AttackInfo ResolveGuardAttack()
         {
             if (!Synchronize() || _appliedWeapon == null || !GameManager.Equipment.GetHolder(_actor.ObjectHash).HasShield

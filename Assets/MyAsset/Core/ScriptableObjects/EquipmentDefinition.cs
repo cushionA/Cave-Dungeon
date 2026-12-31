@@ -57,6 +57,7 @@ namespace Game.Core
         [SerializeField, Min(0)] private int _weight;
         [SerializeField] private AbilityFlag _grantedFlags;
         [SerializeField] private EquipmentStatModifiers _statModifiers;
+        [Tooltip("ジャストガード成功時はガードに使った装備とコアが発動。Source は装備者、HitTarget は攻撃者。")]
         [SerializeField] private StatusEffectApplication[] _onHitStatusEffects = Array.Empty<StatusEffectApplication>();
 
         [SerializeField, Tooltip("武器用。弱攻撃の列が空なら装備候補の通常攻撃を使う。")]
@@ -67,6 +68,8 @@ namespace Game.Core
         private CoreWeaponActions[] _coreActions = Array.Empty<CoreWeaponActions>();
         [SerializeField, Tooltip("盾用。片手持ちでも武器の固有技を使う。")]
         private bool _preferWeaponTechnique;
+        [SerializeField, Tooltip("この盾・両手持ち武器で受けたときの音と光。空欄はキャラクターの設定を引き継ぐ。")]
+        private JustGuardPresentation _justGuard;
 
         [SerializeField, Tooltip("魔法技に武器の知力補正を適用する。")]
         private bool _isCatalyst;
@@ -84,6 +87,7 @@ namespace Game.Core
         }
 
         public bool PreferWeaponTechnique => _slot == EquipSlot.Shield && _preferWeaponTechnique;
+        public JustGuardPresentation JustGuard => _justGuard;
 
         public WeaponActions ResolveWeaponActions(EquipmentDefinition core, GripMode grip = GripMode.OneHanded)
         {

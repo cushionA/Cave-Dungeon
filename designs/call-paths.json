@@ -1772,12 +1772,12 @@
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs",
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectApplication_MultipleEffects_AppliesAllAndReturnsFirstSuccessfulId、StatusEffectApplication_AttackAndEquipmentEffects_ApplyBothWithoutModifyingSnapshots。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Unity native APIを使う表示・PlayMode実行は未実施。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectApplication_MultipleEffects_AppliesAllAndReturnsFirstSuccessfulId、StatusEffectApplication_AttackAndEquipmentEffects_ApplyBothWithoutModifyingSnapshots。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Unity native APIを使う表示・PlayMode実行は未実施。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。JustGuard の即時付与・蓄積と通常ガード・ガード崩れ・被弾時の不発を確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs": "4e011d4fb1b2abd643350b65674747faadfd2b281b2fe5de831f842fffd5e6f1",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "cf6824807fef71b136bee94b822f47a64c8c070c1d8c975a13c21c9d11214f71",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "2a89f61f401672aa4fadbe4b4fa55c899077ab01246cd591641c7df63045a856"
       }
     }
@@ -1847,20 +1847,91 @@
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件、PlayMode.IbQaouVV 5件成功。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件、PlayMode.IbQaouVV 5件成功。\nUnity 6000.7.0f1（Linux）、48952d8e で再検証。近接と飛翔体でジャストガードした側の装備効果が共有状態に反映されることを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
-        "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "8b8bf75f5eb0e98120d0d40c889a84bd1e09fd71f00aa7d6fd5250643b72b3cb",
-        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "9b59f456cee04f65552d1a1695904449799af81df7c8d461f4ec3fa8793343ef",
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
-        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "944fb5edf637ee4508b98f679fbd99ddb98a3ea3b48ac24b0d86ee4b5290da4c",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs": "926a260380a2ed097288f57adbf2583fe219fad0f07fce89633ee9ed1313636e",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
+      }
+    }
+  },
+  {
+    "feature": "DamageSystem_StatusEffects",
+    "path": {
+      "key": "just-guard-equipment-effects-3d",
+      "title": "ジャストガードに成功した装備者または攻撃者に既存の状態効果を付与する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "EquipmentDefinition.OnHitEffects",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs",
+          "symbol": "EquipmentHolder.RebuildEffectSnapshots",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.GetJustGuardEffects",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.ApplyJustGuardEffects",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs",
+          "symbol": "StatusEffectApplicationLogic.ApplyGroup",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.Apply / Accumulate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs",
+        "Assets/Tests/EditMode/EquipmentEffectTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。JustGuardCondition_ の EditMode 7件と PlayMode 2件で装備の着脱、盾・両手持ち武器とコア、自身の強化、攻撃者への弱体化、時間切れ、退場した射手の扱いを確認。CombatBoundary_ShieldOnlyReducesBuildupOnSuccessfulDefense の18件で近接と飛翔体の成否ごとの発動を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "91fd378d8681a8b2ceeb7874294b2e9f46b0e326bf6c1a25ed189c8a4aba09fc",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "1a5daf05f42fa8cca44834df30f6cdb9c708e1376536d986f933128b378c7782",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "a7d23424147fcc56bf9840f437e0939380d4df41dc42f9340bfc14ccbcaee943",
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "ef44834f1393db1e96ed2a97d644bc87c4326e3f0246f4e572628de7d3bf85dd",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "052ff6a744ef8f000694e1f9af1d2f5f8ffa458da77228d5dc5e27e6162860c0",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
       }
     }
   },
@@ -2019,12 +2090,12 @@
         "Assets/Tests/EditMode/EquipmentEffectTests.cs",
         "Assets/Tests/EditMode/EquipmentSystemTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件成功。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件成功。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。装備のジャストガード用の効果が通常の攻撃に混ざらず、解除後は発動しないことを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
-        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6574450a77bb2df53511ea32e5fd4745bafb9995ff7b7df08355a50fa2ea864e",
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "3f03f29a665c74da61c472611155b485b19222d8f894d083b5c4f337e9e31ed6",
-        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "b211d6ccef20020d5f23d240ba5624f081f3321e19033c00585119114a685736",
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "1a5daf05f42fa8cca44834df30f6cdb9c708e1376536d986f933128b378c7782",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "a7d23424147fcc56bf9840f437e0939380d4df41dc42f9340bfc14ccbcaee943",
+        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "052ff6a744ef8f000694e1f9af1d2f5f8ffa458da77228d5dc5e27e6162860c0",
         "Assets/Tests/EditMode/EquipmentSystemTests.cs": "63312130e36109406874279c9b2e07013739c2bce27f950ba364ecf61ddbcce6"
       }
     }
@@ -2610,13 +2681,168 @@
         "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs",
         "Assets/Tests/EditMode/HitResolverTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は HitResolver_GuardAndArmorDamage_AreIndependentChannels、HitResolver_ExactStaminaDrain_RemainsGuardedAtZeroStamina。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Guard判定26件・HitResolver17件を包含。完全一致SPはGuarded、JGの近接／飛翔体差を確認。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。当該純ロジックを含む回帰313件成功・失敗0件。",
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。ParryGuardJudgmentTests と HitResolverTests で通常ガード、方向、スタミナ、ガード崩れ、発生待ちと持続時間、構え直しが2秒未満かの境界、攻撃ごとのジャストガード抵抗を確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
         "Assets/MyAsset/Core/DataContainer/CharacterVitals.cs": "a8e2b9fc4d4b9e069dce7a7a54409dd36bedcc46e1d9a174cfaddbc54dbbaf35",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "1acda062591aaf2abebf27949355cf29230af5518a48873559adf37ba23ab4a3"
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
+        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "af3b62908c267026223fabf991378040931a87beaefc296a72deed098448a1b1"
+      }
+    }
+  },
+  {
+    "feature": "ParryGuard_GuardJudgment",
+    "path": {
+      "key": "just-guard-restart-3d",
+      "title": "成功から2秒未満の次の構えで発生待ちだけを省略する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.SyncDefense",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.SyncDefense",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.BeginGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs",
+          "symbol": "CharacterDefenseState.skipJustGuardStartup",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
+          "symbol": "GuardStats.justGuardStartTime / justGuardDuration",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.IsJustGuardWindow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs",
+          "symbol": "CharacterDefenseState.continuousJustGuardUntil",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。成功後の長押し、解除後の即時発生、再成功時の更新、空振り、2秒直前・ちょうど・経過後の構え直しを確認。発生待ちを省略しても持続時間は変わらず、本来の発生時刻に再発動しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
+        "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "9515878caf51f289448ef55e13ec9475d69c54b6e1d3001a75484022fda521df",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Core/Guard/GuardStats.cs": "90495fd15428d66f98904106c3398fb4d5a1f4d45d4371e075b27f19a67af7b8",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "4008b6f2e165d985f72c76a3ed18261dfaee1fae7663351b423a13c728d34447",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
+        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "af3b62908c267026223fabf991378040931a87beaefc296a72deed098448a1b1",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "a690746282ef5435aa9ff31530006ec38bf1b5dc94e540bb3c934d3bd7ed9718"
+      }
+    }
+  },
+  {
+    "feature": "ParryGuard_GuardJudgment",
+    "path": {
+      "key": "just-guard-attacker-armor-3d",
+      "title": "近接を弾かれた攻撃者のアーマーを攻撃の抵抗値に応じて削る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.justGuardResistance",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildMotionData / BuildDamageData",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolution.attackerArmorBreak",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ApplyJustGuardArmorBreak",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HpArmorLogic.cs",
+          "symbol": "HpArmorLogic.ApplyArmorBreak",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.ConsumeArmor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs",
+          "symbol": "CharacterDefenseState.armorRecoveryTimer",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CombatDataHelperTests.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。抵抗0・50・100％を検証。遠征で削り4・抵抗50％なら攻撃者の基礎アーマーが8から6に減り、防御者は0から10に回復。実際の近接で削り12・抵抗50％なら行動アーマー3を消費し基礎アーマーが10から7に減る。飛翔体は射手に返さない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "88ab7c162421f693910c9f93f773a19e2403efc737c227266e319b5e512236b8",
+        "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "9515878caf51f289448ef55e13ec9475d69c54b6e1d3001a75484022fda521df",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "9b59f456cee04f65552d1a1695904449799af81df7c8d461f4ec3fa8793343ef",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "abc7be6cf6ba9fab15ab971b25e82ace3125b32bb6158ef9bf795943e5b65228",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/CombatDataHelperTests.cs": "08324c55f48397a6284ce1a35e74701463bd14edf1c3a004a3f3e8620fc58b24",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "a690746282ef5435aa9ff31530006ec38bf1b5dc94e540bb3c934d3bd7ed9718"
       }
     }
   },
@@ -2661,15 +2887,15 @@
       "notes": "Unity 6000.7.0f1 で確認。構えとガードポイントの方向、前後の境界、同一IDの方向のみの変更、近接と飛び道具、ガード崩れ、消費を検証。\nガード攻撃の防御とスーパーアーマーは0.30秒に終了する。分割更新でも直前と到達時を区別する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/ActionEffectProcessor.cs": "22a02f37d88357b95433e7c0b90dc3db1fa24eeceddf8342930c5b40d44398ff",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "009ae8e6f8fb5b6e066ce10f6afc9ae0f6b770870ea3ba87a581b1aedcfc0b2d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/ActionDefinitionSnapshotTests.cs": "8f9dfa13bda8c4fdf6a9cfc662080f6475fd6f0341ad3afe89d619e512cc9a30",
         "Assets/Tests/EditMode/ActionDefinitionValidationTests.cs": "b6d79ad77b4ce98caa3740fce2a4950860358aed2a17e9609302056e6ea86b83",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "3b5856130340b68486afa64127ff3f618cdba2f649d0d957b0efae1251cdd8a0",
-        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "1acda062591aaf2abebf27949355cf29230af5518a48873559adf37ba23ab4a3",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
+        "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs": "af3b62908c267026223fabf991378040931a87beaefc296a72deed098448a1b1",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "e1719fa361ee3c47d22e0724c9fbf703053c876cfa922e96ad27beb9910ea603"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a"
       }
     }
   },
@@ -2708,14 +2934,204 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 6件、PlayMode.IbQaouVV 12件成功。\n#326。PlayMode.l2FRABlU で被弾通知中に攻撃者を再登録すると攻撃者0で通知し、防御者を再登録すると別世代に通知しないことを確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 6件、PlayMode.IbQaouVV 12件成功。\n#326。PlayMode.l2FRABlU で被弾通知中に攻撃者を再登録すると攻撃者0で通知し、防御者を再登録すると別世代に通知しないことを確認。\nUnity 6000.7.0f1、Linux の 4f4946d9 に受け手側の演出を追加。DamageEventVerificationTests と ActorEventBoundaryTests の計8件、DamageReceiver3DPlayTests の21件を再実行し成功。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。状態効果の発動条件を追加後、被弾とガードの通知を再検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "3d05d1b65e2f4da57a06950c80b408e108f7121d9e131d418131e04511c847b2",
         "Assets/Tests/EditMode/DamageEventVerificationTests.cs": "999a4a2b32a7f2c17bd32daecf1d8d3c1947a41af3985e8004828a2e25bb60ea",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
-        "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "ad5969f5d606ac76060255e7c8e17a61917b9aa4fe0f51eb3cae4d4bd629b14d"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec"
+      }
+    }
+  },
+  {
+    "feature": "ParryGuard_Feedback",
+    "path": {
+      "key": "guard-ready-3d",
+      "title": "騎士のジャストガード受付が開いた瞬間に淡い光と短い音で一度だけ知らせる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ApplyGuardInput",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.SyncDefense",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.SyncDefense",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.BeginGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.IsJustGuardWindow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.justGuardReady",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/JustGuardPresentation.cs",
+          "symbol": "JustGuardPresentation.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。発生待ち0.25秒、持続0.0625秒の設定で、待ち時間中は通常ガード、受付開始に一度だけ発光・発音、押しっぱなしでは再発動せず、成功後の構え直しでは即時発動する。発生前の解除、ガード不能、入力の中断も確認。",
+      "verification_hashes": {
+        "Assets/AddressableAssetsData/AssetGroups/Combat_Presentation.asset": "890343bb924eab07eb53ff22410957e368df4e821a1fff3245c1232a7f659a1b",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "1fcf444f81240a2b7a21be736f66f94d7b829a7ab24d1a5d4dc2367040f07c46",
+        "Assets/MyAsset/Core/ScriptableObjects/JustGuardPresentation.cs": "de88612405c2a0308786221749949ed9757a9cdb3b59f249ddc7574a71d536f3",
+        "Assets/MyAsset/Data/GuardReady.mat": "f844dc0d9b297442a2320c3989cf43d8505fe8d3e9df309033d2224fa51fb6a2",
+        "Assets/MyAsset/Data/GuardReady.shader": "d52819df62980bdda4ad47e1dca996b9e2254731f1ca4dc8d595a1116d52b517",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatGuardReady.wav": "a0c923d323a831824d44106805a135169d426797a1e7eb354e0312d9251a0faf",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashGold.prefab": "0faf6576226eb080f15c7b81283f628e6bed7a4df05a32b2971fdcf29fff9235",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardReady.prefab": "d966d39defbb0763c0c23a5e83577dbc1d61ddb2ff13e63f36eeec3f3578817c",
+        "Assets/MyAsset/Data/PlayerInfo.asset": "9b18f197ddb5445e81177db6f280dfd9cfd38bd8ec394cad9c54ba274f9ea49d",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "260f7786c3178e73e042589c053601bd9bd21a986c036cc1864e85b27cf93e5b",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "4008b6f2e165d985f72c76a3ed18261dfaee1fae7663351b423a13c728d34447",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e"
+      }
+    }
+  },
+  {
+    "feature": "ParryGuard_Feedback",
+    "path": {
+      "key": "guard-contact-presentation-3d",
+      "title": "騎士の被弾、通常ガード、ジャストガードに合わせて音、火花、ヒットストップを切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.SelectContactCue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.justGuard",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveJustGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "EquipmentDefinition.JustGuard",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/JustGuardPresentation.cs",
+          "symbol": "JustGuardPresentation.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardFeedbackData.cs",
+          "symbol": "GuardFeedbackLogic.k_JustGuardHitStop",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/PauseClock.cs",
+          "symbol": "PauseClock.TryPause / Resume",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
+          "symbol": "CameraFollow3D.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_GuardPresentationTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 4f4946d9 に変更を適用。遠征で武器5種と盾2種の設定、無効な命中、通常ガード・被弾・飛翔体の弾き音、火花の消滅、鉄盾・両手持ちへの変更、成功時だけの停止と時間の復帰を確認。構え直し補正の変更後に受付開始と命中時の演出を再検証。",
+      "verification_hashes": {
+        "Assets/AddressableAssetsData/AssetGroups/Combat_Presentation.asset": "890343bb924eab07eb53ff22410957e368df4e821a1fff3245c1232a7f659a1b",
+        "Assets/MyAsset/Core/Common/PauseClock.cs": "022cc4fe65fc55ba97af5f88c16694cc7ed7b18547522d3b6d7cc77d96f6d205",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Guard/GuardFeedbackData.cs": "e15de627bfddb5e41c7130fe2aed51e4f87609af87034f3fccfb70b8674b70be",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "1fcf444f81240a2b7a21be736f66f94d7b829a7ab24d1a5d4dc2367040f07c46",
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "ef44834f1393db1e96ed2a97d644bc87c4326e3f0246f4e572628de7d3bf85dd",
+        "Assets/MyAsset/Core/ScriptableObjects/JustGuardPresentation.cs": "de88612405c2a0308786221749949ed9757a9cdb3b59f249ddc7574a71d536f3",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatBlock.wav": "41a53b6762a094f7a77bdd179a4dec71bbda12b176960aee769ec11ff672d1bf",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflect.wav": "0768788019af88b6fb30524717b8191eb1fce84dadbc9a696b4674facd7c2388",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectArcane.wav": "654aac44c45ede53c2b22eb2a3d1b83561e7213711c9ef15a0df5103b73d74dc",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectIron.wav": "ce3cf3e542ef72e8f62f050b52949f5072ce8402e1a73c8ac1a8bb4f69d747ba",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectSword.wav": "a1d6169b9e1e3ca53b29ce38598e7ef7aa68f921b72d9965051aa31b85bc172a",
+        "Assets/MyAsset/Data/PLACEHOLDER_CombatHurt.wav": "34ed6e7b19f30788344484e45b31318b3e1c7f2b0dcfbebcdfc210cefaa9b2de",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset": "338a512829312d5e873cd4e7778d05bf80272870fe60347ee2d1cdbdee52f20b",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset": "675c8ffffcf163826cfe0a8f8e84b0e713720f58465572832bc39785e0fe39d4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset": "c04f5d522a32a017e6a2edcd96ebd3160ba08aa771b35eadfcc7a03f6489fd19",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset": "d0be9c42aeacd50819ef60651c66e32577f159b7c22c944aa740ed41ac64109b",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset": "9120c3854294f3a24720d3bd1d2fc5195b43815e32d52baf8f6e7e6739672437",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "d48365552514a3b59378179fe31e00d190b5e4bb7269231dd2157fda7e4031fa",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "e401d3d8734a430b49ba0882a12954947eeb78c5ec39fcd90401535727ad6b3a",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashFrost.prefab": "d9b61398fbe1d073980a832f4d1edcaa6351c83041cd211bd5563943671ec9a0",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashGold.prefab": "0faf6576226eb080f15c7b81283f628e6bed7a4df05a32b2971fdcf29fff9235",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashSilver.prefab": "485dac929b01c54c0e4bbc34bd80e2e1de3396fcc2cba7fb7214978b0d19c098",
+        "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashViolet.prefab": "1aef07781985464d984230687b9384b9c079a5dced4735beef778aea9b751f1e",
+        "Assets/MyAsset/Data/PlayerInfo.asset": "9b18f197ddb5445e81177db6f280dfd9cfd38bd8ec394cad9c54ba274f9ea49d",
+        "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "740366db94ce9f18e5f5c88b8c3c2449a2d0eee9a253a26d182df99e84dfd0f8",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "127277dfa026516d7df3c8305308741ac36de25ee4fd502e138689c2f11db381",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "260f7786c3178e73e042589c053601bd9bd21a986c036cc1864e85b27cf93e5b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
+        "Assets/Tests/EditMode/Integration_GuardPresentationTests.cs": "9689eff36cc4535e1a624c7a3f081dd0194cca9093d0c89465400479c72f8e37",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "a690746282ef5435aa9ff31530006ec38bf1b5dc94e540bb3c934d3bd7ed9718"
       }
     }
   },
@@ -5732,17 +6148,17 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。\n盾の状態異常カットはガード成功時だけ適用する。非ガードと崩れは耐性のみ適用する。付与時の合成結果はResolvedStatusEffectDefenseで渡す。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。\n盾の状態異常カットはガード成功時だけ適用する。非ガードと崩れは耐性のみ適用する。付与時の合成結果はResolvedStatusEffectDefenseで渡す。 Unity 6000.7.0f1 Linux の回帰試験で確認。\nUnity 6000.7.0f1（Linux）、48952d8e で再検証。ジャストガード時の装備効果と、攻撃による状態異常の蓄積軽減を同時に検証。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "f28db3fc460f96265152465cb44042d439d6040ee68f39f564c404a4c563fd37",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "97ad2a42247f0347298ca95ace9adc603d22cf07e65666117b2f2d161efd4bd4",
-        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "5422eaaeb25086dc23d3e93f722e74a649d08a63c138e6ace9b190a613cb1f94",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs": "5a2b0879b1ccd5323aeb2613c880394f6d815ed527a408f722ad118ef1e6bb20",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
-        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "e8eb8087ffc17c42b1ae2abbc76563b4ec97177453fe48ef674350f7324acb44",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "be5ce1f254eba6e1270b4893abbc50c5a9cd0a9bee466d24f4550bb07f881602",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "596c885a7b93990518c4614d6654de0084ae421cf3dee1ad46af4e39d666f769"
+        "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
       }
     }
   },
@@ -11403,12 +11819,12 @@
       ],
       "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。HitResolverの角度境界と従来互換、およびDamageReceiver3Dの近接・飛翔体・爆風、ガードポイントを確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件、PlayMode.IbQaouVV 12件成功。\n直射弾は入射方向、爆風は爆心が基準。実際の鉄盾と重弩で射線に沿った位置による反転を防ぐ。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "016792ff6ad383fdaad236029a74830df68e5b6caccac618d6457279db506a70",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "009ae8e6f8fb5b6e066ce10f6afc9ae0f6b770870ea3ba87a581b1aedcfc0b2d",
-        "Assets/MyAsset/Core/Guard/GuardStats.cs": "4ec852826ee63fb76ccd69b3868c8a3b4e66985a3e620cb66476a2c3c9bca58e",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Core/Guard/GuardStats.cs": "90495fd15428d66f98904106c3398fb4d5a1f4d45d4371e075b27f19a67af7b8",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "07d1962a440b21d8715fdb64c66db71578633de2ffdc4b6d3b333fa4e97a3741",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4f4b9d89b9a5f6c3a2b37423c6e56c8ca386d16592abe6b3c535c09d4aedbb85",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "3b5856130340b68486afa64127ff3f618cdba2f649d0d957b0efae1251cdd8a0",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs": "ffbf5e9935781557c37527ba2cf735192baac97e1813f987ff2fb99c12c5facb"
       }
