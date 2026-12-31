@@ -132,19 +132,148 @@
         "Assets/Tests/EditMode/ExpeditionDebug3DSceneTests.cs",
         "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.cs"
       ],
-      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の main 535fbc33 に変更を適用。ExpeditionDebug3DSceneTests は EditMode.SuakNRzT で1件成功。PlayMode.sURCXr3a では ExpeditionDebug3DScenePlayTests 5件と既存の FieldRoute_ContactOnBridgeAndWithdrawalAllowASecondAttempt 1件が成功。着地判定を追加後、Unity Pipeline で対象の EditMode 1件と PlayMode 5件を再実行し全件成功。cave debug と cave expedition で19地点の接地、洞穴と野営地の反復移動、17操作、番人の形態変化と専用スロットへの保存・再読込を確認。",
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の main 535fbc33 に変更を適用。ExpeditionDebug3DSceneTests は EditMode.SuakNRzT で1件成功。PlayMode.sURCXr3a では ExpeditionDebug3DScenePlayTests 5件と既存の FieldRoute_ContactOnBridgeAndWithdrawalAllowASecondAttempt 1件が成功。着地判定を追加後、Unity Pipeline で対象の EditMode 1件と PlayMode 5件を再実行し全件成功。cave debug と cave expedition で19地点の接地、洞穴と野営地の反復移動、17操作、番人の形態変化と専用スロットへの保存・再読込を確認。 1bdc2d4c に3台のエレベーターを追加。EditMode の移動先検査1件と ExpeditionDebug3DScenePlayTests 全12件を再実行し、21地点への移動、乗り継ぎ、保存・読込と再開を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
         "Assets/MyAsset/Editor/CaveAgent.cs": "7a62c0f07f960c6d2139f5fa028141db6c2da7bcc3a589f65f59d7242ec452e4",
-        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs": "e3822778abd8b818e6a097772d2a2ec95f79fa7a3ac97fa69141289c1bbee5cc",
-        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs": "a94c11921a65da26adcacc4f050d90eec9dd384c5d5b75ddf23a9f15cdef6a28",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs": "f408264952b22d21f4bd627e90c01254e87687a6a1a58b7faf88e6f817cf3372",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs": "063975d4f01ac8785f3b871faf7e59d760eeab0927a25281a665fbadc9b45352",
         "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs": "fe2800b7393f5b4cd2c7100f3bfc727f7a390e80b81c9a50ffc5cb112a4b4c6f",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ac861e83d82dbbbd88949a4466c52f1cf6e7ee33f939f691b67b7a03c7d2eb57",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "aa9f18e9d16b4b375c61e287dc661db4b0099c406dded9f713185c8f14edb344",
-        "Assets/Scenes/ExpeditionDebug3DScene.unity": "9621840014c633c30c7d3960daa8a0322a96df404319091e8d7cec5af4fbf650",
+        "Assets/Scenes/ExpeditionDebug3DScene.unity": "4e607e7a5de7671b3fb8119f489cded3907883febbdc5f358792151d5353596d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "e444c0f13d190e09929e8749760d4a2826efe79682f89e606e662a50ad6f62cc",
-        "Assets/Tests/EditMode/ExpeditionDebug3DSceneTests.cs": "cfc78e598ec1edd518ec352bd968b77f5f7d1aaa17df2e3646f2fd8b5069ea22",
-        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.cs": "04650efc7ab24b9646d5b5f84dff1fb962b8088cacc1f488ce0476d6a5574cb5"
+        "Assets/Tests/EditMode/ExpeditionDebug3DSceneTests.cs": "a8e27d706cd4d14ac9e28adfb81460cebc398f8643151420d734f0f5a0a7c784",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.cs": "5a1c835acfb6c861caccadcaf10daeaebb23979f8c42e372c6dd207eaad71a79"
+      }
+    }
+  },
+  {
+    "feature": "Elevator3D",
+    "path": {
+      "key": "expedition-elevator-3d",
+      "title": "任意の2点を往復する台で同行者と敵を運び、別の台に乗り継いで隠し部屋に入る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionDebug3DScene.unity",
+          "symbol": "Expedition Debug",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs",
+          "symbol": "ExpeditionDebug3D.OnSceneLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_Elevator3D.prefab",
+          "symbol": "PLACEHOLDER_Elevator3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ElevatorShuttle3D.prefab",
+          "symbol": "PLACEHOLDER_ElevatorShuttle3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ElevatorLever3D.prefab",
+          "symbol": "PLACEHOLDER_ElevatorLever3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeInteraction",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Elevator3D.cs",
+          "symbol": "Elevator3D.Depart",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Elevator3D.cs",
+          "symbol": "Elevator3D.RefreshStops",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ElevatorStop3D.cs",
+          "symbol": "ElevatorStop3D.SetAccess",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ElevatorStop3D.cs",
+          "symbol": "ElevatorStop3D.OnDeparture",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Elevator3D.cs",
+          "symbol": "Elevator3D.FixedUpdate",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs",
+          "symbol": "CharacterSpatialSampler3D.Write",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Elevator3D.cs",
+          "symbol": "Elevator3D.CarryPassengers",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ElevatorStop3D.cs",
+          "symbol": "ElevatorStop3D.OnArrival",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Elevator3D.cs",
+          "symbol": "Elevator3D.MoveToEnd / MoveToStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.Ground",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs",
+          "symbol": "ExpeditionDebug3D.Inspect",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_Elevator3DTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Elevator.cs"
+      ],
+      "notes": "Codex Cloud Linux、Unity 6000.7.0f1、/workspace/Cave-Dungeon の 1bdc2d4c に変更を適用。Integration_Elevator3DTests 2件と ExpeditionDebug3DScenePlayTests の Elevator_ 7件が成功。上下階からの呼び出しと乗降、柵、ジャンプ、騎士・シスター・召喚工兵・敵の同乗往復を確認。連動台の同時出発と出発イベントの相互呼び出し、水平移動後に出現する斜めの台への乗り継ぎ、隠し部屋への往復を確認。帰りはシスターの脇を通って台に乗った。",
+      "verification_hashes": {
+        "Assets/MyAsset/Data/PLACEHOLDER_Elevator3D.prefab": "aa6fdc4bca958b1db0608f293fc714215a6260f00fc4734f7386e199568c6677",
+        "Assets/MyAsset/Data/PLACEHOLDER_ElevatorLever3D.prefab": "8e63d8fe289873d1eb34d40fdee200bd72ce7d5945fd3208860105fa20ecd802",
+        "Assets/MyAsset/Data/PLACEHOLDER_ElevatorShuttle3D.prefab": "05527f242c8fb78aac36a7581eee0b64a5c3fa58deb3d85a255e181a7f2ded9a",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7ceec3aa18b57697635781b17691689f473b95a4696e1c64e4e1e6421075e14d",
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "9d749cd242c386cdc2d40a465d770c4f65377ee0860a761f016db7122a61ee0a",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "0bf8f6b7020c46a8f660e6a794c104a377cd0e1adee8cb4688cff7dbe00a2f48",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.Commands.cs": "f408264952b22d21f4bd627e90c01254e87687a6a1a58b7faf88e6f817cf3372",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs": "063975d4f01ac8785f3b871faf7e59d760eeab0927a25281a665fbadc9b45352",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "7605fd12b3edb997736bb750444a68847df09f9758a79e60189fe14d9da22388",
+        "Assets/MyAsset/Runtime/World/Elevator3D.cs": "09a71a6ca911b653859cef20c7f667de81ced2b4a275a8cfd4a1ee7bd2c1fff5",
+        "Assets/MyAsset/Runtime/World/ElevatorStop3D.cs": "42bb7e0470560ae76a7d700cf19a85713d401158fd8b042fcc037446b6fc0cfd",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "126b715f393a721a43609b664b3653a7fff02588f001c439cb2e3707b98f73ea",
+        "Assets/Scenes/ExpeditionDebug3DScene.unity": "4e607e7a5de7671b3fb8119f489cded3907883febbdc5f358792151d5353596d",
+        "Assets/Tests/EditMode/Integration_Elevator3DTests.cs": "8865cd2bd4b469d14aac629eec9684998bb054596f4e21659d757b2331fc0986",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Elevator.cs": "7fd8fae3cebcb89f7d55bae420b26a4da032cfc47a68438cecf920f76e71cadb"
       }
     }
   },

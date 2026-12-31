@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionDebug3DScenePlayTests
+    public sealed partial class ExpeditionDebug3DScenePlayTests
     {
         private const string k_Entry = "Assets/Scenes/ExpeditionDebug3DScene.unity";
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
@@ -20,6 +20,7 @@ namespace Game.Tests.PlayMode
         private ExpeditionDebug3D _debug;
         private CharacterActor3D _knight;
         private Scene _initial;
+        private ExpeditionMock3DScenePlayTests.ModalTestInput _routing;
         private Keyboard _keyboard;
         private Mouse _mouse;
 
@@ -30,6 +31,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             _initial = SceneManager.GetActiveScene();
             _existingSaves.UnionWith(ExpeditionEvent3DScenePlayTests.VendorSaveRoots());
+            _routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _mouse = InputSystem.AddDevice<Mouse>();
             yield return TestSceneHelper.LoadEditorScene(k_Entry);
@@ -67,6 +69,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             if (_keyboard != null && _keyboard.added) { InputSystem.RemoveDevice(_keyboard); }
             if (_mouse != null && _mouse.added) { InputSystem.RemoveDevice(_mouse); }
+            _routing?.Dispose();
         }
 
         [UnityTest]

@@ -35,7 +35,7 @@ namespace Game.Tests.EditMode
                 }
                 CollectionAssert.IsSubsetOf(new[] { "camp", "quest", "survey", "shop", "equipment", "tactics",
                     "ghost", "event", "loot", "vault", "squad", "drill", "reflection", "bridge", "captain",
-                    "passage", "winch", "boss", "grotto" }, ids);
+                    "elevator", "elevator-top", "passage", "winch", "boss", "grotto" }, ids);
             }
             finally { EditorSceneManager.ClosePreviewScene(preview); }
         }

@@ -259,9 +259,21 @@ MonoBehaviour:
     hint: "左のレバーか正面の爆発物で誘爆。右手に転移地点、奥に宝箱。"
     zone: 3
     feet: {x: 0, y: 0, z: 32.45}
+  - id: elevator
+    label: "エレベーター下階"
+    hint: "台がなければ右のレバーで呼ぶ。奥へ進み、台の中央で E 長押し。"
+    zone: 0
+    feet: {x: -18, y: 0, z: -13.5}
+  - id: elevator-top
+    label: "エレベーター上階"
+    hint: "奥の水平移動台で E 長押し。中継地点で斜めの台に乗り継ぎ、隠し部屋へ。手前は下階行き。"
+    zone: 0
+    feet: {x: -18, y: 4, z: -4.5}
   groundLayers:
     serializedVersion: 2
     m_Bits: 65
+  elevatorPrefab: {fileID: 798451303130186174, guid: d5febcd8b539c66bc9b042c603a18d3f, type: 3}
+  elevatorPosition: {x: -18, y: 0, z: -9}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
