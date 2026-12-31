@@ -58,10 +58,16 @@ namespace Game.Runtime
         internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
         {
             worldCatalog = catalog;
+            destinations = Array.Empty<Destination>();
             ResolveDestinationsFromCatalog();
         }
 
         internal int DestinationCountForTest => destinations != null ? destinations.Length : 0;
+        internal (string pointId, string displayName, string areaScenePath) GetDestinationForTest(int index)
+        {
+            Destination d = destinations[index];
+            return (d.pointId, d.displayName, d.areaScenePath);
+        }
 #endif
 
         private void Awake()

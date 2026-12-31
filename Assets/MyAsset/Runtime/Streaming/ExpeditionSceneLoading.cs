@@ -14,7 +14,13 @@ namespace Game.Runtime
         internal const string TrainingPath = "Assets/Scenes/LongExpeditionTutorial.unity";
         internal const string LongTitlePath = "Assets/Scenes/LongExpeditionTitle.unity";
 
-        private static readonly List<ExpeditionWorldCatalog> s_RegisteredCatalogs = new List<ExpeditionWorldCatalog>();
+        private struct CatalogRegistration
+        {
+            public ExpeditionWorldCatalog catalog;
+            public int refCount;
+        }
+
+        private static readonly List<CatalogRegistration> s_RegisteredCatalogs = new List<CatalogRegistration>();
         private static readonly List<string> s_DynamicCatalogPaths = new List<string>();
 
         // 既存の通常遠征・暁鐘 72 区画の互換用既定リスト。本番の新規ステージは ExpeditionWorldCatalog から動的登録する。
@@ -116,13 +122,16 @@ namespace Game.Runtime
             if (catalog == null) { return; }
             for (int i = 0; i < s_RegisteredCatalogs.Count; i++)
             {
-                if (ReferenceEquals(s_RegisteredCatalogs[i], catalog))
+                if (ReferenceEquals(s_RegisteredCatalogs[i].catalog, catalog))
                 {
+                    CatalogRegistration existing = s_RegisteredCatalogs[i];
+                    existing.refCount++;
+                    s_RegisteredCatalogs[i] = existing;
                     RebuildDynamicPaths();
                     return;
                 }
             }
-            s_RegisteredCatalogs.Add(catalog);
+            s_RegisteredCatalogs.Add(new CatalogRegistration { catalog = catalog, refCount = 1 });
             RebuildDynamicPaths();
         }
 
@@ -131,9 +140,17 @@ namespace Game.Runtime
             if (catalog == null) { return; }
             for (int i = s_RegisteredCatalogs.Count - 1; i >= 0; i--)
             {
-                if (ReferenceEquals(s_RegisteredCatalogs[i], catalog) || s_RegisteredCatalogs[i] == null)
+                if (s_RegisteredCatalogs[i].catalog == null)
                 {
                     s_RegisteredCatalogs.RemoveAt(i);
+                    continue;
+                }
+                if (ReferenceEquals(s_RegisteredCatalogs[i].catalog, catalog))
+                {
+                    CatalogRegistration existing = s_RegisteredCatalogs[i];
+                    existing.refCount--;
+                    if (existing.refCount <= 0) { s_RegisteredCatalogs.RemoveAt(i); }
+                    else { s_RegisteredCatalogs[i] = existing; }
                 }
             }
             RebuildDynamicPaths();
@@ -148,14 +165,14 @@ namespace Game.Runtime
             s_DynamicCatalogPaths.Clear();
             for (int i = s_RegisteredCatalogs.Count - 1; i >= 0; i--)
             {
-                if (s_RegisteredCatalogs[i] == null)
+                if (s_RegisteredCatalogs[i].catalog == null || s_RegisteredCatalogs[i].refCount <= 0)
                 {
                     s_RegisteredCatalogs.RemoveAt(i);
                 }
             }
             for (int i = 0; i < s_RegisteredCatalogs.Count; i++)
             {
-                s_RegisteredCatalogs[i].CollectCatalogScenePaths(s_DynamicCatalogPaths);
+                s_RegisteredCatalogs[i].catalog.CollectCatalogScenePaths(s_DynamicCatalogPaths);
             }
         }
 

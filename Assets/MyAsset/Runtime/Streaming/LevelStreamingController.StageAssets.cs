@@ -38,15 +38,23 @@ namespace Game.Runtime
 #if UNITY_INCLUDE_TESTS
         internal Func<string, AsyncOperationHandle<SceneInstance>> LoadAddressableStageSceneForTest { private get; set; }
         internal void RetirePendingStageSceneForTest() => RetireStageSceneLoad();
-        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog) => worldCatalog = catalog;
+        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
+        {
+            UnregisterWorldCatalog();
+            worldCatalog = catalog;
+            stageAssets = Array.Empty<StageAssets>();
+        }
         internal int StageAssetCountForTest => stageAssets != null ? stageAssets.Length : 0;
 #endif
 
         internal void ResolveStageAssetsFromCatalog()
         {
             if (worldCatalog == null) { return; }
-            ExpeditionSceneLoading.RegisterCatalog(worldCatalog);
-            _catalogRegistered = true;
+            if (!_catalogRegistered)
+            {
+                ExpeditionSceneLoading.RegisterCatalog(worldCatalog);
+                _catalogRegistered = true;
+            }
             if (stageAssets != null && stageAssets.Length > 0) { return; }
             IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
             List<StageAssets> resolved = new List<StageAssets>(entries.Count);

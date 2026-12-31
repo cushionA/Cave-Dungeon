@@ -98,6 +98,7 @@ namespace Game.Runtime
         internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
         {
             worldCatalog = catalog;
+            areaPaths = Array.Empty<string>();
             ResolveAreaPathsFromCatalog();
         }
 

@@ -74,9 +74,12 @@ namespace Game.Core
         {
             if (stages != null && !string.IsNullOrWhiteSpace(scenePath))
             {
+                string trimmed = scenePath.Trim();
                 for (int i = 0; i < stages.Length; i++)
                 {
-                    if (string.Equals(stages[i].scenePath, scenePath, StringComparison.OrdinalIgnoreCase))
+                    string candidate = stages[i].scenePath;
+                    if (!string.IsNullOrWhiteSpace(candidate)
+                        && string.Equals(candidate.Trim(), trimmed, StringComparison.OrdinalIgnoreCase))
                     {
                         entry = stages[i];
                         return true;
@@ -91,9 +94,12 @@ namespace Game.Core
         {
             if (stages != null && !string.IsNullOrWhiteSpace(areaId))
             {
+                string trimmed = areaId.Trim();
                 for (int i = 0; i < stages.Length; i++)
                 {
-                    if (string.Equals(stages[i].area.areaId, areaId, StringComparison.Ordinal))
+                    string candidate = stages[i].area.areaId;
+                    if (!string.IsNullOrWhiteSpace(candidate)
+                        && string.Equals(candidate.Trim(), trimmed, StringComparison.Ordinal))
                     {
                         entry = stages[i];
                         return true;
@@ -104,11 +110,13 @@ namespace Game.Core
             return false;
         }
 
+#if UNITY_INCLUDE_TESTS
         internal void ConfigureForTest(ExpeditionStageEntry[] stageEntries, string[] extraPaths = null)
         {
             stages = stageEntries ?? Array.Empty<ExpeditionStageEntry>();
             additionalScenePaths = extraPaths ?? Array.Empty<string>();
         }
+#endif
 
         private static void AddUniqueScenePath(List<string> output, string rawPath)
         {

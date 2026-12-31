@@ -55,6 +55,7 @@ namespace Game.Runtime
         internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
         {
             worldCatalog = catalog;
+            areas = Array.Empty<Area>();
             ResolveAreasFromCatalog();
         }
 
@@ -73,10 +74,12 @@ namespace Game.Runtime
 
         internal void ResolveAreasFromCatalog()
         {
+            Rect[][] catalogCorridors = null;
             if (worldCatalog != null && (areas == null || areas.Length == 0))
             {
                 System.Collections.Generic.IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
                 System.Collections.Generic.List<Area> resolved = new System.Collections.Generic.List<Area>(entries.Count);
+                System.Collections.Generic.List<Rect[]> corridors = new System.Collections.Generic.List<Rect[]>(entries.Count);
                 for (int i = 0; i < entries.Count; i++)
                 {
                     ExpeditionStageEntry entry = entries[i];
@@ -86,8 +89,11 @@ namespace Game.Runtime
                         scenePath = entry.scenePath != null ? entry.scenePath.Trim() : string.Empty,
                         shape = entry.area,
                     });
+                    corridors.Add(entry.minimapCorridors != null && entry.minimapCorridors.Length > 0
+                        ? entry.minimapCorridors : null);
                 }
                 areas = resolved.ToArray();
+                catalogCorridors = corridors.ToArray();
             }
 
             _visitKeys = new string[areas.Length];
@@ -100,7 +106,11 @@ namespace Game.Runtime
                 Rect b = shape.bounds;
                 _world = i == 0 ? b : Rect.MinMaxRect(Mathf.Min(_world.xMin, b.xMin), Mathf.Min(_world.yMin, b.yMin),
                     Mathf.Max(_world.xMax, b.xMax), Mathf.Max(_world.yMax, b.yMax));
-                if (worldCatalog != null
+                if (catalogCorridors != null)
+                {
+                    _areaCorridors[i] = catalogCorridors[i];
+                }
+                else if (worldCatalog != null
                     && (worldCatalog.TryFindStageByScenePath(areas[i].scenePath, out ExpeditionStageEntry matched)
                         || worldCatalog.TryFindStageByAreaId(shape.areaId, out matched))
                     && matched.minimapCorridors != null && matched.minimapCorridors.Length > 0)

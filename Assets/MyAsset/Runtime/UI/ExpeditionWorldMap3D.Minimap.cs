@@ -183,20 +183,21 @@ namespace Game.Runtime
 
         private static void DrawCorridors(VisualElement floor, Rect bounds, Rect[] corridors, Color fill, Color edge)
         {
-            const float margin = 1f;
-            DrawPass(margin, edge);
-            DrawPass(0f, fill);
+            const float inset = k_MinimapBorder / k_MinimapScale;
+            DrawPass(0f, edge);
+            DrawPass(inset, fill);
 
-            void DrawPass(float expand, Color color)
+            void DrawPass(float shrink, Color color)
             {
                 for (int i = 0; i < corridors.Length; i++)
                 {
                     Rect rect = corridors[i];
                     if (rect.width <= 0f || rect.height <= 0f) { continue; }
-                    float left = rect.xMin - expand;
-                    float south = rect.yMin - expand;
-                    float right = rect.xMax + expand;
-                    float north = rect.yMax + expand;
+                    float s = Mathf.Min(shrink, Mathf.Min(rect.width, rect.height) * 0.45f);
+                    float left = rect.xMin + s;
+                    float south = rect.yMin + s;
+                    float right = rect.xMax - s;
+                    float north = rect.yMax - s;
                     VisualElement strip = new VisualElement { pickingMode = PickingMode.Ignore };
                     IStyle style = strip.style;
                     style.position = Position.Absolute;

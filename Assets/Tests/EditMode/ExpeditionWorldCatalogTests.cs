@@ -103,17 +103,22 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ExpeditionSceneLoading_RecognizesRegisteredCatalogWithoutHardcodedList()
+        public void ExpeditionSceneLoading_ReferenceCountsRegisteredCatalogAcrossMultipleOwners()
         {
             const string customScene = "Assets/Scenes/Production/Crypt01.unity";
             Assert.IsFalse(ExpeditionSceneLoading.IsCatalogScene(customScene));
 
             ExpeditionWorldCatalog catalog = CreateSampleCatalog();
             ExpeditionSceneLoading.RegisterCatalog(catalog);
+            ExpeditionSceneLoading.RegisterCatalog(catalog);
 
             Assert.IsTrue(ExpeditionSceneLoading.IsCatalogScene(customScene));
             Assert.AreEqual(customScene, ExpeditionSceneLoading.CanonicalPath(customScene.ToLowerInvariant()));
             Assert.IsTrue(ExpeditionSceneLoading.IsCatalogScene("Assets/Scenes/Production/ProductionTitle.unity"));
+
+            // 1つ目の所有者（例: タイトル）が破棄されても2つ目（例: ハブ）が生きていれば登録を維持する。
+            ExpeditionSceneLoading.UnregisterCatalog(catalog);
+            Assert.IsTrue(ExpeditionSceneLoading.IsCatalogScene(customScene));
 
             ExpeditionSceneLoading.UnregisterCatalog(catalog);
             Assert.IsFalse(ExpeditionSceneLoading.IsCatalogScene(customScene));
@@ -137,6 +142,20 @@ namespace Game.Tests.EditMode
             ExpeditionAutosave3D autosave = autosaveHost.AddComponent<ExpeditionAutosave3D>();
             autosave.SetWorldCatalogForTest(catalog);
             Assert.AreEqual(1, autosave.AreaPathCountForTest);
+
+            GameObject travelHost = new GameObject("TravelHost");
+            _created.Add(travelHost);
+            ExpeditionFastTravel3D travel = travelHost.AddComponent<ExpeditionFastTravel3D>();
+            travel.SetWorldCatalogForTest(catalog);
+            Assert.AreEqual(2, travel.DestinationCountForTest);
+            (string hubId, string hubName, string hubPath) = travel.GetDestinationForTest(0);
+            Assert.AreEqual("prod.hub", hubId);
+            Assert.AreEqual("前線野営", hubName);
+            Assert.AreEqual(string.Empty, hubPath);
+            (string cryptId, string cryptName, string cryptPath) = travel.GetDestinationForTest(1);
+            Assert.AreEqual("prod.crypt01", cryptId);
+            Assert.AreEqual("納骨堂入口", cryptName);
+            Assert.AreEqual("Assets/Scenes/Production/Crypt01.unity", cryptPath);
 
             GameObject mapHost = new GameObject("MapHost", typeof(UIDocument));
             _created.Add(mapHost);
