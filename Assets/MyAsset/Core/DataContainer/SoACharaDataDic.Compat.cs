@@ -24,36 +24,49 @@ namespace Game.Core
             }
         }
 
-        public CharacterVitals GetVitals(int hash) => ReadVitals(GetIndex(hash));
-
-        public CharacterVitals GetCharacterVitalsByIndex(int index)
+        private void ValidateIndex(int index)
         {
             ThrowIfDisposed();
+            if ((uint)index >= (uint)_storage.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index,
+                    $"SoA row index must be within [0, {_storage.Count}).");
+            }
+        }
+
+        public CharacterVitals GetVitals(int hash) => ReadVitals(GetIndex(hash));
+
+        internal CharacterVitals GetCharacterVitalsByIndex(int index)
+        {
+            ValidateIndex(index);
             return ReadVitals(index);
         }
 
         public ref CharacterResources GetResources(int hash) => ref _storage.GetCharacterResourcesByIndex(GetIndex(hash));
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref CharacterResources GetCharacterResourcesByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetCharacterResourcesByIndex(index);
         }
 
         public ref CharacterVitalLimits GetVitalLimits(int hash) => ref _storage.GetCharacterVitalLimitsByIndex(GetIndex(hash));
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref readonly CharacterVitalLimits GetCharacterVitalLimitsByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetCharacterVitalLimitsByIndex(index);
         }
 
         public ref CharacterStaminaRecovery GetStaminaRecovery(int hash) =>
             ref _storage.GetCharacterStaminaRecoveryByIndex(GetIndex(hash));
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref readonly CharacterStaminaRecovery GetCharacterStaminaRecoveryByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetCharacterStaminaRecoveryByIndex(index);
         }
 
@@ -84,9 +97,9 @@ namespace Game.Core
 
         public CombatStats GetCombatStats(int hash) => ReadCombatStats(GetIndex(hash));
 
-        public CombatStats GetCombatStatsByIndex(int index)
+        internal CombatStats GetCombatStatsByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ReadCombatStats(index);
         }
 
@@ -95,9 +108,10 @@ namespace Game.Core
 
         public ref readonly CombatValues GetCombatValues(int hash) => ref _storage.GetCombatValuesByIndex(GetIndex(hash));
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref readonly CombatValues GetCombatValuesByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetCombatValuesByIndex(index);
         }
 
@@ -118,9 +132,10 @@ namespace Game.Core
         public ActorCombatSummary GetActorCombatSummary(int hash) =>
             _storage.GetActorCombatSummaryByIndex(GetIndex(hash));
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref readonly ActorCombatSummary GetActorCombatSummaryByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetActorCombatSummaryByIndex(index);
         }
 
@@ -144,9 +159,10 @@ namespace Game.Core
             return ref _storage.GetCharacterFlagsByIndex(idx);
         }
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         public ref CharacterFlags GetCharacterFlagsByIndex(int index)
         {
-            ThrowIfDisposed();
+            ValidateIndex(index);
             return ref _storage.GetCharacterFlagsByIndex(index);
         }
 
@@ -231,11 +247,20 @@ namespace Game.Core
             EnsureCanChangeStructure();
             vitals.level = Math.Max(1, vitals.level);
             CharacterBaseStats basis = CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams);
+            bool existed = _storage.TryGetIndexByHash(hash, out _);
             int index = _storage.AddByHash(hash, vitals.Resources, vitals.Limits, vitals.Recovery,
                 combatStats.Values, combatStats.statusDefense, ActorCombatSummary.From(combatStats), flags, moveParams,
                 equipmentStatus, statusEffects, animationState, defenseState, new CharacterInnateCombatInputs(basis),
                 new CharacterGrowth { level = vitals.level }, managed);
-            _baseStats[hash] = basis;
+            try
+            {
+                _baseStats[hash] = basis;
+            }
+            catch
+            {
+                if (!existed) { _storage.RemoveByHash(hash); }
+                throw;
+            }
             return index;
         }
 
@@ -303,5 +328,23 @@ namespace Game.Core
             }
             _baseStats.Remove(hash);
         }
+
+#if UNITY_INCLUDE_TESTS
+        internal int BaseStatsCountForTest => _baseStats.Count;
+
+        internal bool HasConsistentBaseStatsForTest()
+        {
+            ThrowIfDisposed();
+            if (_storage.Count != _baseStats.Count) { return false; }
+            List<int> hashes = new List<int>(_storage.Count);
+            _storage.AppendHashes(hashes);
+            if (hashes.Count != _baseStats.Count) { return false; }
+            for (int i = 0; i < hashes.Count; i++)
+            {
+                if (!_baseStats.ContainsKey(hashes[i])) { return false; }
+            }
+            return true;
+        }
+#endif
     }
 }

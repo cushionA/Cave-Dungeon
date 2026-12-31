@@ -108,3 +108,10 @@ CharacterInfo (SO) → GameManager.RegisterCharacter → GameManagerCore → SoA
 - [Container Pack 1.2.0 の配布版](https://github.com/cushionA/ObjectDataContainer/tree/8b9257a76d1f0c2c1399da61450e62d68231ee97) を使う。[生成器と属性のソース](https://github.com/cushionA/ObjectDataContainer/tree/70e6aa43c088f5449c8a5c914d5c31e3a41a17b9) は ObjectDataContainer の `ToolCodeGenerater` と `ToolAttribute` にある。[容量と破棄後の操作のテスト](https://github.com/cushionA/ObjectDataContainer/blob/70e6aa43c088f5449c8a5c914d5c31e3a41a17b9/Assets/com.zabuton.container-pack/Tests~/Runtime/GeneratedCapacityTests.cs) は生成元で管理する。
 - UnsafeList<T>を使用するためUnity.Collections依存
 - swap-back削除は同じフレーム内でも既存の行番号を変更する。
+
+## 適用境界と不変条件（#679）
+
+- **登録対象の境界**: `SoACharaDataDic` は戦闘・移動・ステータスを持つキャラクター個体（騎士・シスター・召喚味方・敵・ボス）専用のテーブルとする。会話専用 NPC・飛翔体（`ProjectileManager3D`）・宝箱やレバーなどのダンジョンギミック・演出エフェクトは登録せず、それぞれ専用の軽量コンテナまたは個別コンポーネントで管理する。
+- **素体辞書の整合**: `CharacterBaseStats`（428 B）は全行を肥大化させないため SoA 外の `_baseStats` に保管し、登録・削除は `SoACharaDataDic` の単一経路でロールバック付きに同期する。`_storage.Count == _baseStats.Count` とキー集合の一致を不変条件として `DataContainerSoACoreTests` で常時検証する。
+- **生 `int index` アクセサの制約**: `Get*ByIndex(int index)` は同一フレーム内の `TryGetValue` 直後のみ使い切るホットパス向けであり、範囲外アクセスは `ArgumentOutOfRangeException` で拒否する。フレームや構造変更をまたぐ参照には必ず世代付きの `ActorRef` を使う。
+
