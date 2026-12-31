@@ -230,3 +230,45 @@ class PlayerBuildTests(unittest.TestCase):
         master = [p for p in demos if p.startswith("Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/")
                   and Path(p).name == "hello.mp3"]
         self.assertEqual((18, 3), (len(dialogue), len(master)))
+
+    def test_stage_project_hardlinks_immutable_media_and_copies_editable_assets(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        Path(str(model) + ".meta").write_text("guid: abc")
+        stage = self.tmp / "stage"
+        build_player.stage_project(self.project, stage, [self.demo])
+
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertEqual(model.stat().st_ino, staged_model.stat().st_ino)
+        # Editable text assets and .meta files stay isolated copies.
+        self.assertNotEqual(Path(str(model) + ".meta").stat().st_ino, Path(str(staged_model) + ".meta").stat().st_ino)
+        self.assertNotEqual((self.project / self.scene).stat().st_ino, (stage / self.scene).stat().st_ino)
+        self.assertNotEqual((self.project / "Packages/manifest.json").stat().st_ino,
+                            (stage / "Packages/manifest.json").stat().st_ino)
+        # Relocated demo audio still leaves the source file intact.
+        self.assertTrue((self.project / self.demo).is_file())
+        self.assertEqual((self.project / self.demo).read_bytes(), self.demo.encode())
+
+    def test_stage_project_falls_back_to_copy_when_hardlink_fails(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        stage = self.tmp / "stage-fallback"
+        with patch("os.link", side_effect=OSError("cross-device link")):
+            build_player.stage_project(self.project, stage, [])
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertNotEqual(model.stat().st_ino, staged_model.stat().st_ino)
+
+    def test_stage_project_copy_all_disables_hardlinks(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        stage = self.tmp / "stage-copy"
+        build_player.stage_project(self.project, stage, [], link_media=False)
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertNotEqual(model.stat().st_ino, staged_model.stat().st_ino)
+
