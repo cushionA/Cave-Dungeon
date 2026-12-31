@@ -6,6 +6,8 @@ using NUnit.Framework;
 using R3;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -44,26 +46,29 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors()
         {
-            yield return LoadMock();
+            using ModalTestInput routing = new();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
-            // The follower normally occupies the centreline just behind the knight at the turn.
-            Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister").gameObject.SetActive(false);
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Gamepad", pad);
             var areas = GameManager.LevelStreaming.Orchestrator;
             var arrivals = new List<string>();
             using var transitions = GameManager.Events.OnAreaTransition.Subscribe(pair => arrivals.Add(pair.toAreaId));
-            yield return WalkForward(knight, 10f);
+            yield return WalkTo(9.8f);
             float deadline = Time.realtimeSinceStartup + 5f;
             while (areas.IsLoaded(k_PassageA) && Time.realtimeSinceStartup < deadline) { yield return null; }
             Assert.IsFalse(areas.IsLoaded(k_PassageA));
             Assert.AreEqual(k_PassageB, areas.ActiveScene);
+            yield return new WaitForSeconds(0.45f);
+            Assert.IsTrue(sister.isActiveAndEnabled);
+            Assert.That(sister.Motor.FeetPosition.x, Is.EqualTo(knight.Motor.FeetPosition.x).Within(0.1f));
+            Assert.That(knight.Motor.FeetPosition.z - sister.Motor.FeetPosition.z, Is.InRange(1f, 2f));
 
-            for (int i = 0; i < 350 && knight.Motor.FeetPosition.z > -2f; i++)
-            {
-                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
-                yield return new WaitForFixedUpdate();
-            }
-            Assert.That(knight.Motor.FeetPosition.z, Is.LessThanOrEqualTo(-2f));
+            yield return WalkTo(-2f);
+            Assert.That(Mathf.Abs(knight.Motor.FeetPosition.x), Is.LessThan(0.3f));
+            Assert.IsTrue(sister.Motor.IsGrounded);
+            Assert.That(sister.Motor.FeetPosition.z, Is.LessThan(1f));
             deadline = Time.realtimeSinceStartup + 5f;
             while ((areas.IsLoaded(k_PassageA) || areas.IsLoaded(k_PassageB)) && Time.realtimeSinceStartup < deadline)
             {
@@ -76,9 +81,24 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageB).isLoaded);
             CollectionAssert.AreEqual(new[] { k_PassageA, k_PassageB, k_PassageA, areas.PersistentScene }, arrivals);
 
-            yield return WalkForward(knight, 8f);
+            yield return WalkTo(8f);
             Assert.AreEqual(k_PassageB, areas.ActiveScene);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene.path, Is.EqualTo(k_PassageB));
+
+            IEnumerator WalkTo(float z)
+            {
+                float sign = Mathf.Sign(z - knight.Motor.FeetPosition.z);
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * sign });
+                InputSystem.Update();
+                for (int i = 0; i < 350 && sign * (z - knight.Motor.FeetPosition.z) > 0f; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                InputSystem.Update();
+                Assert.That(sign * (z - knight.Motor.FeetPosition.z), Is.LessThanOrEqualTo(0f),
+                    $"目標 Z={z}、騎士 {knight.Motor.FeetPosition}、シスター {sister.Motor.FeetPosition}");
+            }
         }
 
         [UnityTest]

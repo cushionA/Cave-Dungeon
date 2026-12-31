@@ -52,6 +52,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Follow_WhenKnightTurnsBackBesideWall_LeavesRoomOnOpenSide()
+        {
+            GameObject wall = new GameObject("Wall");
+            wall.transform.position = new Vector3(-0.8f, 1f, 0f);
+            wall.AddComponent<BoxCollider>().size = new Vector3(0.3f, 2f, 6f);
+            yield return WalkPastSister(Vector3.zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Follow_WhenKnightTurnsBackNearLedge_StaysOnFloor()
+        {
+            // 床の西端は X=-16。左へ一人分よける足場はない。
+            yield return WalkPastSister(Vector3.left * 15.5f);
+        }
+
+        private IEnumerator WalkPastSister(Vector3 start)
+        {
+            CharacterActor3D knight = Actor("Knight", start + Vector3.forward * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", start, CharacterBelong.Ally, CharacterFeature.Companion);
+            sister.gameObject.AddComponent<CompanionController3D>().ConfigureForTest(knight);
+            for (int i = 0; i < 5; i++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(sister.Motor.FeetPosition.x, Is.EqualTo(start.x).Within(0.01f));
+            for (int i = 0; i < 100 && knight.Motor.FeetPosition.z > -0.5f; i++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(sister.Motor.IsGrounded);
+            }
+            Assert.That(knight.Motor.FeetPosition.z, Is.LessThanOrEqualTo(-0.5f));
+            Assert.That(knight.Motor.FeetPosition.x, Is.EqualTo(start.x).Within(0.1f));
+            Assert.That(sister.Motor.FeetPosition.x - start.x, Is.GreaterThan(0.5f));
+        }
+
+        [UnityTest]
         public IEnumerator Cooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);

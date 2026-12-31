@@ -610,14 +610,50 @@ namespace Game.Runtime
                 || (GameManager.TryGetCharacterBody(hit.collider, out ActorRef hitActor) && hitActor == target);
         }
 
+        private static bool TryGetFollowTarget(CharacterActor3D source, CharacterActor3D target,
+            out ActorPose3D pose, out ActorMotion3D motion)
+        {
+            pose = default;
+            motion = default;
+            return target != null && GameManager.TryGetTargetSpatial(target.Actor, out pose, out motion, out _)
+                && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+                && source.gameObject.scene.GetPhysicsScene() == world;
+        }
+
         internal static Vector3 FollowDirection(CharacterActor3D source, CharacterActor3D target, float distance)
         {
-            if (target == null || !GameManager.TryGetTargetSpatial(target.Actor, out ActorPose3D pose, out ActorMotion3D motion, out _)
-                || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
-                || source.gameObject.scene.GetPhysicsScene() != world) { return Vector3.zero; }
+            if (!TryGetFollowTarget(source, target, out ActorPose3D pose, out _)) { return Vector3.zero; }
             Vector3 offset = pose.feet - source.Motor.FeetPosition;
             offset.y = 0f;
             return offset.sqrMagnitude > distance * distance ? offset.normalized : Vector3.zero;
+        }
+
+        internal static Vector3 FollowKnight(CharacterActor3D actor, CharacterActor3D leader, float followDistance,
+            LayerMask groundLayers, LayerMask obstructionLayers)
+        {
+            if (!TryGetFollowTarget(actor, leader, out ActorPose3D pose, out ActorMotion3D motion)) { return Vector3.zero; }
+            Vector3 feet = actor.Motor.FeetPosition;
+            Vector3 offset = feet - pose.feet;
+            offset.y = 0f;
+            Vector3 travel = motion.velocity;
+            travel.y = 0f;
+            float clearance = leader.Body.radius + actor.Body.radius + leader.Body.skinWidth + actor.Body.skinWidth;
+            float distance = Mathf.Max(followDistance, clearance);
+            // 折り返す騎士の通り道だけを空ける。壁際や足場の切れ目では通れる側を選ぶ。
+            if (offset.sqrMagnitude < (distance + clearance) * (distance + clearance)
+                && Vector3.Dot(offset, travel) > 0f)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, travel).normalized;
+                float lateral = Vector3.Dot(offset, side);
+                if (Mathf.Abs(lateral) >= clearance) { return Vector3.zero; }
+                if (lateral < 0f) { side = -side; }
+                Vector3 step = EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet + side * (clearance - Mathf.Abs(lateral)), 0f, groundLayers, obstructionLayers);
+                if (step != Vector3.zero) { return step; }
+                return EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet - side * (clearance + Mathf.Abs(lateral)), 0f, groundLayers, obstructionLayers);
+            }
+            return offset.sqrMagnitude > distance * distance ? -offset.normalized : Vector3.zero;
         }
 
         internal bool TryGetMovement(out Vector3 direction)
@@ -627,7 +663,11 @@ namespace Game.Runtime
             MultiLockTargeting3D.TryGetActor(_motionTarget, out CharacterActor3D target);
             switch (_motion)
             {
-                case ActionCommandKind.Follow: direction = FollowDirection(_owner, target != null ? target : _knight, _followDistance); break;
+                case ActionCommandKind.Follow:
+                    // 騎士への追従は、探索と集団戦それぞれの通常の隊列判断に任せる。
+                    if (target == null || target == _knight) { return false; }
+                    direction = FollowDirection(_owner, target, _followDistance);
+                    break;
                 case ActionCommandKind.MoveToTarget: direction = FollowDirection(_owner, target, 1f); break;
                 case ActionCommandKind.Flee:
                 case ActionCommandKind.Retreat: direction = -FollowDirection(_owner, target, 0f); break;
