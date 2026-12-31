@@ -479,7 +479,27 @@ namespace Game.Runtime
         private void SyncDefense(int owner)
         {
             if (!GameManager.IsCharacterValid(owner)) { return; }
-            Execution.SyncDefense(owner, ref _data.GetDefenseState(owner));
+            ref CharacterDefenseState defense = ref _data.GetDefenseState(owner);
+            bool wasGuarding = defense.isGuarding;
+            Execution.SyncDefense(owner, ref defense);
+            if (!defense.isGuarding) { return; }
+            if (!wasGuarding) { GuardJudgmentLogic.BeginGuard(ref defense, GameManager.Instance.CombatTime); }
+
+            // 長押しでも毎回ここを通る。発生待ちのある武器では、判定が開くまで合図を保留する。
+            if (defense.justGuardReadySignaled) { return; }
+            ref readonly GuardStats stats = ref _data.GetCombatValues(owner).guardStats;
+            if (stats.guardDirection == GuardDirection.None
+                || !GuardJudgmentLogic.IsJustGuardWindow(defense.guardElapsedTime, defense.skipJustGuardStartup, stats))
+            {
+                return;
+            }
+            defense.justGuardReadySignaled = true;
+            if (_data.GetManaged(owner) is CharacterActor3D actor && actor != null && actor.Definition != null
+                && (actor.Definition.feature & CharacterFeature.Player) != 0)
+            {
+                AttackPresentationCue ready = actor.Definition.justGuardReady.Resolve(default);
+                AttackPresentation3D.Play(actor.gameObject.scene, actor.Body.bounds.center, Quaternion.identity, ready);
+            }
         }
 
         private bool StartBuiltin(int owner, Builtin kind, Vector2 direction, float speedMultiplier = 1f,

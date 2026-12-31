@@ -16,11 +16,11 @@ namespace Game.Core
     /// </summary>
     public static class GuardJudgmentLogic
     {
-        /// <summary>ジャストガード受付時間（秒）</summary>
+        /// <summary>装備で持続時間を指定しなかった場合の受付時間（秒）</summary>
         public const float k_JustGuardWindow = 0.1f;
 
-        /// <summary>ジャストガード成立後、次のガードで即ジャスガ成立となる猶予時間（秒）。連続ジャスガ対応。</summary>
-        public const float k_ContinuousJustGuardWindow = 6.0f;
+        /// <summary>次の構えで発生待ちを省略できる時間（秒）。</summary>
+        public const float k_ContinuousJustGuardWindow = 2f;
 
         /// <summary>ジャストガード時のスタミナ回復量</summary>
         public const float k_JustGuardStaminaRecovery = 15f;
@@ -30,12 +30,27 @@ namespace Game.Core
 
         private const double k_AngleBoundaryToleranceDegrees = 0.0001d;
 
+        /// <summary>通常ガードが新たに成立した瞬間だけ、直前の成功による補正を使う。</summary>
+        public static void BeginGuard(ref CharacterDefenseState defense, float currentTime)
+        {
+            defense.skipJustGuardStartup = currentTime < defense.continuousJustGuardUntil;
+            defense.continuousJustGuardUntil = -1f;
+            defense.justGuardReadySignaled = false;
+        }
+
+        public static bool IsJustGuardWindow(float elapsed, bool skipStartup, in GuardStats stats)
+        {
+            float start = skipStartup || !(stats.justGuardStartTime > 0f) ? 0f : stats.justGuardStartTime;
+            float duration = stats.justGuardDuration > 0f ? stats.justGuardDuration : k_JustGuardWindow;
+            return elapsed >= start && elapsed <= start + duration;
+        }
+
         /// <summary>
         /// ガード結果を判定する。
         /// 判定優先順:
         ///   1. isGuarding=false => NoGuard
         ///   2. ガード方向不一致 => NoGuard
-        ///   3. ジャスガタイミング窓内 (guardTimeSinceStart &lt;= JustGuardWindow OR 連続JG窓中):
+        ///   3. ジャストガードの受付中（構え直しの補正は開始を早めるだけ）:
         ///      - !JustGuardImmune => JustGuard (Unguardable でもジャスガは可能)
         ///      - JustGuardImmune:
         ///        - Unguardable => NoGuard (両方立つと完全防御不能)
@@ -48,7 +63,7 @@ namespace Game.Core
         /// </summary>
         /// <param name="isGuarding">ガードボタン押下中か</param>
         /// <param name="guardTimeSinceStart">ガード開始からの経過秒数</param>
-        /// <param name="inContinuousJustGuardWindow">直前のJustGuardから k_ContinuousJustGuardWindow 秒以内か</param>
+        /// <param name="inContinuousJustGuardWindow">構え始めに発生待ちの省略が確定したか</param>
         /// <param name="attackFeature">攻撃フィーチャー(Unguardable/JustGuardImmune)</param>
         /// <param name="guardDirection">ガード方向(Front/Back/Both)</param>
         /// <param name="isAttackFromFront">攻撃が前方から来ているか</param>
@@ -85,23 +100,21 @@ namespace Game.Core
             float guardStrength,
             float guardDamage)
             => Evaluate(isGuarding, guardTimeSinceStart, inContinuousJustGuardWindow, attackFeature,
-                guardDirection, isAttackFromFront, hasGuardAttackEffect, currentStamina, guardStrength,
-                guardDamage, GuardPointCoverage.None);
+                new GuardStats { guardDirection = guardDirection, guardStrength = guardStrength },
+                isAttackFromFront, hasGuardAttackEffect, currentStamina, guardDamage, GuardPointCoverage.None);
 
         internal static GuardEvaluation Evaluate(
             bool isGuarding,
             float guardTimeSinceStart,
-            bool inContinuousJustGuardWindow,
+            bool skipJustGuardStartup,
             AttackFeature attackFeature,
-            GuardDirection guardDirection,
+            in GuardStats stats,
             bool isAttackFromFront,
             bool hasGuardAttackEffect,
             float currentStamina,
-            float guardStrength,
             float guardDamage,
             GuardPointCoverage guardPoints,
-            Vector2 horizontalAttackOffset = default,
-            float horizontalGuardAngle3D = 0f)
+            Vector2 horizontalAttackOffset = default)
         {
             if (!isGuarding && guardPoints == GuardPointCoverage.None)
             {
@@ -109,11 +122,11 @@ namespace Game.Core
             }
 
             // 手動ガードの範囲外を技で受けても、ジャストガードの受付範囲は広げない。
-            bool inEquipmentArc = IsGuardDirectionValid(guardDirection, isAttackFromFront,
-                horizontalAttackOffset, horizontalGuardAngle3D);
+            bool inEquipmentArc = IsGuardDirectionValid(stats.guardDirection, isAttackFromFront,
+                horizontalAttackOffset, stats.horizontalGuardAngle3D);
             isGuarding &= inEquipmentArc;
             if (!isGuarding && !IsCoveredByGuardPoint(guardPoints, inEquipmentArc, isAttackFromFront,
-                horizontalAttackOffset, horizontalGuardAngle3D))
+                horizontalAttackOffset, stats.horizontalGuardAngle3D))
             {
                 return default;
             }
@@ -121,8 +134,7 @@ namespace Game.Core
             bool isUnguardable = (attackFeature & AttackFeature.Unguardable) != 0;
             bool isJustGuardImmune = (attackFeature & AttackFeature.JustGuardImmune) != 0;
             // ガードポイント中も、ジャストガードには通常のガード行動が必要。
-            bool inJustGuardWindow = isGuarding && (guardTimeSinceStart <= k_JustGuardWindow
-                || inContinuousJustGuardWindow);
+            bool inJustGuardWindow = isGuarding && IsJustGuardWindow(guardTimeSinceStart, skipJustGuardStartup, stats);
 
             // ジャスガタイミング窓内: ジャスガが成立できるなら最優先
             if (inJustGuardWindow && !isJustGuardImmune)
@@ -137,7 +149,7 @@ namespace Game.Core
             }
 
             // スタミナ削り判定: 削り量がスタミナ残量を超える場合、GuardAttack効果が無ければブレイク
-            float drain = CalculateStaminaDrain(guardDamage, guardStrength);
+            float drain = CalculateStaminaDrain(guardDamage, stats.guardStrength);
             if (drain > 0f && currentStamina < drain && !hasGuardAttackEffect)
             {
                 return new GuardEvaluation { result = GuardResult.GuardBreak, staminaDrain = drain };

@@ -41,7 +41,7 @@ Section: 1 — MVP
 
 ### 装着時の写し取りと着脱通知（#316）
 
-`EquipmentHolder.Equip` は、装備の重量・能力フラグ・数値補正（`StatModifiers`）・命中時効果を装着時に写し取る。再計算と攻撃の補正はこの写しを読み、定義（`EquipmentDefinition` など）を後から変えても、外すまで反映しない。変えた定義を反映するには、同じ装備を付け直す（`Equip` に同じ装備を渡すと、写しを取り直して `OnUnequip`→`OnEquip` を呼ぶ）。
+`EquipmentHolder.Equip` は、装備の重量・能力フラグ・数値補正（`StatModifiers`）・命中時効果・ジャストガード成功時の効果を装着時に写し取る。再計算と攻撃の補正はこの写しを読み、定義（`EquipmentDefinition` など）を後から変えても、外すまで反映しない。変えた定義を反映するには、同じ装備を付け直す（`Equip` に同じ装備を渡すと、写しを取り直して `OnUnequip`→`OnEquip` を呼ぶ）。
 
 `OnEquip` / `OnUnequip` は、スロットと写しを確定してから呼ぶ（前の装備の `OnUnequip`、新しい装備の `OnEquip` の順）。通知の中から同じ持ち主の装備を着脱する呼び出しと、その持ち主の登録解除は `InvalidOperationException` で拒否する。通知が例外で抜けても確定したスロットは戻さない。前の装備の `OnUnequip` が例外で抜けても、新しい装備の `OnEquip` は呼ぶ。`EquipmentStore` は能力値をスロットに合わせ、スロットが変わっていれば成功時と同じく `OnEquipmentChanged` を出してから例外を伝える（スロットが変わる前に拒否した場合は通知しない）。登録解除では、ある装備の `OnUnequip` が例外で抜けても残りのスロットを外し、最初の例外を伝える。`OnEquipmentChanged` などの通知を受けてからの着脱は、従来どおりできる。
 
@@ -93,7 +93,7 @@ G／△の短押しで片手持ちと両手持ちを切り替える。0.35秒以
 | 右手の武器を両手持ち | 右手の武器 | 右手＋コア |
 | 片手に戻す | 現在選択中の左手。空なら素体 | 戻した盾の優先設定に従う |
 
-参照先が `overridesGuard = false` なら素体の設定を一式使う。片手の左手が空でも右手武器のガード性能は使わない。素体または有効な上書きの方向が `None` なら通常・ジャストガードとも不可。受け値・カット率が0でも方向が有効なら防げる。[方向・技中の防御・ガード崩れ](ParryGuardSystem.md)
+参照先が `overridesGuard = false` なら素体の設定を一式使う。ジャストガードの発生待ちと持続時間もこの参照先の `guardStats` で指定する。片手の左手が空でも右手武器のガード性能は使わない。素体または有効な上書きの方向が `None` なら通常・ジャストガードとも不可。受け値・カット率が0でも方向が有効なら防げる。[方向・技中の防御・ガード崩れ](ParryGuardSystem.md)
 
 | 処理 | 参照する値 | 更新の時点 |
 |---|---|---|
@@ -107,6 +107,12 @@ G／△の短押しで片手持ちと両手持ちを切り替える。0.35秒以
 持ち替えを受け付けると、盾の数値・重量・フラグ・命中時効果をまとめて切り替える。片手に戻すと装着時の値が一度だけ復帰する。武器枠の切り替え、装備変更、ロードで古い予約を破棄し、拒否された持ち替えでは進行中の行動と予約を維持する。コアを外すと武器本来の技に戻る。[入力から被弾までの実測](ExpeditionCombatMeasurements.md)
 
 両手持ちの間は、武器の攻撃力の能力値補正で STR を 1.5 倍（端数切り捨て）として計算する。共有値の攻撃力と、技の基礎値に武器の補正を足す攻撃の両方に効く。盾・コアの補正、技そのものの能力値係数、画面に出す能力値は変えない。攻撃速度はモーションの設定に従い、持ち方や重量では変えない（[#311](https://github.com/cushionA/Cave-Dungeon/issues/311)）。[計算](../../Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs)・[切り替え](../../Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs)
+
+### ジャストガード成功時の状態効果
+
+[装備定義](../../Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs) の `On Hit Status Effects` で発動条件（`guardRule`）を「ジャストガード成功時」（`JustGuard`）にする。例として、`AttackUp` の効果定義を指定し、`Immediate` と `Source` を選ぶと、弾いた装備者自身の攻撃力が上がる。攻撃者に弱体化を返すには `Weakness` と `HitTarget` を選ぶ。倍率、持続時間、重複上限は既存の効果定義に従う。
+
+[装備の効果](../../Assets/MyAsset/Core/Equipment/EquipmentHolder.cs)は装着時に発動条件で分ける。ジャストガードが成立すると、片手持ちなら盾、両手持ちなら武器の効果に続き、コアの効果を一度ずつ適用する。片手で盾が空ならコアだけを使う。発動は弾くたびに判定し、[成功後の2秒間](ParryGuardSystem.md#ガード成立と復帰)と効果自体の持続時間は別々に管理する。通常ガード、ガード崩れ、ガード入力だけでは発動しない。自分の攻撃や飛翔体の命中効果にも含めない。
 
 ### 触媒として使える武器
 
@@ -222,7 +228,7 @@ public struct EquipmentStatus
     public float weightRatio;              // 重量比率 (0.0~1.0+)
     public int totalWeight;
     public int maxWeightCapacity;
-    // ジャストガードの時間は盾に依存しない（ParryGuardSystem.md）。旧 justGuardStartTime / justGuardDuration は #312 で削除
+    // ジャストガードの発生待ち・持続時間は CombatStats.guardStats を参照する。
 }
 ```
 

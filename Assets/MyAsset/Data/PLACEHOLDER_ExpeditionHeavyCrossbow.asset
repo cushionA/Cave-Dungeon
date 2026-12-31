@@ -129,3 +129,11 @@ MonoBehaviour:
       heavy: {fileID: 0}
       technique: {fileID: 11400000, guid: 1732b6d7eb174d5b9a98379f16146209, type: 2}
       guardAttack: {fileID: 0}
+  _justGuard:
+    sound: {fileID: 8300000, guid: 697c329e044c0de9c89bf3a49c5d43af, type: 3}
+    effectPrefabReference:
+      m_AssetGUID: e9acb8195e8877e6487f35ed423d85f0
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+      m_EditorAssetChanged: 0

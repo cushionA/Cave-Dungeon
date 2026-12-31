@@ -20,7 +20,7 @@ namespace Game.Core
     public static class GuardFeedbackLogic
     {
         public const float k_NormalHitStop = 0.05f;
-        public const float k_JustGuardHitStop = 0.15f;
+        public const float k_JustGuardHitStop = 0.05f;
         public const float k_GuardBreakHitStop = 0.2f;
         public const float k_NormalShake = 0.1f;
         public const float k_JustGuardShake = 0.3f;

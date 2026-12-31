@@ -23,6 +23,8 @@ namespace Game.Core
         /// <summary>行動アーマー破壊による割り込みの判定結果。3Dの反応は result.hitReaction から一度だけ開始する。</summary>
         public bool interruptAction;
         public float barrierDamage;
+        /// <summary>近接を弾かれた攻撃者への削り。受け手の DamageResult には含めない。</summary>
+        public float attackerArmorBreak;
         public Vector2 knockback;
     }
 
@@ -73,13 +75,13 @@ namespace Game.Core
             GuardEvaluation guard = GuardJudgmentLogic.Evaluate(
                 defense.isGuarding && canGuard,
                 defense.guardElapsedTime,
-                context.currentTime < defense.continuousJustGuardUntil,
-                attack.feature, combat.guardStats.guardDirection, context.isAttackFromFront,
+                defense.skipJustGuardStartup,
+                attack.feature, combat.guardStats, context.isAttackFromFront,
                 effects.hasGuardAttackEffect, context.usesMpBarrier ? vitals.currentMp : vitals.currentStamina,
-                combat.guardStats.guardStrength, attack.guardDamage, coverage,
-                context.horizontalAttackOffset, combat.guardStats.horizontalGuardAngle3D);
+                attack.guardDamage, coverage, context.horizontalAttackOffset);
 
-            if (guard.result == GuardResult.JustGuard)
+            bool justGuard = guard.result == GuardResult.JustGuard;
+            if (justGuard)
             {
                 GuardJudgmentLogic.ApplyJustGuardRecovery(ref vitals.currentStamina, limits.maxStamina,
                     ref vitals.currentArmor, limits.maxArmor);
@@ -98,11 +100,9 @@ namespace Game.Core
             float actionArmor = Math.Max(0f, effects.actionArmorValue - defense.actionArmorConsumed);
             float actionArmorBefore = actionArmor;
             float armorBefore = vitals.currentArmor;
-            float armorBreak = attack.armorBreakValue;
-            if (guard.result == GuardResult.JustGuard)
-            {
-                armorBreak = attack.isProjectile ? 0f : armorBreak * (1f - attack.justGuardResistance / 100f);
-            }
+            float armorBreak = justGuard ? 0f : attack.armorBreakValue;
+            float attackerArmorBreak = justGuard && !attack.isProjectile
+                ? attack.armorBreakValue * (1f - Math.Clamp(attack.justGuardResistance, 0f, 100f) / 100f) : 0f;
 
             int hpBefore = vitals.currentHp;
             (int actualDamage, bool isKill, bool _) = HpArmorLogic.ApplyDamage(
@@ -142,6 +142,7 @@ namespace Game.Core
             return new HitResolution
             {
                 barrierDamage = barrierDamage,
+                attackerArmorBreak = attackerArmorBreak,
                 result = new DamageResult
                 {
                     actionInstanceId = attack.actionInstanceId,

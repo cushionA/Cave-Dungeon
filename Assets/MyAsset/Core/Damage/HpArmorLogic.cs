@@ -44,22 +44,7 @@ namespace Game.Core
             // Step 1: Apply armor break (action armor first, then base armor)
             if (armorBreakValue > 0f)
             {
-                float remaining = armorBreakValue;
-
-                // Step 1a: Consume action armor first
-                if (actionArmor > 0f)
-                {
-                    float absorbed = Math.Min(actionArmor, remaining);
-                    actionArmor -= absorbed;
-                    remaining -= absorbed;
-                }
-
-                // Step 1b: Remaining break value goes to base armor
-                if (remaining > 0f)
-                {
-                    // 超過分を負の残量として持ち越すと、後続技の行動アーマーまで相殺してしまう。
-                    currentArmor = Math.Max(0f, currentArmor - remaining);
-                }
+                ApplyArmorBreak(ref currentArmor, ref actionArmor, armorBreakValue);
 
                 // Step 2: 「今回のヒットでブレイクした瞬間」のみボーナスを適用する。
                 // 既に破壊済み (wasBrokenBefore) のキャラには再ボーナスを乗せない。
@@ -78,6 +63,15 @@ namespace Game.Core
             bool isKill = applyHpDamage && currentHp <= 0;
 
             return (actualDamage, isKill, armorBroken);
+        }
+
+        /// <summary>行動アーマーを優先し、残りを基礎アーマーから引く。超過分は持ち越さない。</summary>
+        public static void ApplyArmorBreak(ref float currentArmor, ref float actionArmor, float amount)
+        {
+            if (!(amount > 0f)) { return; }
+            float absorbed = Math.Min(Math.Max(0f, actionArmor), amount);
+            actionArmor -= absorbed;
+            if (amount > absorbed) { currentArmor = Math.Max(0f, currentArmor - (amount - absorbed)); }
         }
 
         /// <summary>

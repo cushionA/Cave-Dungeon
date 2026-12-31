@@ -191,7 +191,42 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Melee3D_ContinuousJustGuardUsesSimulationTimeAtTheExactDeadline()
+        public IEnumerator Melee3D_JustGuardUsesTheAttackersActionArmorThenBaseArmor()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Enemy);
+            CharacterActor3D defender = CreateActor(_room, "Target", Vector3.forward * 1.6f, CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+            int source = attacker.Actor.Hash;
+            int target = defender.Actor.Hash;
+            GameManager.Data.GetVitalLimits(source).maxArmor = 10f;
+            GameManager.Data.GetResources(source).currentArmor = 10f;
+            GameManager.Actions.SetActionEffects(source, new[]
+            {
+                new ActionEffect { type = ActionEffectType.Armor, duration = 1f, value = 3f },
+            });
+            CombatStats combat = GameManager.Data.GetCombatStats(target);
+            combat.guardStats.guardDirection = GuardDirection.Both;
+            combat.guardStats.justGuardStartTime = .125f;
+            combat.guardStats.justGuardDuration = .15f;
+            GameManager.Data.SetCombatStats(target, combat);
+            AttackInfo attack = CreateAttack(AttackShape3D.Melee);
+            attack.armorBreakValue = 12;
+            attack.justGuardResistance = 50f;
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(target, true, out _));
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, attack, out long id));
+            Step(.25f);
+            Assert.AreEqual(1, _hits.Count);
+            Assert.AreEqual(GuardResult.JustGuard, _hits[0].result.guardResult);
+            Assert.AreEqual(2.25f, GameManager.Data.GetDefenseState(target).continuousJustGuardUntil, .0001f);
+            Assert.AreEqual(0f, GameManager.Actions.Execution.EvaluateEffects(source).actionArmorValue);
+            Assert.AreEqual(7f, GameManager.Data.GetResources(source).currentArmor);
+            Assert.AreEqual(k_InitialHp, GameManager.Data.GetResources(source).currentHp);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(id, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator Melee3D_JustGuard_HeldGuardDoesNotBenefitFromThePreviousSuccess()
         {
             CharacterActor3D attacker = CreateActor(_room, "Source", Vector3.zero, CharacterBelong.Ally);
             CharacterActor3D defender = CreateActor(_room, "Target", Vector3.forward * 1.6f);
@@ -209,9 +244,10 @@ namespace Game.Tests.PlayMode
                 .ReceiveDamage3D(hit, attacker.transform.position).guardResult);
             float end = GameManager.Data.GetDefenseState(target).continuousJustGuardUntil;
             Assert.IsTrue(GameManager.Actions.Execute3D(attacker, CreateAttack(AttackShape3D.Melee), out _));
-            GameManager.Instance.SimulationTick(0.25f, end);
+            GameManager.Instance.SimulationTick(0.25f, end - 1f);
             Assert.AreEqual(2, _hits.Count);
             Assert.AreEqual(GuardResult.Guarded, _hits[1].result.guardResult);
+            Assert.AreEqual(end, GameManager.Data.GetDefenseState(target).continuousJustGuardUntil);
         }
 
         [UnityTest]

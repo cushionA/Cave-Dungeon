@@ -12,9 +12,9 @@ Section: 1 — MVP
 
 2D・3D共通の被弾判定では、技に指定したガードポイントの効果時間中に通常ガードが成立する。攻撃方向、ガード不能属性、ガードダメージとスタミナを通常どおり評価する。ジャストガードの受付時間は実際のガード行動が管理する。[共通被弾判定](../../Assets/MyAsset/Core/Damage/HitResolver.cs)
 
-[持ち方ごとの参照先](EquipmentSystem.md) は片手なら左手、両手なら右手の武器。片手で盾なし、素手、参照する装備の `overridesGuard` が無効のときは、素体の方向・水平角・7属性カット率・状態異常カット率・受け値をまとめて使う。「武器技優先」は構えとガード判定を変えない。
+[持ち方ごとの参照先](EquipmentSystem.md) は片手なら左手、両手なら右手の武器。片手で盾なし、素手、参照する装備の `overridesGuard` が無効のときは、素体の方向・水平角・7属性カット率・状態異常カット率・受け値・ジャストガードの時間設定をまとめて使う。「武器技優先」は構えとガード判定を変えない。
 
-`GuardDirection.None` は手動ガード不可。構え、通常ガード、連続受付中を含むジャストガード、盾を構えるガード攻撃を使えない。受け値0は削りをそのまま受け、カット率0はその属性を軽減しない。どちらもガード禁止の指定にはならない。技の `Equipment` 方向は装備の可否に従い、技独自の方向・時間やシスターの自動バリアは個別に判定する。
+`GuardDirection.None` は手動ガード不可。構え、通常ガード、ジャストガード、盾を構えるガード攻撃を使えない。受け値0は削りをそのまま受け、カット率0はその属性を軽減しない。どちらもガード禁止の指定にはならない。技の `Equipment` 方向は装備の可否に従い、技独自の方向・時間やシスターの自動バリアは個別に判定する。
 
 3Dでは、`GuardStats.horizontalGuardAngle3D` に水平の全角を度で指定できる。`Front` は正面、`Back` は背面を中心とする。たとえば `Front` の90度は正面から左右45度まで有効で、境界も含む。`Both` は全周。未指定の0は従来の半周判定を使い、真横は前方に含める。防御者と攻撃原点が水平面上で重なる場合も従来の前後判定を使う。
 
@@ -41,9 +41,15 @@ Section: 1 — MVP
 以下はスタミナを使う通常の防御。シスターの[常時バリア](CompanionAI_Basic.md)は、攻撃や連携中も全方向を守り、ガード削りだけを共有MPから引く。ガード削り6の試験攻撃を正面、背面、側面から連携中のシスターに当てると、HP・スタミナ・連携の実行は維持され、MPだけが合計18減る。能動的な防御の角度とタイミングを満たす場合に限り、ジャストガードの判定も行う。
 
 1. 構えまたは技の防御範囲と攻撃方向が合致し、行動阻害中でない場合に判定する。
-2. 構えの開始から0.1秒以内、または前回のジャストガードから6秒未満ならジャストガードを優先する。`JustGuardImmune` はこの判定を飛ばす。`Unguardable` 単独ならジャストガードは可能。
+2. 手動ガード中は [GuardStats](../../Assets/MyAsset/Core/Guard/GuardStats.cs) の発生待ち（`justGuardStartTime`）を過ぎてから持続時間（`justGuardDuration`）が終わるまでジャストガードを優先する。開始と終了の瞬間を含む。未設定なら即時発生、持続0.1秒。発生待ちの間と受付終了後は通常ガードできる。`JustGuardImmune` はジャストガード不可。`Unguardable` 単独ならジャストガードは可能。
 3. ジャストガードにならず `Unguardable` が付いていれば被弾する。その他の攻撃のスタミナ削りは `max(0, guardDamage - guardStrength)`。残量が削りと同じでも防げる。削り10に残量9では9を使ってガードが崩れ、1秒拘束された後に再びガードできる。この間の通常追撃でHPは減るが、怯みによる短縮も1秒の再開始も起きない。致死と有効な吹き飛ばしは優先する。
 4. 通常ガードは属性カットを適用し、ジャストガードはHPダメージを0にする。どちらも怯みを防ぐ。ガードが崩れるとカットは適用されない。
+
+**成功後の2秒補正**　成功後にガードを解除し、戦闘時間で成功から2秒未満に次の構えが成立すると、その構えだけ発生待ちが0秒になる。持続時間は変わらない。押しっぱなしでは受付を延長せず、同じ構えで二度目の受付も始めない。補正を使った構えで再成功すれば、そこから次の2秒を数える。ガード不能で入力が通らなければ補正は残る。
+
+発生待ち0.25秒・持続0.1秒の例では、通常の受付は構えてから0.25〜0.35秒。前の成功から1.99秒で構え直すと0〜0.1秒になる。構え直した後で前の成功から2秒を過ぎても受付は途中で切れない。ちょうど2秒で構え直すと通常の受付に戻る。[境界の試験](../../Assets/Tests/EditMode/HitResolverTests.cs)
+
+成立した一撃ごとに、[装備の「ジャストガード成功時」の状態効果](EquipmentSystem.md#ジャストガード成功時の状態効果)を適用できる。設定が空なら追加効果はない。
 
 ### 盾を構えたままのスタミナ回復
 
@@ -53,77 +59,33 @@ Section: 1 — MVP
 
 ### ジャストガードとパリィの区別
 
-成功時に受け手のスタミナを15、基礎アーマーを10、それぞれ上限まで回復してから削りを計算する。近接では `armorBreakValue × (1 - justGuardResistance / 100)`、飛翔体では0。抵抗値は受け手のアーマー削りにだけ使う。
+成功した防御者はスタミナ15、基礎アーマー10を上限まで回復する。弾いた一撃では防御者のHP・行動アーマー・基礎アーマーを削らない。
 
-遠征モックでスタミナ20、アーマー0、削り4、抵抗50%から近接をジャストガードすると35と8になる。連続受付中に飛翔体をジャストガードすると50と18になる。どちらも攻撃者の行動状態は変わらない。攻撃者を崩すパリィの成立条件は未決定で、ここでは追加しない。
+近接攻撃を弾かれた攻撃者は、その攻撃の `armorBreakValue × (1 - justGuardResistance / 100)` だけアーマーを失う。[攻撃ごとのジャストガード抵抗](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) は0〜100％。100％でも弾き自体と成功時の効果は成立する。行動アーマーを先に使い、残りを基礎アーマーから引く。基礎アーマーが減ったら回復待ちを開始する。HPダメージや強制的な怯みは発生せず、飛翔体を弾いた場合は射手に削りを返さない。
 
-## ジャストガードフィードバックの演出案（エフェクト・SE）
+[遠征モック](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs)では、スタミナ20、基礎アーマー0で削り4・抵抗50％の近接攻撃を弾くと、防御者はスタミナ35・アーマー10になり、攻撃者のアーマーは8から6に減る。構え直して飛翔体を弾くと防御者は50・20になり、射手のアーマーは6のまま。
 
-カメラの揺れは演出案の段階にある。現行3Dはガード結果を `OnGuardEvent` で通知する。旧2D向けのプリセット名による揺れ要求は、発行元・購読先がなく廃止した。3Dに導入するときは実際のカメラで強度と持続時間を確認する。
+## 騎士が攻撃を受けたときの音と光
 
-### ジャストガード成功時
-```
-JustGuard成功 → GuardFeedback.OnJustGuard()
-    1. 微小ヒットストップ（3-5フレーム、Time.timeScale=0.1）
-    2. パーティクルエフェクト: 盾衝突点に小さい光の破裂（白/青、0.2秒）
-    3. SE: 金属的な高音の弾き音（"sfx/guard/just-guard"）
-    4. カメラシェイク: 微小（amplitude=0.05, duration=0.1s）
-```
+通常ガードを基本とし、タイミングが合えば追加の恩恵を得られる。敵の攻撃タイミングを知らせる光は出さない。[ジャストガードの判定が開いた瞬間](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs)に、受付の開始を淡い光の輪と短い音で一度だけ知らせる。長押しやガードできない操作で繰り返さない。発生待ちの途中で構えを解くと合図は出ない。構え直しで待ち時間を省いた場合は、構えた瞬間に合図を出す。
 
-### 通常ガード成功時
-```
-Guard成功 → GuardFeedback.OnGuard()
-    1. SE: 鈍い防御音（"sfx/guard/block"）
-    2. パーティクル: 小さい火花（0.1秒）
-    3. スタミナバー点滅
-```
+[被弾処理](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs) が結果を確定した時点で、次のいずれかを一度だけ再生する。攻撃が外れた場合や無敵で無効になった場合は再生しない。
 
-### ガードブレイク時
-```
-GuardBreak → GuardFeedback.OnGuardBreak()
-    1. SE: 盾が弾かれる重い音（"sfx/guard/break"）
-    2. パーティクル: 盾が光って砕ける演出（0.3秒）
-    3. カメラシェイク: 中程度
-    4. 行動不能スタン開始（キャラクターが大きく仰け反る）
-```
+| 結果 | 騎士に出る演出 |
+|---|---|
+| ダメージを受けた、またはガードが崩れた | 低い打撃音。技の命中エフェクトは維持する。 |
+| 通常ガード | 受け止める鈍い音。HP が削られた場合もこの音を優先する。 |
+| ジャストガード | 高い弾き音と手元に散る火花。実時間で約0.05秒のヒットストップが入る。連続して成功した場合も一撃ごとに出す。 |
+
+[騎士の設定](../../Assets/MyAsset/Data/PlayerInfo.asset) の `justGuardReady` が受付の合図。`damageSound`、`guardSound`、`justGuard` が命中時の基本。ジャストガードは[装備定義](../../Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs)の `Just Guard` で音と光を個別に替えられる。片手持ちでは左手の盾、両手持ちでは右手の武器を参照し、空欄はそれぞれ騎士の設定を使う。表示モデルがあればその位置で、なければ身体の中心で再生する。火花のプレハブは `combat-presentation` ラベルで先読みする。
+
+判定時間は[ガード成立と復帰](#ガード成立と復帰)の装備設定に従う。[ヒットストップ](../../Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs)は騎士のジャストガード成功時だけ発生し、ガードの受付時間や構え直しの猶予も止まる。成功時の弾き音と火花は実時間で進む。受付開始の輪は判定と同じゲーム内時間で進む。同時に何発弾いても停止時間を加算しない。終了時は元の速度に戻し、すでにポーズ中の時間は動かさない。カメラは揺らさない。
+
+[装備ごとの割り当て](../../Assets/Tests/EditMode/Integration_GuardPresentationTests.cs) と [遠征モックでの命中試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs) で、構え始めの合図、長押し、盾の交換、両手持ち、命中音との重複、火花の消滅、時間の復帰を確認する。
 
 ### ジャストガード不可攻撃の警告
-敵がJustGuardImmune攻撃を繰り出す際に、プレイヤーに視覚的な警告を表示する。
-```
-敵のJustGuardImmune攻撃の予備動作開始
-    → 攻撃者の武器/体に赤い警告エフェクト（パーティクル or SpriteGlow）
-    → 警告SE: 低い不穏な音（"sfx/warning/unblockable"）
-    → プレイヤーは回避を選択すべきシグナル
-```
 
-### フィードバック定義（ScriptableObject）
-```csharp
-[CreateAssetMenu]
-public class GuardFeedbackData : ScriptableObject
-{
-    [Header("ジャストガード")]
-    public GameObject justGuardEffect;       // パーティクルプレハブ
-    public AudioClip justGuardSE;
-    public float hitStopDuration;            // ヒットストップ時間
-    public float hitStopTimeScale;           // ヒットストップ中のTimeScale
-    public float cameraShakeAmplitude;
-    public float cameraShakeDuration;
-
-    [Header("通常ガード")]
-    public GameObject guardEffect;
-    public AudioClip guardSE;
-
-    [Header("ガードブレイク")]
-    public GameObject guardBreakEffect;
-    public AudioClip guardBreakSE;
-    public float breakStunDuration;
-
-    [Header("JG不可攻撃の警告")]
-    public GameObject unblockableWarningEffect;
-    public AudioClip unblockableSE;
-    public float warningLeadTime;            // 攻撃の何秒前から表示するか
-}
-```
+警告音はジャストガードできない危険な近接攻撃の予備動作に限る。既存の[近接攻撃の警告](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeWarning.cs)は、成功時に鳴る弾き音とは独立している。
 
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
@@ -135,13 +97,14 @@ public class GuardFeedbackData : ScriptableObject
 | JG抵抗計算 | justGuardResistance → アーマー削り率 | EditMode | High |
 | JG不可攻撃 | JustGuardImmune → JG判定スキップ | EditMode | Medium |
 | ガード方向（前面のみ） | 正面からの攻撃のみガード有効 | EditMode | Medium |
-| JG成功エフェクト・SE | ヒットストップ+パーティクル+弾き音 | PlayMode | High |
-| 通常ガードSE | 防御音+火花 | PlayMode | Medium |
-| ガードブレイク演出 | 砕け演出+重い音+スタン | PlayMode | High |
-| JG不可攻撃警告 | 赤い警告エフェクト+不穏SE（敵予備動作時） | PlayMode | High |
+| JG受付開始 | 判定が開いた瞬間に淡い光と短い音 | PlayMode | High |
+| JG成功エフェクト・SE | 装備に応じた火花と弾き音、短いヒットストップ | PlayMode | High |
+| 通常ガードSE | 削りダメージの有無によらず防御音 | PlayMode | Medium |
+| ガードブレイク演出 | 打撃音とガード崩れの姿勢 | PlayMode | High |
+| JG不可攻撃警告 | 指定した近接攻撃の予備動作時に警告音 | PlayMode | High |
 
 ## 設計メモ
 - 参考コードのParryAbility + MyHealthのGuardCheck()をリファクタ
-- 盾ごとのジャストガード受付時間と旧 `AttackInfo.isParriable` は判定に使っていない（#312）。
+- 旧 `AttackInfo.isParriable` は判定に使っていない（#312）。
 - ガードブレイク時は一定時間行動不能（スタン）
 - 強化ガード（参考コードのguardPower×1.3）は一旦保留。必要なら追加

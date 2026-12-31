@@ -29,6 +29,43 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void JustGuardCondition_DoesNotTravelWithOutgoingAttacks()
+        {
+            EquipmentHolder holder = new(1);
+            var buff = Effect(StatusEffectId.AttackUp);
+            buff.guardRule = StatusEffectGuardRule.JustGuard;
+            holder.Equip(new Item { Slot = EquipSlot.Core, OnHitEffects = new[] { buff, Effect(StatusEffectId.Burn) } });
+            holder.Equip(new Item { Slot = EquipSlot.Shield, OnHitEffects = new[] { buff } });
+            holder.Equip(new Item { Slot = EquipSlot.Weapon, OnHitEffects = new[] { buff } });
+
+            foreach (var hand in new[] { AttackEquipmentSource.None, AttackEquipmentSource.Weapon, AttackEquipmentSource.Shield })
+            {
+                var effects = holder.GetOnHitEffects(hand);
+                Assert.AreEqual(1, effects.Count);
+                Assert.AreEqual(StatusEffectId.Burn, effects[0].info.effect);
+            }
+        }
+
+        [Test]
+        public void JustGuardCondition_CapturesEachSlotOnceAndDropsRemovedEquipment()
+        {
+            using EquipmentStore equipment = new();
+            equipment.Register(1);
+            var buff = Effect(StatusEffectId.AttackUp);
+            buff.guardRule = StatusEffectGuardRule.JustGuard;
+            Item core = new() { Slot = EquipSlot.Core, OnHitEffects = new[] { buff } };
+            equipment.Equip(1, core);
+            equipment.Equip(1, core);
+            var snapshot = equipment.GetJustGuardEffects(1);
+            Assert.AreEqual(1, snapshot.Count);
+            core.OnHitEffects[0] = Effect(StatusEffectId.Burn);
+            Assert.AreEqual(StatusEffectId.AttackUp, snapshot[0].info.effect);
+            equipment.Unequip(1, EquipSlot.Core);
+            Assert.IsEmpty(equipment.GetJustGuardEffects(1));
+            Assert.AreEqual(1, snapshot.Count);
+        }
+
+        [Test]
         public void EquipmentEffects_WeaponAttack_CombinesWeaponAndCoreWithAttackEffects()
         {
             EquipmentStore equipment = new EquipmentStore();

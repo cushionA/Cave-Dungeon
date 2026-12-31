@@ -33,6 +33,7 @@ namespace Game.Core
             public AbilityFlag grantedFlags;
             public EquipmentStatModifiers statModifiers;
             public StatusEffectApplicationData[] onHitEffects;
+            public StatusEffectApplicationData[] justGuardEffects;
 
             public static EquippedEntry Capture(IEquippable item, EquipSlot slot)
             {
@@ -40,22 +41,23 @@ namespace Game.Core
                 if (item.Slot != slot) { throw new ArgumentException("装備の種類が変更先の枠と一致しません。", nameof(item)); }
                 EquipmentStatModifiers modifiers = item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
                 modifiers.statusDefense.Validate();
-                StatusEffectApplicationData[] effects = item.OnHitEffects;
+                // 防御用の効果を発射済みの弾や通常攻撃の命中効果に含めない。
+                var effects = item.OnHitEffects ?? Array.Empty<StatusEffectApplicationData>();
                 return new EquippedEntry
                 {
                     item = item,
                     weight = item.Weight,
                     grantedFlags = item.GrantedFlags.WithoutRetiredBits(),
                     statModifiers = modifiers,
-                    onHitEffects = effects == null || effects.Length == 0
-                        ? Array.Empty<StatusEffectApplicationData>()
-                        : (StatusEffectApplicationData[])effects.Clone(),
+                    onHitEffects = Array.FindAll(effects, e => e.guardRule != StatusEffectGuardRule.JustGuard),
+                    justGuardEffects = Array.FindAll(effects, e => e.guardRule == StatusEffectGuardRule.JustGuard),
                 };
             }
 
             public static EquippedEntry Empty => new EquippedEntry
             {
                 onHitEffects = Array.Empty<StatusEffectApplicationData>(),
+                justGuardEffects = Array.Empty<StatusEffectApplicationData>(),
             };
         }
 
@@ -64,8 +66,8 @@ namespace Game.Core
         private EquippedEntry _core = EquippedEntry.Empty;
         private readonly int _ownerHash;
         private bool _isNotifying;
-        private StatusEffectApplicationData[] _weaponCombinedEffects = Array.Empty<StatusEffectApplicationData>();
-        private StatusEffectApplicationData[] _shieldCombinedEffects = Array.Empty<StatusEffectApplicationData>();
+        private IReadOnlyList<StatusEffectApplicationData> _weaponGuardEffects = Array.Empty<StatusEffectApplicationData>();
+        private IReadOnlyList<StatusEffectApplicationData> _shieldGuardEffects = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _coreEffectView = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _weaponEffectView = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _shieldEffectView = Array.Empty<StatusEffectApplicationData>();
@@ -221,13 +223,16 @@ namespace Game.Core
             }
         }
 
+        internal IReadOnlyList<StatusEffectApplicationData> JustGuardEffects =>
+            IsTwoHanded ? _weaponGuardEffects : _shieldGuardEffects;
+
         private void RebuildEffectSnapshots()
         {
-            _weaponCombinedEffects = Combine(_weapon.onHitEffects, _core.onHitEffects);
-            _shieldCombinedEffects = Combine(_shield.onHitEffects, _core.onHitEffects);
             _coreEffectView = Array.AsReadOnly(_core.onHitEffects);
-            _weaponEffectView = Array.AsReadOnly(_weaponCombinedEffects);
-            _shieldEffectView = Array.AsReadOnly(_shieldCombinedEffects);
+            _weaponEffectView = Array.AsReadOnly(Combine(_weapon.onHitEffects, _core.onHitEffects));
+            _shieldEffectView = Array.AsReadOnly(Combine(_shield.onHitEffects, _core.onHitEffects));
+            _weaponGuardEffects = Array.AsReadOnly(Combine(_weapon.justGuardEffects, _core.justGuardEffects));
+            _shieldGuardEffects = Array.AsReadOnly(Combine(_shield.justGuardEffects, _core.justGuardEffects));
         }
 
         private static StatusEffectApplicationData[] Combine(StatusEffectApplicationData[] first,

@@ -135,6 +135,7 @@ namespace Game.Runtime
 
             Scene scene = target.gameObject.scene;
             Vector3 hitPosition = target.Body.bounds.center;
+            bool player = target.Definition != null && (target.Definition.feature & CharacterFeature.Player) != 0;
             // 直撃は入射方向、爆風と近接は発生位置を基準にする。
             Vector3 toAttacker = incoming.HasValue ? -incoming.Value : origin - hitPosition;
             toAttacker.y = 0f;
@@ -142,16 +143,43 @@ namespace Game.Runtime
             Vector2 horizontalAttackOffset = GuardJudgmentLogic.HorizontalAttackOffset3D(facing, toAttacker);
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
                 : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
-            DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset, reward);
-            if (result.defenderRef.IsValid && result.defenderRef == attack.defenderRef && presentation.IsConfigured)
+            DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset,
+                reward, ref presentation, ref hitPosition);
+            if (result.defenderRef.IsValid && result.defenderRef == attack.defenderRef)
             {
-                AttackPresentation3D.Play(scene, hitPosition, Quaternion.identity, presentation);
+                float hitStop = player && result.guardResult == GuardResult.JustGuard
+                    ? GuardFeedbackLogic.k_JustGuardHitStop : 0f;
+                AttackPresentation3D.Play(scene, hitPosition, Quaternion.identity, presentation, hitStop);
             }
             return result;
         }
 
-        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default,
-            Vector2 horizontalAttackOffset = default, in PlayerProgression3D.ProjectileCredit reward = default)
+        private AttackPresentationCue SelectContactCue(in DamageResult hit, in AttackPresentationCue attack,
+            ref Vector3 position)
+        {
+            Game.Core.CharacterInfo info = _character.Definition;
+            if (info == null) { return attack; }
+            if (hit.guardResult == GuardResult.JustGuard)
+            {
+                PlayerCombatLoadout3D loadout = _character.CombatLoadout;
+                JustGuardPresentation equipment = loadout != null ? loadout.ResolveJustGuard(ref position) : default;
+                AttackPresentationCue deflect = equipment.Resolve(info.justGuard);
+                if (deflect.IsConfigured) { return deflect; }
+            }
+            if (GuardJudgmentLogic.IsGuardSucceeded(hit.guardResult))
+            {
+                return info.guardSound != null ? new AttackPresentationCue(null, info.guardSound) : attack;
+            }
+            if (info.damageSound == null || (hit.totalDamage <= 0 && hit.guardResult != GuardResult.GuardBreak))
+            {
+                return attack;
+            }
+            return new AttackPresentationCue(attack.Effect, info.damageSound, attack.EffectPrefabGuid);
+        }
+
+        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away,
+            Vector2 horizontalAttackOffset, in PlayerProgression3D.ProjectileCredit reward,
+            ref AttackPresentationCue presentation, ref Vector3 hitPosition)
         {
             int hash = ObjectHash;
             SoACharaDataDic data = GameManager.Data;
@@ -208,6 +236,15 @@ namespace Game.Runtime
                     attack.attackContext.Owner == targetRef) == AttackTargetRelation.Friendly;
             result.attackerRef = attack.attackContext.Owner;
             result.defenderRef = targetRef;
+            // 攻撃者とその行動が通知で入れ替わる前に、弾いた一撃の削りを確定する。
+            if (resolution.attackerArmorBreak > 0f && result.attackerRef != targetRef
+                && actors != null && actors.IsCurrent(result.attackerRef))
+            {
+                ApplyJustGuardArmorBreak(data, result.attackerRef.Hash, resolution.attackerArmorBreak);
+            }
+            presentation = SelectContactCue(result, presentation, ref hitPosition);
+            var guardEffects = result.guardResult == GuardResult.JustGuard
+                ? GameManager.Equipment.GetJustGuardEffects(hash) : null;
             if (result.totalDamage > 0 && !result.isKill)
             {
                 EncounterCombat3D.ReportReceivedDamage(_character, result.attackerRef);
@@ -243,6 +280,12 @@ namespace Game.Runtime
             {
                 result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
                     attack.attackContext, hash, result.guardResult, guardStatusCut, party);
+                if (guardEffects != null && guardEffects.Count > 0)
+                {
+                    StatusEffectId applied = GameManager.StatusEffects.ApplyJustGuardEffects(
+                        guardEffects, targetRef, result.attackerRef);
+                    if (result.appliedEffect == StatusEffectId.None) { result.appliedEffect = applied; }
+                }
                 if (friendlyHit && _character != null && _character.Definition != null)
                 {
                     GameManager.StatusEffects.RecordConfusionFriendlyDamage(targetRef, result.totalDamage,
@@ -266,6 +309,24 @@ namespace Game.Runtime
                 }
             }
             return result;
+        }
+
+        private static void ApplyJustGuardArmorBreak(SoACharaDataDic data, int attacker, float amount)
+        {
+            ref CharacterResources resources = ref data.GetResources(attacker);
+            if (resources.currentHp <= 0) { return; }
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            float actionArmor = execution.EvaluateEffects(attacker).actionArmorValue;
+            float before = actionArmor;
+            float baseBefore = resources.currentArmor;
+            HpArmorLogic.ApplyArmorBreak(ref resources.currentArmor, ref actionArmor, amount);
+            ref CharacterDefenseState defense = ref data.GetDefenseState(attacker);
+            if (actionArmor < before)
+            {
+                execution.ConsumeArmor(attacker, before - actionArmor);
+                defense.actionArmorConsumed = execution.GetConsumedArmor(attacker);
+            }
+            if (resources.currentArmor < baseBefore) { defense.armorRecoveryTimer = defense.armorRecoveryDelay; }
         }
 
         internal static CompanionMpManager GetPeriodicDamageBarrier3D(ActorRef target)

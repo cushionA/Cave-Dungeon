@@ -82,6 +82,15 @@ namespace Game.Core
         [MinValue(0)]
         public float staminaRecoveryDelay;
 
+        [TitleGroup("被弾演出"), Tooltip("直撃時の音。空欄なら攻撃側の命中音を使う。")]
+        public AudioClip damageSound;
+        [TitleGroup("被弾演出"), Tooltip("通常ガード成立時の音。削りダメージがあってもこちらを優先する。")]
+        public AudioClip guardSound;
+        [TitleGroup("被弾演出"), Tooltip("ガードが成立してジャストガード受付が始まった瞬間の淡い光と短い音。")]
+        public JustGuardPresentation justGuardReady;
+        [TitleGroup("被弾演出"), Tooltip("素手と装備で未指定のときのジャストガード演出。")]
+        public JustGuardPresentation justGuard;
+
         [TitleGroup("基礎ステータス")]
         [Tooltip("配分・装備による持久力1点あたりの最大スタミナ加算")]
         [MinValue(0)]

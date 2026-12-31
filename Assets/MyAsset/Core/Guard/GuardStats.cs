@@ -35,5 +35,11 @@ namespace Game.Core
         [LabelText("3D水平ガード角"), Range(0f, 360f)]
         [Tooltip("前方／後方を中心にした水平全角。0は従来の半周。Bothは全周。")]
         public float horizontalGuardAngle3D;
+        [LabelText("ジャストガード発生待ち（秒）"), MinValue(0)]
+        [Tooltip("通常ガードは即時。ジャストガード成功から2秒未満の次の構えでは、この待ち時間を省く。")]
+        public float justGuardStartTime;
+        [LabelText("ジャストガード持続（秒）"), MinValue(0)]
+        [Tooltip("発生してからの受付時間。0なら共通の0.1秒。")]
+        public float justGuardDuration;
     }
 }
