@@ -92,7 +92,7 @@ namespace Game.Tests.PlayMode
 
         private StatusEffectApplication OnJustGuard(StatusEffectId effect, StatusEffectTarget target)
         {
-            var application = BuildUp(effect, 0f);
+            StatusEffectApplication application = BuildUp(effect, 0f);
             application.definition.duration = 3f;
             application.definition.modifier = .25f;
             application.mode = StatusEffectApplicationMode.Immediate;
@@ -125,8 +125,8 @@ namespace Game.Tests.PlayMode
             {
                 OnJustGuard(StatusEffectId.Weakness, StatusEffectTarget.HitTarget),
             }));
-            var receiver = guard.GetComponent<DamageReceiver>();
-            var hit = new DamageData { motionValue = 1f, feature = AttackFeature.JustGuardImmune };
+            DamageReceiver receiver = guard.GetComponent<DamageReceiver>();
+            DamageData hit = new() { motionValue = 1f, feature = AttackFeature.JustGuardImmune };
             AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Enemy, null)
                 .ApplyTo(ref hit, guard.Actor);
             receiver.SetGuarding(true);
@@ -139,7 +139,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(owner).AttackMultiplier);
             Assert.AreEqual(1f, GameManager.Data.GetStatusEffects(owner).DefenseMultiplier);
             Assert.AreEqual(1.25f, GameManager.Data.GetStatusEffects(attacker.Actor.Hash).DamageTakenMultiplier);
-            Assert.IsTrue(GameManager.StatusEffects.Store.TryGetEffect(attacker.Actor.Hash, StatusEffectId.Weakness, out var debuff));
+            Assert.IsTrue(GameManager.StatusEffects.Store.TryGetEffect(attacker.Actor.Hash, StatusEffectId.Weakness, out ActiveEffect debuff));
             Assert.AreEqual(owner, debuff.sourceHash);
             GameManager.StatusEffects.Tick(3f);
             Assert.AreEqual(0, GameManager.Data.GetStatusEffects(owner).ActiveCount);
@@ -171,7 +171,7 @@ namespace Game.Tests.PlayMode
                 OnJustGuard(StatusEffectId.Weakness, StatusEffectTarget.HitTarget),
                 OnJustGuard(StatusEffectId.AttackUp, StatusEffectTarget.Source),
             }));
-            var hit = new DamageData { motionValue = 1f, isProjectile = true };
+            DamageData hit = new() { motionValue = 1f, isProjectile = true };
             ActorRef firedBy = shooter.Actor;
             AttackContext.Capture(firedBy, new ElementalStatus { slash = 10 }, 1f, CharacterBelong.Enemy, null)
                 .ApplyTo(ref hit, guard.Actor);
@@ -179,7 +179,7 @@ namespace Game.Tests.PlayMode
             shooter.gameObject.SetActive(true);
             yield return null;
             Assert.AreNotEqual(firedBy, shooter.Actor);
-            var receiver = guard.GetComponent<DamageReceiver>();
+            DamageReceiver receiver = guard.GetComponent<DamageReceiver>();
             receiver.SetGuarding(true);
             DamageResult result = receiver.ReceiveProjectileDamage3D(hit, shooter.transform.position, _room.GetPhysicsScene());
             Assert.AreEqual(GuardResult.JustGuard, result.guardResult);

@@ -71,7 +71,7 @@ namespace Game.Tests.EditMode
         public void JustGuardCondition_OnlySuccessfulDeflectionActivatesTheEffect(GuardResult result)
         {
             StatusEffectStore store = new();
-            var buff = Application(StatusEffectId.AttackUp, guardRule: StatusEffectGuardRule.JustGuard);
+            StatusEffectApplicationData buff = Application(StatusEffectId.AttackUp, guardRule: StatusEffectGuardRule.JustGuard);
             StatusEffectId applied = StatusEffectApplicationLogic.Apply(new[] { buff },
                 k_SourceHash, k_TargetHash, result, 0f, store);
 
@@ -84,8 +84,11 @@ namespace Game.Tests.EditMode
         public void JustGuardCondition_AccumulatesOnlyOnSuccess()
         {
             StatusEffectStore store = new();
-            var effects = new[] { Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate,
-                guardRule: StatusEffectGuardRule.JustGuard, accumulation: 60f) };
+            StatusEffectApplicationData[] effects =
+            {
+                Application(StatusEffectId.Poison, StatusEffectApplicationMode.Accumulate,
+                    guardRule: StatusEffectGuardRule.JustGuard, accumulation: 60f),
+            };
 
             StatusEffectId Apply(GuardResult result) => StatusEffectApplicationLogic.Apply(
                 effects, k_SourceHash, k_TargetHash, result, 0f, store);

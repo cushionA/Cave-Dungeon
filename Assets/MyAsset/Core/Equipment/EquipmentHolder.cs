@@ -42,7 +42,7 @@ namespace Game.Core
                 EquipmentStatModifiers modifiers = item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
                 modifiers.statusDefense.Validate();
                 // 防御用の効果を発射済みの弾や通常攻撃の命中効果に含めない。
-                var effects = item.OnHitEffects ?? Array.Empty<StatusEffectApplicationData>();
+                StatusEffectApplicationData[] effects = item.OnHitEffects ?? Array.Empty<StatusEffectApplicationData>();
                 return new EquippedEntry
                 {
                     item = item,

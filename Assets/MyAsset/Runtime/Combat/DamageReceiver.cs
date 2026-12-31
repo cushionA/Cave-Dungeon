@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
@@ -243,7 +244,7 @@ namespace Game.Runtime
                 ApplyJustGuardArmorBreak(data, result.attackerRef.Hash, resolution.attackerArmorBreak);
             }
             presentation = SelectContactCue(result, presentation, ref hitPosition);
-            var guardEffects = result.guardResult == GuardResult.JustGuard
+            IReadOnlyList<StatusEffectApplicationData> guardEffects = result.guardResult == GuardResult.JustGuard
                 ? GameManager.Equipment.GetJustGuardEffects(hash) : null;
             if (result.totalDamage > 0 && !result.isKill)
             {

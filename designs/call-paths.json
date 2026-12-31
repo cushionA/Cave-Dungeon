@@ -1777,7 +1777,7 @@
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs": "4e011d4fb1b2abd643350b65674747faadfd2b281b2fe5de831f842fffd5e6f1",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "15eb5f97da62347821e8c334097e7098136cde65f0f77419d32b12c621bff60f",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "2a89f61f401672aa4fadbe4b4fa55c899077ab01246cd591641c7df63045a856"
       }
     }
@@ -1925,13 +1925,13 @@
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "91fd378d8681a8b2ceeb7874294b2e9f46b0e326bf6c1a25ed189c8a4aba09fc",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
-        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "95c6d5facd6b5499ed468e06fab2e47cb630254c984b3c7f1fe16b8af6a85888",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "1a5daf05f42fa8cca44834df30f6cdb9c708e1376536d986f933128b378c7782",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "a7d23424147fcc56bf9840f437e0939380d4df41dc42f9340bfc14ccbcaee943",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "ef44834f1393db1e96ed2a97d644bc87c4326e3f0246f4e572628de7d3bf85dd",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
-        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "9167ee8b7ad42cedf089bd90c543a04f8fdcbdf4af2ab620dfe8f76467d362b0",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "15eb5f97da62347821e8c334097e7098136cde65f0f77419d32b12c621bff60f",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "e27cfcb53b8a8a487e6d8e883bdd3a3a5a1a950f33d046b70f32043df905f55d"
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
+        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "052ff6a744ef8f000694e1f9af1d2f5f8ffa458da77228d5dc5e27e6162860c0",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
       }
     }
   },
@@ -2093,9 +2093,9 @@
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件成功。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。装備のジャストガード用の効果が通常の攻撃に混ざらず、解除後は発動しないことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
-        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "95c6d5facd6b5499ed468e06fab2e47cb630254c984b3c7f1fe16b8af6a85888",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "1a5daf05f42fa8cca44834df30f6cdb9c708e1376536d986f933128b378c7782",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "a7d23424147fcc56bf9840f437e0939380d4df41dc42f9340bfc14ccbcaee943",
-        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "9167ee8b7ad42cedf089bd90c543a04f8fdcbdf4af2ab620dfe8f76467d362b0",
+        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "052ff6a744ef8f000694e1f9af1d2f5f8ffa458da77228d5dc5e27e6162860c0",
         "Assets/Tests/EditMode/EquipmentSystemTests.cs": "63312130e36109406874279c9b2e07013739c2bce27f950ba364ecf61ddbcce6"
       }
     }
@@ -2837,11 +2837,11 @@
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
         "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "9b59f456cee04f65552d1a1695904449799af81df7c8d461f4ec3fa8793343ef",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "abc7be6cf6ba9fab15ab971b25e82ace3125b32bb6158ef9bf795943e5b65228",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/CombatDataHelperTests.cs": "08324c55f48397a6284ce1a35e74701463bd14edf1c3a004a3f3e8620fc58b24",
         "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "e27cfcb53b8a8a487e6d8e883bdd3a3a5a1a950f33d046b70f32043df905f55d",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "a690746282ef5435aa9ff31530006ec38bf1b5dc94e540bb3c934d3bd7ed9718"
       }
     }
@@ -2889,7 +2889,7 @@
         "Assets/MyAsset/Core/Damage/ActionEffectProcessor.cs": "22a02f37d88357b95433e7c0b90dc3db1fa24eeceddf8342930c5b40d44398ff",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/ActionDefinitionSnapshotTests.cs": "8f9dfa13bda8c4fdf6a9cfc662080f6475fd6f0341ad3afe89d619e512cc9a30",
         "Assets/Tests/EditMode/ActionDefinitionValidationTests.cs": "b6d79ad77b4ce98caa3740fce2a4950860358aed2a17e9609302056e6ea86b83",
         "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
@@ -2938,7 +2938,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "3d05d1b65e2f4da57a06950c80b408e108f7121d9e131d418131e04511c847b2",
         "Assets/Tests/EditMode/DamageEventVerificationTests.cs": "999a4a2b32a7f2c17bd32daecf1d8d3c1947a41af3985e8004828a2e25bb60ea",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec"
@@ -3127,7 +3127,7 @@
         "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "740366db94ce9f18e5f5c88b8c3c2449a2d0eee9a253a26d182df99e84dfd0f8",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "127277dfa026516d7df3c8305308741ac36de25ee4fd502e138689c2f11db381",
         "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "260f7786c3178e73e042589c053601bd9bd21a986c036cc1864e85b27cf93e5b",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
         "Assets/Tests/EditMode/Integration_GuardPresentationTests.cs": "9689eff36cc4535e1a624c7a3f081dd0194cca9093d0c89465400479c72f8e37",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs": "2a9d4833bc2084b2790bfaa137e91e2b35ca7a7a164f8500571b9e23bbd7881a",
@@ -6157,7 +6157,7 @@
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs": "5a2b0879b1ccd5323aeb2613c880394f6d815ed527a408f722ad118ef1e6bb20",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
-        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "15eb5f97da62347821e8c334097e7098136cde65f0f77419d32b12c621bff60f",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "a65df79b7dc4c5f9b60a6f7692151d1dcc03c5e68037d325641d287c98dcfe8a"
       }
     }
@@ -11823,7 +11823,7 @@
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
         "Assets/MyAsset/Core/Guard/GuardStats.cs": "90495fd15428d66f98904106c3398fb4d5a1f4d45d4371e075b27f19a67af7b8",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "07d1962a440b21d8715fdb64c66db71578633de2ffdc4b6d3b333fa4e97a3741",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "19f137a1eb2a1c6dcbcbb9e2a23462a0fe17551578d69163dc85c8b997239f9b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/HitResolverTests.cs": "fe6dfb32b696892ade3c9c514d9afebb12025464d04b6ceb0c47b215cb252038",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "48e7931db9f0deb79d7088f1377f148526c389361732daa85f21446a265c6dec",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileTiming.cs": "ffbf5e9935781557c37527ba2cf735192baac97e1813f987ff2fb99c12c5facb"
