@@ -1847,20 +1847,20 @@
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件、PlayMode.IbQaouVV 5件成功。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。近接と飛翔体でジャストガードした側の装備効果が共有状態に反映されることを確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 12件、PlayMode.IbQaouVV 5件成功。\nUnity 6000.7.0f1（Linux）、48952d8e で再検証。近接と飛翔体でジャストガードした側の装備効果が共有状態に反映されることを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
-        "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "8b8bf75f5eb0e98120d0d40c889a84bd1e09fd71f00aa7d6fd5250643b72b3cb",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "0b7a6842bb16a3aa26d73b4280082d9b4c3cb4bc7c6c09947925b9715f1140af",
+        "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "9b59f456cee04f65552d1a1695904449799af81df7c8d461f4ec3fa8793343ef",
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
-        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "2c109395ebf386791bb70a6731f6637a1bc1b0cf8fd7608998654dfc2952543e",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "7c72a23fe32520bdf36c94cc33f777c4dac80ba7d18188b397efaf551f092ab0",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs": "926a260380a2ed097288f57adbf2583fe219fad0f07fce89633ee9ed1313636e",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "a65df79b7dc4c5f9b60a6f7692151d1dcc03c5e68037d325641d287c98dcfe8a"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
       }
     }
   },
@@ -6148,17 +6148,17 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。\n盾の状態異常カットはガード成功時だけ適用する。非ガードと崩れは耐性のみ適用する。付与時の合成結果はResolvedStatusEffectDefenseで渡す。 Unity 6000.7.0f1 Linux の回帰試験で確認。\nUnity 6000.7.0f1（Linux）、4f4946d9 に変更を適用。ジャストガード時の装備効果と、攻撃による状態異常の蓄積軽減を同時に検証。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。ダメージ受付をReceiveDamage3Dに合わせ、状態異常耐性のEditModeとPlayModeを再実行。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 8件、PlayMode.IbQaouVV 2件成功。\n盾の状態異常カットはガード成功時だけ適用する。非ガードと崩れは耐性のみ適用する。付与時の合成結果はResolvedStatusEffectDefenseで渡す。 Unity 6000.7.0f1 Linux の回帰試験で確認。\nUnity 6000.7.0f1（Linux）、48952d8e で再検証。ジャストガード時の装備効果と、攻撃による状態異常の蓄積軽減を同時に検証。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "f28db3fc460f96265152465cb44042d439d6040ee68f39f564c404a4c563fd37",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "97ad2a42247f0347298ca95ace9adc603d22cf07e65666117b2f2d161efd4bd4",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "f15350a489aa5f89711546c84c63c05b916b9b64ff46d25a46a5e6545792aa4c",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "2c109395ebf386791bb70a6731f6637a1bc1b0cf8fd7608998654dfc2952543e",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "e3ad0287f9944b2022111f5d24b1075fdd31f4fb112efa0f9a9f2b8a549ac425",
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs": "5a2b0879b1ccd5323aeb2613c880394f6d815ed527a408f722ad118ef1e6bb20",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs": "b9d428a6324dfc915fba70b9599151484cdd34db04f4a5539b2ad263bc17ed83",
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "6dbbbab18dd0f08638d7f4a25431a1392a54de7419fc9b56a7dcf1bd0cfef0af",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "0d0d039748216b3e32d96c2238ba6da7e223bdd13f4e8d31d4f86ad6960006b0",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "a65df79b7dc4c5f9b60a6f7692151d1dcc03c5e68037d325641d287c98dcfe8a"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "64085f8b868f6d01e94ce6bd36a63805cf7cfe189ebef921076173924829a77f"
       }
     }
   },
