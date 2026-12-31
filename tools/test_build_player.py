@@ -272,3 +272,38 @@ class PlayerBuildTests(unittest.TestCase):
         self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
         self.assertNotEqual(model.stat().st_ino, staged_model.stat().st_ino)
 
+    def test_cli_copy_all_flag_propagates_to_stage_project(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        command = ["build_player.py", "--target", "StandaloneLinux64", "--mode", "mock",
+                   "--copy-all", "--scene", self.scene, "--output", str(self.tmp / "Out/Game.x86_64")]
+        observed_inodes = []
+
+        def check(cmd, **options):
+            if cmd[0] == "bash":
+                return
+            staged_model = Path(cmd[2]) / "Assets/Models/Hero.fbx"
+            observed_inodes.append(staged_model.stat().st_ino)
+
+        with patch.object(build_player, "ROOT", self.project), patch("sys.argv", command), \
+                patch.object(subprocess, "run", side_effect=check):
+            build_player.main()
+        self.assertEqual(len(observed_inodes), 1)
+        self.assertNotEqual(model.stat().st_ino, observed_inodes[0])
+
+    def test_stage_project_does_not_hardlink_minekit_or_symlinked_media(self):
+        minekit = self.project / "Assets/Data/Galleries.minekit"
+        minekit.parent.mkdir(parents=True, exist_ok=True)
+        minekit.write_text('{"rooms":[]}', encoding="utf-8")
+        target = self.tmp / "external.fbx"
+        target.write_bytes(b"external-fbx")
+        link = self.project / "Assets/Models/Linked.fbx"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(target)
+        stage = self.tmp / "stage-symlink"
+        build_player.stage_project(self.project, stage, [])
+        self.assertNotEqual(minekit.stat().st_ino, (stage / "Assets/Data/Galleries.minekit").stat().st_ino)
+        self.assertNotEqual(target.stat().st_ino, (stage / "Assets/Models/Linked.fbx").stat().st_ino)
+
+

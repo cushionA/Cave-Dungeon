@@ -57,7 +57,7 @@ def resolved_rider(root):
 
 
 IMMUTABLE_MEDIA_SUFFIXES = frozenset({
-    ".fbx", ".obj", ".glb", ".gltf", ".blend", ".minekit",
+    ".fbx", ".obj", ".glb", ".gltf", ".blend",
     ".wav", ".mp3", ".ogg", ".aif", ".aiff", ".flac",
     ".png", ".jpg", ".jpeg", ".tga", ".tif", ".tiff", ".psd", ".exr", ".hdr",
     ".mp4", ".mov", ".webm",
