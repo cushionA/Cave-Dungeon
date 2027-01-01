@@ -104,11 +104,15 @@ namespace Game.Tests.EditMode
         public void ExpeditionSquad_SpeciesRoleDefaults_StayBackwardCompatible()
         {
             ExpeditionSquad.Species species = new ExpeditionSquad.Species("scout", 1);
+            ExpeditionSquad.Species empty = default(ExpeditionSquad.Species);
 
             Assert.That(species.DisplayName, Is.EqualTo("scout"));
             Assert.That(species.Role, Is.EqualTo(SummonRole.Unspecified));
             Assert.That(species.RoleLabel, Is.Empty);
             Assert.That(species.RoleSummary, Is.Empty);
+            Assert.That(empty.Role, Is.EqualTo(SummonRole.Unspecified));
+            Assert.That(empty.RoleLabel, Is.Empty);
+            Assert.That(empty.RoleSummary, Is.Empty);
             Assert.That(ExpeditionSquad.FormatRole((SummonRole)99), Is.Empty);
         }
 
@@ -124,9 +128,11 @@ namespace Game.Tests.EditMode
             ExpeditionAidUnlocks unlocks = new ExpeditionAidUnlocks(new FlagManager());
             unlocks.TryComplete("scout.helped", s_Completions);
             unlocks.TryComplete("guard.helped", s_Completions);
+            ExpeditionSquad.Species deserialized = UnityEngine.JsonUtility.FromJson<ExpeditionSquad.Species>(
+                "{\"speciesId\":\"scout\",\"costPerUnit\":1,\"displayName\":\"ゴブリン工兵\",\"role\":4,\"roleSummary\":\"  巻き上げ機で脇道を開く  \"}");
             ExpeditionSquad.Species[] catalog =
             {
-                new ExpeditionSquad.Species("scout", 1, "ゴブリン工兵", SummonRole.Exploration, "  巻き上げ機で脇道を開く  "),
+                deserialized,
                 new ExpeditionSquad.Species("guard", 2, "坑道の番人", SummonRole.Apex, "   ")
             };
             ExpeditionSquad squad = new ExpeditionSquad(unlocks, catalog, 2, 2);

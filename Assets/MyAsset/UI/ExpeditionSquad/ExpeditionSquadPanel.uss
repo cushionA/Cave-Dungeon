@@ -84,6 +84,8 @@
 }
 
 .expedition-squad__role {
+    margin-top: var(--s-2xs);
+    margin-bottom: var(--s-2xs);
     padding: var(--s-2xs) var(--s-xs);
     border-radius: var(--r-sm);
     border-width: 1px;
@@ -108,12 +110,14 @@
 }
 
 .expedition-squad__quantity {
+    flex-shrink: 0;
     min-width: 36px;
     -unity-text-align: middle-center;
     -unity-font-style: bold;
 }
 
 .expedition-squad__adjust {
+    flex-shrink: 0;
     min-width: 36px;
     min-height: 32px;
 }

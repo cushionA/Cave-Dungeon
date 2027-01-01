@@ -42,7 +42,7 @@ Section: 3 — 世界の広がり
 | `Apex` | 切り札 | 二周目以降の解放ボス等。高いコストと引き換えに戦局を一変させる範囲制圧・大火力 | 魔物溜まりの最終波、高難度ボス戦の短期決戦 |
 
 - 既存データ互換のため、`SummonRole.Unspecified`（0）は役割バッジ非表示として扱う。[ExpeditionSquad](../../Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs)
-- 編成画面では種族名の横に役割バッジ（`expedition-species-role`）、下段に得意状況の1行補足（`expedition-species-summary`）を表示し、初見でも地形に応じた入れ替え判断ができるようにする。[編成画面](../../Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs)
+- 編成画面では種族名の横に役割バッジ（`expedition-species-role`）、下段に得意状況の短い補足（`expedition-species-summary`）を表示し、初見でも地形に応じた入れ替え判断ができるようにする。[編成画面](../../Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs)
 
 ### コスト基準と編成予算の目安
 

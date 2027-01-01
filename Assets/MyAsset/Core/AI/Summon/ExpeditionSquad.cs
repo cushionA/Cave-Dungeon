@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game.Core
 {
     /// <summary>本編の召喚魔物を区別する役割（ロール）軸。エリア追加に合わせて拡張する基準とする。</summary>
-    public enum SummonRole
+    public enum SummonRole : byte
     {
         Unspecified = 0,
         Vanguard = 1,
@@ -59,7 +59,7 @@ namespace Game.Core
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? speciesId : displayName;
             public SummonRole Role => role;
             public string RoleLabel => FormatRole(role);
-            public string RoleSummary => string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
+            public string RoleSummary => NormalizeSummary(roleSummary);
 
             public Species(
                 string speciesId,
@@ -72,14 +72,17 @@ namespace Game.Core
                 this.costPerUnit = costPerUnit;
                 this.displayName = displayName;
                 this.role = role;
-                this.roleSummary = string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
+                this.roleSummary = NormalizeSummary(roleSummary);
             }
 
             internal Species Normalize()
             {
-                roleSummary = string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
+                roleSummary = NormalizeSummary(roleSummary);
                 return this;
             }
+
+            private static string NormalizeSummary(string value)
+                => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
         }
 
         [Serializable]
