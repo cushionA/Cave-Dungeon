@@ -65,24 +65,59 @@
     background-color: var(--color-bg-item);
 }
 
-.expedition-squad__name {
+.expedition-squad__info {
     flex-grow: 1;
     flex-basis: 0;
+    min-width: 0;
+    margin-right: var(--s-sm);
+}
+
+.expedition-squad__row-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.expedition-squad__name {
+    margin-right: var(--s-xs);
+    white-space: normal;
+}
+
+.expedition-squad__role {
+    margin-top: var(--s-2xs);
+    margin-bottom: var(--s-2xs);
+    padding: var(--s-2xs) var(--s-xs);
+    border-radius: var(--r-sm);
+    border-width: 1px;
+    border-color: var(--color-accent-subtle);
+    background-color: var(--color-accent-wash);
+    color: var(--color-accent);
+    font-size: var(--fs-caption);
+    -unity-font-style: bold;
+}
+
+.expedition-squad__summary {
+    margin-top: var(--s-2xs);
+    color: var(--color-text-secondary);
+    font-size: var(--fs-caption);
     white-space: normal;
 }
 
 .expedition-squad__unit-cost {
+    flex-shrink: 0;
     color: var(--color-text-muted);
     margin-right: var(--s-sm);
 }
 
 .expedition-squad__quantity {
+    flex-shrink: 0;
     min-width: 36px;
     -unity-text-align: middle-center;
     -unity-font-style: bold;
 }
 
 .expedition-squad__adjust {
+    flex-shrink: 0;
     min-width: 36px;
     min-height: 32px;
 }

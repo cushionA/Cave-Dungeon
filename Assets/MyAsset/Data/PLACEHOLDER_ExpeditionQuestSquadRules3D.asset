@@ -17,3 +17,5 @@ MonoBehaviour:
   species:
   - speciesId: goblin-engineer
     costPerUnit: 1
+    role: 4
+    roleSummary: "2体まで編成可。坑道奥の巻き上げ機で脇道を開ける"

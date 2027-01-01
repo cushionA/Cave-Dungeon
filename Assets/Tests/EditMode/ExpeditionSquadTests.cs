@@ -100,6 +100,55 @@ namespace Game.Tests.EditMode
             Assert.That(squad.ConfirmedCost, Is.Zero);
         }
 
+        [Test]
+        public void ExpeditionSquad_SpeciesRoleDefaults_StayBackwardCompatible()
+        {
+            ExpeditionSquad.Species species = new ExpeditionSquad.Species("scout", 1);
+            ExpeditionSquad.Species empty = default(ExpeditionSquad.Species);
+
+            Assert.That(species.DisplayName, Is.EqualTo("scout"));
+            Assert.That(species.Role, Is.EqualTo(SummonRole.Unspecified));
+            Assert.That(species.RoleLabel, Is.Empty);
+            Assert.That(species.RoleSummary, Is.Empty);
+            Assert.That(empty.Role, Is.EqualTo(SummonRole.Unspecified));
+            Assert.That(empty.RoleLabel, Is.Empty);
+            Assert.That(empty.RoleSummary, Is.Empty);
+            Assert.That(ExpeditionSquad.FormatRole((SummonRole)99), Is.Empty);
+        }
+
+        [Test]
+        public void ExpeditionSquad_SpeciesRoleMetadata_FormatsAllRolesAndTrimsSummary()
+        {
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Vanguard), Is.EqualTo("盾・足止め"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Marksman), Is.EqualTo("遠距離・対高台"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Disruptor), Is.EqualTo("崩し・状態異常"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Exploration), Is.EqualTo("探索・ギミック"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Apex), Is.EqualTo("切り札"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Trickster), Is.EqualTo("撹乱・陽動"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Support), Is.EqualTo("支援・補助"));
+
+            ExpeditionAidUnlocks unlocks = new ExpeditionAidUnlocks(new FlagManager());
+            unlocks.TryComplete("scout.helped", s_Completions);
+            unlocks.TryComplete("guard.helped", s_Completions);
+            ExpeditionSquad.Species deserialized = UnityEngine.JsonUtility.FromJson<ExpeditionSquad.Species>(
+                "{\"speciesId\":\"scout\",\"costPerUnit\":1,\"displayName\":\"ゴブリン工兵\",\"role\":4,\"roleSummary\":\"  巻き上げ機で脇道を開く  \"}");
+            ExpeditionSquad.Species[] catalog =
+            {
+                deserialized,
+                new ExpeditionSquad.Species("guard", 2, "坑道の番人", SummonRole.Apex, "   ")
+            };
+            ExpeditionSquad squad = new ExpeditionSquad(unlocks, catalog, 2, 2);
+
+            ExpeditionSquad.Species[] unlocked = squad.GetUnlockedSpecies().ToArray();
+            Assert.That(unlocked.Length, Is.EqualTo(2));
+            Assert.That(unlocked[0].Role, Is.EqualTo(SummonRole.Exploration));
+            Assert.That(unlocked[0].RoleLabel, Is.EqualTo("探索・ギミック"));
+            Assert.That(unlocked[0].RoleSummary, Is.EqualTo("巻き上げ機で脇道を開く"));
+            Assert.That(unlocked[1].Role, Is.EqualTo(SummonRole.Apex));
+            Assert.That(unlocked[1].RoleLabel, Is.EqualTo("切り札"));
+            Assert.That(unlocked[1].RoleSummary, Is.Empty);
+        }
+
         private static ExpeditionSquad CreateSquad(int maxCount, int maxCost, out ExpeditionAidUnlocks unlocks)
         {
             unlocks = new ExpeditionAidUnlocks(new FlagManager());

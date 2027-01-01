@@ -18,6 +18,10 @@ MonoBehaviour:
   - speciesId: goblin-engineer
     costPerUnit: 1
     displayName: "ゴブリン工兵"
+    role: 4
+    roleSummary: "2体まで編成可。坑道奥の巻き上げ機で脇道を開ける"
   - speciesId: cave-sentinel
     costPerUnit: 2
     displayName: "坑道の番人"
+    role: 5
+    roleSummary: "高コスト単体枠。近接の構えから同床へ範囲火術を放つ"

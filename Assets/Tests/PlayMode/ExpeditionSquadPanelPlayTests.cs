@@ -186,12 +186,55 @@ namespace Game.Tests.PlayMode
             Assert.That(LabelText("expedition-count"), Is.EqualTo("体数 2 / 3"));
         }
 
-        private ExpeditionSquadManager CreateSquad(int count, int budget)
+        [UnityTest]
+        public IEnumerator Panel_DisplaysRoleBadgeAndSummaryWhenConfiguredAndOmitsWhenUnspecified()
+        {
+            ExpeditionSquad.Species[] catalog =
+            {
+                new ExpeditionSquad.Species(
+                    "engineer",
+                    1,
+                    "ゴブリン工兵",
+                    SummonRole.Exploration,
+                    "  巻き上げ機で脇道を開く  "),
+                new ExpeditionSquad.Species("sentinel", 2, "坑道の番人", SummonRole.Apex, "   "),
+                new ExpeditionSquad.Species("guide", 1, "案内役", SummonRole.Unspecified, "暗所の足元を照らす"),
+                new ExpeditionSquad.Species("scout", 1)
+            };
+            ExpeditionSquadManager manager = CreateSquad(2, 2, catalog);
+            Unlock("engineer");
+            Unlock("sentinel");
+            Unlock("guide");
+            Unlock("scout");
+            ExpeditionSquadPanel panel = CreatePanel(manager);
+            yield return null;
+            panel.Refresh();
+
+            Assert.That(VisibleSpecies(), Is.EqualTo(new[] { "ゴブリン工兵", "坑道の番人", "案内役", "scout" }));
+            VisualElement engineerRow = SpeciesRow("ゴブリン工兵");
+            Assert.That(engineerRow.Q<Label>("expedition-species-role")?.text, Is.EqualTo("探索・ギミック"));
+            Assert.That(engineerRow.Q<Label>("expedition-species-summary")?.text, Is.EqualTo("巻き上げ機で脇道を開く"));
+            Assert.That(engineerRow.Q<Label>("expedition-unit-cost").text, Is.EqualTo("単価 1"));
+
+            VisualElement sentinelRow = SpeciesRow("坑道の番人");
+            Assert.That(sentinelRow.Q<Label>("expedition-species-role")?.text, Is.EqualTo("切り札"));
+            Assert.That(sentinelRow.Q<Label>("expedition-species-summary"), Is.Null);
+
+            VisualElement guideRow = SpeciesRow("案内役");
+            Assert.That(guideRow.Q<Label>("expedition-species-role"), Is.Null);
+            Assert.That(guideRow.Q<Label>("expedition-species-summary")?.text, Is.EqualTo("暗所の足元を照らす"));
+
+            VisualElement scoutRow = SpeciesRow("scout");
+            Assert.That(scoutRow.Q<Label>("expedition-species-role"), Is.Null);
+            Assert.That(scoutRow.Q<Label>("expedition-species-summary"), Is.Null);
+        }
+
+        private ExpeditionSquadManager CreateSquad(int count, int budget, ExpeditionSquad.Species[] catalog = null)
         {
             _rules = ScriptableObject.CreateInstance<ExpeditionSquadRules>();
             SetField(_rules, "maxCount", count);
             SetField(_rules, "maxCost", budget);
-            SetField(_rules, "species", new[]
+            SetField(_rules, "species", catalog ?? new[]
             {
                 new ExpeditionSquad.Species("scout", 1),
                 new ExpeditionSquad.Species("guard", 2),
