@@ -116,7 +116,6 @@ namespace Game.Core
         /// <summary>新しいrootを受理できる場合だけ、指定した既存グループ全体を置換する。</summary>
         public long replaceGroupId;
         public bool detached;
-        public CatalystModifiers? catalyst;
         /// <summary>固有技とその入力派生で、攻撃補正と命中時効果を供給する手。</summary>
         public AttackEquipmentSource? techniqueHand;
         public bool holdForCharge;

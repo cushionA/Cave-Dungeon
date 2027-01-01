@@ -86,12 +86,10 @@ namespace Game.Runtime
             [SerializeField, Min(0)] private int itemId;
             [SerializeField] private string displayName;
             [SerializeField] private AttackInfo attack;
-            [SerializeField] private bool startingOwned;
 
             public int ItemId => itemId;
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? attack?.attackName : displayName;
             internal AttackInfo Attack => attack;
-            internal bool StartingOwned => startingOwned;
         }
 
         public enum CooperationEffectKind { StatusEffect = 0, ReflectionShield = 1, Warp = 2, Fireball = 3 }
@@ -161,11 +159,10 @@ namespace Game.Runtime
         private EquipmentStance3D baseStance;
         [SerializeField] private WeaponOption[] weapons = Array.Empty<WeaponOption>();
         [SerializeField] private CoreOption[] cores = Array.Empty<CoreOption>();
-        [SerializeField] private SpellOption[] spells = Array.Empty<SpellOption>();
+        [SerializeField, HideInInspector] private SpellOption[] spells = Array.Empty<SpellOption>();
         [SerializeField] private CooperationOption[] cooperationOptions = Array.Empty<CooperationOption>();
         [SerializeField] private int startingWeaponId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private int startingCoreId = PlayerCombatLoadoutSelection.k_EmptyItem;
-        [SerializeField] private int startingSpellId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private int startingCooperationId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private ShieldOption[] shields = Array.Empty<ShieldOption>();
 
@@ -205,7 +202,7 @@ namespace Game.Runtime
         public bool IsWarpCooperationEquipped => FindCooperation(CurrentCooperationId)?.Kind == CooperationEffectKind.Warp
             && Owns(CurrentCooperationId, ItemCategory.CompanionMagic);
         internal bool HasCooperationOptions => cooperationOptions != null && cooperationOptions.Length > 0;
-        public int SpellSlotCount => PlayerCombatLoadoutSelection.k_SpellSlotCount;
+        // 旧セーブの魔法枠は読み取り専用。現在の装備と技の選択には使わない。
         public int ActiveSpellSlot => GameManager.CombatLoadout?.ActiveSpellSlot ?? 0;
         public int GetSpellId(int slot) => GameManager.CombatLoadout?.GetSpellId(slot) ?? PlayerCombatLoadoutSelection.k_EmptyItem;
 
@@ -400,36 +397,6 @@ namespace Game.Runtime
             Synchronize();
         }
 
-        public bool TryAssignSpell(int slot, int itemId)
-        {
-            if (!Synchronize() || !OwnsSpell(itemId)) { return false; }
-            int previous = GetSpellId(ActiveSpellSlot);
-            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TryAssignSpell(slot, itemId));
-        }
-
-        public bool TrySelectSpellSlot(int slot)
-        {
-            if (!Synchronize()) { return false; }
-            int previous = GetSpellId(ActiveSpellSlot);
-            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TrySelectSpellSlot(slot));
-        }
-
-        public bool TryClearSpell(int slot)
-        {
-            if (!Synchronize()) { return false; }
-            int previous = GetSpellId(ActiveSpellSlot);
-            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TryClearSpell(slot));
-        }
-
-        private bool CheckSelectedSpell(int previous, bool accepted)
-        {
-            if (accepted && _appliedWeapon != null && _appliedWeapon.IsCatalyst && previous != GetSpellId(ActiveSpellSlot))
-            {
-                if (Controls != null) { Controls.ClearPendingSpellInput(); }
-            }
-            return accepted;
-        }
-
         internal bool TryCycleCooperation()
         {
             if (!Synchronize() || !HasCooperationOptions) { return false; }
@@ -543,14 +510,6 @@ namespace Game.Runtime
         }
 
         internal EquipmentDefinition ActiveWeapon => Synchronize() ? _appliedWeapon : null;
-        internal int Intelligence => _actor != null && _actor.IsAlive ? GameManager.Data.GetAttributes(_actor.ObjectHash).intel : 0;
-
-        internal AttackInfo ResolveSpellAttack()
-        {
-            if (ActiveWeapon == null || !_appliedWeapon.IsCatalyst) { return null; }
-            int selected = GetSpellId(ActiveSpellSlot);
-            return Owns(selected, ItemCategory.PlayerMagic) ? FindSpell(selected)?.Attack : null;
-        }
 
         private void ObserveSaves()
         {
@@ -751,17 +710,10 @@ namespace Game.Runtime
                     allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.Core);
                 }
             }
-            foreach (SpellOption option in spells)
-            {
-                if (option?.StartingOwned == true && FindSpell(option.ItemId) == option)
-                {
-                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.PlayerMagic);
-                }
-            }
             selection.ApplyStarterSelection(
                 FindWeapon(startingWeaponId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
                 FindCore(startingCoreId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
-                FindSpell(startingSpellId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
+                PlayerCombatLoadoutSelection.k_EmptyItem,
                 allGranted);
         }
 

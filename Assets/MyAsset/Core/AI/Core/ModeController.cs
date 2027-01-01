@@ -50,6 +50,10 @@ namespace Game.Core
         public AIMode CurrentMode => TryGetModeIndex(CurrentModeId, out int index)
             ? AIConfigurationCopy.Clone(_modes[index]) : default;
 
+        // 観測スナップショットだけで判断する個体は、行動の実行を3Dの戦闘側に委ねる。
+        internal AICompiledMode CurrentProgram => _compiledModes[CurrentModeIndex];
+        internal void ResetObservedMode() => _arbiter.Reset(_modeIds[0], 0);
+
         public event Action<int> OnModeChanged;
 
         public ModeController(JudgmentLoop judgmentLoop, IModeDecider decider = null)
@@ -103,12 +107,15 @@ namespace Game.Core
             _indexByModeId = indexByModeId;
             _ruleDecider.Configure(transitionRules, _modeIds);
             _configuration++;
-            _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _ruleDecider.RequiresNearbyHostileProjectileCount;
+            if (_judgmentLoop != null)
+            {
+                _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _ruleDecider.RequiresNearbyHostileProjectileCount;
+            }
 
             if (_modeIds.Length == 0)
             {
                 _arbiter.Reset(0, tick);
-                _judgmentLoop.SetCapturedMode(default);
+                _judgmentLoop?.SetCapturedMode(default);
                 return;
             }
             ushort initialId = preserveCurrentMode && _indexByModeId.ContainsKey(CurrentModeId) ? CurrentModeId : _modeIds[0];
@@ -224,7 +231,7 @@ namespace Game.Core
         private void ApplyMode(bool forceCancellation)
         {
             int index = CurrentModeIndex;
-            _judgmentLoop.SetCapturedMode(_modes[index], _compiledModes, index, forceCancellation);
+            _judgmentLoop?.SetCapturedMode(_modes[index], _compiledModes, index, forceCancellation);
             OnModeChanged?.Invoke(index);
         }
     }

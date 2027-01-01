@@ -74,11 +74,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TrySwitchGrip(knight.Actor));
             Assert.AreEqual(0f, drill.Attack.guardDamage);
             Assert.AreEqual(0f, sister.GetComponent<EncounterCombatant3D>().Attack.guardDamage);
-            // 旧セーブ用の追尾弾は初期装備に含まれない。触媒剣の魔法も装備を変えずに検査する。
+            // 旧セーブ用の追尾弾は初期装備に含まれない。光波剣の魔法も装備を変えずに検査する。
             const int k_LegacyHomingSpell = 4221;
-            const int k_CatalystSword = 4204;
+            const int k_LightwaveSword = 4204;
             Assert.AreEqual(0f, loadout.FindSpell(k_LegacyHomingSpell)?.Attack?.guardDamage);
-            EquipmentDefinition sword = loadout.FindWeapon(k_CatalystSword)?.Equipment;
+            EquipmentDefinition sword = loadout.FindWeapon(k_LightwaveSword)?.Equipment;
             Assert.IsNotNull(sword);
             WeaponActions actions = sword.ResolveWeaponActions(null);
             Assert.AreEqual(0f, actions.stanceLight?.guardDamage);

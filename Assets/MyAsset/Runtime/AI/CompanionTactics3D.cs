@@ -59,11 +59,7 @@ namespace Game.Runtime
         private EncounterCombat3D _encounter;
         private ActionCommandKind _motion;
         private ActorRef _motionTarget;
-        private const int k_MaxScoredAttackers = 8;
-        private readonly DamageScoreTracker _damageScores = new(k_MaxScoredAttackers);
-        private readonly List<ActorRef> _scoredAttackers = new(k_MaxScoredAttackers);
-        private ActorRef _lastAttacker;
-        private ulong _hitLoadRevision;
+        private readonly AIManager3D _ai;
         private float _motionEnd;
         private long _explosiveObservationTick;
         private int _explosiveTargetHash;
@@ -83,6 +79,8 @@ namespace Game.Runtime
             _owner = owner;
             _mp = mp;
             _ownerRef = owner.Actor;
+            _ai = GameManager.AI;
+            _ai.Register(_ownerRef);
             _knight = knight;
             _knightInput = knight != null ? knight.GetComponent<PlayerCharacterInput3D>() : null;
             _actions = actions;
@@ -446,15 +444,7 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
-            _observation.SetDamageScoresAvailable();
-            if (_lastAttacker.IsValid && _hitLoadRevision == _saves.LoadRevision)
-            {
-                _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
-                foreach (ActorRef attacker in _scoredAttackers)
-                {
-                    _observation.RecordDamageScore(_ownerRef, attacker, _damageScores.GetScore(attacker.Hash, _observation.Time));
-                }
-            }
+            _ai.CopyThreat(_ownerRef, _observation);
             PublishEventLog();
             // 選択済みの標的と「標的なし」を先に写し、全員への射線確認を避ける。
             _targets.CopyTo(_observation);
@@ -542,42 +532,6 @@ namespace Game.Runtime
         {
             if (hit.defenderRef != _ownerRef || hit.totalDamage <= 0) { return; }
             InterruptFocus();
-            if (!hit.attackerRef.IsValid || _saves.IsApplyingLoad || !GameManager.Actors.IsCurrent(hit.attackerRef)) { return; }
-
-            if (_hitLoadRevision != _saves.LoadRevision)
-            {
-                _damageScores.Clear();
-                _scoredAttackers.Clear();
-                _hitLoadRevision = _saves.LoadRevision;
-            }
-            _lastAttacker = hit.attackerRef;
-            float now = Time.fixedTime;
-            if (!_scoredAttackers.Contains(_lastAttacker))
-            {
-                // スコアは番号で集計するため、再登録された攻撃者の旧世代を加算前に除く。
-                for (int i = _scoredAttackers.Count - 1; i >= 0; i--)
-                {
-                    if (!GameManager.Actors.IsCurrent(_scoredAttackers[i])) { ForgetAttacker(i); }
-                }
-                if (_scoredAttackers.Count == k_MaxScoredAttackers)
-                {
-                    int weakest = 0;
-                    for (int i = 1; i < _scoredAttackers.Count; i++)
-                    {
-                        if (_damageScores.GetScore(_scoredAttackers[i].Hash, now)
-                            < _damageScores.GetScore(_scoredAttackers[weakest].Hash, now)) { weakest = i; }
-                    }
-                    ForgetAttacker(weakest);
-                }
-                _scoredAttackers.Add(_lastAttacker);
-            }
-            _damageScores.AddDamage(_lastAttacker.Hash, hit.totalDamage, now);
-        }
-
-        private void ForgetAttacker(int index)
-        {
-            _damageScores.RemoveAttacker(_scoredAttackers[index].Hash);
-            _scoredAttackers.RemoveAt(index);
         }
 
 #if UNITY_INCLUDE_TESTS
@@ -826,7 +780,6 @@ namespace Game.Runtime
         public void Dispose()
         {
             _events.OnDamageDealtEvent -= RecordIncomingHit;
-            _damageScores.Dispose();
             DisposeEvents();
             try
             {

@@ -144,6 +144,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(guard.IsAlive);
             Assert.IsTrue(encounter.GetComponent<EncounterCombat3D>().Drives(guard));
             Assert.IsTrue(IsClosed(court, "Warden seal"));
+
+            // 増援を呼ぶ第2形態では、番人自身が射撃に切り替える。
+            var leader = boss.GetComponent<EncounterCombatant3D>();
+            Assert.AreEqual(AttackShape3D.Projectile, leader.Attack.attack3D.shape);
+            Assert.Greater(leader.AttackRange, 1.15f);
         }
     }
 }

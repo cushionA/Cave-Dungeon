@@ -14404,7 +14404,7 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3141856429362227049, guid: 77276a12ec60c773497c7835fdb6e2cd, type: 3}
-      propertyPath: aiOperators
+      propertyPath: allowAllyAI
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3141856429362227049, guid: 77276a12ec60c773497c7835fdb6e2cd, type: 3}

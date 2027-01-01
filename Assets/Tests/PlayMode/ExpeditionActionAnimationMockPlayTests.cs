@@ -177,7 +177,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator LightCombo_EachStepUsesItsRegisteredWindowAfterSourceEdit()
         {
-            PlayerCombatLoadout3D.WeaponOption option = _loadout.FindWeapon(k_CatalystSword);
+            PlayerCombatLoadout3D.WeaponOption option = _loadout.FindWeapon(k_LightwaveSword);
             FieldInfo gear = typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             EquipmentDefinition source = option.Equipment;
@@ -188,7 +188,7 @@ namespace Game.Tests.PlayMode
             gear.SetValue(option, weapon);
             try
             {
-                Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+                Assert.IsTrue(_loadout.TryEquipWeapon(k_LightwaveSword));
                 Assert.AreSame(chain, _loadout.ResolveWeaponActions().lightCombo);
                 CharacterActor3D other = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
                 for (int i = 0; i < 2; i++)
@@ -325,7 +325,6 @@ namespace Game.Tests.PlayMode
             int knightHash = _knight.Actor.Hash;
             float manaBefore = GameManager.Data.GetVitals(knightHash).currentMp;
             Assert.That(manaBefore, Is.GreaterThanOrEqualTo(spell.mpCost));
-            Assert.IsNull(_loadout.ResolveSpellAttack());
             Assert.IsTrue(_knight.Motor.IsGrounded);
             CharacterActor3D target = CreateTarget(_knight.Motor.Ground.Point + Vector3.right * 1.3f + Vector3.up * 0.04f);
             for (int step = 0; step < 12; step++) { target.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }

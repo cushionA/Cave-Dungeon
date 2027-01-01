@@ -26,7 +26,6 @@ namespace Game.Runtime
             [SerializeField] internal CharacterActor3D prefab;
             [SerializeField, Min(0.1f)] internal float activateRange = 16f;
             [SerializeField] internal EnemyRespawnPolicy respawn;
-
             [NonSerialized] internal string defeatFlag;
             [NonSerialized] internal PooledEnemy active;
             [NonSerialized] internal ActorRef actor;

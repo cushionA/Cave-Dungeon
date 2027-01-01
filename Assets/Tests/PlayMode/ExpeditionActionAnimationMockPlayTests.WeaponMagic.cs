@@ -12,7 +12,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionActionAnimationMockPlayTests
     {
-        private const int k_CatalystSword = 4204;
+        private const int k_LightwaveSword = 4204;
 
         private const int k_Grimoire = 4205;
 
@@ -122,9 +122,9 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Catalyst_ReleasingJustBeforeFullChargeSpendsNoManaAndFiresNoMagic()
+        public IEnumerator WeaponMagic_ReleasingJustBeforeFullChargeSpendsNoManaAndFiresNoMagic()
         {
-            foreach (int weapon in new[] { k_CatalystSword, k_Grimoire })
+            foreach (int weapon in new[] { k_LightwaveSword, k_Grimoire })
             {
                 Assert.IsTrue(_loadout.TryEquipWeapon(weapon));
                 float mana = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
@@ -144,9 +144,9 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Catalyst_ChargedBladeHitsNearTwiceAndFarOnlyWithTheWave()
+        public IEnumerator WeaponMagic_ChargedBladeHitsNearTwiceAndFarOnlyWithTheWave()
         {
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_LightwaveSword));
             _knight.transform.rotation = Quaternion.identity;
             int owner = _knight.Actor.Hash;
             CharacterActor3D near = CreateTarget(_knight.transform.position + Vector3.forward * 1.35f, 500);
@@ -176,9 +176,9 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Catalyst_NoManaKeepsMeleeAndSuppressesWave()
+        public IEnumerator WeaponMagic_NoManaKeepsMeleeAndSuppressesWave()
         {
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_LightwaveSword));
             _knight.transform.rotation = Quaternion.identity;
             CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 1.35f);
             int hp = Hp(target);

@@ -53,7 +53,7 @@ MonoBehaviour:
     maxStack: 1
   - itemId: 4204
     category: 0
-    displayName: "触媒剣"
+    displayName: "光波剣"
     buyPrice: 10
     maxStack: 1
   - itemId: 4205

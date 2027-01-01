@@ -215,7 +215,6 @@ MonoBehaviour:
   interactionTargets: []
   _jumpBufferDuration: 0.12
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
-  skill3D: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
 --- !u!114 &6228018667413245069
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,11 +243,9 @@ MonoBehaviour:
   - itemId: 4221
     displayName: "\u8FFD\u5C3E\u5F3E"
     attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
-    startingOwned: 1
   cooperationOptions: []
   startingWeaponId: 4201
   startingCoreId: 4211
-  startingSpellId: 4221
   startingCooperationId: -1
   shields:
   - itemId: 4231

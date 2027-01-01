@@ -165,7 +165,7 @@ MonoBehaviour:
   singleUse: 0
   showControl: 1
   cooldownSeconds: 0
-  aiOperators: 0
+  allowAllyAI: 0
   trapWaitSeconds: 0
   onPulled:
     m_PersistentCalls:

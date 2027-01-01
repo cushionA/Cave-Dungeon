@@ -46,7 +46,7 @@ namespace Game.Runtime
             PlayerCombatLoadout3D.CoreOption core when core.Equipment != null =>
                 DescribeCore(core.Equipment, loadout),
             PlayerCombatLoadout3D.SpellOption spell when spell.Attack != null =>
-                DescribeSpell(spell.Attack, loadout),
+                DescribeSpell(spell.Attack),
             PlayerCombatLoadout3D.CooperationOption cooperation => DescribeCooperation(cooperation),
             _ => null,
         };
@@ -100,7 +100,7 @@ namespace Game.Runtime
                     changes += $"　弱{i + 1} {swing.attackName} ST {swing.staminaCost:0.##}";
                 }
             }
-            if (!weapon.IsCatalyst && both.heavy != null && both.heavy != single.heavy && both.heavy != baseline.heavy)
+            if (both.heavy != null && both.heavy != single.heavy && both.heavy != baseline.heavy)
             {
                 AttackInfo heavy = both.heavy;
                 changes += $"　強 {heavy.attackName} ST {heavy.staminaCost:0.##}"
@@ -178,17 +178,13 @@ namespace Game.Runtime
             return detail;
         }
 
-        private static string DescribeSpell(AttackInfo spell, PlayerCombatLoadout3D loadout)
+        private static string DescribeSpell(AttackInfo spell)
         {
-            EquipmentDefinition weapon = loadout?.ActiveWeapon;
-            bool canCast = weapon != null && weapon.IsCatalyst;
-            CatalystModifiers modifiers = canCast ? weapon.EvaluateCatalyst(loadout.Intelligence) : CatalystModifiers.Identity;
-            string detail = canCast ? "強攻撃で発動" : "発動には触媒武器が必要";
-            detail += $"　消費MP {spell.mpCost * modifiers.ManaCost:0.###}　消費スタミナ {spell.staminaCost:0.##}"
-                + $"　詠唱 {spell.GetMotion().preMotionDuration * modifiers.CastTime:0.###} 秒";
+            string detail = $"消費MP {spell.mpCost:0.###}　消費スタミナ {spell.staminaCost:0.##}"
+                + $"　詠唱 {spell.GetMotion().preMotionDuration:0.###} 秒";
             if (spell.magicType == MagicType.Recover)
             {
-                detail += $"　味方のHP {modifiers.HealAmount(spell.healAmount)} 回復";
+                detail += $"　味方のHP {spell.healAmount} 回復";
                 if (spell.projectileInfo.homingSearchRadius3D > 0f)
                 {
                     detail += $"　追尾範囲 {spell.projectileInfo.homingSearchRadius3D:0.##} m";

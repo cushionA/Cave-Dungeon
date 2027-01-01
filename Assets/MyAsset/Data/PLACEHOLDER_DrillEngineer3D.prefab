@@ -130,6 +130,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 2
   attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   attackRange: 6
   prefersFrontStation: 0

@@ -301,6 +301,43 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(thresholds.Length + 1, phases.arraySize);
                 Game.Core.BossPhaseData[] definitions = Enumerable.Range(0, phases.arraySize)
                     .Select(i => (Game.Core.BossPhaseData)phases.GetArrayElementAtIndex(i).boxedValue).ToArray();
+                SerializedProperty attacks = objective.FindProperty("phaseAttacks");
+                var ids = new HashSet<string>();
+                for (int i = 0; i < attacks.arraySize; i++)
+                {
+                    SerializedProperty choice = attacks.GetArrayElementAtIndex(i);
+                    var attack = (AttackInfo)choice.FindPropertyRelative("attack").objectReferenceValue;
+                    Assert.IsNotNull(attack, id);
+                    Assert.Greater(choice.FindPropertyRelative("range").floatValue, 0f);
+                    Assert.IsTrue(ids.Add(attack.PersistentId), id);
+                }
+                foreach (BossPhaseData phase in definitions)
+                {
+                    Assert.IsNotEmpty(phase.modes, id);
+                    foreach (ModeTransitionRule rule in phase.modeTransitionRules ?? System.Array.Empty<ModeTransitionRule>())
+                    {
+                        Assert.IsTrue(rule.sourceModeIndex >= -1 && rule.sourceModeIndex < phase.modes.Length, id);
+                        Assert.That(rule.targetModeIndex, Is.InRange(0, phase.modes.Length - 1), id);
+                    }
+                    foreach (AIMode mode in phase.modes)
+                    {
+                        Assert.Greater(mode.judgeInterval.x, 0f, id);
+                        Assert.GreaterOrEqual(mode.judgeInterval.y, mode.judgeInterval.x, id);
+                        Assert.IsNotEmpty(mode.targetRules, id);
+                        Assert.GreaterOrEqual(mode.EffectiveDefaultActionIndex, 0, id);
+                        foreach (ActionSlot slot in mode.actions)
+                        {
+                            Assert.AreEqual(ActionExecType.Attack, slot.execType);
+                            Assert.IsTrue(string.IsNullOrEmpty(slot.actionDefinitionId) || ids.Contains(slot.actionDefinitionId), id);
+                        }
+                    }
+                }
+                if (reach == 72)
+                {
+                    Assert.AreEqual(2, definitions[2].modes.Length);
+                    Assert.AreEqual(2, definitions[2].modeTransitionRules.Length);
+                }
+                Assert.IsNotEmpty(definitions[1].modes[0].actions[0].actionDefinitionId, id);
                 Game.Core.BossControllerLogic controller = new(definitions, id);
                 controller.StartEncounter();
                 HashSet<Vector3> positions = new() { boss.transform.position };

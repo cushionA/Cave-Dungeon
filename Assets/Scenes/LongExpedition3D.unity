@@ -9021,7 +9021,6 @@ MonoBehaviour:
     m_Bits: 64
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
   fixedWeapon3D: {fileID: 0}
-  skill3D: {fileID: 0}
 --- !u!114 &1606096588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9271,7 +9270,7 @@ MonoBehaviour:
     trailMaterial: {fileID: 0}
     trailOffset: {x: 0, y: 0, z: 0}
   - itemId: 4204
-    displayName: "\u89E6\u5A92\u5263"
+    displayName: "\u5149\u6CE2\u5263"
     equipment: {fileID: 11400000, guid: 33ab44894ced4d35b20552f2099cf9e5, type: 2}
     attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
     visual: {fileID: 1954421544}
@@ -9323,19 +9322,15 @@ MonoBehaviour:
   - itemId: 4221
     displayName: "\u8FFD\u5C3E\u5F3E"
     attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
-    startingOwned: 0
   - itemId: 4222
     displayName: "\u706B\u8F2A"
     attack: {fileID: 11400000, guid: 96e1580345fe13c91983b00a6662ccd2, type: 2}
-    startingOwned: 0
   - itemId: 4223
     displayName: "\u5C0F\u706B\u8F2A"
     attack: {fileID: 11400000, guid: a89631eeef4548d8aac3b954b7779141, type: 2}
-    startingOwned: 0
   - itemId: 4224
     displayName: "\u7652\u3084\u3057\u306E\u77E2"
     attack: {fileID: 11400000, guid: 914d8ddc4bd74be09baa7db827e34f07, type: 2}
-    startingOwned: 0
   cooperationOptions:
   - itemId: 4241
     displayName: "\u9632\u5FA1\u652F\u63F4"
@@ -9409,7 +9404,6 @@ MonoBehaviour:
     startingOwned: 1
   startingWeaponId: 4201
   startingCoreId: 4211
-  startingSpellId: -1
   startingCooperationId: 4241
   shields:
   - itemId: 4231

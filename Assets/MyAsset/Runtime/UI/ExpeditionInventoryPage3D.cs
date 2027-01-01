@@ -114,7 +114,6 @@ namespace Game.Runtime
             if (_loadout != null)
             {
                 for (int i = 0; i < _loadout.WeaponSlotCount; i++) { MarkAssigned(ItemCategory.Weapon, _loadout.GetWeaponId(i)); }
-                for (int i = 0; i < _loadout.SpellSlotCount; i++) { MarkAssigned(ItemCategory.PlayerMagic, _loadout.GetSpellId(i)); }
                 MarkAssigned(ItemCategory.Core, _loadout.CurrentCoreId);
                 MarkAssigned(ItemCategory.Shield, _loadout.CurrentShieldId);
                 MarkAssigned(ItemCategory.CompanionMagic, _loadout.CurrentCooperationId);

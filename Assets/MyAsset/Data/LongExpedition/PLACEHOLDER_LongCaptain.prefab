@@ -123,5 +123,45 @@ MonoBehaviour:
   target: {fileID: 0}
   attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
   encounter: {fileID: 0}
+  role: 1
+  tactics:
+    modes:
+    - modeName: 遠距離から射撃
+      decisionModeId: captain-ranged
+      targetRules: []
+      targetSelects: []
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
+      judgeInterval: {x: 0.08, y: 0.15}
+    - modeName: 接近した騎士に足元攻撃
+      decisionModeId: captain-close
+      targetRules: []
+      targetSelects: []
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: b2d87ded688c2040181a36553e7e91c4
+      defaultActionIndex: 0
+      judgeInterval: {x: 0.08, y: 0.15}
+    transitions:
+    - sourceModeIndex: 0
+      targetModeIndex: 1
+      conditions:
+      - conditionType: 6
+        compareOp: 1
+        operandA: 1
+    - sourceModeIndex: 1
+      targetModeIndex: 0
+      conditions:
+      - conditionType: 6
+        compareOp: 4
+        operandA: 1
+    attacks:
+    - attack: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
+      range: 1.15
+  judgeInterval: {x: 0.08, y: 0.15}
   activationDistance: 9
   cooldown: 2.8

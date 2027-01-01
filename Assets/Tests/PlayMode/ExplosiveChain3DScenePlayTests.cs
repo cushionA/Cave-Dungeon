@@ -26,11 +26,11 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredChain_RangedEnemyShootsTriggerAndOnlyLinkedBlastHurtsKnight()
+        public IEnumerator AuthoredChain_RangedEnemyLeavesBothBarrelsForPlayer()
             => RunAuthoredChain(moveTargetAfterRelease: false);
 
         [UnityTest]
-        public IEnumerator AuthoredChain_AcceptedShotStillDetonatesAfterKnightLeavesBlastRadius()
+        public IEnumerator AuthoredChain_EnemyShotDoesNotDetonateWhenKnightMoves()
             => RunAuthoredChain(moveTargetAfterRelease: true);
 
         [UnityTest]
@@ -103,7 +103,6 @@ namespace Game.Tests.PlayMode
             int KnightHp() => GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
             int fullHp = KnightHp();
             var order = new List<ExplosiveProp3D>();
-            int hpAfterFirst = -1;
             long casterAction = 0;
             bool casterReleased = false;
             ActorRef knightGeneration = knight.Actor;
@@ -129,7 +128,6 @@ namespace Game.Tests.PlayMode
             first.OnDetonated.AddListener(() =>
             {
                 order.Add(first);
-                hpAfterFirst = KnightHp();
             });
             second.OnDetonated.AddListener(() => order.Add(second));
             execution.Changed += ObserveRelease;
@@ -159,8 +157,9 @@ namespace Game.Tests.PlayMode
 
             Assert.That(casterAction, Is.Positive);
             Assert.IsTrue(casterReleased);
-            Assert.That(order, Is.EqualTo(new[] { first, second }));
-            Assert.That(hpAfterFirst, Is.EqualTo(fullHp));
+            Assert.IsEmpty(order);
+            Assert.IsFalse(first.HasDetonated);
+            Assert.IsFalse(second.HasDetonated);
             if (moveTargetAfterRelease)
             {
                 Assert.IsTrue(targetMoved);
@@ -168,10 +167,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(knight.IsAlive, Is.True);
                 Assert.That(KnightHp(), Is.EqualTo(fullHp));
             }
-            else
-            {
-                Assert.That(KnightHp(), Is.LessThan(fullHp));
-            }
+
         }
 
         private GameObject Find(string objectName)

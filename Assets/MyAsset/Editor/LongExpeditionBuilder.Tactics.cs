@@ -53,7 +53,7 @@ namespace Game.Editor
                 PrefabUtility.RecordPrefabInstancePropertyModifications(fuse.gameObject);
                 Set(fuse, "linkedExplosives.Array.size", 1);
                 Set(fuse, "linkedExplosives.Array.data[0]", front);
-                Set(fuse, "aiOperators", 0);
+                Set(fuse, "allowAllyAI", false);
                 Set(fuse, "singleUse", true);
                 Set(fuse.GetComponent<NpcInteraction3D>(), "interactionPrompt", "隊長の足元の火薬を起爆");
                 UnityEventTools.AddBoolPersistentListener(front.OnDetonated, handle.SetActive, false);

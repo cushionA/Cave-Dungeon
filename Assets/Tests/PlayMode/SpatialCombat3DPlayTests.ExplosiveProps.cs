@@ -13,6 +13,30 @@ namespace Game.Tests.PlayMode
     public sealed partial class SpatialCombat3DPlayTests
     {
         [UnityTest]
+        public IEnumerator ExplosiveMelee3D_EnemyCannotSpendBarrelEvenWhenConfused()
+        {
+            var attacker = CreateActor(_room, "Enemy", Vector3.up * .1f);
+            var prop = CreateExplosiveProp(new Vector3(0f, 1f, 1.8f), out BoxCollider hit);
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo melee = CreateAttack(AttackShape3D.Melee);
+            melee.attack3D.targetLayers |= LayerMask.GetMask("Default");
+            Swing();
+            ApplyMovementStatus(attacker, StatusEffectId.Confusion);
+            Assert.IsTrue(GameManager.Data.GetFlags(attacker.Actor.Hash).IsConfusedEnemy);
+            Swing();
+
+            void Swing()
+            {
+                Assert.IsTrue(GameManager.Actions.Execute3D(attacker, melee, out _));
+                Step(.25f);
+                Assert.IsFalse(prop.HasDetonated);
+                Assert.IsTrue(hit.enabled);
+                Step(.45f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ExplosiveMelee3D_OnlyTheDesignatedColliderDetonatesAndBlastStaysInItsWorldAndSphere()
         {
             CharacterActor3D attacker = CreateActor(_room, "Knight", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);

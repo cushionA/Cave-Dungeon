@@ -27,6 +27,7 @@ namespace Game.Tests.PlayMode
         private PlayerCharacterInput3D _adapter;
         private CharacterActor3D _knight;
         private Camera _camera;
+        private AttackInfo _heavy;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -74,14 +75,13 @@ namespace Game.Tests.PlayMode
             _playerInput.camera = _camera;
             _knight.gameObject.AddComponent<PlayerItemUse3D>();
             _adapter = _knight.gameObject.AddComponent<PlayerCharacterInput3D>();
-            EquipmentDefinition catalyst = ScriptableObject.CreateInstance<EquipmentDefinition>();
-            _assets.Add(catalyst);
-            typeof(EquipmentDefinition).GetField("_isCatalyst", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(catalyst, true);
-            typeof(PlayerCharacterInput3D).GetField("fixedWeapon3D", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(_adapter, catalyst);
-            typeof(PlayerCharacterInput3D).GetField("skill3D", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(_adapter, CreateSkill());
+            EquipmentDefinition weapon = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _assets.Add(weapon);
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            _heavy = CreateSkill();
+            typeof(EquipmentDefinition).GetField("_weaponActions", fields)
+                .SetValue(weapon, new WeaponActions { heavy = _heavy });
+            typeof(PlayerCharacterInput3D).GetField("fixedWeapon3D", fields).SetValue(_adapter, weapon);
             _knight.gameObject.SetActive(true);
             _playerInput.SwitchCurrentControlScheme("Gamepad", _pad);
         }
@@ -105,8 +105,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AimRing_CustomLimitProgressAndOcclusionUseTheSameRadiusAsTheOverlay()
         {
-            var skill = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D",
-                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_adapter);
+            var skill = _heavy;
             skill.lockLimit = 1;
             skill.lockSeconds = .2f;
             skill.lockRadiusRatio = .1f;
@@ -260,8 +259,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AimRing_DelayedLaunchDropsTheMarkIfTheEnemyLeavesRange()
         {
-            var skill = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D",
-                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_adapter);
+            var skill = _heavy;
             skill.projectileInfo.moveStartDelay = .3f;
             var target = AddEnemy("Moving", Vector3.forward * 3f);
             yield return null;
@@ -280,17 +278,15 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SkillHold_ModifiedEnterKeepsCatalystCostWhenReleased()
+        public IEnumerator SkillHold_ModifiedEnterUsesWeaponCostWhenReleased()
         {
             Keyboard keys = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
             _playerInput.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
             const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
-            var catalyst = (EquipmentDefinition)typeof(PlayerCharacterInput3D).GetField("fixedWeapon3D", fields)
+            var weapon = (EquipmentDefinition)typeof(PlayerCharacterInput3D).GetField("fixedWeapon3D", fields)
                 .GetValue(_adapter);
-            typeof(EquipmentDefinition).GetField("_catalystScaling", fields).SetValue(catalyst,
-                new[] { new CatalystScaling { manaCost = AnimationCurve.Constant(0f, 100f, .5f) } });
-            var spell = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D", fields).GetValue(_adapter);
+            AttackInfo spell = weapon.ResolveWeaponActions(null).heavy;
             spell.mpCost = 8;
             var target = AddEnemy("Mark", new Vector3(0f, 1.2f, 3f));
             yield return null;
@@ -303,7 +299,7 @@ namespace Game.Tests.PlayMode
             SetButton(keys.leftShiftKey, false);
             SetButton(keys.enterKey, false);
             yield return new WaitForFixedUpdate();
-            Assert.AreEqual(6, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp);
+            Assert.AreEqual(2, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp);
         }
 
         [UnityTest]

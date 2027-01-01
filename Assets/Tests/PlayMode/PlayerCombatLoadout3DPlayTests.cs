@@ -107,8 +107,8 @@ namespace Game.Tests.PlayMode
             _playerInput.neverAutoSwitchControlSchemes = true;
             PlayerCharacterInput3D adapter = _knight.gameObject.AddComponent<PlayerCharacterInput3D>();
             SetField(adapter, "attack3D", CreateProjectile("Ranged weapon", AttackCategory.Ranged));
-            SetField(adapter, "fixedWeapon3D", CreateCatalyst());
-            SetField(adapter, "skill3D", CreateProjectile("Magic skill", AttackCategory.Magic, k_MagicCost, k_CastWindup));
+            SetField(adapter, "fixedWeapon3D", CreateWeaponWithHeavy(
+                CreateProjectile("Magic skill", AttackCategory.Magic, k_MagicCost, k_CastWindup)));
             _knight.gameObject.SetActive(true);
             _playerInput.SwitchCurrentControlScheme("Gamepad", _pad);
             return loadout;
@@ -953,12 +953,12 @@ namespace Game.Tests.PlayMode
             });
             PlayerCombatLoadout3D.ShieldOption option = Shield(shieldId, shield, technique);
             PlayerCombatLoadout3D.ShieldOption weak = Shield(weakId, CreateGear(EquipSlot.Shield, 0), blocked);
-            const int catalystId = 1854;
+            const int magicWeaponId = 1854;
             PlayerCombatLoadout3D loadout = CreateKnight(
                 weapons: new[]
                 {
                     Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon),
-                    Weapon(catalystId, CreateCatalyst(spell), weapon),
+                    Weapon(magicWeaponId, CreateWeaponWithHeavy(spell), weapon),
                 },
                 spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
             GameObject visual = new GameObject("Shield presentation");
@@ -970,7 +970,7 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(spellId, ItemCategory.PlayerMagic, 1, 1);
             Assert.IsTrue(loadout.TryAssignWeapon(0, weaponId));
             Assert.IsTrue(loadout.TryEquipShield(shieldId));
-            Assert.IsTrue(loadout.TryAssignSpell(0, spellId));
+            Assert.IsTrue(GameManager.CombatLoadout.TryAssignSpell(0, spellId));
             CharacterActor3D target = CreateTarget("Shield technique target", Vector3.forward * 5f);
             int owner = _knight.Actor.Hash;
             yield return new WaitForFixedUpdate();
@@ -1015,8 +1015,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             SendGuardAndSkill(guard: false, trigger: false);
 
-            GameManager.Inventory.Add(catalystId, ItemCategory.Weapon, 1, 1);
-            Assert.IsTrue(loadout.TryEquipWeapon(catalystId));
+            GameManager.Inventory.Add(magicWeaponId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(magicWeaponId));
             Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(mana - 10, Mp());
@@ -1406,7 +1406,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce()
         {
-            const int starterWeapon = 1811, ownedWeapon = 1812, starterCore = starterWeapon, starterSpell = 1814;
+            const int starterWeapon = 1811, ownedWeapon = 1812, starterCore = starterWeapon, extraCore = 1814;
             const int firstMaterial = 10_000;
             const int empty = PlayerCombatLoadoutSelection.k_EmptyItem;
             EquipmentDefinition starterWeaponGear = CreateGear(EquipSlot.Weapon, 6);
@@ -1417,18 +1417,16 @@ namespace Game.Tests.PlayMode
                 Weapon(starterWeapon, starterWeaponGear, CreateProjectile("Starter shot", AttackCategory.Ranged)),
                 Weapon(ownedWeapon, ownedWeaponGear, CreateProjectile("Owned shot", AttackCategory.Ranged)),
             };
-            var cores = new[] { Core(starterCore, coreGear) };
-            var spells = new[] { Spell(starterSpell, CreateProjectile("Starter spell", AttackCategory.Magic)) };
+            var cores = new[] { Core(starterCore, coreGear), Core(extraCore, CreateGear(EquipSlot.Core, 0)) };
             foreach (var weapon in weapons) { SetField(weapon, "startingOwned", true); }
             SetField(cores[0], "startingOwned", true);
-            SetField(spells[0], "startingOwned", true);
+            SetField(cores[1], "startingOwned", true);
 
             PlayerCombatLoadout3D CreateStarterLoadout()
             {
-                PlayerCombatLoadout3D component = CreateKnight(weapons, cores, spells);
+                PlayerCombatLoadout3D component = CreateKnight(weapons, cores);
                 SetField(component, "startingWeaponId", starterWeapon);
                 SetField(component, "startingCoreId", starterCore);
-                SetField(component, "startingSpellId", starterSpell);
                 return component;
             }
 
@@ -1454,8 +1452,8 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(starterWeaponGear, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Weapon);
             Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
             Assert.IsTrue(loadout.TryEquipWeapon(ownedWeapon));
-            Assert.IsTrue(loadout.TryClearSpell(0));
-            Assert.IsTrue(loadout.TrySelectSpellSlot(2));
+            Assert.IsTrue(GameManager.CombatLoadout.TryClearSpell(0));
+            Assert.IsTrue(GameManager.CombatLoadout.TrySelectSpellSlot(2));
             Assert.AreEqual(1, inventory.Remove(starterWeapon, 1));
 
             _savePath = Path.Combine(Path.GetTempPath(), "PlayerLoadoutMigration-" + System.Guid.NewGuid().ToString("N"));
@@ -1488,7 +1486,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
             Assert.AreEqual(1, inventory.GetCount(ownedWeapon, ItemCategory.Weapon));
             Assert.AreEqual(1, inventory.GetCount(starterCore, ItemCategory.Core));
-            Assert.AreEqual(1, inventory.GetCount(starterSpell, ItemCategory.PlayerMagic));
+            Assert.AreEqual(1, inventory.GetCount(extraCore, ItemCategory.Core));
             Assert.AreEqual(ownedWeapon, loadout.CurrentWeaponId);
             Assert.AreEqual(empty, loadout.GetSpellId(0));
             Assert.AreEqual(2, loadout.ActiveSpellSlot);
@@ -1542,11 +1540,11 @@ namespace Game.Tests.PlayMode
             AttackInfo quick = CreateProjectile("Quick spell", AttackCategory.Magic, mpCost: 6, windup: k_CastWindup);
             AttackInfo heavy = CreateProjectile("Heavy spell", AttackCategory.Magic, mpCost: 9, windup: k_CastWindup);
             heavy.damageMultiplier = 2f;
-            const int catalystId = 1807;
-            PlayerCombatLoadout3D loadout = CreateKnight(weapons: new[] { Weapon(catalystId, CreateCatalyst(),
+            const int magicWeaponId = 1807;
+            PlayerCombatLoadout3D loadout = CreateKnight(weapons: new[] { Weapon(magicWeaponId, CreateWeaponWithHeavy(),
                 CreateProjectile("Light", AttackCategory.Ranged)) }, spells: new[] { Spell(quickId, quick), Spell(heavyId, heavy) });
-            GameManager.Inventory.Add(catalystId, ItemCategory.Weapon, 1, 1);
-            Assert.IsTrue(loadout.TryEquipWeapon(catalystId));
+            GameManager.Inventory.Add(magicWeaponId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(magicWeaponId));
             CharacterActor3D first = CreateTarget("Heavy spell target", Vector3.forward * 5f);
             CharacterActor3D second = CreateTarget("Quick spell target", new Vector3(4f, 0f, 5f));
             yield return new WaitForFixedUpdate();
@@ -1556,11 +1554,11 @@ namespace Game.Tests.PlayMode
 
             Assert.AreEqual(1, GameManager.Inventory.Add(quickId, ItemCategory.PlayerMagic, 1, 1));
             Assert.AreEqual(1, GameManager.Inventory.Add(heavyId, ItemCategory.Consumable, 1, 1));
-            Assert.IsFalse(loadout.TryAssignSpell(1, heavyId));
+            Assert.IsFalse(GameManager.CombatLoadout.TryAssignSpell(1, heavyId));
             Assert.AreEqual(1, GameManager.Inventory.Add(heavyId, ItemCategory.PlayerMagic, 1, 1));
-            Assert.IsTrue(loadout.TryAssignSpell(0, quickId));
-            Assert.IsTrue(loadout.TryAssignSpell(1, heavyId));
-            Assert.IsTrue(loadout.TrySelectSpellSlot(1));
+            Assert.IsTrue(GameManager.CombatLoadout.TryAssignSpell(0, quickId));
+            Assert.IsTrue(GameManager.CombatLoadout.TryAssignSpell(1, heavyId));
+            Assert.IsTrue(GameManager.CombatLoadout.TrySelectSpellSlot(1));
             GameManager.Saves.Save(0);
 
             Tap(GamepadButton.RightTrigger);
@@ -1572,11 +1570,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(100, Hp(first));
             execution.Tick(0.5f);
 
-            Assert.IsTrue(loadout.TryClearSpell(1));
+            Assert.IsTrue(GameManager.CombatLoadout.TryClearSpell(1));
             Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             AssertNoCast(execution, 40);
-            Assert.IsTrue(loadout.TrySelectSpellSlot(0));
+            Assert.IsTrue(GameManager.CombatLoadout.TrySelectSpellSlot(0));
             first.transform.position += Vector3.left * 4f;
             second.transform.position = Vector3.forward * 5f;
 
@@ -1682,10 +1680,9 @@ namespace Game.Tests.PlayMode
             return attack;
         }
 
-        private EquipmentDefinition CreateCatalyst(AttackInfo heavy = null)
+        private EquipmentDefinition CreateWeaponWithHeavy(AttackInfo heavy = null)
         {
             EquipmentDefinition weapon = CreateGear(EquipSlot.Weapon, 0);
-            SetField(weapon, "_isCatalyst", true);
             if (heavy != null) { SetField(weapon, "_weaponActions", new WeaponActions { heavy = heavy }); }
             return weapon;
         }

@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace Game.Runtime
 {
+    internal enum CombatRole3D : byte { Standard, Retaliate, Suppress, Finish, Custom }
+
     /// <summary>召喚種や敵の作戦を設定し、遭遇の固定更新から身体を動かす。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterActor3D))]
@@ -25,6 +27,29 @@ namespace Game.Runtime
             }
         }
 
+        [SerializeField, Tooltip("自律時の標的選択。未設定なら遭遇の標準判断を使う。")]
+        private EnemyTactics3D tactics;
+        internal EnemyTactics3D CustomTactics => combatRole == CombatRole3D.Custom ? tactics : default;
+        [SerializeField] private CombatRole3D combatRole;
+
+        private static readonly AIMode s_Retaliate = Priority(TargetSortKey.LastAttacker, true);
+        private static readonly AIMode s_Suppress = Priority(TargetSortKey.DamageScore, true);
+        private static readonly AIMode s_Finish = Priority(TargetSortKey.HpRatio, false);
+
+        private static AIMode Priority(TargetSortKey key, bool descending) => new AIMode
+        {
+            judgeInterval = new Vector2(0.25f, 0.45f),
+            targetRules = new[] { new AIRule { probability = 100 } },
+            targetSelects = new[] { new AITargetSelect { sortKey = key, isDescending = descending } },
+        };
+
+        internal AIMode Tactics => combatRole switch
+        {
+            CombatRole3D.Retaliate => s_Retaliate,
+            CombatRole3D.Suppress => s_Suppress,
+            CombatRole3D.Finish => s_Finish,
+            _ => default,
+        };
         [SerializeField] private AttackInfo attack;
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
         [SerializeField, Tooltip("複数ロックの発射時に、同じ身体に先に当たると予測した副弾を控える。")]
@@ -64,8 +89,9 @@ namespace Game.Runtime
         private GuardMode _orderedGuardMode;
 
         internal CharacterActor3D Actor => _actor != null ? _actor : _actor = GetComponent<CharacterActor3D>();
-        internal AttackInfo Attack => attack;
-        internal float AttackRange => attackRange;
+        private TacticalAttack3D PhaseAttack => GameManager.AI?.AttackOf(Actor.Actor) ?? default;
+        internal AttackInfo Attack => PhaseAttack.attack is { } selected ? selected : attack;
+        internal float AttackRange => PhaseAttack is { attack: not null } selected ? selected.range : attackRange;
         internal bool PrefersFrontStation => prefersFrontStation;
         internal int AssignmentPriority => assignmentPriority;
         internal CharacterActor3D SquadCommander => squadCommander;

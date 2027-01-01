@@ -1011,9 +1011,27 @@ MonoBehaviour:
   phaseAddCombat: {fileID: 0}
   boss: {fileID: 588315226}
   bossId: test-cave-sentinel
+  phaseAttacks:
+  - attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
+    range: 6.5
   phases:
   - phaseName: "\u8B66\u6212"
-    modes: []
+    modes:
+    - modeName: 警戒
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.25, y: 0.4}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.5
@@ -1021,7 +1039,22 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u62B5\u6297"
-    modes: []
+    modes:
+    - modeName: 遠隔反撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.15, y: 0.25}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: e35e01208ee74eed9753521217a7546a
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0
@@ -2109,6 +2142,8 @@ MonoBehaviour:
   target: {fileID: 1606096591}
   attack: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
   encounter: {fileID: 206502269}
+  role: 0
+  judgeInterval: {x: 0.1, y: 0.18}
   activationDistance: 1.4
   cooldown: 2.75
 --- !u!114 &588315226
@@ -3162,7 +3197,7 @@ MonoBehaviour:
       targetSelects: []
       actions:
       - execType: 3
-        actionDefinitionId: 
+        actionDefinitionId: ""
         paramId: 1
         paramValue: 0
         displayName: 
@@ -6050,7 +6085,6 @@ MonoBehaviour:
   - {fileID: 1392158142}
   _jumpBufferDuration: 0.12
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
-  skill3D: {fileID: 0}
 --- !u!114 &1606096588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6290,7 +6324,7 @@ MonoBehaviour:
       walk: {fileID: 7400000, guid: 4089e7e8e32b42349c89be2c9e973863, type: 2}
       guard: {fileID: 7400000, guid: 0f2ee8a28aa840dd90508dc84a5d6b56, type: 2}
   - itemId: 4204
-    displayName: "触媒剣"
+    displayName: "光波剣"
     equipment: {fileID: 11400000, guid: 33ab44894ced4d35b20552f2099cf9e5, type: 2}
     attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
     visual: {fileID: 1954421544}
@@ -6353,19 +6387,15 @@ MonoBehaviour:
   - itemId: 4221
     displayName: "\u8FFD\u5C3E\u5F3E"
     attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
-    startingOwned: 0
   - itemId: 4222
     displayName: "\u706B\u8F2A"
     attack: {fileID: 11400000, guid: 96e1580345fe13c91983b00a6662ccd2, type: 2}
-    startingOwned: 0
   - itemId: 4223
     displayName: "小火輪"
     attack: {fileID: 11400000, guid: a89631eeef4548d8aac3b954b7779141, type: 2}
-    startingOwned: 0
   - itemId: 4224
     displayName: "癒やしの矢"
     attack: {fileID: 11400000, guid: 914d8ddc4bd74be09baa7db827e34f07, type: 2}
-    startingOwned: 0
   cooperationOptions:
   - itemId: 4241
     displayName: "\u9632\u5FA1\u652F\u63F4"
@@ -6415,7 +6445,6 @@ MonoBehaviour:
     startingOwned: 1
   startingWeaponId: 4201
   startingCoreId: 4211
-  startingSpellId: -1
   startingCooperationId: 4241
 --- !u!114 &1606096597
 MonoBehaviour:
@@ -7868,6 +7897,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: f2ccd53f5776257c0bce01467667cf02, type: 2}
   attackRange: 1.3
   prefersFrontStation: 0
@@ -12316,6 +12346,8 @@ MonoBehaviour:
   target: {fileID: 1606096591}
   attack: {fileID: 11400000, guid: bda1bafe6799457b9a3c91ca766d48c1, type: 2}
   encounter: {fileID: 0}
+  role: 0
+  judgeInterval: {x: 0.16, y: 0.28}
   activationDistance: 3.2
   cooldown: 4
 --- !u!114 &1828270403
@@ -16178,6 +16210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 9384ca9c48d7403488bf8836645fc6d6, type: 2}
   attackRange: 1.6
   prefersFrontStation: 1
@@ -17282,6 +17315,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 2
   attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
   attackRange: 6.5
   avoidOverlappingShots: 1
@@ -19866,6 +19900,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 1
@@ -20785,6 +20820,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -21294,6 +21330,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -21803,6 +21840,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -22312,6 +22350,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -22821,6 +22860,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -23330,6 +23370,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -23840,6 +23881,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -24350,6 +24392,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -24859,6 +24902,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -25368,6 +25412,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -25877,6 +25922,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -26386,6 +26432,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -26895,6 +26942,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -27405,6 +27453,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -28378,6 +28427,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -34891,6 +34941,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -38997,6 +39048,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -39147,6 +39199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -40539,6 +40592,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -40958,6 +41012,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -41107,6 +41162,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -41526,6 +41582,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -43272,6 +43329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -50691,6 +50749,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 3
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
   avoidOverlappingShots: 1
@@ -52834,6 +52893,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
+  combatRole: 1
   attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
   attackRange: 1.6
   prefersFrontStation: 0
@@ -54303,6 +54363,8 @@ MonoBehaviour:
   target: {fileID: 1606096591}
   attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   encounter: {fileID: 206502269}
+  role: 1
+  judgeInterval: {x: 0.16, y: 0.28}
   activationDistance: 6.45
   cooldown: 4.65
 --- !u!114 &1538248576
@@ -54527,6 +54589,8 @@ MonoBehaviour:
   target: {fileID: 1606096591}
   attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   encounter: {fileID: 206502269}
+  role: 1
+  judgeInterval: {x: 0.16, y: 0.28}
   activationDistance: 6.1
   cooldown: 5.55
 --- !u!114 &1989636946

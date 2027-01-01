@@ -15,7 +15,7 @@ namespace Game.Runtime
         private readonly List<int> _candidateHashes = new List<int>(64);
         private readonly List<ActorRef> _multiLockTargets = new List<ActorRef>(ActionTargetSelection.MaxTargets);
         private InputAction _look;
-        // 解放を検出する元の入力と、修飾キーを反映して触媒補正を選ぶ行動を区別する。
+        // 解放を検出する元の入力と、修飾キーを反映した行動を区別する。
         private InputAction _multiLockInput;
         private InputAction _multiLockAction;
         private ButtonControl _multiLockButton;
