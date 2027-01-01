@@ -15,6 +15,145 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionDebug3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator Dock_Regroup_RetriesAfterASealedLandingClears()
+        {
+            yield return Jump("dock");
+            ExpeditionSummonDeployment3D group = FindInWorld<ExpeditionSummonDeployment3D>();
+            CharacterActor3D sister = group.GetComponent<CharacterActor3D>();
+            Vector3 origin = _knight.Motor.FeetPosition;
+            ExpeditionSavePoint3D.PlaceKnight(sister, origin + Vector3.left * 9f, Quaternion.identity);
+            GameObject walls = new GameObject("Temporarily blocked landing");
+            walls.transform.SetParent(FindInWorld<PressurePlate3D>().transform.root);
+            walls.transform.position = origin;
+            foreach (Vector3 direction in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            {
+                BoxCollider wall = walls.AddComponent<BoxCollider>();
+                wall.center = direction * .85f + Vector3.up;
+                wall.size = direction.x == 0f ? new Vector3(2, 2, .2f) : new Vector3(.2f, 2, 2);
+            }
+            group.RequestRegroup(_knight);
+            for (int i = 0; i < 4; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Greater((sister.Motor.FeetPosition - origin).sqrMagnitude, 25f);
+            walls.SetActive(false);
+            yield return new WaitForSeconds(.25f);
+            Assert.Less((sister.Motor.FeetPosition - origin).sqrMagnitude, 9f);
+        }
+
+        [UnityTest]
+        public IEnumerator Dock_WaterRecovery_HeldMoveCannotWalkStraightBackOffThePier()
+        {
+            yield return Jump("dock");
+            UseDockKeyboard();
+            Vector3 origin = _knight.Motor.FeetPosition;
+            ExpeditionSavePoint3D.PlaceKnight(_knight, origin + new Vector3(-2.6f, .04f, 2.8f), Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            SetKeys(Key.W);
+            yield return new WaitUntil(() => _knight.Motor.FeetPosition.y < origin.y - 1f,
+                System.TimeSpan.FromSeconds(4), () => Assert.Fail("落水しなかった"));
+            yield return new WaitUntil(() => _knight.Motor.IsGrounded && _knight.Motor.FeetPosition.y > origin.y - .1f,
+                System.TimeSpan.FromSeconds(4), () => Assert.Fail("復帰しなかった"));
+            Vector3 arrival = _knight.Motor.FeetPosition;
+            yield return new WaitForSeconds(.7f);
+            Assert.That((_knight.Motor.FeetPosition - arrival).sqrMagnitude, Is.LessThan(.04f));
+            SetKeys(Key.S);
+            yield return new WaitForSeconds(.3f);
+            SetKeys();
+            Assert.Less(_knight.Motor.FeetPosition.z, arrival.z - .3f);
+        }
+
+        [UnityTest]
+        public IEnumerator Dock_UpperRopeLanding_ReunitesSisterAndTwoEngineers()
+        {
+            Run("allies");
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("goblin-engineer", 2) }));
+            ExpeditionSummonDeployment3D group = FindInWorld<ExpeditionSummonDeployment3D>();
+            Assert.IsTrue(group.TryDeployConfirmed());
+            yield return Jump("dock");
+            Transform dock = FindInWorld<PressurePlate3D>().transform.root;
+            var ends = dock.GetComponentsInChildren<NpcInteraction3D>();
+            NpcInteraction3D bottom = ends.Single(p => p.name == "Rope bottom");
+            NpcInteraction3D top = ends.Single(p => p != bottom && p.Ladder == bottom.Ladder);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, top.transform.position + Vector3.up * .04f, Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(top.TryInteract(_knight));
+            List<ExpeditionSummonDeployment3D.DeployedSummon> summons = new();
+            group.CopyActiveSummons(summons);
+            Assert.AreEqual(2, summons.Count);
+            List<CharacterActor3D> party = new() { group.GetComponent<CharacterActor3D>() };
+            foreach (var summon in summons)
+            {
+                Assert.IsTrue(MultiLockTargeting3D.TryGetActor(summon.Actor, out CharacterActor3D engineer));
+                party.Add(engineer);
+            }
+            Vector3 lower = bottom.transform.position + Vector3.up * .04f;
+            for (int i = 0; i < party.Count; i++)
+            {
+                ExpeditionSavePoint3D.PlaceKnight(party[i], lower + new Vector3((i - 1) * 1.3f, 0, -2), Quaternion.identity);
+            }
+            ExpeditionSavePoint3D.PlaceKnight(_knight, lower, Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(bottom.TryInteract(_knight));
+            yield return new WaitUntil(() => _knight.Motor.Ladder == null, System.TimeSpan.FromSeconds(5),
+                () => Assert.Fail("上端に着かなかった"));
+            yield return new WaitForSeconds(.4f);
+            Assert.That(_knight.Motor.FeetPosition.y, Is.EqualTo(top.transform.position.y).Within(.15f));
+            foreach (CharacterActor3D member in party)
+            {
+                Assert.That(member.Motor.FeetPosition.y, Is.EqualTo(top.transform.position.y).Within(.15f), member.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Dock_CrateWalkway_PushAndWalkAcrossTheBoxToTheUpperStep()
+        {
+            yield return Jump("dock");
+            UseDockKeyboard();
+            PushCrate3D crate = FindInWorld<PushCrate3D>();
+            Vector3 origin = crate.transform.root.position;
+            ExpeditionSavePoint3D.PlaceKnight(_knight, origin + new Vector3(-7.4f, .04f, -6), Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            SetKeys(Key.A);
+            yield return new WaitForSeconds(2.2f);
+            SetKeys();
+            Assert.That(crate.transform.localPosition.x, Is.EqualTo(-11f).Within(.15f));
+            ExpeditionSavePoint3D.PlaceKnight(_knight, origin + new Vector3(-10.9f, .04f, -1.2f), Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            yield return WalkTo(origin.z - 6f);
+            Assert.AreSame(crate.GetComponent<BoxCollider>(), _knight.Motor.Ground.Surface);
+            yield return WalkTo(origin.z - 7.1f);
+            Assert.Greater(_knight.Motor.FeetPosition.y, origin.y + 1.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Dock_SwingBridge_BothSideLandingsReachABankOnFoot()
+        {
+            yield return Jump("dock");
+            UseDockKeyboard();
+            Transform dock = FindInWorld<PressurePlate3D>().transform.root;
+            RotatingBridge3D bridge = dock.GetComponentsInChildren<RotatingBridge3D>().Single(b => b.transform.localPosition.z == 8f);
+            bridge.Toggle();
+            yield return new WaitUntil(() => !bridge.IsMoving, System.TimeSpan.FromSeconds(5),
+                () => Assert.Fail("回転橋が停止しない"));
+            Assert.IsTrue(bridge.AtSecond);
+            Vector3 start = dock.position + new Vector3(-25.5f, .04f, 3f);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.identity);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            yield return WalkTo(dock.position.z + 8f);
+            yield return WalkTo(dock.position.x - 15.5f, true);
+            yield return WalkTo(dock.position.z + 13f);
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.That(_knight.Motor.FeetPosition.y, Is.EqualTo(dock.position.y).Within(.12f));
+        }
+
+        private void UseDockKeyboard()
+        {
+            PlayerInput input = _knight.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
+        }
+
+        [UnityTest]
         public IEnumerator Dock_TimedGate_BothLeversRaiseTheDoorAndLightsCountDown()
         {
             yield return Jump("dock");
@@ -153,9 +292,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Dock_FromStreamedPassage_FallsBackToDockAndReunitesAfterClimbing()
         {
-            PlayerInput input = _knight.GetComponent<PlayerInput>();
-            input.neverAutoSwitchControlSchemes = true;
-            input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
+            UseDockKeyboard();
             yield return Jump("passage");
             yield return Jump("dock");
             Scene world = SceneManager.GetActiveScene();

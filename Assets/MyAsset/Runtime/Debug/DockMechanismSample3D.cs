@@ -110,6 +110,7 @@ namespace Game.Runtime
                 if (swing)
                 {
                     Floor("Side landing", x + sign * 5.5f, 0, 8, 3, 4);
+                    Floor("Side gangway", x + sign * 5.5f, 0, 8 + sign * 3, 3, 2);
                     Block("Rail", new(x + sign * 4.1f, .65f, 8), new(.2f, 1.3f, 2.6f), Color.red)
                         .transform.SetParent(sides.transform, true);
                     Lever("橋を回す", x + sign * 6, 8, bridge.Toggle);
@@ -233,7 +234,12 @@ namespace Game.Runtime
                     .transform.SetParent(box.transform, true);
             }
             Lever("荷箱を元に戻す", -5, -5, crate.ResetPosition);
-            Floor("Crate step", -5, 1.6f, -9, 1.7f, 2);
+            // 箱は射線を遮る高さを維持し、左端に押すと階段から上段へ渡れる。
+            for (int i = 0; i < 5; i++)
+            {
+                Floor("Loading stairs", -10.9f, .17f * (i + 1), -2.25f - i * .7f, 1.3f, .7f);
+            }
+            Floor("Crate step", -10.9f, 1.17f, -7.15f, 1.3f, 1.14f);
         }
 
         private PassageGate3D Gate(float x, float width)

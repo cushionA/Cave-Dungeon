@@ -55,7 +55,7 @@ namespace Game.Runtime
                 Vector3 point = volume.transform.InverseTransformPoint(actor.transform.position) - volume.center;
                 _current[actor.Actor] = point;
                 if (!_previous.TryGetValue(actor.Actor, out Vector3 before)
-                    || !Crossed(box, before, point)) { continue; }
+                    || !Crossed(box, before, point, actor, deltaTime)) { continue; }
 
                 _entered = true;
                 if (once) { WriteFlag(flagId, true); }
@@ -65,9 +65,18 @@ namespace Game.Runtime
             (_previous, _current) = (_current, _previous);
         }
 
-        private bool Crossed(Bounds box, Vector3 before, Vector3 point)
+        private bool Crossed(Bounds box, Vector3 before, Vector3 point, CharacterActor3D actor, float deltaTime)
         {
-            if (box.Contains(before) || !box.Contains(point)) { return false; }
+            if (box.Contains(before)) { return false; }
+            if (!box.Contains(point))
+            {
+                // 薄い範囲を一歩で通過した場合は、転移を除き実際の移動線分と照合する。
+                Vector3 step = point - before;
+                Vector3 travel = volume.transform.InverseTransformVector(actor.Motor.Velocity * deltaTime);
+                if (step.sqrMagnitude < 1e-8f || (step - travel).sqrMagnitude > 1e-6f
+                    || !box.IntersectRay(new Ray(before, step), out float distance)
+                    || distance * distance > step.sqrMagnitude) { return false; }
+            }
             if (direction == EntryDirection3D.Any) { return true; }
 
             // 斜めに進入したときは、最後に箱の内側へ入った軸が進入面を決める。

@@ -15,7 +15,7 @@ namespace Game.Runtime
         [AutoStaticsCleanup]
         private static readonly Dictionary<Collider, BreakableSurface3D> s_Surfaces = new();
 
-        [SerializeField, Tooltip("同じ区画の地形を構成する、Trigger ではない Collider。")]
+        [SerializeField, Tooltip("同じ区画の非 Trigger 面。近接・爆風には Box、Sphere、Capsule、凸 Mesh のいずれかを使う。")]
         private Collider surface;
         [SerializeField] private bool collapseOnStep;
         [SerializeField] private MechanismTargets targets = MechanismTargets.Actors;
@@ -43,7 +43,12 @@ namespace Game.Runtime
             _generation++;
             if (surface == null || surface.isTrigger || surface.gameObject.scene != gameObject.scene) { return; }
             FallRecovery3D.SetUnstable(surface, true);
-            if (allowAttack || allowBlast) { s_Surfaces[surface] = this; }
+            // 非凸メッシュ等は ClosestPoint を扱えない。踏み抜き専用の床としては利用できる。
+            if ((allowAttack || allowBlast)
+                && surface is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true })
+            {
+                s_Surfaces[surface] = this;
+            }
             SetBroken(ReadFlag(flagId));
         }
 
@@ -98,6 +103,7 @@ namespace Game.Runtime
                 {
                     if (wall == null || wall.gameObject.scene != area || !wall.allowBlast || wall.IsBroken
                         || wall.surface == null || !wall.surface.enabled || !wall.surface.gameObject.activeInHierarchy
+                        || wall.surface.bounds.SqrDistance(center) > radiusSquared
                         || (wall.surface.ClosestPoint(center) - center).sqrMagnitude > radiusSquared) { continue; }
                     hits.Add((wall, wall._generation));
                 }

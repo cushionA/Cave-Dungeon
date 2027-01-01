@@ -121,7 +121,9 @@ namespace Game.Runtime
             bool open = held || remaining > 0f;
             if (!open && (IsOpen || !notify))
             {
-                open = MechanismActors3D.Occupied(barrier) || MechanismActors3D.Occupied(passage) || PartyCrossing();
+                // 復元時は戸口に重なる身体だけを保護する。手前の待機者には開通を許可しない。
+                open = MechanismActors3D.Occupied(barrier)
+                    || (notify && IsOpen && (MechanismActors3D.Occupied(passage) || PartyCrossing()));
             }
             SetOpen(open, notify);
             int count = held ? lights.Length : remaining > 0f

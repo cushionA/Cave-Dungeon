@@ -109,7 +109,7 @@ namespace Game.Runtime
             _pending = false;
             ExpeditionSavePoint3D.PlaceKnight(knight, pose.position, pose.rotation);
             _previous = knight.Motor.FeetPosition;
-            if (knight.PlayerControls != null) { knight.PlayerControls.RegroupAfterTraversal(); }
+            if (knight.PlayerControls != null) { knight.PlayerControls.RegroupAfterTraversal(fell: true); }
             onRecovered.Invoke();
         }
 

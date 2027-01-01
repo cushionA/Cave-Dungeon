@@ -12,6 +12,32 @@ namespace Game.Tests.PlayMode
     public sealed partial class OrdinaryEnemySpawner3DPlayTests
     {
         [UnityTest]
+        public IEnumerator AreaEntry3D_ThinTrigger_DetectsTravelButNotWarpOrOverpass()
+        {
+            AreaEntry3D entry = CreateEntry(MechanismTargets.Knight, EntryDirection3D.FromBack);
+            entry.GetComponent<BoxCollider>().size = new Vector3(2f, 2.5f, .05f);
+            int count = 0;
+            entry.OnEnter.AddListener(() => count++);
+            MoveKnight(k_Home + Vector3.back);
+            yield return new WaitForFixedUpdate();
+            MoveKnight(k_Home + Vector3.forward);
+            yield return new WaitForFixedUpdate();
+            Assert.Zero(count, "転移で跨いだ");
+            foreach (float height in new[] { 4f, 0f })
+            {
+                MoveKnight(k_Home + Vector3.up * height + Vector3.back * .08f);
+                yield return new WaitForFixedUpdate();
+                _knight.Motor.SimulateVelocityStep(Vector3.forward * (.16f / Time.fixedDeltaTime), Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                Assert.Greater(_knight.transform.position.z, k_Home.z + .025f);
+                Assert.AreEqual(height > 0 ? 0 : 1, count);
+                _knight.Motor.SimulateVelocityStep(Vector3.back * (.16f / Time.fixedDeltaTime), Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(height > 0 ? 0 : 1, count, "逆走");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AreaEntry3D_WhenApproachingTheBridge_OnlyCrossingTheBackFaceAllowsTheArcher()
         {
             int entries = 0;

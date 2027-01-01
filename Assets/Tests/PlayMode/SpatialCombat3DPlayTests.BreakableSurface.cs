@@ -6,12 +6,26 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
+        [UnityTest]
+        public IEnumerator BreakableSurface3D_NonConvexMesh_IsNotQueriedByBlasts()
+        {
+            GameObject mesh = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            SceneManager.MoveGameObjectToScene(mesh, _room);
+            MeshCollider collider = mesh.GetComponent<MeshCollider>();
+            Assert.IsFalse(collider.convex);
+            BreakableSurface3D wall = MakeBreakable(collider, blast: true);
+            yield return null;
+            BreakableSurface3D.ApplyBlast(_room, mesh.transform.position, 4f);
+            AssertSurface(wall, collider, broken: false);
+        }
+
         [UnityTest]
         public IEnumerator BreakableSurface3D_WhenLeavingDuringTheWarning_OnlyThoseWhoStayFallToTheLowerDeck()
         {
@@ -162,7 +176,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, rewards);
         }
 
-        private static BreakableSurface3D MakeBreakable(BoxCollider surface, bool step = false,
+        private static BreakableSurface3D MakeBreakable(Collider surface, bool step = false,
             bool attack = false, bool blast = false, string flag = "")
         {
             GameObject root = surface.gameObject;

@@ -43,6 +43,31 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Timer_StandingNearAClosedGate_RestoreCannotGrantPassage()
+        {
+            PassageGate3D gate = Gate();
+            Set(gate, "passage", Box(new Vector3(0, 1, 6), new Vector3(3, 3, 2), true));
+            ExpeditionSavePoint3D.PlaceKnight(_knight, Vector3.forward * 5.18f, Quaternion.identity);
+            yield return s_Step;
+            Assert.IsFalse(gate.IsOpen);
+            Assert.NotNull(GameManager.Saves.Save(0));
+            gate.gameObject.SetActive(false);
+            gate.gameObject.SetActive(true);
+            Assert.IsFalse(gate.IsOpen, "戸口の手前で再有効化");
+            gate.OpenTemporarily();
+            yield return Steps(9);
+            Assert.IsTrue(gate.IsOpen, "通過中は期限を過ぎても閉じない");
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return s_Step;
+            Assert.IsFalse(gate.IsOpen, "ロード時は手前の待機者だけで開かない");
+            gate.OpenTemporarily();
+            ExpeditionSavePoint3D.PlaceKnight(_knight, Vector3.forward * 6f, Quaternion.identity);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return s_Step;
+            Assert.IsTrue(gate.IsOpen, "戸口にいる本人は挟まない");
+        }
+
+        [UnityTest]
         public IEnumerator Timer_AlliesOnOppositeSides_WaitsUntilTheyLeaveTheApproachTogether()
         {
             PassageGate3D gate = Gate();
