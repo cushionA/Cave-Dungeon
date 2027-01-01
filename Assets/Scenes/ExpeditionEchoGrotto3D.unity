@@ -9752,7 +9752,7 @@ MonoBehaviour:
   toggledObjects: []
   singleUse: 1
   cooldownSeconds: 1
-  aiOperators: 2
+  allowAllyAI: 0
   onPulled:
     m_PersistentCalls:
       m_Calls: []
@@ -10196,6 +10196,8 @@ MonoBehaviour:
   target: {fileID: 0}
   attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   encounter: {fileID: 0}
+  role: 0
+  judgeInterval: {x: 0.16, y: 0.28}
   activationDistance: 3.25
   cooldown: 4.5
 --- !u!114 &987910370

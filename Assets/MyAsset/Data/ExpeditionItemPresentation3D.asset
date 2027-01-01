@@ -35,8 +35,8 @@ MonoBehaviour:
     icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4204
-    displayName: "触媒剣"
-    flavorText: "刀身に刻んだ溝に魔力を通す剣。強攻撃を溜めると、刀身と月刃が別々に敵を斬る。"
+    displayName: "光波剣"
+    flavorText: "刀身に魔力を通す剣。構えから弧月と満月を放ち、強攻撃を溜めると斬撃に月刃が加わる。"
     icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4205

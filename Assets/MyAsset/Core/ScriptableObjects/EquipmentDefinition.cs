@@ -71,21 +71,6 @@ namespace Game.Core
         [SerializeField, Tooltip("この盾・両手持ち武器で受けたときの音と光。空欄はキャラクターの設定を引き継ぐ。")]
         private JustGuardPresentation _justGuard;
 
-        [SerializeField, Tooltip("魔法技に武器の知力補正を適用する。")]
-        private bool _isCatalyst;
-        [SerializeField, Min(0), Tooltip("この武器の強化段階。0が未強化。")]
-        private int _catalystLevel;
-        [SerializeField, Tooltip("強化段階ごとの知力補正。未設定の倍率は1。")]
-        private CatalystScaling[] _catalystScaling = Array.Empty<CatalystScaling>();
-
-        public bool IsCatalyst => _slot == EquipSlot.Weapon && _isCatalyst;
-        public CatalystModifiers EvaluateCatalyst(int intelligence)
-        {
-            if (!IsCatalyst || _catalystScaling == null || _catalystScaling.Length == 0) { return CatalystModifiers.Identity; }
-            int level = Mathf.Clamp(_catalystLevel, 0, _catalystScaling.Length - 1);
-            return _catalystScaling[level]?.Evaluate(intelligence) ?? CatalystModifiers.Identity;
-        }
-
         public bool PreferWeaponTechnique => _slot == EquipSlot.Shield && _preferWeaponTechnique;
         public JustGuardPresentation JustGuard => _justGuard;
 

@@ -91,7 +91,7 @@ namespace Game.Tests.PlayMode
             Run("gear");
             PlayerCombatLoadout3D loadout = _knight.GetComponent<PlayerCombatLoadout3D>();
             Assert.IsTrue(loadout.Shields.All(item => loadout.OwnsShield(item.ItemId)));
-            Assert.IsTrue(loadout.Spells.All(item => loadout.OwnsSpell(item.ItemId)));
+            Assert.IsFalse(loadout.Spells.Any(item => loadout.OwnsSpell(item.ItemId)));
             Assert.AreEqual(1, GameManager.Inventory.GetCount(4244, ItemCategory.CompanionMagic));
             Run("sustain");
             Run("weaken");

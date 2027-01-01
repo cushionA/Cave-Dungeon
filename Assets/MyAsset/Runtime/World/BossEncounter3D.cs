@@ -11,6 +11,8 @@ namespace Game.Runtime
     {
         [SerializeField] private CharacterActor3D boss;
         [SerializeField] private string bossId;
+        [SerializeField, Tooltip("形態の攻撃スロットから永続IDで選ぶ追加攻撃。空のIDでは個体の基本攻撃を使う。")]
+        private TacticalAttack3D[] phaseAttacks = Array.Empty<TacticalAttack3D>();
         [SerializeField] private BossPhaseData[] phases = Array.Empty<BossPhaseData>();
         [SerializeField] private ExpeditionAidUnlocks.BossRule[] aidRules = Array.Empty<ExpeditionAidUnlocks.BossRule>();
         [SerializeField] private UnityEvent<int> onPhaseChanged = new UnityEvent<int>();
@@ -78,6 +80,14 @@ namespace Game.Runtime
             _actionSubscription = GameManager.Events.OnActionExecution.Subscribe(OnActionExecution);
             _aidSubscription = GameManager.ExpeditionAid.ObserveBossDefeats(_controller, GameManager.Playthrough, aidRules);
             _controller.StartEncounter();
+            ApplyPhaseTactics();
+        }
+
+        private void ApplyPhaseTactics()
+        {
+            var transitions = CurrentPhase >= 0 && phases != null && CurrentPhase < phases.Length
+                ? phases[CurrentPhase].modeTransitionRules : null;
+            GameManager.AI.SetPhase(_attemptBoss, _controller.GetCurrentPhaseModes(), phaseAttacks, transitions);
         }
 
         protected override void OnEncounterTick(float deltaTime)
@@ -92,6 +102,7 @@ namespace Game.Runtime
             BossPhaseTransitionResult transition = _controller.UpdateEncounter(hpRatio, deltaTime, _actionCount);
             if (!transition.transitioned) { return; }
 
+            ApplyPhaseTactics();
             StartPhaseProtection(attempt, transition.invincibleTime);
             if (!IsCurrentPhaseAttempt(attempt)) { return; }
             SpawnPhaseAdds(attempt, transition.addSpawnerIds);
@@ -110,6 +121,7 @@ namespace Game.Runtime
                 CurrentShots.Won = state == ChallengeState.Completed;
                 CurrentShots = null;
             }
+            GameManager.AI?.EndPhase(_attemptBoss);
             _attemptBoss = default;
             _actionCount = 0;
             _defeatConfirmed = false;

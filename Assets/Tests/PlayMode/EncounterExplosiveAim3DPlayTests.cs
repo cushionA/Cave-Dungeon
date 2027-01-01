@@ -45,10 +45,192 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator EnemyTactics_CaptainSwitchesAtCloseRangeAndRevertsWhenKnightLeaves()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/MyAsset/Data/LongExpedition/PLACEHOLDER_LongCaptain.prefab");
+            var config = prefab.GetComponent<ProximityAttack3D>().CustomTactics;
+            _caster = CreateActor("Captain", Vector3.up * .04f, CharacterBelong.Enemy);
+            _knight = CreateActor("Knight", new Vector3(0f, .04f, .9f), CharacterBelong.Ally);
+            _caster.gameObject.SetActive(false);
+            var sentry = _caster.gameObject.AddComponent<ProximityAttack3D>();
+            Set(sentry, "tactics", config);
+            Set(sentry, "attack", CreateProjectileAttack());
+            Set(sentry, "activationDistance", 8f);
+            Set(sentry, "cooldown", .5f);
+            sentry.BindOrdinaryEnemyTarget(_knight);
+            _caster.gameObject.SetActive(true);
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            for (int i = 0; i < 30 && !GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash); i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash));
+            Assert.AreEqual(AttackShape3D.GroundArea, GameManager.AI.AttackOf(_caster.Actor).attack.attack3D.shape);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, new Vector3(0f, .04f, 5f), Quaternion.identity);
+            Physics.SyncTransforms();
+            for (int i = 0; i < 200 && GameManager.Projectiles3D.ActiveCount == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsNull(GameManager.AI.AttackOf(_caster.Actor).attack);
+            Assert.Greater(GameManager.Projectiles3D.ActiveCount, 0);
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator EnemyTactics_SentrySelectsCloseAttackInsteadOfDefaultShot()
+        {
+            _caster = CreateActor("Sentry", Vector3.up * 0.04f, CharacterBelong.Enemy);
+            _knight = CreateActor("Knight", new Vector3(0f, 0.04f, 1.5f), CharacterBelong.Ally);
+            var sentry = _caster.gameObject.AddComponent<ProximityAttack3D>();
+            Set(sentry, "attack", CreateProjectileAttack());
+            Set(sentry, "activationDistance", 8f);
+            sentry.BindOrdinaryEnemyTarget(_knight);
+            var close = CreateProjectileAttack();
+            close.SetPersistentIdForTest("close");
+            var mode = new AIMode
+            {
+                actionRules = new[] { new AIRule { actionIndex = 1, probability = 100,
+                    conditions = new[] { new AICondition { conditionType = AIConditionType.Distance,
+                        compareOp = CompareOp.LessEqual, operandA = 2 } } } },
+                actions = new[] { new ActionSlot(), new ActionSlot { actionDefinitionId = "close" } },
+            };
+            GameManager.AI.SetPhase(_caster.Actor, new[] { mode },
+                new[] { new TacticalAttack3D { attack = close, range = 2f } });
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            for (int step = 0; step < 20 && !GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash));
+            Assert.AreSame(close, GameManager.AI.AttackOf(_caster.Actor).attack);
+
+            CreateBox("Wall", new Vector3(0f, 1f, .75f), new Vector3(2f, 2f, .2f), "Ground");
+            Physics.SyncTransforms();
+            TacticalAttack3D hidden = GameManager.AI.ChooseSentry(_caster, _knight.Actor, 8f, LayerMask.GetMask("Ground"));
+            Assert.IsNull(hidden.attack, "遮蔽で相手を見失った後に、前の判断の近距離技を使い回さない");
+        }
+
+        [UnityTest]
+        public IEnumerator EnemyTactics_DirectShotLeavesBarrelForPlayer()
+        {
+            CreateEncounter();
+            int fullHp = Hp(_knight);
+            for (int i = 0; i < 85 && Hp(_knight) == fullHp; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Less(Hp(_knight), fullHp);
+            Assert.IsFalse(_prop.HasDetonated);
+        }
+
+        [UnityTest]
+        public IEnumerator EnemyTactics_UnassignedBarrelBlocksShotWithoutDetonating()
+        {
+            var encounter = CreateEncounter(new Vector3(0f, 0.04f, 6f));
+            Set(encounter, "explosiveProps", null);
+            int fullHp = Hp(_knight);
+            bool launched = false;
+            for (int i = 0; i < 60; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                launched |= GameManager.Projectiles3D.ActiveCount > 0;
+            }
+            Assert.IsTrue(launched);
+            Assert.IsFalse(_prop.HasDetonated);
+            Assert.AreEqual(fullHp, Hp(_knight));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterTactics_DamageEventSelectsVisibleAttackerOverNearerKnight()
+        {
+            var encounter = CreateEncounter(new Vector3(0f, 0.04f, 3f));
+            _prop.gameObject.SetActive(false);
+            var attacker = CreateActor("Attacker", new Vector3(2f, 0.04f, 5f), CharacterBelong.Ally);
+            Assert.IsTrue(encounter.Register(attacker.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.ReportContact(_caster, attacker));
+            var mode = new AIMode
+            {
+                targetRules = new[] { new AIRule
+                {
+                    probability = 100,
+                    conditions = new[] { new AICondition
+                    {
+                        conditionType = AIConditionType.EventFired, compareOp = CompareOp.GreaterEqual, operandA = 1,
+                        eventQuery = new AIEventQuery { kind = AIEventKind.DamageTaken, windowSeconds = 2f }
+                    } }
+                } },
+                targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.LastAttacker, isDescending = true } },
+            };
+            GameManager.AI.SetPhase(_caster.Actor, new[] { mode }, null);
+            var hit = new DamageResult { defenderRef = _caster.Actor, attackerRef = attacker.Actor, totalDamage = 10 };
+            GameManager.Events.FireDamageDealt(hit, attacker.Actor.Hash, _caster.Actor.Hash);
+            for (int step = 0; step < 20 && !GameManager.Actions.IsPrimaryExecuting(_caster.ObjectHash); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_caster.ObjectHash, out ActionExecution action));
+            Assert.AreEqual(attacker.Actor, action.targetRef);
+        }
+
+        [UnityTest]
+        public IEnumerator SentryPlacement_EnemyLeavesBarrelForPlayer()
+        {
+            _caster = CreateActor("Sentry", Vector3.up * 0.04f, CharacterBelong.Enemy);
+            _knight = CreateActor("Knight", new Vector3(1.4f, 0.04f, 5f), CharacterBelong.Ally);
+            _prop = CreateProp("Barrel", new Vector3(0f, 0.95f, 5f));
+            var sentry = _caster.gameObject.AddComponent<ProximityAttack3D>();
+            Set(sentry, "attack", CreateProjectileAttack());
+            Set(sentry, "activationDistance", 8f);
+            sentry.BindOrdinaryEnemyTarget(_knight);
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            int fullHp = Hp(_knight);
+            bool launched = false;
+            for (int i = 0; i < 85 && !_prop.HasDetonated; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                launched |= GameManager.Projectiles3D.ActiveCount > 0;
+            }
+            Assert.IsTrue(launched);
+            Assert.IsFalse(_prop.HasDetonated);
+            Assert.Less(Hp(_knight), fullHp);
+        }
+
+        [UnityTest]
+        public IEnumerator CounterShooter_DamageInterruptsWaitWithoutReusingAnOldGeneration()
+        {
+            var shooter = CreateActor("Sentry", Vector3.up * 0.04f, CharacterBelong.Enemy);
+            var knight = CreateActor("Knight", new Vector3(0f, 0.04f, 12f), CharacterBelong.Ally);
+            var attacker = CreateActor("Attacker", new Vector3(1f, 0.04f, 4f), CharacterBelong.Ally);
+            var sentry = shooter.gameObject.AddComponent<ProximityAttack3D>();
+            Set(sentry, "attack", CreateProjectileAttack());
+            Set(sentry, "activationDistance", 8f);
+            Set(sentry, "role", SentryRole3D.CounterShooter);
+            Set(sentry, "judgeInterval", new Vector2(60f, 60f));
+            sentry.BindOrdinaryEnemyTarget(knight);
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(GameManager.AI.ShouldObserve(shooter.Actor, Vector2.one));
+            var hit = new DamageResult { attackerRef = attacker.Actor, defenderRef = shooter.Actor, totalDamage = 10 };
+            GameManager.Events.FireDamageDealt(hit, attacker.Actor.Hash, shooter.Actor.Hash);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(shooter.Actor.Hash, out ActionExecution current));
+            Assert.AreEqual(attacker.Actor, current.targetRef);
+            shooter.gameObject.SetActive(false);
+            shooter.gameObject.SetActive(true);
+            Assert.AreNotEqual(hit.defenderRef, shooter.Actor);
+            GameManager.Events.FireDamageDealt(hit, attacker.Actor.Hash, shooter.Actor.Hash);
+            Assert.IsFalse(GameManager.AI.LastAttacker(shooter.Actor).IsValid);
+        }
+
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenObservedEnemyIsBesideSafeProp_FiresAtPropAndOneBlastHits()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             int fullHp = Hp(_knight);
             int detonations = 0;
             _prop.OnDetonated.AddListener(() => detonations++);
@@ -208,7 +390,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenCoverHidesEnemyButLeavesPropExposed_FiresAtProp()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             CreateBox("Cover between caster and knight", new Vector3(0.7f, 1f, 2.5f), new Vector3(0.2f, 2f, 0.2f), "Ground");
             int fullHp = Hp(_knight);
 
@@ -221,7 +403,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenProjectileRadiusClipsCover_FallsBackToActorAttack()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             CreateBox("Cover clips the swept radius", new Vector3(0.22f, 1f, 2.4f), new Vector3(0.10f, 2f, 0.2f), "Ground");
             int fullHp = Hp(_knight);
 
@@ -234,8 +416,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenUnregisteredAllyIsInBlast_FallsBackToActorAttack()
         {
-            CreateEncounter();
-            CharacterActor3D ally = CreateActor("Outside encounter roster", new Vector3(-1.2f, 0.04f, 5f), CharacterBelong.Enemy);
+            CreateEncounter(alliedShooter: true);
+            CharacterActor3D ally = CreateActor("Outside encounter roster", new Vector3(-1.2f, 0.04f, 5f), CharacterBelong.Ally);
             int fullHp = Hp(_knight);
 
             for (int step = 0; step < 85 && Hp(_knight) == fullHp; step++) { yield return new WaitForFixedUpdate(); }
@@ -248,8 +430,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenUnsafePropIsInFallbackLine_StopsWithoutDetonating()
         {
-            CreateEncounter(new Vector3(0f, 0.04f, 5.9f));
-            CreateActor("Ally next to barrel", new Vector3(-1.2f, 0.04f, 5f), CharacterBelong.Enemy);
+            CreateEncounter(new Vector3(0f, 0.04f, 5.9f), alliedShooter: true);
+            CreateActor("Ally next to barrel", new Vector3(-1.2f, 0.04f, 5f), CharacterBelong.Ally);
             int fullHp = Hp(_knight);
             int detonations = 0;
             _prop.OnDetonated.AddListener(() => detonations++);
@@ -273,7 +455,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenDifferentPropMovesInAfterRelease_StopsWithoutDetonatingIt()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             ExplosiveProp3D blocker = CreateProp("Moving barrel", new Vector3(-4f, 0.95f, 3f));
             for (int step = 0; step < 30 && GameManager.Projectiles3D.ActiveCount == 0; step++)
             {
@@ -294,7 +476,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenSelectedPropIsReenabledInFlight_StopsWithoutDetonating()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             int fullHp = Hp(_knight);
             ulong initialGeneration = _prop.Generation;
             Collider selectedCollider = _prop.HitCollider;
@@ -324,8 +506,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenAllyEntersBlastDuringWindup_DoesNotReleaseCommittedShot()
         {
-            CreateEncounter();
-            CharacterActor3D ally = CreateActor("Entering ally", new Vector3(-3f, 0.04f, 5f), CharacterBelong.Enemy);
+            CreateEncounter(alliedShooter: true);
+            CharacterActor3D ally = CreateActor("Entering ally", new Vector3(-3f, 0.04f, 5f), CharacterBelong.Ally);
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             ActionExecution shot = default;
             for (int step = 0; step < 30; step++)
@@ -353,7 +535,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenOnlyLinkedPropReachesEnemy_FiresAtTheAuthoredTrigger()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             ExplosiveProp3D downstream = CreateProp("Linked barrel", new Vector3(2.4f, 0.95f, 5f));
             Set(_prop, "blastRadius", 0.5f);
             Set(_prop, "linkedProps", new[] { downstream });
@@ -369,10 +551,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplosiveAim_WhenAllyEntersLinkedBlastDuringWindup_DoesNotReleaseCommittedShot()
         {
-            CreateEncounter();
+            CreateEncounter(alliedShooter: true);
             ExplosiveProp3D downstream = CreateProp("Linked barrel", new Vector3(-3.5f, 0.95f, 5f));
             Set(_prop, "linkedProps", new[] { downstream });
-            CharacterActor3D ally = CreateActor("Entering ally", new Vector3(-5.8f, 0.04f, 5f), CharacterBelong.Enemy);
+            CharacterActor3D ally = CreateActor("Entering ally", new Vector3(-5.8f, 0.04f, 5f), CharacterBelong.Ally);
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             ActionExecution shot = default;
             for (int step = 0; step < 30; step++)
@@ -397,10 +579,11 @@ namespace Game.Tests.PlayMode
             Assert.That(downstream.HasDetonated, Is.False);
         }
 
-        private EncounterCombat3D CreateEncounter(Vector3? knightPosition = null, AttackInfo attack = null)
+        private EncounterCombat3D CreateEncounter(Vector3? knightPosition = null, AttackInfo attack = null, bool alliedShooter = false)
         {
-            _caster = CreateActor("Caster", Vector3.up * 0.04f, CharacterBelong.Enemy);
-            _knight = CreateActor("Knight", knightPosition ?? new Vector3(1.4f, 0.04f, 5f), CharacterBelong.Ally);
+            _caster = CreateActor("Caster", Vector3.up * 0.04f, alliedShooter ? CharacterBelong.Ally : CharacterBelong.Enemy);
+            _knight = CreateActor("Knight", knightPosition ?? new Vector3(1.4f, 0.04f, 5f),
+                alliedShooter ? CharacterBelong.Enemy : CharacterBelong.Ally);
             _prop = CreateProp("Barrel", new Vector3(0f, 0.95f, 5f));
 
             EncounterCombat3D encounter = CreateObject("Encounter", Vector3.zero).AddComponent<EncounterCombat3D>();
@@ -408,7 +591,9 @@ namespace Game.Tests.PlayMode
             Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
             Set(encounter, "explosiveProps", new[] { _prop });
             EncounterCombatant3D combatant = _caster.gameObject.AddComponent<EncounterCombatant3D>();
-            Set(combatant, "attack", attack ?? CreateProjectileAttack());
+            attack ??= CreateProjectileAttack();
+            if (alliedShooter) { attack.attack3D.targetLayers = LayerMask.GetMask("Enemy", "Default"); }
+            Set(combatant, "attack", attack);
             Set(combatant, "attackRange", 8f);
             Assert.That(encounter.Register(combatant), Is.True);
             encounter.ReportContact(_caster, _knight);

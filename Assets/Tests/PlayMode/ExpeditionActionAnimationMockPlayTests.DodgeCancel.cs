@@ -229,7 +229,7 @@ namespace Game.Tests.PlayMode
             ActorRef owner = _knight.Actor;
             if (core == 4213) { GameManager.Inventory.Add(core, ItemCategory.Core, 1, 1); }
             if (_loadout.CurrentCoreId != core) { Assert.IsTrue(_loadout.TryEquipCore(core)); }
-            foreach (int weapon in new[] { k_SwordId, k_CatalystSword })
+            foreach (int weapon in new[] { k_SwordId, k_LightwaveSword })
             {
                 if (_loadout.CurrentWeaponId != weapon) { Assert.IsTrue(_loadout.TryEquipWeapon(weapon)); }
                 foreach (GripMode grip in new[] { GripMode.OneHanded, GripMode.TwoHanded })

@@ -177,7 +177,6 @@ namespace Game.Runtime
             foreach (PlayerCombatLoadout3D.WeaponOption item in loadout.Weapons) { bag.Add(item.ItemId, ItemCategory.Weapon, 1, 1); }
             foreach (PlayerCombatLoadout3D.ShieldOption item in loadout.Shields) { bag.Add(item.ItemId, ItemCategory.Shield, 1, 1); }
             foreach (PlayerCombatLoadout3D.CoreOption item in loadout.Cores) { bag.Add(item.ItemId, ItemCategory.Core, 1, 1); }
-            foreach (PlayerCombatLoadout3D.SpellOption item in loadout.Spells) { bag.Add(item.ItemId, ItemCategory.PlayerMagic, 1, 1); }
             foreach (PlayerCombatLoadout3D.CooperationOption item in loadout.CooperationOptions) { bag.Add(item.ItemId, ItemCategory.CompanionMagic, 1, 1); }
         }
 

@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    /// <summary>レバーの操作と、遭遇の敵が上下移動を含む経路で操作地点へ行って引く経路（#327）。</summary>
+    /// <summary>レバーの操作と、許可された味方が上下移動を経てレバーを引く動作（#327）。</summary>
     public sealed partial class EncounterCombat3DPlayTests
     {
         private const float k_UpperHeight = 0.625f;
@@ -65,7 +65,7 @@ namespace Game.Tests.PlayMode
             var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
             var enemy = Actor("Enemy", Vector3.forward * 7f, CharacterBelong.Enemy, CharacterFeature.Minion);
             var lever = Lever("Lever", Vector3.right * 5f, Vector3.right * 5f, Barrel("Barrel", new Vector3(0.5f, 0.55f, 7f)));
-            Set(lever, "aiOperators", CharacterBelong.Ally);
+            Set(lever, "allowAllyAI", true);
             var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
             Set(encounter, "knight", knight);
             Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
@@ -122,9 +122,11 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Lever_EnemyRallyOverridesLeverUntilOrderIsReleased()
+        public IEnumerator Lever_EnemyNeverReservesExplosiveLeverEvenAfterOrderIsReleased()
         {
-            var (_, fighter, _, _, lever, encounter) = LeverStage();
+            var (_, fighter, _, barrel, lever, encounter) = LeverStage(enemyOperator: true);
+            Set(lever, "operationPoint", At("Enemy handle", fighter.transform.position));
+            Set(lever, "singleUse", true);
             var commander = Actor("Commander", new Vector3(-2f, .04f, -2.8f), CharacterBelong.Enemy, CharacterFeature.Boss);
             Set(encounter, "enemyCommander", commander);
             Assert.IsTrue(encounter.Register(Member(commander, 0)));
@@ -138,7 +140,11 @@ namespace Game.Tests.PlayMode
             }
             Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
             for (int i = 0; i < 50 && reservations.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.AreEqual(1, reservations.Count, fighter.name);
+            Assert.AreEqual(0, reservations.Count, fighter.name);
+            Assert.IsFalse(lever.HasBeenPulled);
+            Assert.IsFalse(barrel.HasDetonated);
+            Assert.IsFalse(lever.TryPull(fighter, requireOperationPoint: false));
+            Assert.Zero(lever.PullCount);
         }
 
         [UnityTest]
@@ -170,7 +176,7 @@ namespace Game.Tests.PlayMode
             Set(stage.lever, "operationPoint", At("Near handle", new Vector3(-3.45f, 0f, -3f)));
             if (!friendly) { stage.knight.transform.position = new Vector3(-3.45f, 0.04f, 0f); }
             CharacterActor3D mover = Actor("First mover", new Vector3(-2.6f, 0.04f, friendly ? 1.55f : 1.75f),
-                friendly ? CharacterBelong.Enemy : CharacterBelong.Ally, CharacterFeature.Minion);
+                friendly ? CharacterBelong.Ally : CharacterBelong.Enemy, CharacterFeature.Minion);
             EncounterCombatant3D first = Member(mover, -10);
             Set(mover.Motor, "moveSpeed", 12f);
             Set(first, "home", At("Move across edge", new Vector3(-2.6f, 0f, friendly ? 3.6f : -1f)));
@@ -201,7 +207,7 @@ namespace Game.Tests.PlayMode
             Set(stage.lever, "trapWaitSeconds", 0.3f);
             if (result == TrapResult.Timeout) { Set(stage.fighter.Motor, "moveSpeed", 0.1f); }
             CharacterActor3D ally = Actor("Friendly", new Vector3(-2.4f, 0.04f, 2.65f),
-                CharacterBelong.Enemy, CharacterFeature.Minion);
+                CharacterBelong.Ally, CharacterFeature.Minion);
             Physics.SyncTransforms();
             var reservations = Field<Dictionary<ActorRef, Lever3D>>(stage.encounter, "_reservedLevers");
             for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
@@ -225,7 +231,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Lever_WhenOnlyOpponentIsInBlast_EnemyJumpsToUpperOperationPointAndPulls()
+        public IEnumerator Lever_WhenOnlyOpponentIsInBlast_AllyJumpsToUpperOperationPointAndPulls()
         {
             (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel, Lever3D lever,
                 EncounterCombat3D encounter) = LeverStage();
@@ -249,12 +255,12 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Lever_WhenAnAllyOfTheOperatorIsInBlast_EnemyDoesNotPull()
+        public IEnumerator Lever_WhenAnAllyOfTheOperatorIsInBlast_AllyDoesNotPull()
         {
             (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider _, ExplosiveProp3D barrel, Lever3D lever,
                 EncounterCombat3D _) = LeverStage();
             // 遭遇に参加していない同じ陣営の個体も、巻き込むなら引かない。
-            Actor("Bystander", new Vector3(-2.5f, 0.04f, 2.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            Actor("Bystander", new Vector3(-2.5f, 0.04f, 2.8f), CharacterBelong.Ally, CharacterFeature.Minion);
 
             for (int step = 0; step < 150; step++)
             {
@@ -324,7 +330,7 @@ namespace Game.Tests.PlayMode
                 | System.Reflection.BindingFlags.NonPublic).GetValue(target);
 
         private (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel,
-            Lever3D lever, EncounterCombat3D encounter) LeverStage()
+            Lever3D lever, EncounterCombat3D encounter) LeverStage(bool enemyOperator = false)
         {
             Surface("Lower bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4f, 0.5f, 8f), Quaternion.identity);
             BoxCollider upperBank = Surface("Upper bank", new Vector3(2.75f, k_UpperHeight - 0.25f, 0f),
@@ -332,15 +338,19 @@ namespace Game.Tests.PlayMode
             Transform takeoff = At("Lower takeoff", new Vector3(-1.25f, 0f, 0f));
             Transform landing = At("Upper landing", new Vector3(1.25f, k_UpperHeight, 0f));
 
-            // 騎士は下段の奥の樽の横にいて、敵の攻撃範囲の外にいる。
-            CharacterActor3D knight = Actor("Knight", new Vector3(-3.45f, 0.04f, 3.4f), CharacterBelong.Ally, CharacterFeature.Player);
-            CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, -3f), CharacterBelong.Enemy, CharacterFeature.Minion);
-            knight.gameObject.layer = LayerMask.NameToLayer("Player");
-            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            // 下段の樽の横に操作役の相手を置く。攻撃の間合いの外から始める。
+            var targetFaction = enemyOperator ? CharacterBelong.Ally : CharacterBelong.Enemy;
+            var operatorFaction = enemyOperator ? CharacterBelong.Enemy : CharacterBelong.Ally;
+            CharacterActor3D knight = Actor("Target", new Vector3(-3.45f, 0.04f, 3.4f), targetFaction,
+                enemyOperator ? CharacterFeature.Player : CharacterFeature.Minion);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, -3f), operatorFaction, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer(enemyOperator ? "Player" : "Enemy");
+            fighter.gameObject.layer = LayerMask.NameToLayer(enemyOperator ? "Enemy" : "Companion");
             Set(fighter.Motor, "moveSpeed", 6f);
             ExplosiveProp3D barrel = Barrel("Barrel", new Vector3(-2.6f, 0.55f, 3.4f));
             Lever3D lever = Lever("Upper lever", new Vector3(3.2f, k_UpperHeight, 0f), new Vector3(3f, k_UpperHeight, 0f), barrel);
 
+            Set(lever, "allowAllyAI", true);
             LayerMask ground = LayerMask.GetMask("Ground");
             EncounterCombat3D encounter = new GameObject("Lever encounter").AddComponent<EncounterCombat3D>();
             Set(encounter, "knight", knight);

@@ -8161,9 +8161,29 @@ MonoBehaviour:
   phaseAddCombat: {fileID: 0}
   boss: {fileID: 1384003187}
   bossId: long-sentinel-11
+  phaseAttacks:
+  - attack: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
+    range: 1.15
+  - attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
+    range: 7
   phases:
   - phaseName: "\u8FFD\u6483"
-    modes: []
+    modes:
+    - modeName: 近い敵を追撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.25, y: 0.4}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.7
@@ -8171,7 +8191,22 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u5148\u9663"
-    modes: []
+    modes:
+    - modeName: 直前の攻撃者を狙撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 6
+        isDescending: 1
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.15, y: 0.25}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: e35e01208ee74eed9753521217a7546a
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.3
@@ -8179,7 +8214,30 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u7DCF\u653B\u6483"
-    modes: []
+    modes:
+    - modeName: 脅威の高い敵に距離で応戦
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 7
+        isDescending: 1
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.08, y: 0.15}
+      actionRules:
+      - conditions:
+        - conditionType: 6
+          compareOp: 1
+          operandA: 1
+        actionIndex: 1
+        probability: 100
+      actions:
+      - execType: 0
+        actionDefinitionId: e35e01208ee74eed9753521217a7546a
+      - execType: 0
+        actionDefinitionId: b2d87ded688c2040181a36553e7e91c4
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0

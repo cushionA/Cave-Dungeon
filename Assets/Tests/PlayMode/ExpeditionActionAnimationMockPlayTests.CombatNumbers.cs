@@ -239,7 +239,6 @@ namespace Game.Tests.PlayMode
                         var shared = new ElementalStatus { slash = 15, pierce = weapon == k_CrossbowId ? 12 : 0, fire = fire };
                         Assert.AreEqual(shared, GameManager.Data.GetCombatStats(hash).attack);
                         yield return Strike(weapon, weapon == k_CrossbowId ? new ElementalStatus { pierce = 20 } : shared);
-                        Assert.IsNull(_loadout.ResolveSpellAttack());
                     }
                 }
             }
@@ -386,7 +385,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Catalyst_FallenMarkFiresThroughDeathPositionWithoutSeekingAnotherEnemy()
+        public IEnumerator WeaponMagic_FallenMarkFiresThroughDeathPositionWithoutSeekingAnotherEnemy()
         {
             Vector3 start = _knight.transform.position;
             CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
@@ -428,13 +427,13 @@ namespace Game.Tests.PlayMode
         private AttackInfo EquipTestHeavy(int id)
         {
             const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            PlayerCombatLoadout3D.WeaponOption weapon = _loadout.FindWeapon(k_CatalystSword);
+            PlayerCombatLoadout3D.WeaponOption weapon = _loadout.FindWeapon(k_LightwaveSword);
             _testGear = Object.Instantiate(weapon.Equipment);
             WeaponActions moves = _testGear.ResolveWeaponActions(null);
             moves.heavy = _loadout.FindSpell(id).Attack;
             typeof(EquipmentDefinition).GetField("_weaponActions", fields).SetValue(_testGear, moves);
             typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment", fields).SetValue(weapon, _testGear);
-            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_LightwaveSword));
             return moves.heavy;
         }
 

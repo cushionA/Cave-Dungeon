@@ -88,7 +88,8 @@ namespace Game.Runtime
                 || !prop.TryGetBlast(out _, out _)
                 || !GameManager.TryGetTargetSpatial(selection.Enemy, out _, out ActorMotion3D enemyMotion, out ActorBody3D enemyBody)
                 || !GameManager.Spatial.Scenes.TryGetScene(enemyMotion.sceneSlot, out Scene enemyScene, out _)
-                || enemyScene != selection.Scene
+                || (enemyScene != selection.Scene
+                    && GameManager.LevelStreaming?.IsLoadedAreaOf(enemyScene, selection.Scene, requireActive: true) != true)
                 || !AttackTargetRules.CanAffect(selection.Owner, context.Belong, selection.Enemy,
                     GameManager.Data.GetFlags(selection.Enemy.Hash).Belong, AttackTargetRelation.Hostile)) { return false; }
 

@@ -2,6 +2,8 @@
 
 [連撃と強攻撃 #429](https://github.com/cushionA/Cave-Dungeon/issues/429) と [装備と能力値 #434](https://github.com/cushionA/Cave-Dungeon/issues/434) の確認用。Unity 6000.7.0f1 の PlayMode で [ExpeditionMock3DScene](../../Assets/Scenes/ExpeditionMock3DScene.unity) を起動する。[ExpeditionDamage_ の3テスト](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs) で騎士と戦闘準備の画面を使い、シーンに防御値などを固定した試験用の敵を追加する。自動更新を止めて行動時間を手動で進め、各テスト内では同じ相手に正面から当てる。再計測時は Editor ログの `[ExpeditionDamage]` を抽出する。
 
+以下は旧仕様で計測した記録。表中の「触媒剣」は現在の「光波剣」（4204）。現在の魔法は[武器スキルの構え](MagicSystem.md#騎士の武器と詠唱)から使う。
+
 ## 剣の各段と固有技
 
 騎士の剣、探索のコア、試作盾を装備。敵の防御は斬撃5、打撃2、刺突4、炎3、他0。正面でガード中の敵はカット率とガード強度が0。ガード削りは敵のスタミナ減少で測る。開始時の中心間距離は通常2.7 m、盾技は1.6 m、踏み込み斬りは3.4 m。踏み込みは攻撃開始から硬直開始までの前進距離を0.1 m単位で示す。テストの許容差は0.03 m。硬直は回復フェーズ終了時刻の前後1 msで行動が終了することを確かめる。

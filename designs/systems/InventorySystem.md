@@ -36,7 +36,7 @@ public enum ItemCategory : byte
     Shield,         // 盾 → ShieldData
     Core,           // コア → CoreData
     Consumable,     // 使用アイテム → ConsumableDefinition（ショートカットに登録可能）
-    PlayerMagic,    // プレイヤーの魔法 → MagicData（習得型、インベントリ管理）
+    PlayerMagic,    // 旧セーブの騎士の魔法IDを保持する区分
     CompanionMagic, // NPCの魔法 → MagicData（仲間が使用、連携スロットにセット可能）
     Material,       // 素材（売却・交換用）
     KeyItem,        // 鍵アイテム（ストーリー進行、売却不可）
@@ -58,7 +58,7 @@ public enum ItemCategory : byte
 | Shield | 不可(各1) | 不可 | 装備 | ShieldDataで定義 |
 | Core | 不可(各1) | 不可 | 装備 | CoreDataで定義 |
 | Consumable | 可（最大数は定義ごと） | 可 | 使用モーションから効果を発揮 | ベルトショートカットに登録可能 |
-| PlayerMagic | 不可(各1) | 不可 | 旧セーブの魔法枠を復元 | 現在の攻撃は触媒武器とコアで選択 |
+| PlayerMagic | 不可(各1) | 不可 | 旧セーブの魔法枠を復元 | 現在の攻撃は武器とコアで選択 |
 | CompanionMagic | 不可(各1) | 不可 | セット(連携スロット) | 仲間用。連携ボタンで発動 |
 | Material | 可(最大999) | 可 | 不可 | 売却・交換・装備強化素材 |
 | KeyItem | 不可(各1) | 不可 | 自動/特殊 | 通常枠の対象外。特定場所で自動使用、手動廃棄不可 |
@@ -66,7 +66,7 @@ public enum ItemCategory : byte
 
 ### ベルトショートカット
 現在の3D消耗品ベルトは4枠。「消耗品」ボタンで登録画面を開く。Esc／ゲームパッドのStartではポーズ画面を開き、そこから登録画面へ進める（ポーズ中は登録だけで、使うことはできない）。所持している消耗品を登録し、全枠を順に切り替えられる。登録と切り替えで所持数は変わらない。使い切った枠も登録を保持し、補充するとその枠から再び使用できる。所持数、登録、選択枠はゲームのセーブスロットに保存する。
-遠征で使う魔法は[触媒武器とコア](MagicSystem.md#騎士の触媒と詠唱)で決まる。旧セーブの魔法枠は読み込み用に残す。
+遠征で使う魔法は[武器とコア](MagicSystem.md#騎士の武器と詠唱)で決まる。旧セーブの魔法枠は読み込み用に残す。
 
 消耗品の登録は `ConsumableBelt.TryAssign(slot, itemId)`、選択は `TrySelect(slot)` または `Next()`／`Prev()`、登録解除は `TryClear(slot)` を使う。現在の枠に登録されたIDは `ActiveItemId` で取得する。
 

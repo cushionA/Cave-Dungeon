@@ -11,7 +11,7 @@ namespace Game.Runtime
         private const float k_LeverRetryDelay = 1f;
         private const float k_LeverTimeout = 8f;
 
-        [SerializeField, Tooltip("遭遇の個体が操作地点まで行って引けるレバー。最大12個。爆発物をつないだものだけを使う。")]
+        [SerializeField, Tooltip("味方が操作地点まで行って引けるレバー。最大12個。爆発物をつないだものだけを使う。")]
         private Lever3D[] levers;
 
         private readonly Dictionary<Lever3D, ActorRef> _leverOperators = new();
@@ -44,7 +44,7 @@ namespace Game.Runtime
             move = Vector3.zero;
             jumpPressed = false;
             ActorRef owner = actor.Actor;
-            if (!HasLevers || _approachRoutes == null || actions.IsPrimaryExecuting(owner.Hash)
+            if (!HasLevers || faction != CharacterBelong.Ally || _approachRoutes == null || actions.IsPrimaryExecuting(owner.Hash)
                 || _orders.ContainsKey(faction) || actor.Motor.IsGuarding
                 || (_leverRetryAt.TryGetValue(owner, out float retryAt) && Time.fixedTime < retryAt)
                 || CanAttackNow(member, actor, owner)) { return false; }
@@ -110,7 +110,7 @@ namespace Game.Runtime
             for (int i = 0; i < Mathf.Min(levers.Length, k_MaxLevers); i++)
             {
                 Lever3D lever = levers[i];
-                if (lever == null || !lever.IsReady || lever.gameObject.scene != gameObject.scene || !lever.AllowsAI(faction)
+                if (lever == null || !lever.IsReady || lever.gameObject.scene != gameObject.scene || !lever.AllowsAllyAI
                     || (_leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved != owner && IsLeverOperator(reserved, lever))
                     || AssessTrap(lever, faction, owner, atHandle: false) == TrapState.Abandon) { continue; }
                 float distance = (lever.OperationPosition - actor.Motor.FeetPosition).sqrMagnitude;

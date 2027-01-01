@@ -58,6 +58,8 @@ namespace Game.Runtime
         internal OrdinaryEnemySpawner3D.WorldState OrdinaryEnemySpawns { get; private set; }
         public GameLoop Loop => _loop;
         public static SoACharaDataDic Data => Instance != null ? Instance._core.Data : null;
+        private AIManager3D _ai;
+        internal static AIManager3D AI => Instance != null ? Instance._ai : null;
         public static GameEvents Events => Instance != null ? Instance._core.Events : null;
         public static StatusEffectSystem StatusEffects => Instance != null ? Instance._core.StatusEffects : null;
         public static EquipmentStore Equipment => Instance != null ? Instance._core.Equipment : null;
@@ -185,6 +187,7 @@ namespace Game.Runtime
                 return _core.Actors.IsCurrent(owner) && _core.Data.GetManaged(owner.Hash) is CharacterActor3D knight
                     && knight != null && knight.Definition != null ? knight.Definition.statCaps : null;
             });
+            _ai = new AIManager3D(_core.Events, _core.Saves);
             OrdinaryEnemySpawns = new OrdinaryEnemySpawner3D.WorldState(_core.Saves, _core.Events);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
@@ -364,6 +367,8 @@ namespace Game.Runtime
             {
                 if (actor.Body != null) { _characterBodyRefs3D[actor.Body] = reference; }
                 _spatialSampler.Sample(actor, reference);
+                if (actor.TryGetComponent(out EncounterCombatant3D fighter)) { _ai.Register(reference, fighter.CustomTactics); }
+                else if (actor.TryGetComponent(out ProximityAttack3D sentry)) { _ai.Register(reference, sentry.CustomTactics); }
             }
             WarnIfCapacityUsageHigh();
             return result;
@@ -508,6 +513,7 @@ namespace Game.Runtime
                 AttackPresentation3D.ClearAll();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
+                _ai?.Dispose();
                 OrdinaryEnemySpawns?.Dispose();
                 _core?.Dispose();
                 _characterBodyRefs3D.Clear();

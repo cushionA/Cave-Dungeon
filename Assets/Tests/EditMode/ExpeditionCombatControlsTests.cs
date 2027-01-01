@@ -9,7 +9,23 @@ namespace Game.Tests.EditMode
     public sealed class ExpeditionCombatControlsTests
     {
         [Test]
-        public void Catalyst_CastingUsesHeavyInsteadOfADedicatedAction()
+        public void WeaponActions_OnlyWeaponDefinesHeavyAttack()
+        {
+            const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            Assert.IsNull(typeof(Game.Core.EquipmentDefinition).GetField("_isCatalyst", fields));
+            Assert.IsNull(typeof(Game.Runtime.PlayerCharacterInput3D).GetField("skill3D", fields));
+        }
+
+        [Test]
+        public void Lever_OnlyAlliesCanBeEnabled()
+        {
+            const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            Assert.IsNull(typeof(Game.Runtime.Lever3D).GetField("aiOperators", fields));
+            Assert.AreEqual(typeof(bool), typeof(Game.Runtime.Lever3D).GetField("allowAllyAI", fields)?.FieldType);
+        }
+
+        [Test]
+        public void WeaponActions_UseHeavyInsteadOfADedicatedAction()
         {
             JObject asset = JObject.Parse(File.ReadAllText("Assets/InputSystem_Actions.inputactions"));
             JToken map = asset["maps"].Single(m => (string)m["name"] == "Player");

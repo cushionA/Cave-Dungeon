@@ -70,8 +70,8 @@ namespace Game.Tests.PlayMode
             => CheckEmberFollowUps(k_SwordId);
 
         [UnityTest]
-        public IEnumerator Catalyst_StowingShieldRestoresCoreArtAndItsHeavyFollowUpBeforeMagic()
-            => CheckEmberFollowUps(k_CatalystSword);
+        public IEnumerator WeaponMagic_StowingShieldRestoresCoreArtAndItsHeavyFollowUpBeforeMagic()
+            => CheckEmberFollowUps(k_LightwaveSword);
 
         private IEnumerator CheckEmberFollowUps(int weapon)
         {

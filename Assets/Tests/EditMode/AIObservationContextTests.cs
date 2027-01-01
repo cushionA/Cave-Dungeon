@@ -7,6 +7,89 @@ namespace Game.Tests.EditMode
     public class AIObservationContextTests
     {
         [Test]
+        public void ObservedPolicy_FinalSentinelCountersRepeatedHitsThenReturnsToThreat()
+        {
+            var room = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(
+                "Assets/Scenes/LongExpedition/Reach72.unity");
+            try
+            {
+                var battle = System.Array.Find(room.GetRootGameObjects(),
+                    root => root.GetComponentInChildren<Game.Runtime.BossEncounter3D>(true) != null)
+                    .GetComponentInChildren<Game.Runtime.BossEncounter3D>(true);
+                using var serialized = new UnityEditor.SerializedObject(battle);
+                var phase = (BossPhaseData)serialized.FindProperty("phases").GetArrayElementAtIndex(2).boxedValue;
+                var policy = new AIObservedActionPolicy(phase.modes, phase.modeTransitionRules);
+                var observation = new AIObservationContext();
+                var owner = new ActorRef(1, 1);
+                var threat = new ActorRef(2, 1);
+                var recent = new ActorRef(3, 1);
+                var log = new AIEventLog();
+                log.Reset(owner);
+                log.SetInterest(AIEventKinds.InterestOf(phase.modes, phase.modeTransitionRules));
+                var chance = AIRuleChance.ForOwner(owner.Hash);
+                void Decide(int tick, ActorRef expected, int mode, int slot)
+                {
+                    observation.BeginSnapshot(tick, tick);
+                    observation.AddActor(Actor(1, 1, CharacterBelong.Enemy, Vector2.zero));
+                    observation.AddActor(Actor(2, 1, CharacterBelong.Ally, Vector2.right * 4f));
+                    observation.AddActor(Actor(3, 1, CharacterBelong.Ally, Vector2.left));
+                    observation.SetDamageScoresAvailable();
+                    observation.RecordDamageScore(owner, threat, 30f);
+                    observation.RecordLastAttacker(owner, recent);
+                    observation.SetEventLog(log);
+                    Assert.IsTrue(policy.TryDecide(observation, owner, threat, true, chance, out var target, out var action));
+                    Assert.AreEqual(mode, policy.CurrentModeIndex);
+                    Assert.AreEqual(expected, target);
+                    Assert.AreEqual(phase.modes[mode].actions[slot].actionDefinitionId, action.actionDefinitionId);
+                }
+                Assert.IsTrue(log.Record(new AIEvent { kind = AIEventKind.DamageTaken, time = 1 }));
+                Decide(1, threat, 0, 0);
+                Assert.IsTrue(log.Record(new AIEvent { kind = AIEventKind.DamageTaken, time = 2 }));
+                Decide(2, recent, 1, 1);
+                Decide(5, recent, 1, 1);
+                Decide(6, threat, 0, 0);
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(room); }
+        }
+
+        [Test]
+        public void ObservedPolicy_UsesSelectedAttackersDistanceAndRejectsReusedHash()
+        {
+            var owner = new ActorRef(1, 1);
+            var nearest = new ActorRef(2, 1);
+            var attacker = new ActorRef(3, 1);
+            var observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(Actor(1, 1, CharacterBelong.Enemy, Vector2.zero));
+            observation.AddActor(Actor(2, 1, CharacterBelong.Ally, Vector2.right));
+            observation.AddActor(Actor(3, 1, CharacterBelong.Ally, Vector2.right * 4f));
+            observation.RecordLastAttacker(owner, attacker);
+            var policy = new AIObservedActionPolicy(new AIMode
+            {
+                targetRules = new[] { new AIRule { probability = 100 } },
+                targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.LastAttacker, isDescending = true } },
+                actions = new[] { new ActionSlot { actionDefinitionId = "shot" }, new ActionSlot { actionDefinitionId = "burst" } },
+                actionRules = new[] { new AIRule
+                {
+                    actionIndex = 1, probability = 100,
+                    conditions = new[] { new AICondition { conditionType = AIConditionType.Distance,
+                        compareOp = CompareOp.LessEqual, operandA = 1 } },
+                } },
+            });
+            var chance = AIRuleChance.ForOwner(owner.Hash);
+            Assert.IsTrue(policy.TryDecide(observation, owner, nearest, true, chance, out ActorRef target, out ActionSlot action));
+            Assert.AreEqual(attacker, target);
+            Assert.AreEqual("shot", action.actionDefinitionId);
+
+            observation.BeginSnapshot(2, 1f);
+            observation.AddActor(Actor(1, 1, CharacterBelong.Enemy, Vector2.zero));
+            observation.AddActor(Actor(3, 2, CharacterBelong.Ally, Vector2.right));
+            observation.RecordLastAttacker(owner, attacker);
+            Assert.IsTrue(policy.TryDecide(observation, owner, attacker, true, chance, out target, out action));
+            Assert.IsFalse(target.IsValid);
+        }
+
+        [Test]
         public void CharacterElements_LegacyFieldsStaySerializedAndPointAuthorsToTheActiveSettings()
         {
             Game.Core.CharacterInfo enemy = ScriptableObject.CreateInstance<Game.Core.CharacterInfo>();

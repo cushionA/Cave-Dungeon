@@ -12505,9 +12505,27 @@ MonoBehaviour:
   phaseAddCombat: {fileID: 0}
   boss: {fileID: 1009266074}
   bossId: long-sentinel-05
+  phaseAttacks:
+  - attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
+    range: 7
   phases:
   - phaseName: "\u8FFD\u6483"
-    modes: []
+    modes:
+    - modeName: 近い敵を追撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.25, y: 0.4}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.5
@@ -12515,7 +12533,22 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u5897\u63F4"
-    modes: []
+    modes:
+    - modeName: 直前の攻撃者を狙撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 6
+        isDescending: 1
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.15, y: 0.25}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: e35e01208ee74eed9753521217a7546a
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0

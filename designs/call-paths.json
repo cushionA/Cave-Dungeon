@@ -2198,8 +2198,13 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ResolveHeavy",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.ResolveSpellAttack",
+          "symbol": "PlayerCombatLoadout3D.ResolveWeaponActions",
           "kind": "read"
         },
         {
@@ -2246,41 +2251,34 @@
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.Spawn",
           "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.ResolveHeavy / ResolveCastingModifiers",
-          "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。触媒武器の強攻撃から行動を開始する。詠唱後に発射し、MP、命中、回復、対象の世代や遮蔽を検証した。",
+      "notes": "武器とコアの技が消費MP、詠唱時間、回復量と効果時間を決める。旧セーブの魔法枠を変更しても武器の入力予約は変わらない。 Unity 6000.7.0f1（Linux）の PlayMode.rGGBQCGt で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "f1184064e9795977f937a318cc585b3d149939ac401ac6794d7107ca063eb4a5",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "713320c8ae8269ec06bf770c38cb774c03e642a8233c52de2b82c2144d9121c7",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "6dbdc129d587113ab8980bbce4216e120ef33cd4b5846fbe1eda54cccb0da22b",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "0589aeb4f8c51ab924048f0bfcbda3b814262950523d8e33054b3975a66862fc",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "d711804bad9331de592e1c41b03b18f6e36b8f9a3bd19ce92d25fc8c39083a65",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "085deb06d328aa66a204f286ae336891691d340298e6e874562364ba03262dc0",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9290995fcd02bf349325b610bd91544b35deb1ffbd32d6b9d50ebb978bc7faef",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f10a8865cb88fd0c8f43a628492f6d3dc7798ca4ef534d200bf5ed09d9d39a0a",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "561370f8ae0d9a31cc752e1b945c4d05ac078d844afcb53038085eb119912a65",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "48d10a1805fdab2f19623b5a7dd91d18c64679cb24fc25459f5741169cfd1844",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6567bee2f9b81099e559d245c188df487723722d239d09ae97037f580735de77",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "5358f8e8fec10b33b68f0897b5833262d0fd3d8c0c9af3f5900fa8bdc6284c76",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs": "908e794d91f7109e443703d0708b0ef60c978977bbabc1d7159e935125669113",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "5b69b02bfe5d1fb32f549266e668666600ff5ce727a5357e01ed7ea1f4bbc0cd",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
       }
     }
@@ -3113,7 +3111,7 @@
         "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectSword.wav": "a1d6169b9e1e3ca53b29ce38598e7ef7aa68f921b72d9965051aa31b85bc172a",
         "Assets/MyAsset/Data/PLACEHOLDER_CombatHurt.wav": "34ed6e7b19f30788344484e45b31318b3e1c7f2b0dcfbebcdfc210cefaa9b2de",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset": "338a512829312d5e873cd4e7778d05bf80272870fe60347ee2d1cdbdee52f20b",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset": "675c8ffffcf163826cfe0a8f8e84b0e713720f58465572832bc39785e0fe39d4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset": "675c8ffffcf163826cfe0a8f8e84b0e713720f58465572832bc39785e0fe39d4",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset": "c04f5d522a32a017e6a2edcd96ebd3160ba08aa771b35eadfcc7a03f6489fd19",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset": "d0be9c42aeacd50819ef60651c66e32577f159b7c22c944aa740ed41ac64109b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset": "9120c3854294f3a24720d3bd1d2fc5195b43815e32d52baf8f6e7e6739672437",
@@ -10436,7 +10434,7 @@
         "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs"
       ],
       "notes": "Unity 6000.7.0f1、Linux。G／△短押しで持ち方を切り替え、0.35秒以上押して離すと別の武器枠を選ぶ。もう一方が空の場合は変更しない。盾の選択を残して補正・重量・フラグ・命中時効果と表示を一時停止し、片手に戻しても累積しない。武器変更、ロード、再登録、行動中の拒否、コア解除も検証。両手持ちで選んだ盾をロードや無効化で外す際、旧盾の最大HP補正で現在HPが減らないことも確認。\n#462 持ち替え単独は SetGripMode を使う。武器変更・ロードでは握りと装備を ApplyLoadout でまとめ、選択盾と最終上限を反映する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 33件、PlayMode.nelrd7iZ 123件）。\n今回の持ち方・武器枠の操作は Unity 6000.7.0f1（Linux）の PlayMode.cOBT8Yiy で確認。従来の筋力計算と装備保存の記録は上記の検証による。",
@@ -10451,7 +10449,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0d09a95df64f4c4f99036872d5117616cbdce5de89a42e4f621db4af81dec706",
         "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "ca68492024e88d2fa22b35d41339ea97f3e6b83657dfdfd757d10ccf7fdd4e56",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "d011105b93fdea42bc50cb03f51e09fd3bc6be6e291262e125423fa654164fb3",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6d471143460ebde8da220856f4de8d1d164fc84c9161ad18221f11d48adb49c3",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6d471143460ebde8da220856f4de8d1d164fc84c9161ad18221f11d48adb49c3",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "1a9cef85a212b1f896f2da5784e289f148e1940fd45732a8a7240b68037e98af",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "ee789c346a4e55afec293d498a24c78f5679d599c1ce79e7ef25d6e9cd0c8511",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "4cf8fc40827c4e6637a05f3ea82aa181283df759fe75e94a34fb275a106ae5bf",
@@ -12364,7 +12362,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "use-scene-gimmick",
-      "title": "3Dの爆発物を攻撃と遭遇AIで起爆し、作者指定の連動先へつなぐ",
+      "title": "騎士や味方の攻撃で爆発物を起爆し、同じシーンの指定先へ連動させる",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -12372,6 +12370,11 @@
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.ResolveMelee3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryStartObservedAttack",
           "kind": "entry"
         },
         {
@@ -12410,27 +12413,18 @@
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D受入範囲は、作者が配置した爆発物の近接・直撃弾による起爆、遭遇AIの単発直進弾による選択、同じシーンの指定先への連動。分岐・合流・循環で各爆発物が一度だけ起爆し、別の物理空間・無効・未接続の参照は連動しないことを照合した。射撃の予備動作中に味方が連動先へ入ると発射を取り消す。独立した3D試作室では、配置した敵射手の発射と連動順、連動先の爆風でのみ騎士のHPが減ることを確認した。詳細は detonate-native-3d-explosive-prop、aim-native-3d-ai-projectile-at-explosive、chain-native-3d-explosive-props、use-authored-native-3d-explosive-chain-room を参照。 2026-12-01、Unity 6000.6.8f1 Play Mode。#158 c934dabc相当の実装と試験で43件、#191 835f6a0相当の配置と試験で10件が成功し、対象ソースSHA-256は一致。実行ID: goal-feature-db-sol-terrain-green/PlayMode.i1G479Nr、goal-feature-db-sol-authored-explosive-chain-prototype/PlayMode.LQYLqsNF。 旧2Dの検証は activate-observed-gimmick、arm-observed-target-contact-plate、lead-observed-pursuer-to-contact-plate、approach-and-operate-observed-2d-gimmick、detonate-2d-prop-with-melee、detonate-2d-prop-with-projectile、aim-ai-projectile-at-observed-explosive に記録する。3Dの接触板・レバー・上下移動を含む操作点や、爆発物以外の装置は別の作者設計で扱う。 #257でAIが選んだ爆発物の世代を発射前と着弾時に照合する。飛翔中に同じ装置が再有効化された場合は、弾が接触しても起爆しない。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 保存互換の修正後も既存の遭遇AIの射撃と装置世代のPlayMode回帰が成功した（PlayMode.mFEN2Ivo）。 配置済みのシスターが爆発物を撃つ試験は shoot-native-3d-explosive-from-companion-tactic を参照。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。",
+      "notes": "騎士の近接・直撃弾、味方の直進弾、分岐・合流・循環での一度だけの起爆を確認。混乱中を含め、敵の近接や射撃では起爆しない。 Unity 6000.7.0f1（Linux）で確認。8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
       "verification_hashes": {
-        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
-        "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "01e26b0b615219caf17991f67ccca73c03121ef064012bf3fab845c3ef028f2e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "75b4ede1059ddbf71b340f62e49ee9ef5f65c4c2b961ff5823add91bcfed9c50",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity.meta": "3c807916f56397f3b752a4566e25f4d1f1df1c0b27ff699f583b826ee2bcd20f",
-        "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs.meta": "5bc9fd7257cb643ec928b5c4c2a2b7bf407e7389e3a20e5c08dc1a27aad128e7",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "be5a35508a5c0fe65e49ca1e68a6d43dc4c86280dafffcd00e27ed2f7e283820",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "078b39c8c25a9bcdd0fb87aea67fc324e3396384881d95c05593b703f59c18fc",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "11883b99a1849d85c517893497b27c18fa03367f401ea5342eb06a17cd1c2e2d",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "5cba40916a743186f9d01fb77a05603d7db5586fb5c35f2543ef20e890156697"
       }
     }
   },
@@ -12438,7 +12432,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "operate-lever-from-player-and-encounter-ai",
-      "title": "騎士は調べるボタンで、遭遇の敵は上下移動を含む経路で操作地点へ行ってレバーを引く",
+      "title": "騎士は調べる操作で、許可された味方は経路をたどってレバーを引く",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -12461,6 +12455,11 @@
         {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
           "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs",
+          "symbol": "EncounterCombat3D.DriveLever",
           "kind": "call"
         },
         {
@@ -12495,18 +12494,18 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。レバーの操作可否と長押し開始時の対象を案内に反映。騎士とAIの操作、退場・再読込、初回だけの効果を検証。",
+      "notes": "操作を許可した味方だけがレバーを予約できる。敵は騎士や味方の操作機会を消費しない。 Unity 6000.7.0f1（Linux）の EditMode.0ElAhNGQ と PlayMode.UMTAJYir で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/World/LeverUseLogic.cs": "49f8c571aee75ae65fe3feaf4d41c48af585d09d666d69f6d2ae470ca3420331",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "54526c9b75d7447b16f9a2834d075e5db47f1cd28ade98f21cb6faf66f8bde03",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "d6cec9966bbc770214e10de92895a97be0a38e37d6d3de5be52d69b7a39faa8f",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "f7f0d2d016bbfd37e26da4c044fa53bbcafe45547911867503bc44f08965a0ea",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "01e26b0b615219caf17991f67ccca73c03121ef064012bf3fab845c3ef028f2e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "6a54dd0660831ae40464d8e975fb3b93b7ef9a946f0cc8778b8165158a858b53",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "4b33dcb1b2c0da382dd894df4e6c3ead539c44ed6f2ca3f34fe0b9afb053496e",
-        "Assets/MyAsset/Runtime/World/Lever3D.cs": "e690dc64043efdce8a75552c0c3adf622aa37967d60722ef7b70d431faf7f756",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
         "Assets/Tests/EditMode/LeverUseLogicTests.cs": "63608477fa059e50535190c8e21e6b353f37b3f5ed8f0f2aa01a47b341fdb2d3",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "18edae461227f1cb120de49d1dbca968519f55ec9d4f94b8d05703e6b32f033e",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "689f28110bfef807b397731b1af94111b572ae0cacafde549e789f1d8b3afd58"
       }
@@ -12719,7 +12718,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "use-authored-native-3d-explosive-chain-room",
-      "title": "試作室の敵射手が起点を撃って配置済みの爆発物を連動させる",
+      "title": "試作室の敵射手が騎士を狙い、起点と連動先の火薬が残る",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -12731,52 +12730,36 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.TryShootExplosive",
+          "symbol": "EncounterCombat3D.TryStartObservedAttack",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs",
-          "symbol": "EncounterExplosiveAim3D.TrySelect",
-          "kind": "read"
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs",
-          "symbol": "GameActionRuntime.ReleaseExplosiveShot3D",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3DWithoutDetonation",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.TryDetonateContact",
           "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
-          "symbol": "ExplosiveProp3D.TryDetonate",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
-          "symbol": "DamageReceiver.ReceiveExplosionDamage3D",
-          "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 #257のシスター用区画を追加した3D試作室で、既存の敵射手の連動と発射後に騎士が爆風外へ移動する回帰が成功した（PlayMode.issue257-normalized）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 3件成功。",
+      "notes": "騎士が静止していても、発射後に移動しても、敵射手の攻撃ではどちらの火薬も起爆しない。同室のシスター用の試験では、指定した爆発物を撃つ戦術が有効。 Unity 6000.7.0f1（Linux）で確認。8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
       "verification_hashes": {
-        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
-        "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "75b4ede1059ddbf71b340f62e49ee9ef5f65c4c2b961ff5823add91bcfed9c50",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "c5c700e961ed29ddd9cf1c1418c7e327dd6befe6ea21a7c392298b645146b723",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832"
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "11883b99a1849d85c517893497b27c18fa03367f401ea5342eb06a17cd1c2e2d"
       }
     }
   },
@@ -13872,7 +13855,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.ResolveHeavy / ResolveCastingModifiers",
+          "symbol": "PlayerCharacterInput3D.ResolveHeavy",
           "kind": "call"
         }
       ],
@@ -13881,19 +13864,19 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。触媒武器の選択魔法はX／RTで照準。カメラロック対象が有効なら最初の印にし、照準中のスティックは印の追加に使う。画面の8方向から最大三体を選び、解放後の発射、解除、射程と遮蔽を検証した。",
+      "notes": "Unity 6000.7.0f1、Linux。武器の強攻撃に設定した追尾弾はX／RTで照準。カメラロック対象が有効なら最初の印にし、照準中のスティックは印の追加に使う。画面の8方向から最大三体を選び、解放後の発射、解除、射程と遮蔽を検証した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "085deb06d328aa66a204f286ae336891691d340298e6e874562364ba03262dc0",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9290995fcd02bf349325b610bd91544b35deb1ffbd32d6b9d50ebb978bc7faef",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "0bbe6f944e131f50b9842978e172e20887485ca4b64f6bc9e755df976bdc9cea",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "845100cbdb66daed590c944646297ee16dface93005bd0217ec3697aa0a2d74d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5782d10e73608b4e4ba22106691c593e727147d763592a397a1d4607fc993a7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "f10a8865cb88fd0c8f43a628492f6d3dc7798ca4ef534d200bf5ed09d9d39a0a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "eae96e6861472a06f46868b8d77795655a7ba27c7ce111e37b8c716f5032ad96",
         "Assets/Tests/EditMode/ScreenDirectionTests.cs": "01ff9b3a526b1fc74c1b587e28bab88c232963b1048bace0e8a462c05c62a723",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "0bb5dbdcddd1f3e30127f6fb0f7d1d4e73df2a4d48e291d56a8f3d03fe431472",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c4a0c445987faab9bb77d03eb4079127ae2a811bd3da8dc37ab1c9fbb91741e6"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "a44a9dc8a19d2c5551d0eb90d7d3e7817ef3c4a5ca46a29e83f132aa59b7f5f9"
       }
     }
   },
@@ -13968,7 +13951,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.ResolveHeavy / ResolveCastingModifiers",
+          "symbol": "PlayerCharacterInput3D.ResolveHeavy",
           "kind": "call"
         }
       ],
@@ -13979,15 +13962,15 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。長押しで照準して画面の8方向から最大三体を追加。離して発射し、マップ切替や無効化で解除。固定触媒武器は強攻撃で追尾弾、Qで固有技を使える。\n2026-12-24 東橋の試遊記録07。手動印の世代ごとに死亡地点を保持する。他の印の追尾、射程外・遮蔽・登録解除による失効を保つ。 Unity 6000.7.0f1、Linux。関連テストは機能単位で24件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。長押しで照準して画面の8方向から最大三体を追加。離して発射し、マップ切替や無効化で解除。検証用の固定武器は強攻撃で追尾弾、武器スキルで剣技を使える。\n2026-12-24 東橋の試遊記録07。手動印の世代ごとに死亡地点を保持する。他の印の追尾、射程外・遮蔽・登録解除による失効を保つ。 Unity 6000.7.0f1、Linux。関連テストは機能単位で24件成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "2ddb9b47828a0ad868b47eda782b878d93e0ece3b8fd3ad380e3b82afbb52d56",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5782d10e73608b4e4ba22106691c593e727147d763592a397a1d4607fc993a7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "78bfcf9ecbbc042e97a3cd2fbfb7778f52ddb86ba95fa939cf6746277248fbc3",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "eae96e6861472a06f46868b8d77795655a7ba27c7ce111e37b8c716f5032ad96",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "0bb5dbdcddd1f3e30127f6fb0f7d1d4e73df2a4d48e291d56a8f3d03fe431472",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c4a0c445987faab9bb77d03eb4079127ae2a811bd3da8dc37ab1c9fbb91741e6",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "a44a9dc8a19d2c5551d0eb90d7d3e7817ef3c4a5ca46a29e83f132aa59b7f5f9",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "10bc916f5d771e17f9ab5cf985d70d65794decfd1190a1572f54c4bf4d75e4ed",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "c7d999a4a580e9342e26ae4ce0cb2097343673cf844276fef5c58c70c8d45026",
@@ -15143,7 +15126,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon / TryEquipCore / TryAssignSpell",
+          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon / TryEquipCore",
           "kind": "call"
         },
         {
@@ -15682,7 +15665,7 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs"
       ],
       "notes": "発動音と命中は技、構えと軌跡は装備の描画に従う。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。 実画面の視認性とスピーカーでの音量は未確認。",
       "verification_hashes": {
@@ -15692,7 +15675,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9d37fc47015a2e727818bface56c22208ae26f5e50a492dd5ba467338f1a1cc0",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "9820dd490e8ccf590c0a671844c26c470ab5105b9c15558e3a9edd8c82f8bdea",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0d09a95df64f4c4f99036872d5117616cbdce5de89a42e4f621db4af81dec706",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6d471143460ebde8da220856f4de8d1d164fc84c9161ad18221f11d48adb49c3",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6d471143460ebde8da220856f4de8d1d164fc84c9161ad18221f11d48adb49c3",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "2d55d8171e75b1877ba6ffe9c46fba3cdd9b249e454687c1fc5408373e3dd4c2"
       }
     }
@@ -16489,14 +16472,14 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "aim-native-3d-ai-projectile-at-explosive",
-      "title": "3D遭遇AIが目撃した敵のそばの爆発物へ直進弾を撃つ",
+      "title": "3D遭遇の味方AIが視認した敵のそばの爆発物へ直進弾を撃つ",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D",
+          "symbol": "EncounterCombat3D.TryStartObservedAttack",
           "kind": "entry"
         },
         {
@@ -16528,16 +16511,14 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs"
       ],
-      "notes": "登録した爆発物、目撃した敵の世代、味方の位置、実弾と同じ最初の接触を使う。弾の半径による遮断や遭遇未登録の味方がいる場合は通常の攻撃へ戻し、受理後の予備動作中に味方が入った場合は発射を中止する。 通常射撃へ戻った弾と、承認した物とは別の爆発物に先に当たる弾では起爆しない。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 11件成功。",
+      "notes": "味方は爆風の安全性、遮蔽と弾半径を確認し、発射前の味方の侵入や発射後の爆発物の世代変更でも誤爆しない。敵の射撃では、登録の有無を問わず火薬が残る。 Unity 6000.7.0f1（Linux）で確認。8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "01e26b0b615219caf17991f67ccca73c03121ef064012bf3fab845c3ef028f2e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "75b4ede1059ddbf71b340f62e49ee9ef5f65c4c2b961ff5823add91bcfed9c50",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "078b39c8c25a9bcdd0fb87aea67fc324e3396384881d95c05593b703f59c18fc"
       }
     }
   },
@@ -17821,7 +17802,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs"
       ],
       "notes": "作者設定のある技は同じ個体による入力解放か最大到達で一度だけ発動する。短押し、最大直前の解放、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。 旧版では上限到達後も入力解放まで保持していた。現在は到達時に自動発動する。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。 盾技と溜め処理を統合した 7104fa6 の実入力から姿勢保持と入力解放を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 7件、PlayMode.IbQaouVV 25件成功。\nUnity 6000.7.0f1（Linux）。剣の強攻撃は予備動作0.3秒と溜め1秒で倍率2.5の一撃を自動で出す。途中で離すと短押しと同じ強攻撃を出す。最大到達時だけ振り抜きと威力を同時に切り替える。ボタンの保持と遅れて届く解放では追加の攻撃が出ない。\n#484 R2を1から0.45に戻すと溜めを保ち、0.30まで戻すとゼロを待たずに通常強を出す。",
       "verification_hashes": {
@@ -17841,7 +17822,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "9a6659189ee3b9585dd62d296e1786c45239eb39366551f691779b290a753dcc",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0a8a0768a32edd7856718692fc3ea420ca9a9d278e8ec022500ef34e36fcac9f",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "126ab9b579a70d733353125d1ffbd0d1ffe256f17a63aea06b5d51e2442aa433",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "51516aebe4dd3bf7f3f354558dba19f78b08ab28b085a1aa02c31c033960201d",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs": "3ab335b880d2269934239b18a55f438b664078ad735b24c80e6e0b8945960d2c",
@@ -20084,7 +20065,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "wait-for-safe-encounter-trap",
-      "title": "爆風範囲から味方が離れるまで待ち、危険な操作を断念する",
+      "title": "味方AIが仲間の退避を待ち、危険な操作を断念する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -20123,13 +20104,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs"
       ],
-      "notes": "TrapDecision_ で味方離脱時の1回の起爆、敵離脱時の断念、期限後に同じ機会で再予約しないことを確認する。同じ固定更新で敵が先に離脱する場合と、味方が先に範囲内へ移動する場合も引かない。",
+      "notes": "味方の操作者が仲間の退避後に一度だけ起爆する。敵の離脱や期限切れで断念し、同じ固定更新内で爆風範囲への出入りがあった場合も再判定する。 Unity 6000.7.0f1（Linux）で確認。8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
-        "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
-        "Assets/MyAsset/Runtime/GameManager.cs": "39dc2e05a72d19325b67075ed2a65b572b0aab8429aa5cf52fa7e248a7dbbc0a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "d6cec9966bbc770214e10de92895a97be0a38e37d6d3de5be52d69b7a39faa8f",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
+        "Assets/MyAsset/Runtime/GameManager.cs": "082f684745b3e460db3eabf53d7f9e21a7717f6b7dfcd413a1a515492432fa13",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "18edae461227f1cb120de49d1dbca968519f55ec9d4f94b8d05703e6b32f033e"
       }
     }
   },
@@ -23354,20 +23335,20 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と触媒の魔法は同じ入力で変更し、固有技は独立のまま使える。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック時の強攻撃も触媒補正を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、操作設定の変更・復元、機器リセット時の取り消しと修飾キーの反映を確認する試験（EditMode 16件、PlayMode 21件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "Unity 6000.7.0f1、Linux。ゲームパッドの短押しと長押しの組を一緒に交換する。古い割当が新しいキーと競合するときは新しい操作を空いたキーに移す。設定を再表示し、初期化、キャンセル、破損時の退避、UIの独立を検証した。強攻撃と武器スキルは個別に変更できる。\n#484 旧設定でロックオンと持ち方変更を同時に移した場合、ロックオンの変更を保持し、持ち方変更と疾走を重複なく割り当てる。読み込みだけでは元の設定を書き換えない。\nキーボードに変更した攻撃とガードでも修飾キーを使える。複数ロック中に修飾キーを離しても強攻撃の消費を維持する。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#594 GamepadRelease_ で同じ機器のリセットと切断時の取り消し、別の機器のリセット後の解放時に一度だけ交換することを確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、操作設定の変更・復元、機器リセット時の取り消しと修飾キーの反映を確認する試験（EditMode 16件、PlayMode 21件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
-        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "294cf20f498f2eff0e836e5eb00a85f5a30d71fec953bc43d3e7a8fe3a58331c",
+        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "59eebb8a5613e01192e3fe079d966a3d265126c103efeb8b07ab7ff3478e9ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "331ea15c588023f55f8a8d66e7dc39665d8b5703116b6f3b67a98185357e4c77",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "8b9dc7369c6fce8237a35ab8af530a63b662f7e82bd21044ca081ad43ee82c4b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
         "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "cdfa7de9d79975739db402b79483b2c8d17d77338bf57e0972d6d66de15a3b88",
-        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf",
+        "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "48d10a1805fdab2f19623b5a7dd91d18c64679cb24fc25459f5741169cfd1844",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "c2a8f2a7df7d4cb684dc1aaad77687d88d6209b14f51ca7b2476b5fb6668f899",
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "aaba317a360a1990b98e548f5646dfc69ed974429c46f1c064b3a57200f7f48e",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c588fdd0db0be0b55ece1f823689ea4c6123078babaa33ee3a14e5e1d2053e44"
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "92883932eab48ff9ca617b2634be8e9620194887666f5a5aeb8f611dbbacfb57",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "a44a9dc8a19d2c5551d0eb90d7d3e7817ef3c4a5ca46a29e83f132aa59b7f5f9"
       }
     }
   },
@@ -26354,7 +26335,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.ResolveHeavy / ResolveCastingModifiers",
+          "symbol": "PlayerCharacterInput3D.ResolveHeavy",
           "kind": "call"
         }
       ],
@@ -26370,9 +26351,8 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
@@ -26381,7 +26361,7 @@
         "Assets/Tests/EditMode/WeaponComboCoreTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押し込み長押しを各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。 独立したQ／RBで装備の技、X／RTは通常武器の強攻撃または触媒武器の選択魔法に使う。ガードと弱の組み合わせは維持する。触媒剣の固有技も持ち方とコアで切り替え、強派生の予約を優先する。\n2026-12-24 東橋の試遊調整。剣と触媒剣の地上弱初段は前進を離す瞬間も直前の速度から延長を選ぶ。移動と接触検査は終了時刻を共有。通常前進1.25 m、疾走1.5 m、静止・ロック中の横移動と後退1 m。\n2026-12-24 東橋の試遊記録06。剣と触媒剣の弱一〜三段は各段の実行IDを回避元として記録する。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\n2026-12-24 東橋の試遊記録07。左スティックで地上近接の予備動作中だけ各段の方向を補正する。固有技の手動派生は追加入力時の正面から角度を測る。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。地上の手動近接は予備動作の最後の固定更新でも左スティックで反転できる。固有技の手動派生を含め、アーマー発生後と溜め中、攻撃判定中は向きを固定。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。固有技の踏み込みを剣技2.4m、火走り0.9mに変更。強攻撃は押下から約1.3秒で最大溜め。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと弱攻撃の同時押しでガード攻撃が出る。パッド・マウス各8方向で効果を確認。ガード解放と弱攻撃が重なると通常攻撃が出る。\nPR #479 の追加検証。ガードを左トリガーに変更し、押し込みを1から0.45まで戻したときにもガード攻撃が出ることを検証。押し込みを0.30まで戻すと構えが解け、再び全押しすると構え直すことも確認。\n#461 弱連撃は初段も後続も登録時の受付時間を使う。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 143件、PlayMode.nelrd7iZ 271件）。\n#484 固定更新の間にR2を0.30まで戻して押し直した場合も、初段と二段目の解放を別々に受け付ける。\n固定更新前の強攻撃の再押下は二段目まで保持し、ガード攻撃開始前に盾を離した場合は通常弱へ戻す。複数ロック中はガードの部分解放で予約を消す。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押し込み長押しを各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。 武器スキルは装備の固有技や構えに、X／RTは強攻撃に使う。ガードと弱の組み合わせは維持する。光波剣の固有技も持ち方とコアで切り替え、強派生の予約を優先する。\n2026-12-24 東橋の試遊調整。剣と光波剣の地上弱初段は前進を離す瞬間も直前の速度から延長を選ぶ。移動と接触検査は終了時刻を共有。通常前進1.25 m、疾走1.5 m、静止・ロック中の横移動と後退1 m。\n2026-12-24 東橋の試遊記録06。剣と光波剣の弱一〜三段は各段の実行IDを回避元として記録する。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\n2026-12-24 東橋の試遊記録07。左スティックで地上近接の予備動作中だけ各段の方向を補正する。固有技の手動派生は追加入力時の正面から角度を測る。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。地上の手動近接は予備動作の最後の固定更新でも左スティックで反転できる。固有技の手動派生を含め、アーマー発生後と溜め中、攻撃判定中は向きを固定。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。固有技の踏み込みを剣技2.4m、火走り0.9mに変更。強攻撃は押下から約1.3秒で最大溜め。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。移動中のガードと弱攻撃の同時押しでガード攻撃が出る。パッド・マウス各8方向で効果を確認。ガード解放と弱攻撃が重なると通常攻撃が出る。\nPR #479 の追加検証。ガードを左トリガーに変更し、押し込みを1から0.45まで戻したときにもガード攻撃が出ることを検証。押し込みを0.30まで戻すと構えが解け、再び全押しすると構え直すことも確認。\n#461 弱連撃は初段も後続も登録時の受付時間を使う。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 143件、PlayMode.nelrd7iZ 271件）。\n#484 固定更新の間にR2を0.30まで戻して押し直した場合も、初段と二段目の解放を別々に受け付ける。\n固定更新前の強攻撃の再押下は二段目まで保持し、ガード攻撃開始前に盾を離した場合は通常弱へ戻す。複数ロック中はガードの部分解放で予約を消す。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
@@ -26406,11 +26386,10 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "6a4999f08d3293b51ca4402ddd978b3873d1c899a570c7bca35adcddb90d89a5",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "c16f9c4a4ea63a5df6283e316426a6651dfaea8b74741a87e71db3963336fdd2",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "337c2d7cd64130dfffd14467dce334e8d084da2dfc20a8db6606d98c0d87b51d",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "e6625f98264a1e8ac8d844d9f0c12709eccc8ada9588e3f963c99823b7d578d7",
         "Assets/Tests/EditMode/WeaponComboCoreTests.cs": "16a66971e9284fb54dba7bc5ade345149f0ab63388f1fc7ba79f96f15c3cf5f3",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "e9625f6a037705c5f91a134c55103a8878ee25c8c4bb5190932bfe07cfa995eb",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ff37736b4d1a107835d68a3cd42c5aaa3379ebde63ed29e7ad1d3bb071e77e14",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "3ce235ec71efccedc683933f8c3f21f54fe8a6c0be07a16e7aaff5f10c151975",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "af3064c6f8b62f4a88c694e941c51009bff1497b25c5d419d1eab429bfa110c5",
@@ -26422,7 +26401,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "4cf8fc40827c4e6637a05f3ea82aa181283df759fe75e94a34fb275a106ae5bf",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "de52cd809eccc849ba5bf12673d21a9a1aca9d451803e65214c437ad068b682c",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "c9df8040bd5f9f2a62b3bae6041494d160e5939c168d881241b765db18f90fd8",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "43c10e7530de6feab6744ce50f61d9fb4c6b5f79776bf442f32e417e19f2604c",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs": "43c10e7530de6feab6744ce50f61d9fb4c6b5f79776bf442f32e417e19f2604c",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "1b2dee6763b10bc11d8640c11902b1e47fdaaa4f96a026bcc25ef1078d373dfc",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf"
       }
@@ -27294,12 +27273,11 @@
         "Assets/Tests/EditMode/WeaponGripActionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。初期装備から外れた旧セーブ用の追尾弾と、触媒剣の構え弱・強でガード削りが0であることを確認した。橋の敵による騎士のスタミナとシスターのMPの消費も再検証した。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。光波剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。\n2026-12-24 東橋の試遊調整。両手持ちの熾火の崩しは溜め中に静止し、通常進行でも解放後の踏み込みは0.60 m。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で82件成功。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。東橋での防御後、同行中のシスターはMP40から1秒で42に回復し、予備が175から173へ減ることを確認。\nUnity 6000.7.0f1（Linux、PlayMode.9s07IQcr）。初期装備から外れた旧セーブ用の追尾弾と、光波剣の構え弱・強でガード削りが0であることを確認した。橋の敵による騎士のスタミナとシスターのMPの消費も再検証した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
@@ -27311,16 +27289,15 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "8d9cbe1cccf7585e4454f3e84e8be24c83712717cac3d84f33e53eb358e9c0d8",
         "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "5cb05db342a0fbe15f7f34ae7a6f6efc33c63b047ecb4d227c2f458575af902e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "33abe67ae7572f54128c8a7412e9cb4d92e64a8a61c65b8cf9cf17dd55846ef1",
-        "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "561370f8ae0d9a31cc752e1b945c4d05ac078d844afcb53038085eb119912a65",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "561370f8ae0d9a31cc752e1b945c4d05ac078d844afcb53038085eb119912a65",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "5358f8e8fec10b33b68f0897b5833262d0fd3d8c0c9af3f5900fa8bdc6284c76",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "5b1b532c96939264691c49d99345d734ec8c4ae3db6acd3059d35b4ddeeb838e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "e538fbd9a3dadbfacaa71da00df73567f86366077eac99c6e87719a2dcfa53a1",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.WeaponMagic.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7"
       }
     }
@@ -28359,7 +28336,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.ResolveHeavy / ResolveCastingModifiers",
+          "symbol": "PlayerCharacterInput3D.ResolveHeavy",
           "kind": "call"
         }
       ],
@@ -28370,7 +28347,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。中クリック／右スティック押し込み短押しで敵を選択・解除。ホイールとスティックで横に切替。動く敵への追従と印、横移動、直射の高低差、魔法と号令の視点固定、射線、距離、敵対、死亡、世代、ロード、UI、背後ワープを検証した。追尾弾の入力を触媒装備時の強攻撃に変更した。\n2026-12-24 東橋の試遊記録07。ロック中に出した一振りは解除後も向きを保持する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。180度の向き直しはロックしていない段に限る。ロック中に出した攻撃は途中解除しても方向を変えない。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック中は敵の胴とカメラの基準点が2.6 mより近づくと上から見下ろし、解除後は補正を戻す。東橋中央の接近59フレームで、敵の上端が騎士の上端より画面高の4%以上上に出たのは0から59に改善。攻撃は8/8命中を維持。\nPR #479 の追加検証。左Altを押すときとUIへ切り替えたときは密着したままでも0.2秒間の角度変化が0.1度未満となること、UIから戻ると補正が消えることを検証。",
+      "notes": "Unity 6000.7.0f1、Linux。中クリック／右スティック押し込み短押しで敵を選択・解除。ホイールとスティックで横に切替。動く敵への追従と印、横移動、直射の高低差、魔法と号令の視点固定、射線、距離、敵対、死亡、世代、ロード、UI、背後ワープを検証した。検証シーンでは固定武器の強攻撃に追尾弾を設定する。\n2026-12-24 東橋の試遊記録07。ロック中に出した一振りは解除後も向きを保持する。 Unity 6000.7.0f1、Linux。関連テストは機能単位で91件成功。\n2026-12-24 東橋の試遊記録08。180度の向き直しはロックしていない段に限る。ロック中に出した攻撃は途中解除しても方向を変えない。 Unity 6000.7.0f1、Linux。今回の関連テストは機能単位で94件成功。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。近距離ロック中は敵の胴とカメラの基準点が2.6 mより近づくと上から見下ろし、解除後は補正を戻す。東橋中央の接近59フレームで、敵の上端が騎士の上端より画面高の4%以上上に出たのは0から59に改善。攻撃は8/8命中を維持。\nPR #479 の追加検証。左Altを押すときとUIへ切り替えたときは密着したままでも0.2秒間の角度変化が0.1度未満となること、UIから戻ると補正が消えることを検証。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "2dcdae4b667a3f9163c1c27e296baa360c0a53ed9031eb406df70335c5f27443",
         "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "3b1d6c2486d5c9dcdf9a36c422ebed03d004a699396731f66c24ad03894fe13a",
@@ -28392,12 +28369,17 @@
   {
     "feature": "PlayerCombat3D_WeaponActions",
     "path": {
-      "key": "expedition-catalyst-spells",
-      "title": "触媒剣と炎の魔導書で近接攻撃に独立した弾を追加する",
+      "key": "expedition-weapon-magic",
+      "title": "光波剣と炎の魔導書で武器スキルの構えから魔法を放ち、溜め強攻撃に追加弾を出す",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.BeginStance / TryStanceBranch",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
           "symbol": "PlayerCharacterInput3D.QueueAttack",
@@ -28435,21 +28417,21 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs"
       ],
-      "notes": "個別の攻撃定義で威力と命中範囲を決め、MP不足時は近接だけを残す。 Unity 6000.7.0f1（Linux）で確認。PlayMode.GDnzZQLa の回帰と PlayMode.FXJFlLYG の再試験を参照。 触媒剣と魔導書は途中で離すと通常の強攻撃となり、追加弾を発射せず、追加MPを消費しない。\n#484 L2を0.45まで戻した状態でも弱派生が出る。短押しで0.30まで戻してからゼロに戻しても、固有技の発動とMP消費は一度だけ。\nL2とR1・R2の同時押しは構えを先に解決して1回だけ詠唱する。 Unity 6000.7.0f1 Linux の回帰試験で確認。",
+      "notes": "光波剣は構えから弱で弧月、強で満月を放つ。両武器の溜め強攻撃は途中で離した場合やMP不足時に追加弾を出さない。 Unity 6000.7.0f1（Linux）の PlayMode.rGGBQCGt で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "06211a3b8c31fae104767aa544e2ab29787910f8ce53af92fa75a5498c8a98e7",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "0589aeb4f8c51ab924048f0bfcbda3b814262950523d8e33054b3975a66862fc",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "c903ee0480653aa86aac39f505c89819a46e83ceefea97548aea8ea92918952d",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "74ffa086e67a8f6d31d77dd875da6d1967ecb7c4405cdb7c8a5cc549d987fec9",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "7d264f8d1f05415774692c7d7ed19d982311f2d9e01b50168cd6dfdb8fd3f7ab",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7f9643e714f4c14f8e0be8c04e77974d337abd0c2e8491702ea54811c8e40599",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "adc878891c1ce1e124ce65f6a5d6b5fa0d8747a88d9c4e17e3c330b5468b613a",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs": "6b6fb9ff9fafc47264978b7e885fed11018a16fc1a1d1092739e5dee42426719",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.WeaponMagic.cs": "6567bee2f9b81099e559d245c188df487723722d239d09ae97037f580735de77",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e8233f05050fc5ebb31a5ba9078d163e8e36753136f77dfe719fc5849549f17b",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "b23880f988da8a381318accac5d7e84955e1e62241bbca045e8a464fdf980cdf"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.InputTiming.cs": "c2a8f2a7df7d4cb684dc1aaad77687d88d6209b14f51ca7b2476b5fb6668f899"
       }
     }
   },
@@ -30173,6 +30155,248 @@
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uss": "c1194f05aceedf010892e53e6e184acff84d6cf6a50dec682c0c09e63192b125",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "12eeded83c3473acd28472fa2ebecb8acd75a2509e2b3c2bd70444be4bf87503",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "aceb9441b5e365886225b120aee20994eecb48ea33560c03b6708ca25c2cde43"
+      }
+    }
+  },
+  {
+    "feature": "AICore_ActorTactics3D",
+    "path": {
+      "key": "actor-tactics-threat",
+      "title": "個体ごとに被弾を記憶して、視認中の標的を再選択する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.Register",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireDamageDealt",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.OnDamage",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.HasDirectSight",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.Choose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIObservedActionPolicy.TryDecide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.CopyThreat",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "被弾時の再判断、視認できる攻撃者の選択、攻撃者の再登録時とロード時の履歴破棄を確認。 Unity 6000.7.0f1（Linux）で確認。fcb7148b の EditMode.sJiyRIwe、8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "e1b0ed82143d0df77275cdca76f607da0b51e559ef367f2bb34d90f95110e20f",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "5c5a6f270ca30548ea567601b58e5f2c85c7d57cf07d0e826fe089041f65a31d",
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "75501ca2c1c2561478ae60c719bcd4bd2ebb516dc8fc2e19854e8122ff928851",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "0711585fd8c81426173a0d334694b1f4ca1417493bf08011c3eff091848aa81f",
+        "Assets/MyAsset/Runtime/GameManager.cs": "082f684745b3e460db3eabf53d7f9e21a7717f6b7dfcd413a1a515492432fa13",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "d0f345ede9f7c51009e8f4206e050b09e32ed12aa6fdc192b750c4a68d5ad00d",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053",
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "078b39c8c25a9bcdd0fb87aea67fc324e3396384881d95c05593b703f59c18fc"
+      }
+    }
+  },
+  {
+    "feature": "AICore_ActorTactics3D",
+    "path": {
+      "key": "actor-tactics-phase",
+      "title": "ボスの形態ごとに技と射程を決め、形態内で被弾に応じて標的を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterTick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.ApplyPhaseTactics",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs",
+          "symbol": "BossControllerLogic.GetCurrentPhaseModes",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.SetPhase",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.Choose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIObservedActionPolicy.TryDecide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
+          "symbol": "ModeController.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.PhaseAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.AttackOf",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs",
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs"
+      ],
+      "notes": "18体の形態と技の参照、および第72区画の最終形態で被弾から反撃に移り通常に戻る判断をEditModeで照合。第4区画で実戦中の形態移行と技の変更を確認。 Unity 6000.7.0f1（Linux）で確認。fcb7148b の EditMode.sJiyRIwe、8fb6cc50 の PlayMode.wpWTNeaM。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs": "ceb175821bbd70050a0b3d8902ab19141b296694da4c700d04baf6ad36559895",
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "e1b0ed82143d0df77275cdca76f607da0b51e559ef367f2bb34d90f95110e20f",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "4964786132da8a92d2ee23f8444f7535fdb46abffb053887a5778ec77b3f0139",
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ad69ae2113aa9cb4c7401a1fa4ae2dd77a62320c66b5c366f4d10bd1593890e3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "e98576b9930360003a55f8d9536a978340f38474e826f8297d8ea2af6b0085c1",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "728c642d2bcea1dec007c9b74f3cdecaa3f40b40b465937ae7b7b34ca2ede776",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "d0f345ede9f7c51009e8f4206e050b09e32ed12aa6fdc192b750c4a68d5ad00d",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "0e287b6d3b42cb56713da616321b9d8db6dcf91b203881a9595d551b4da2168a",
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "b41781be2f5d2ce2ea865b3ebe093809bdb7d15a303c96c6d046bda0fcd5d5d8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "35bbcf3253dfc60e56dd4b1c6d0d3f88a1c67b95cc8bf9563241d546e758da11"
+      }
+    }
+  },
+  {
+    "feature": "AICore_ActorTactics3D",
+    "path": {
+      "key": "actor-tactics-sentry",
+      "title": "隊長が距離で攻撃を切り替え、敵の直進弾は火薬を起爆しない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.Register",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Spawn",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs",
+          "symbol": "ProximityAttack3D.BindOrdinaryEnemyTarget",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs",
+          "symbol": "ProximityAttack3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.ShouldObserve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.ChooseSentry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIObservedActionPolicy.TryDecide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3DWithoutDetonation",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs"
+      ],
+      "notes": "隊長の設定を使って至近距離で足元攻撃、離脱後に射撃を確認。遮蔽後の技選択の解除、通常敵の出現、混乱時の標的選択、火薬が残ることを検証。 Unity 6000.7.0f1（Linux）で確認。8fb6cc50 の PlayMode.wpWTNeaM、cc48ec39 の PlayMode.Cuo1BqwC。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "e1b0ed82143d0df77275cdca76f607da0b51e559ef367f2bb34d90f95110e20f",
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "eaaa35bc32d3e751271408b0e9c861fbe7400e338f6610adf26ab1eed3960e2c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4ccb657a47058f82f31c145907b490d3b9b1ce1ff144e169ebf2023b737cf681",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "5c8050a880957d96555b3a03e2f135518810a6ec8bb831796f0b13661772b9f2",
+        "Assets/MyAsset/Runtime/GameManager.cs": "082f684745b3e460db3eabf53d7f9e21a7717f6b7dfcd413a1a515492432fa13",
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "078b39c8c25a9bcdd0fb87aea67fc324e3396384881d95c05593b703f59c18fc",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "de151086548fc6cef9c7d61ddb8c703737a2c1f6fda047a89abde5ddca3cac6c",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "be13c0140773f7a49c41cf22b1c3fb3bca1d76e0fdd44578328168b5e176bc3c"
       }
     }
   }

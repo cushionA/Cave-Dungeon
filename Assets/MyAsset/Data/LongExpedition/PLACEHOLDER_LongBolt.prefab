@@ -123,5 +123,7 @@ MonoBehaviour:
   target: {fileID: 0}
   attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   encounter: {fileID: 0}
+  role: 1
+  judgeInterval: {x: 0.16, y: 0.28}
   activationDistance: 7.5
   cooldown: 4.5
