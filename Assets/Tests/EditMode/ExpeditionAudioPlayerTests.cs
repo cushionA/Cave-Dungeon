@@ -43,6 +43,26 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void PlayMusic_DuringStopFade_KeepsFadingTrackWhenStartingAnother()
+        {
+            GameObject host = new GameObject("StopThenReplace");
+            _created.Add(host);
+            var player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+            AudioClip second = CreateDummyClip("Second");
+            player.PlayMusic(CreateDummyClip("First"), 0f);
+            player.StopMusic(1f);
+            player.TickFade(0.25f);
+            player.PlayMusic(second, 1f);
+            Assert.AreEqual(0.75f, player.MusicOutgoingFadeForTest, 0.001f);
+            player.TickFade(0.5f);
+            Assert.AreEqual(0.375f, player.MusicOutgoingFadeForTest, 0.001f);
+            Assert.AreEqual(0.5f, player.MusicActiveFadeForTest, 0.001f);
+            player.TickFade(0.5f);
+            Assert.AreSame(second, player.ActiveMusicClip);
+            Assert.IsFalse(player.IsMusicFading);
+        }
+
+        [Test]
         public void StopMusic_DuringCrossfade_FadesBothClipsFromTheirCurrentLevels()
         {
             GameObject host = new GameObject("CrossfadeStop");

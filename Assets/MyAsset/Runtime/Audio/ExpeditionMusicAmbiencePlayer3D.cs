@@ -272,7 +272,10 @@ namespace Game.Runtime
             private void StartTransition(AudioClip clip, string assetGuid, float fadeSeconds, float baseVolume,
                 AsyncOperationHandle<AudioClip> handle, bool ownsHandle)
             {
-                int nextIndex = 1 - _activeIndex;
+                // 停止フェード中は空き側を使い、両方が鳴っていれば音量係数の大きい側を残す。
+                int previousIndex = _stopping && OutgoingFadeFactor > ActiveFadeFactor
+                    ? 1 - _activeIndex : _activeIndex;
+                int nextIndex = 1 - previousIndex;
                 StopSlot(nextIndex);
 
                 AudioSource incoming = _sources[nextIndex];
@@ -291,7 +294,6 @@ namespace Game.Runtime
                 incoming.clip = clip;
                 incomingBinding.SetAuthoredVolume(baseVolume);
 
-                int previousIndex = _activeIndex;
                 ExpeditionAudioChannelSource previousBinding = _bindings[previousIndex];
                 _activeIndex = nextIndex;
 
