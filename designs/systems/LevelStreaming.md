@@ -11,6 +11,8 @@ Section: 1 — MVP
 
 [境界を出る前に引き返す試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs) は `AuthoredReturnBoundary_ReversingInsideOverlapRestoresThePassage`。境界内で待つ場合は [滞在中の再試行](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs) で確認する。
 
+[坑道の往復試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs) ではシスターを同行させ、坑道Bの中央で左スティックを上から下へ切り替える。横入力なしで鉱山へ戻れ、坑道AとBが解放されることを確認する。壁際と足場の端でシスターが通れる側へよけることは[追従の試験](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)で確認する。
+
 ## 履歴｜旧2Dの境界と先読みの設計
 
 ### 責務

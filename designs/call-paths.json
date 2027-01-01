@@ -18654,6 +18654,21 @@
         },
         {
           "kind": "call",
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.FollowKnight"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.WalkStepTowardPoint"
+        },
+        {
+          "kind": "call",
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
           "symbol": "Return to A and release B"
         },
@@ -18691,17 +18706,22 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "[P2][接続] 静的確認。鉱山→A→Bと進み、Aの解放後、転移せず徒歩で鉱山へ戻る。ExpeditionMock3DScene.unity 2974・3656行の南向き境界はどちらもAの再要求だけ。鉱山入口7191行は北向き専用、Aの153行はBのロード専用、Bの266行はAの解放専用。帰着時に永続区画を活動中に戻す境界もBを解放する境界もなく、Orchestrator.ActiveSceneとFlags.CurrentMapIdはAを指し続け、両加算区画が常駐する。受入条件は、徒歩往復し鉱山帰着後に活動区画とローカルフラグのマップが鉱山を指し、オーバーラップを抜けた離脱区画が解放されること。その後の再訪で床・遷移通知が正常に復元されること。 シーンから抽出した往復の境界要求を実装そのままのLevelStreamingLogic／Orchestratorに渡し、シーンI/Oと通知のみを代替した.NET 8再現でも、帰着後のActiveSceneとSwitchMap引数がともにA、A・B双方がロード済みとなった。\n復路はA床に戻りBとの重複区間を出てからBを解放し、鉱山へ帰ると永続マップを活動化してAを解放する。進入前に引き返した場合は往路の読込完了を待って復路の活動区画を選ぶ。AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors は正規の往復・再訪、両坑道の実シーンの解放と再ロード、地面・旗・遷移通知を検査する。AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive は遅延中に騎士が引き返し、帰着後に鉱山を維持することを検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors、AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 48件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 48件成功。",
+      "notes": "[P2][接続] 静的確認。鉱山→A→Bと進み、Aの解放後、転移せず徒歩で鉱山へ戻る。ExpeditionMock3DScene.unity 2974・3656行の南向き境界はどちらもAの再要求だけ。鉱山入口7191行は北向き専用、Aの153行はBのロード専用、Bの266行はAの解放専用。帰着時に永続区画を活動中に戻す境界もBを解放する境界もなく、Orchestrator.ActiveSceneとFlags.CurrentMapIdはAを指し続け、両加算区画が常駐する。受入条件は、徒歩往復し鉱山帰着後に活動区画とローカルフラグのマップが鉱山を指し、オーバーラップを抜けた離脱区画が解放されること。その後の再訪で床・遷移通知が正常に復元されること。 シーンから抽出した往復の境界要求を実装そのままのLevelStreamingLogic／Orchestratorに渡し、シーンI/Oと通知のみを代替した.NET 8再現でも、帰着後のActiveSceneとSwitchMap引数がともにA、A・B双方がロード済みとなった。\n復路はA床に戻りBとの重複区間を出てからBを解放し、鉱山へ帰ると永続マップを活動化してAを解放する。進入前に引き返した場合は往路の読込完了を待って復路の活動区画を選ぶ。AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors は正規の往復・再訪、両坑道の実シーンの解放と再ロード、地面・旗・遷移通知を検査する。AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive は遅延中に騎士が引き返し、帰着後に鉱山を維持することを検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors、AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 48件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 48件成功。\n#660　Unity 6000.7.0f1（Linux）でシスターを同行させ、ゲームパッドの前後入力だけで坑道を往復し、鉱山への帰着、両区画の解放、再訪を確認。Follow_WhenKnightTurnsBackBesideWall_LeavesRoomOnOpenSide と Follow_WhenKnightTurnsBackNearLedge_StaysOnFloor で退避側も検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "3c5561c18bfe34e61e165ef67d288741e6aac328bc711cfc9b79bbc771318675",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "84d223a428628e645481e95252f9e45f85d15657a1d49b79595b1545a699d8e2",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "f142599d5da419be5b7ebefd44a1deb10310e266a814baae7d8561cbf2e1a4d4",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "21643fb11a44bea468fe53d46adbd8c974b0c78c93c3add810eaad493735f382"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "21643fb11a44bea468fe53d46adbd8c974b0c78c93c3add810eaad493735f382",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ee5d38421928840732fed8b0c182dfd08dd668e915d687a405f62ec25eaff754",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f9c56f89397fa1d321bd93f8736c5983d219382aa308283ee6b42e84147b1522",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e35902fb5d62d1f2d8a03e6e7f1ca349675e3bc427de805a8fd7ee2e2898ae2d"
       }
     }
   },
@@ -25821,8 +25841,8 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.FollowKnightAtHome",
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.FollowKnight",
           "kind": "call"
         },
         {
@@ -25910,13 +25930,13 @@
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。入口から採掘場、橋、番人、洞穴を結ぶ操作と区画遷移、カメラ、地図、号令、照準切替を検証。操作の試験には仮想デバイスを使用。 東橋は40 × 64 m、橋幅9.6 m。手前は各経路に見張り1体、奥は隊長と護衛2体。中央の橋上で待機しても被弾せず、奥の3体にはシスターが追尾弾を同時に撃てる。全軍を動かす接触と撤退の試験も維持。\n2026-12-24 東橋の試遊調整。未編集シスターの追従間隔と折り返し時の進路、隊長の弾設定を実シーンで検査。\n2026-12-24 東橋の試遊記録06。射程内かつ敵本人から見える騎士が距離差1.5 m以内なら主標的に優先する。護衛Aのみ予備0.68秒、後隙0.62秒。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で12件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。入口から採掘場、橋、番人、洞穴を結ぶ操作と区画遷移、カメラ、地図、号令、照準切替を検証。操作の試験には仮想デバイスを使用。 東橋は40 × 64 m、橋幅9.6 m。手前は各経路に見張り1体、奥は隊長と護衛2体。中央の橋上で待機しても被弾せず、奥の3体にはシスターが追尾弾を同時に撃てる。全軍を動かす接触と撤退の試験も維持。\n2026-12-24 東橋の試遊調整。未編集シスターの追従間隔と折り返し時の進路、隊長の弾設定を実シーンで検査。\n2026-12-24 東橋の試遊記録06。射程内かつ敵本人から見える騎士が距離差1.5 m以内なら主標的に優先する。護衛Aのみ予備0.68秒、後隙0.62秒。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で12件成功。\n#660　騎士が折り返す際の通常追従を探索と共有。Unity 6000.7.0f1（Linux）で FieldRoute_EastBridge_DefaultSisterLeavesRoomToTurnBack と集団戦の号令・撤退を再確認。",
       "verification_hashes": {
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset": "c5e63d63dfcca5f37b147d4a3375ccfa5a222dea4665a38f42bb045f981791eb",
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset": "d876338ddbbf6449c789c9ff8da5766f79569cd3600e5a596223b353f9768b40",
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset": "c34b0f03b4aea765d820d4e19384354572269382a57999f771d8ad35f0d29298",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "a7cf13eb3ea9ed045c6ae98e1053ce03f9c40070153b763cc7faf3f36decc29b",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3a8fc7538b05ca816e1adca8500ac59e91d842a7f33c54ab5787c8f0d441bdf5",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "8f91a8a5eef859b2e4290de23a005d5f37a09a7cd31a193a068ad0ce1198c794",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "857df57ede7458ee1f1b0723b32ee2d7861eb09567704c9d72a43ffc6228cd26",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "115deb471e6ac25497a36ecf7041e3d439aa6e09db50a0a807ddd7401e88f8d0",
@@ -25949,12 +25969,13 @@
         "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c4a0c445987faab9bb77d03eb4079127ae2a811bd3da8dc37ab1c9fbb91741e6",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "329fcda085e3de4505e18f1e6964b14588850dea52abae35965a6149e485452c",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8db6df82b7a102440dc8c6f69dd54ec3cce113c7e0a8686c9fc06174d648217e",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ee5d38421928840732fed8b0c182dfd08dd668e915d687a405f62ec25eaff754",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "41d3e44031eac7c9365df3f5c7409f7a02fd48957dba2e9f56e106b2582ff971",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset": "de14d1834732e3212464c78a844450ef35cf1e4e25891e5132e706b39bc74a49",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCutMotion3D.asset": "3b31e46eb9f977833f32e38d23b2ebcba456ddf93699ac22533f7e712aa10747",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "3669ea233be8bae85cdcb55ad6609c9e847d2919bf69b09a2bc2468de0b2b5fa",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "e7cde741363020ac2318edc0496da162451b6916c6f550ac0970a3dd463085fe"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "e7cde741363020ac2318edc0496da162451b6916c6f550ac0970a3dd463085fe",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f9c56f89397fa1d321bd93f8736c5983d219382aa308283ee6b42e84147b1522"
       }
     }
   },
@@ -26077,8 +26098,8 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.FollowKnightAtHome",
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.FollowKnight",
           "kind": "call"
         },
         {
@@ -26119,16 +26140,16 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs"
       ],
-      "notes": "Unity 6000.7.0f1 で確認。東橋で初期戦術の騎士への同行、奥の3体への追尾弾の同時ロック、盾兵の後の追撃、攻撃枠待ち、号令解除、保存と再開、撤退と勝利後の戦術復帰を確認。遭遇中の回避、スタミナ不足、遮蔽と射程、起爆制限も検査。\n2026-12-24 東橋の試遊調整。未編集で騎士を追う場合だけ折り返し時の進路を空ける。個別戦術・号令の優先順位を維持する。\n2026-12-24 東橋の試遊記録06。同行用の追尾弾は1詠唱で6MP。古い戦術の汎用弾IDを本人の装備に合わせる。通常同行中にMPが足りない場合は騎士を追う。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で60件成功。",
+      "notes": "Unity 6000.7.0f1 で確認。東橋で初期戦術の騎士への同行、奥の3体への追尾弾の同時ロック、盾兵の後の追撃、攻撃枠待ち、号令解除、保存と再開、撤退と勝利後の戦術復帰を確認。遭遇中の回避、スタミナ不足、遮蔽と射程、起爆制限も検査。\n2026-12-24 東橋の試遊調整。未編集で騎士を追う場合だけ折り返し時の進路を空ける。個別戦術・号令の優先順位を維持する。\n2026-12-24 東橋の試遊記録06。同行用の追尾弾は1詠唱で6MP。古い戦術の汎用弾IDを本人の装備に合わせる。通常同行中にMPが足りない場合は騎士を追う。 検証環境はLinux、Unity 6000.7.0f1。今回の関連テストは機能単位で60件成功。\n#660　騎士が折り返す際の通常追従を探索と共有。Unity 6000.7.0f1（Linux）で FieldRoute_EastBridge_DefaultSisterLeavesRoomToTurnBack と集団戦の号令・撤退を再確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8db6df82b7a102440dc8c6f69dd54ec3cce113c7e0a8686c9fc06174d648217e",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2571e77db4b2f5ca173dfe518beba3fa094db03a242e82b008d8d64a8c0d3bd5",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5247785c91ba67930c6b05e62a6d11ec1d8c44e96e07a64ee17a0edabb78f7fe",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ee5d38421928840732fed8b0c182dfd08dd668e915d687a405f62ec25eaff754",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f9c56f89397fa1d321bd93f8736c5983d219382aa308283ee6b42e84147b1522",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3a8fc7538b05ca816e1adca8500ac59e91d842a7f33c54ab5787c8f0d441bdf5",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "8e1c7e6850bd9c28bf75b6d277a9c373a77834f58581254a448bbd63011d3b3e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "7e479e0cc2f398f2e7c51f966dd882e1e8ff6201843da834d9a7d83ac7f4ae21",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "0bbe6f944e131f50b9842978e172e20887485ca4b64f6bc9e755df976bdc9cea",
         "Assets/MyAsset/Runtime/GameManager.cs": "2290231b129f599cd5c39e3b8fda62519e0fb7d757b57f69e983df9a2d132fc1",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c19203efeeba703dc1f56d302c7f8591dfcd2d0eba1ef16d09933f5e974410f8",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e35902fb5d62d1f2d8a03e6e7f1ca349675e3bc427de805a8fd7ee2e2898ae2d",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "f47f60d441dd5fc86722f83c938de47522bd622847f6401b24000c11cb0e9068",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "a0a661d731484c47e5a8a25e2057d07f872cd9c07c8a1c051b57342757f6bd7b",

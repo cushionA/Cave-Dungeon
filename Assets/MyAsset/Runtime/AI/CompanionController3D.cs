@@ -539,7 +539,7 @@ namespace Game.Runtime
 
             if (TryDriveLever(delta)) { return; }
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
-                : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
+                : CompanionTactics3D.FollowKnight(_actor, knight, followDistance, _actor.Motor.GroundLayers, obstructionLayers);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);
         }
 
