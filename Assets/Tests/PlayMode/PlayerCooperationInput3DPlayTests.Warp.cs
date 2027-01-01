@@ -414,7 +414,6 @@ namespace Game.Tests.PlayMode
 
         private void ConfigureLockSpellAndCamera()
         {
-            const int lockSpellId = 7390;
             Camera camera = new GameObject("Warp aiming camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(0f, 1.2f, -10f);
             camera.orthographic = true;
@@ -428,24 +427,17 @@ namespace Game.Tests.PlayMode
             spell.multiLockRange = 12f;
             spell.attack3D.targetLayers = 1 << 8;
             spell.attack3D.obstructionLayers = 1;
-            var option = new PlayerCombatLoadout3D.SpellOption();
-            SetField(option, "itemId", lockSpellId);
-            SetField(option, "attack", spell);
-            SetField(_loadout, "spells", new[] { option });
             const int weaponId = 4277;
-            EquipmentDefinition catalyst = ScriptableObject.CreateInstance<EquipmentDefinition>();
-            _combatSettings.Add(catalyst);
-            SetField(catalyst, "_isCatalyst", true);
-            SetField(catalyst, "_weaponActions", new WeaponActions { heavy = spell });
+            EquipmentDefinition gear = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _combatSettings.Add(gear);
+            SetField(gear, "_weaponActions", new WeaponActions { heavy = spell });
             PlayerCombatLoadout3D.WeaponOption weapon = new();
             SetField(weapon, "itemId", weaponId);
-            SetField(weapon, "equipment", catalyst);
+            SetField(weapon, "equipment", gear);
             SetField(weapon, "attack", CreateShieldTestProjectile());
             SetField(_loadout, "weapons", new[] { weapon });
             Assert.AreEqual(1, GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1));
             Assert.IsTrue(_loadout.TryEquipWeapon(weaponId));
-            Assert.That(GameManager.Inventory.Add(lockSpellId, ItemCategory.PlayerMagic, 1, 1), Is.EqualTo(1));
-            Assert.IsTrue(_loadout.TryAssignSpell(0, lockSpellId));
         }
 
         private static void AssertHeldPosition(Vector3 previousFeet, CharacterActor3D actor)

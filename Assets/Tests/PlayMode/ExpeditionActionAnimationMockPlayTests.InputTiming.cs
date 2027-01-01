@@ -17,6 +17,33 @@ namespace Game.Tests.PlayMode
         private static readonly string[] s_GuardReleaseTimings = { "SameUpdate", "SeparateUpdates", "AfterStart" };
 
         [UnityTest]
+        public IEnumerator LightwaveSword_StanceFiresOneWaveForTheSelectedBranch(
+            [ValueSource(nameof(s_InputOptions))] bool heavy)
+        {
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_LightwaveSword));
+            Assert.AreEqual("光波剣", _loadout.FindWeapon(k_LightwaveSword).DisplayName);
+            WeaponActions moves = _loadout.ResolveWeaponActions();
+            var wave = heavy ? moves.stanceHeavy : moves.stanceLight;
+            Assert.AreEqual(heavy ? "満月" : "弧月", wave.attackName);
+            Assert.AreEqual(AttackCategory.Magic, wave.category);
+            int owner = _knight.Actor.Hash;
+            float mana = GameManager.Data.GetVitals(owner).currentMp;
+            var stance = new GamepadState { leftTrigger = 1f };
+            SendPad(stance);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_knight.GetComponent<PlayerCharacterInput3D>().InWeaponStance);
+            if (heavy) { stance.rightTrigger = 1f; }
+            else { stance = stance.WithButton(GamepadButton.RightShoulder); }
+            SendPad(stance);
+            yield return new WaitForFixedUpdate();
+            SendPad(default);
+            yield return new WaitForFixedUpdate();
+            _execution.Tick(1.5f);
+            Assert.AreEqual(heavy ? 10f : 5f, mana - GameManager.Data.GetVitals(owner).currentMp);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+        }
+
+        [UnityTest]
         public IEnumerator CombatInputEdge_StanceAndAttackCastOneSpell(
             [ValueSource(nameof(s_InputOptions))] bool heavy,
             [ValueSource(nameof(s_InputOptions))] bool moving,

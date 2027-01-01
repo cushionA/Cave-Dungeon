@@ -352,9 +352,27 @@ MonoBehaviour:
   traits: 1
   boss: {fileID: 588315226}
   bossId: test-cave-sentinel
+  phaseAttacks:
+  - attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
+    range: 6.5
   phases:
   - phaseName: "\u8B66\u6212"
-    modes: []
+    modes:
+    - modeName: 警戒
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.25, y: 0.4}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.5
@@ -362,7 +380,22 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u62B5\u6297"
-    modes: []
+    modes:
+    - modeName: 遠隔反撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 0
+        isDescending: 0
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.15, y: 0.25}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: e35e01208ee74eed9753521217a7546a
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0
@@ -741,6 +774,8 @@ MonoBehaviour:
   target: {fileID: 1606096591}
   attack: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
   encounter: {fileID: 206502269}
+  role: 0
+  judgeInterval: {x: 0.1, y: 0.18}
   activationDistance: 1.4
   cooldown: 2.75
 --- !u!114 &588315226
@@ -1908,8 +1943,7 @@ MonoBehaviour:
   interactionTargets: []
   _jumpBufferDuration: 0.12
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
-  fixedWeapon3D: {fileID: 11400000, guid: 33ab44894ced4d35b20552f2099cf9e5, type: 2}
-  skill3D: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+  fixedWeapon3D: {fileID: 11400000, guid: 7f8dafdeaf3f41c59a0def61e61aa84a, type: 2}
 --- !u!114 &1606096588
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -95,7 +95,9 @@ namespace Game.Runtime
             ActorRegistry actors = GameManager.Actors;
             SoACharaDataDic data = GameManager.Data;
             Scene room = gameObject.scene;
-            if (!strike.IsCaptured || actors == null || data == null || !room.isLoaded
+            // 敵の流れ弾や近接攻撃でもプレイヤー用の仕掛けを消費しない。反射時は反射者の陣営を使う。
+            if (!strike.IsCaptured || strike.Belong == CharacterBelong.Enemy || actors == null || data == null || !room.isLoaded
+                || (actors.IsCurrent(strike.Owner) && data.GetFlags(strike.Owner.Hash).OriginalBelong == CharacterBelong.Enemy)
                 || !world.IsValid() || room.GetPhysicsScene() != world
                 || !TryGetBlast(out Vector3 center, out float radiusSquared))
             {

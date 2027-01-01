@@ -125,10 +125,32 @@ namespace Game.Core
         }
     }
 
-    /// <summary>対象選択を行わず、現在の観測から作者ルールの行動だけを選ぶ。</summary>
+    /// <summary>現在の観測から作者ルールで標的と行動を選ぶ。</summary>
     public sealed class AIObservedActionPolicy
     {
         private readonly AICompiledMode _mode;
+        private readonly ModeController _controller;
+        private int _decisionTick;
+
+        public int CurrentModeIndex => _controller?.CurrentModeIndex ?? 0;
+
+        public AIObservedActionPolicy(AIMode[] modes, ModeTransitionRule[] transitions)
+        {
+            if (modes == null || modes.Length == 0) { throw new ArgumentException(nameof(modes)); }
+            if (modes.Length == 1 || !(transitions is { Length: > 0 }))
+            {
+                _mode = new AICompiledMode(modes[0]);
+                return;
+            }
+            _controller = new ModeController(null);
+            _controller.SetModes(modes, transitions);
+        }
+
+        public void ResetMode()
+        {
+            _decisionTick = 0;
+            _controller?.ResetObservedMode();
+        }
 
         public AIObservedActionPolicy(in AIMode mode) => _mode = new AICompiledMode(mode);
 
@@ -137,18 +159,35 @@ namespace Game.Core
         /// </summary>
         public bool TryChoose(AIObservationContext observation, ActorRef owner, out ActionSlot action,
             AIRuleChance chance)
+            => TryDecide(observation, owner, default, false, chance, out _, out action);
+
+        public bool TryDecide(AIObservationContext observation, ActorRef owner, ActorRef current,
+            bool selectTarget, AIRuleChance chance, out ActorRef target, out ActionSlot action,
+            Func<ActionSlot, int, bool> canSelectAction = null)
         {
             if (chance == null) { throw new ArgumentNullException(nameof(chance)); }
+            target = default;
             action = default;
             if (!observation.Contains(owner)) { return false; }
 
+            int currentHash = observation.Contains(current) ? current.Hash : 0;
+            if (_controller != null && _controller.TryProposeAutonomous(owner.Hash, currentHash,
+                    observation, ++_decisionTick, out ModeProposal proposal))
+            {
+                _controller.Submit(proposal, _decisionTick);
+                _controller.Resolve(_decisionTick, canCancel: true, minDwellTicks: 0);
+            }
             var world = new AIManagedWorld { observation = observation };
-            var program = new AIManagedProgram { mode = _mode, chance = chance };
+            var program = new AIManagedProgram
+            {
+                mode = _controller?.CurrentProgram ?? _mode, chance = chance, canSelectAction = canSelectAction,
+            };
             var input = new AIManagedCandidates { observation = observation, hashes = observation.CandidateHashes };
-            AIDecisionResult result = AIQueryKernel.Decide(owner.Hash, 0, selectTarget: false, selectAction: true,
-                ref world, ref program, ref input);
+            AIDecisionResult result = AIQueryKernel.Decide(owner.Hash, currentHash,
+                selectTarget, selectAction: true, ref world, ref program, ref input);
+            observation.TryGetActorReference(result.targetHash, out target);
             if (result.actionIndex < 0) { return false; }
-            action = _mode.actions[result.actionIndex];
+            action = program.mode.actions[result.actionIndex];
             return true;
         }
     }

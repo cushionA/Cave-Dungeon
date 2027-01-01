@@ -11,7 +11,7 @@ namespace Game.Runtime
 {
     /// <summary>
     /// 引くと、つないだ爆発物を起爆し、つないだ物体（扉など）の表示を切り替えるレバー。
-    /// プレイヤーは調べるボタンで、遭遇の敵は操作地点まで歩いて引く。
+    /// プレイヤーは調べるボタンで、許可された味方は操作地点まで歩いて引く。
     /// </summary>
     /// <remarks>状態は保存しない。エリアシーンを読み直すと初期状態に戻る。</remarks>
     [DisallowMultipleComponent]
@@ -35,8 +35,8 @@ namespace Game.Runtime
         private bool showControl;
         [SerializeField, Min(0f), Tooltip("引いてから次に引けるまでの秒数。")]
         private float cooldownSeconds = 1f;
-        [SerializeField, Tooltip("引くことのできるAIの陣営。爆発物をつないだレバーだけが対象。")]
-        private CharacterBelong aiOperators = CharacterBelong.Enemy;
+        [SerializeField, Tooltip("爆発物に接続したレバーは、味方AIを許可した場合だけ自律操作できる。")]
+        private bool allowAllyAI;
         [SerializeField, Min(0f), Tooltip("遭遇AIが操作地点で味方の退避を待つ秒数。0なら味方のいる罠を選ばない。")]
         private float trapWaitSeconds;
         [SerializeField, Tooltip("プレイヤーとAIのどちらが引いたときも1回呼ぶ。レバーでは調べたときのイベント（NpcInteraction3D）は呼ばない。")]
@@ -62,7 +62,7 @@ namespace Game.Runtime
         /// <summary>引ける状態か（使い切り・間隔）。位置は見ない。</summary>
         public bool IsReady => isActiveAndEnabled && LeverUseLogic.IsReady(singleUse, HasBeenPulled, Time.timeAsDouble, _nextPullTime);
 
-        internal bool AllowsAI(CharacterBelong faction) => (aiOperators & faction) != 0;
+        internal bool AllowsAllyAI => allowAllyAI;
 
         /// <summary>AIの操作者が操作地点に立っているか。</summary>
         internal bool IsWithinOperationReach(CharacterActor3D actor)
@@ -102,6 +102,10 @@ namespace Game.Runtime
                 || (requireOperationPoint && !IsWithinOperationReach(actor))) { return false; }
             SoACharaDataDic data = GameManager.Data;
             if (data == null || GameManager.Actors == null) { return false; }
+
+            // 操作そのものを止め、敵が一回限りのレバーや連動する扉を消費しないようにする。
+            if (linkedExplosives is { Length: > 0 }
+                && data.GetFlags(actor.Actor.Hash).OriginalBelong == CharacterBelong.Enemy) { return false; }
 
             HasBeenPulled = true;
             PullCount++;

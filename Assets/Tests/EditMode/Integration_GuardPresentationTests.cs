@@ -32,7 +32,7 @@ namespace Game.Tests.EditMode
         {
             HashSet<(AudioClip, string)> cues = new();
             foreach (string name in new[] { "PracticeShield3D", "IronShield3D", "SwordEquipment", "BowEquipment",
-                "HeavyCrossbow", "CatalystSword", "Grimoire" })
+                "HeavyCrossbow", "LightwaveSword", "Grimoire" })
             {
                 EquipmentDefinition equipment = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(
                     k_Data + "PLACEHOLDER_Expedition" + name + ".asset");

@@ -660,6 +660,21 @@
     "status": "pending"
   },
   {
+    "id": "ph-training-sword-3d-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "検証シーンの固定武器。強攻撃で追尾弾、武器スキルで剣技を使う。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_TrainingSword3D.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCharacterInput3D",
+      "property": "fixedWeapon3D"
+    },
+    "status": "pending"
+  },
+  {
     "id": "ph-bolt3d-asset",
     "feature": "ActionSystem_SharedExecution",
     "type": "ScriptableObject",
@@ -667,10 +682,10 @@
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset",
     "target": {
-      "file": "Assets/Scenes/BossArena3DTestScene.unity",
-      "object": "[PLACEHOLDER] Knight",
-      "component": "PlayerCharacterInput3D",
-      "property": "skill3D"
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_TrainingSword3D.asset",
+      "object": "PLACEHOLDER_TrainingSword3D",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavy"
     },
     "status": "pending"
   },
@@ -1101,12 +1116,12 @@
     "status": "pending"
   },
   {
-    "id": "ph-expedition-catalyst-sword-asset",
+    "id": "ph-expedition-lightwave-sword-asset",
     "feature": "PlayerCombat3D_WeaponActions",
     "type": "ScriptableObject",
-    "description": "触媒剣。弱連撃と固有技を保ち、強攻撃で選択魔法を使用する。",
+    "description": "光波剣。武器スキルから弧月と満月を放つ。強攻撃の月光斬りを溜め切ると月刃を追加する。",
     "priority": "high",
-    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "[PLACEHOLDER] Knight",
@@ -2571,7 +2586,7 @@
     "id": "ph-expedition-ember-light-asset",
     "feature": "PlayerCombat3D_WeaponActions",
     "type": "ScriptableObject",
-    "description": "残り火の一閃。騎士の剣に残り火のコアを付けたときの弱攻撃初段。熾火のコアや触媒剣でも使う。",
+    "description": "残り火の一閃。騎士の剣に残り火のコアを付けたときの弱攻撃初段。熾火のコアや光波剣でも使う。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset",
     "target": {
@@ -3264,12 +3279,12 @@
     "id": "ph-combat-expeditionfullmoon-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "触媒剣の構えから出す強攻撃「満月」。",
+    "description": "光波剣の構えから出す強攻撃「満月」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFullMoon.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
-      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset",
+      "object": "PLACEHOLDER_ExpeditionLightwaveSword",
       "component": "EquipmentDefinition",
       "property": "_weaponActions.stanceHeavy"
     },
@@ -3294,12 +3309,12 @@
     "id": "ph-combat-expeditionmoonarc-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "触媒剣の構えから出す弱攻撃「弧月」。",
+    "description": "光波剣の構えから出す弱攻撃「弧月」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonArc.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
-      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset",
+      "object": "PLACEHOLDER_ExpeditionLightwaveSword",
       "component": "EquipmentDefinition",
       "property": "_weaponActions.stanceLight"
     },
@@ -3309,12 +3324,12 @@
     "id": "ph-combat-expeditionmooncut1-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "触媒剣の強攻撃初段「月光斬り・一」。",
+    "description": "光波剣の強攻撃初段「月光斬り・一」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut1.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
-      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset",
+      "object": "PLACEHOLDER_ExpeditionLightwaveSword",
       "component": "EquipmentDefinition",
       "property": "_weaponActions.heavy"
     },
@@ -3324,12 +3339,12 @@
     "id": "ph-combat-expeditionmooncut2-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "触媒剣の強攻撃から続く「月光斬り・二」。",
+    "description": "光波剣の強攻撃から続く「月光斬り・二」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMoonCut2.asset",
     "target": {
-      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
-      "object": "PLACEHOLDER_ExpeditionCatalystSword",
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset",
+      "object": "PLACEHOLDER_ExpeditionLightwaveSword",
       "component": "EquipmentDefinition",
       "property": "_weaponActions.heavyFollowUp"
     },
@@ -3384,7 +3399,7 @@
     "id": "ph-combat-expeditionwave-asset",
     "feature": "Expedition_WeaponCombat3D",
     "type": "ScriptableObject",
-    "description": "触媒剣の「月光斬り・二」に連動して飛ぶ「月刃」。",
+    "description": "光波剣の「月光斬り・二」に連動して飛ぶ「月刃」。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionWave.asset",
     "target": {
@@ -3399,7 +3414,7 @@
     "id": "ph-combat-moonblade-mat",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Material",
-    "description": "触媒剣と騎士の剣の斬撃に残る光の軌跡。代表欄は触媒剣の trailMaterial。",
+    "description": "光波剣と騎士の剣の斬撃に残る光の軌跡。代表欄は光波剣の trailMaterial。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.mat",
     "target": {
@@ -3414,7 +3429,7 @@
     "id": "ph-combat-moonblade-prefab",
     "feature": "Expedition_WeaponCombat3D",
     "type": "Prefab",
-    "description": "触媒剣の「満月」で飛ばす月刃の外見。",
+    "description": "光波剣の「満月」で飛ばす月刃の外見。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.prefab",
     "target": {
@@ -3909,7 +3924,7 @@
     "id": "ph-guard-deflect-sword",
     "feature": "ParryGuard_Feedback",
     "type": "Audio",
-    "description": "剣・触媒剣のジャストガードで鳴る鋭い金属音。",
+    "description": "剣・光波剣のジャストガードで鳴る鋭い金属音。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CombatDeflectSword.wav",
     "target": {
@@ -3966,7 +3981,7 @@
     "id": "ph-guard-violet",
     "feature": "ParryGuard_Feedback",
     "type": "Prefab",
-    "description": "触媒剣・魔導書のジャストガードで散る紫の火花。",
+    "description": "光波剣・魔導書のジャストガードで散る紫の火花。",
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GuardFlashViolet.prefab",
     "status": "pending"

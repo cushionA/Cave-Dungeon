@@ -16,8 +16,6 @@ namespace Game.Runtime
         [SerializeField] private AttackInfo attack3D;
         [SerializeField, Tooltip("装備変更のない検証シーンで騎士が持つ固定武器。")]
         private EquipmentDefinition fixedWeapon3D;
-        [SerializeField, Tooltip("固定武器に触媒設定がある場合の選択魔法。")]
-        private AttackInfo skill3D;
 
         private PlayerInput _playerInput;
         private CharacterMotor3D _motor;
@@ -404,7 +402,7 @@ namespace Game.Runtime
             else if (action == _heavyAttack)
             {
                 if (BufferHeavy(owner, context.control as ButtonControl)) { return; }
-                definition = ResolveHeavy(out _);
+                definition = ResolveHeavy();
             }
             else
             {
@@ -443,40 +441,13 @@ namespace Game.Runtime
             return _combatLoadout.isActiveAndEnabled ? _combatLoadout.ResolveTechnique(owner) : null;
         }
 
-        private AttackInfo ResolveHeavy(out EquipmentDefinition catalyst)
+        private AttackInfo ResolveHeavy()
         {
-            catalyst = null;
-            EquipmentDefinition weapon = _combatLoadout == null ? fixedWeapon3D
-                : _combatLoadout.isActiveAndEnabled ? _combatLoadout.ActiveWeapon : null;
-            if (weapon == null) { return null; }
-            if (_combatLoadout != null || !weapon.IsCatalyst)
+            if (_combatLoadout != null)
             {
-                AttackInfo heavy = _combatLoadout == null ? weapon.ResolveWeaponActions(null).heavy : _combatLoadout.ResolveWeaponActions().heavy;
-                // 直射・範囲の詠唱には触媒の曲線を使い、近接の魔法剣や魔導書には各技の知力係数を使う。
-                if (weapon.IsCatalyst && heavy != null && heavy.category == AttackCategory.Magic
-                    && heavy.attack3D.shape != AttackShape3D.Melee) { catalyst = weapon; }
-                return heavy;
+                return _combatLoadout.isActiveAndEnabled ? _combatLoadout.ResolveWeaponActions().heavy : null;
             }
-            catalyst = weapon;
-            return skill3D;
-        }
-
-        private bool ResolveCastingModifiers(InputAction action, AttackInfo attack, out CatalystModifiers? modifiers)
-        {
-            modifiers = null;
-            if (action != _heavyAttack) { return true; }
-            if (ResolveHeavy(out EquipmentDefinition catalyst) != attack || attack == null) { return false; }
-            if (catalyst != null)
-            {
-                modifiers = catalyst.EvaluateCatalyst(GameManager.Data.GetAttributes(_actor.ObjectHash).intel);
-            }
-            return true;
-        }
-
-        internal void ClearPendingSpellInput()
-        {
-            if (_pendingAttackAction == _heavyAttack) { ClearPendingAttack(); }
-            if (_multiLockAction == _heavyAttack) { CancelMultiLock(); }
+            return fixedWeapon3D != null ? fixedWeapon3D.ResolveWeaponActions(null).heavy : null;
         }
 
         private void BeginGripSwitch(InputAction.CallbackContext context)
@@ -617,21 +588,20 @@ namespace Game.Runtime
         {
             // 予約後に装備・コア・持ち方が変わった場合、別の技や古い技を発動させない。
             if (!stanceBranch && action == _weaponSkill && ResolveTechnique(_actor.Actor) != attack) { return; }
-            CatalystModifiers? catalyst = null;
-            if (!followUp && !ResolveCastingModifiers(action, attack, out catalyst)) { return; }
-            ActionVariant airborne = requiresGuard || catalyst.HasValue ? ActionVariant.Default
+            if (!followUp && action == _heavyAttack && ResolveHeavy() != attack) { return; }
+            ActionVariant airborne = requiresGuard ? ActionVariant.Default
                 : action == _heavyAttack ? ActionVariant.Diving
                 : action == _attack ? ActionVariant.Aerial : ActionVariant.Default;
             // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueAttackCombo が受け付ける。
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
-            bool isLightOpener = action == _attack && !requiresGuard && !catalyst.HasValue;
+            bool isLightOpener = action == _attack && !requiresGuard;
             AttackEquipmentSource? techniqueHand = null;
             if (action == _weaponSkill)
             {
                 techniqueHand = attack.equipmentSource == AttackEquipmentSource.Shield ? AttackEquipmentSource.Shield : AttackEquipmentSource.Weapon;
             }
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst, isLightOpener, techniqueHand)
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, isLightOpener, techniqueHand)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackInputAttack(runtime, instance);
             if (action == _weaponSkill)
@@ -765,8 +735,8 @@ namespace Game.Runtime
                     if (_multiLockReleasePending)
                     {
                         if ((!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
-                            && ResolveCastingModifiers(_multiLockAction, _multiLockDefinition, out CatalystModifiers? catalyst)
-                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast, catalyst))
+                            && (_multiLockAction != _heavyAttack || ResolveHeavy() == _multiLockDefinition)
+                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast))
                         {
                             TrackInputAttack(actionsRuntime, cast);
                         }

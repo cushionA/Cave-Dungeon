@@ -88,7 +88,7 @@ namespace Game.Runtime
         private EncounterJumpLink3D[] approachJumpLinks;
         [SerializeField, Tooltip("歩いて渡れない中継点間で、手動リンクのない場合に跳躍か登攀を試す。")]
         private bool generateTraversalLinks;
-        [SerializeField, Tooltip("目撃した敵に対して直撃弾で起爆できる装置。最大12個。")]
+        [SerializeField, Tooltip("味方が目撃した敵に対して直撃弾で起爆できる装置。最大12個。")]
         private ExplosiveProp3D[] explosiveProps;
 
         [SerializeField, Tooltip("集中攻撃を開始する先行役。後続役と両方を設定した遭遇だけで有効。")]
@@ -807,6 +807,10 @@ namespace Game.Runtime
             }
 
             bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
+            if (hasSighting && order == null && !autonomous)
+            {
+                GameManager.AI.Choose(actor, faction, _observation, sightRange, obstructionLayers, member.Tactics, ref sighting);
+            }
             if (hasSighting && order == null && knightCoverDistance > 0f && faction == CharacterBelong.Enemy
                 && alliedCommander != null && sighting.Target == alliedCommander.Actor
                 && CurrentKnight is { } defender && _observation.TryChooseSighting(owner, defender.Actor, out EncounterSighting3D cover)
@@ -1162,17 +1166,18 @@ namespace Game.Runtime
             bool follow = focus && order.hitFollower == owner;
             var admission = focus ? new FocusAttackAdmission(this, order.id) : default;
             long instance = 0;
+            bool allied = GameManager.Data.GetFlags(owner.Hash).OriginalBelong == CharacterBelong.Ally;
             bool directExplosive = lead && order.directExplosiveGeneration != 0;
             bool accepted = directExplosive
                 ? TryShootAssignedExplosive(actor, sighting, attack, actions, slots, geometry, admission, order, out instance)
-                : !lead && !follow && TryShootExplosive(actor, sighting, attack, actions, slots, geometry, admission);
+                : allied && !lead && !follow && TryShootExplosive(actor, sighting, attack, actions, slots, geometry, admission);
             if (!accepted && !directExplosive)
             {
                 if (!CanDriveAttempt(slots) || (focus && !IsCurrentFocusOrder(faction, order))) { return false; }
                 Vector3 facing = Horizontal(offset);
                 if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
                 accepted = slots.TryExecute(actor, sighting.Target, attack, out instance,
-                    allowDetonation: !lead && !follow && (explosiveProps == null || explosiveProps.Length == 0),
+                    allowDetonation: allied && !lead && !follow && (explosiveProps == null || explosiveProps.Length == 0),
                     geometry: geometry, focusAttack: admission);
             }
             if (!accepted || !focus || actor.Actor != owner || !IsCurrentFocusOrder(faction, order)) { return accepted; }

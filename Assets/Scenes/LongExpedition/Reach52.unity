@@ -5496,9 +5496,27 @@ MonoBehaviour:
   phaseAddCombat: {fileID: 0}
   boss: {fileID: 1841415601}
   bossId: long-sentinel-13
+  phaseAttacks:
+  - attack: {fileID: 11400000, guid: b2d87ded688c2040181a36553e7e91c4, type: 2}
+    range: 1.15
   phases:
   - phaseName: "\u72D9\u6483"
-    modes: []
+    modes:
+    - modeName: 騎士を狙撃
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 9
+        isDescending: 1
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.25, y: 0.4}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: ""
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0.5
@@ -5506,7 +5524,22 @@ MonoBehaviour:
     spawnAdds: 0
     addSpawnerIds: []
   - phaseName: "\u5897\u63F4"
-    modes: []
+    modes:
+    - modeName: 与ダメージの大きい敵に接近
+      targetRules:
+      - conditions: []
+        actionIndex: 0
+        probability: 100
+      targetSelects:
+      - sortKey: 7
+        isDescending: 1
+        continueIfEmpty: 1
+      judgeInterval: {x: 0.15, y: 0.25}
+      actionRules: []
+      actions:
+      - execType: 0
+        actionDefinitionId: b2d87ded688c2040181a36553e7e91c4
+      defaultActionIndex: 0
     exitCondition:
       type: 0
       threshold: 0

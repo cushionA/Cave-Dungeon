@@ -940,8 +940,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryEquipCore(4213));
             Assert.IsTrue(loadout.TryEquipShield(4231));
             Assert.AreEqual(1, inventory.Add(4223, ItemCategory.PlayerMagic, 1, 1)); // 旧版の所持品
-            Assert.IsTrue(loadout.TryAssignSpell(1, 4223));
-            Assert.IsTrue(loadout.TrySelectSpellSlot(1));
+            Assert.IsTrue(GameManager.CombatLoadout.TryAssignSpell(1, 4223));
+            Assert.IsTrue(GameManager.CombatLoadout.TrySelectSpellSlot(1));
             Assert.IsNotNull(GameManager.Saves.Save(0));
             Assert.IsTrue(GameManager.Saves.Load(0));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();

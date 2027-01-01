@@ -13,13 +13,13 @@ namespace Game.Runtime
         private IDisposable _statusApplied;
 
         /// <summary>出来事の記録を読む側から見た、陣営・最大HP・知覚。</summary>
-        private readonly struct EventSubjects : IAIEventSubjects
+        internal readonly struct EventSubjects : IAIEventSubjects
         {
             private readonly CompanionTactics3D _tactics;
 
             public EventSubjects(CompanionTactics3D tactics) => _tactics = tactics;
 
-            public ActorRef ProtectedPlayer => _tactics._knight != null ? _tactics._knight.Actor : default;
+            public ActorRef ProtectedPlayer => _tactics != null && _tactics._knight != null ? _tactics._knight.Actor : default;
 
             public bool TryGetBelong(ActorRef actor, out CharacterBelong belong)
             {
@@ -39,7 +39,7 @@ namespace Game.Runtime
                 return true;
             }
 
-            public bool Perceives(ActorRef subject) => _tactics.PerceivesEvent(subject);
+            public bool Perceives(ActorRef subject) => _tactics != null && _tactics.PerceivesEvent(subject);
         }
 
         private void InitializeEvents()
