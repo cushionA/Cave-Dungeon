@@ -23,6 +23,8 @@ namespace Game.Tests.PlayMode
             Assert.That(music.clip, Is.Not.Null);
             Assert.That(music.clip.samples, Is.GreaterThan(0));
             Assert.That(music.loop && music.playOnAwake, Is.True);
+            Assert.AreEqual("BGM", music.outputAudioMixerGroup.name);
+            UnityEngine.Audio.AudioMixer mixer = music.outputAudioMixerGroup.audioMixer;
             float authoredMusicGain = music.volume;
             Assert.That(authoredMusicGain, Is.Positive);
             ConfigPanelTestInput.Submit(root.Q<Button>("title-config-open"));
@@ -86,6 +88,8 @@ namespace Game.Tests.PlayMode
             yield return null;
             Scene world = SceneManager.GetActiveScene();
             var nature = Find<AudioSource>(world, "Main Camera");
+            Assert.AreEqual("Ambience", nature.outputAudioMixerGroup.name);
+            Assert.AreSame(mixer, nature.outputAudioMixerGroup.audioMixer);
             Assert.That(nature.clip, Is.Not.Null);
             Assert.That(nature.clip.samples, Is.GreaterThan(0));
             Assert.That(nature.loop && nature.playOnAwake, Is.True);

@@ -23679,6 +23679,21 @@
           "kind": "event"
         },
         {
+          "file": "Assets/MyAsset/Data/Audio/ExpeditionAudioRouting.asset",
+          "symbol": "ExpeditionAudioRouting",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Audio/ExpeditionAudioRouting.cs",
+          "symbol": "Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Data/Audio/Expedition.mixer",
+          "symbol": "Master / BGM / Ambience / SE",
+          "kind": "output"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs",
           "symbol": "ApplyVolume",
           "kind": "output"
@@ -23717,23 +23732,28 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AudioSettings.cs",
-        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs"
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs",
+        "Assets/Tests/EditMode/ExpeditionAudioPlayerTests.cs"
       ],
-      "notes": "実配置のタイトルBGM、遠征の環境音、攻撃と警告のSEで独立した音量と再生元の音量の保持を検証。設定の再読込、タイトルから遠征への遷移、キー・アイテムへの復帰を確認した。Linux Playerの最終出力を録音し、BGM・環境音を各0%にすると無音になり、100%に戻すと再生が聞こえることを確認。1280×720で音量の全3行と戻る操作が同時に表示される。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 9件、PlayMode.IbQaouVV 4件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 9件、PlayMode.T8YUI0Re 4件成功。",
+      "notes": "実配置のタイトルBGM、遠征の環境音、攻撃と警告のSEで独立した音量と再生元の音量の保持を検証。設定の再読込、タイトルから遠征への遷移、キー・アイテムへの復帰を確認した。Linux Playerの最終出力を録音し、BGM・環境音を各0%にすると無音になり、100%に戻すと再生が聞こえることを確認。1280×720で音量の全3行と戻る操作が同時に表示される。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 9件、PlayMode.IbQaouVV 4件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 9件、PlayMode.T8YUI0Re 4件成功。\n#674 起動時にミキサーの出力先を読み込む。タイトル曲は BGM、遠征の環境音は Ambience、攻撃と警告は SE へ出力。 Unity 6000.7.0f1、Linux、daa3ed27 で EditMode 21件と PlayMode 8件が成功。別途、検証用の AudioRenderer で危険近接の代替警告音を計測し、SE 100%・50%・0% でピーク 0.2414・0.1207・0 を確認。実機での聴感確認は未実施。",
       "verification_hashes": {
+        "Assets/MyAsset/Data/Audio/Expedition.mixer": "42a8cb9fd55097d002670ef49937f5bb107b332e16c225ffb58caa1185d46a08",
+        "Assets/MyAsset/Data/Audio/ExpeditionAudioRouting.asset": "f374d0285c3d905660c33e2df559bd93aecc795819dfd0b8b1dc711fe46bce66",
         "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav": "4773b1ff1e2105959f43f1081d999bad159b8be78607eed56ec20ba1f8c220af",
         "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav": "84779e13cbe6dbf36d049428ff8fe5b1b5beebad87a73aec4a1b14719a9f54cb",
-        "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs": "11e1f07a95a222e31f2cf391f112655237c246720093544ea3288b7bf484ad9a",
-        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "f0157a6e51182ac004b4abae864d693a6d1d5fb942dcf4315290faefc46929bf",
+        "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs": "39cc63ccff4565ff0824e7263cb47cd5fd199954af3b6cdce99b5c18124a1d90",
+        "Assets/MyAsset/Runtime/Audio/ExpeditionAudioRouting.cs": "b8aa699c958bcee34aed24dd158140681a76e81640ae407c040633e8de9d970c",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "260f7786c3178e73e042589c053601bd9bd21a986c036cc1864e85b27cf93e5b",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "416d59ac30cd38f5b68077a4e5ebe1e512e069b8f412a0e609621c0f8970f5f5",
-        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "b6f30253fb7bc94a433d5e45d34d8fff1c16f25bd6d41eeffc363e2275bb3018",
-        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "86dedfd8b09f636d38650334e88375c9e74ee278eb33b6fb4081aeb1e7284827",
+        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "4e05a10b1b5ca14dd8e9dbac3f2d55ae4ba946223e9089f17a7289638f6cfbf8",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "184a0d26c4191a3b1df9752d99a3dfb1fab20eecc1ff06a6ae41b5f46d68bcd7",
         "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "d3803c11d0f78c14cec36094a5a630b510b6ab55d72daaa8a6060dafe20d45b7",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "5f7f75b3daf3012b17b0362f13e84de7b086a1af674bf0f7855add8b545bf500",
         "Assets/Scenes/ExpeditionTitle.unity": "e5f7939dfe8503f29b1a679893224eb85c1230ea9f6d2d6d2dbbe7ec10a9bd3a",
+        "Assets/Tests/EditMode/ExpeditionAudioPlayerTests.cs": "bdedd14ca83ddd1aff963cea19c3f2846f6d8156ac07c5317c3282d11ddeecab",
         "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs": "bd3ccce9f73471023b712836ece59e49fc58faf430b8f0c521af9b9f2cb3b7fc",
-        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "655db7ee1f5d6ef1b2eac8ddae69b1332a265dc5ca47f52d3a0c4f963b699662",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AudioSettings.cs": "e9994303b8035b439e91be2e31faf1ed0833ab4db83e27da6171448dfb825514"
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "c2700b1ae9447ab8e6a40f46a9565afbbd6e22973a1a35547ae1962f53684f03",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AudioSettings.cs": "5454989568524aa0fadf6526a37456fdeaafa5ed5a0b267b1311cebbdd192c02"
       }
     }
   },

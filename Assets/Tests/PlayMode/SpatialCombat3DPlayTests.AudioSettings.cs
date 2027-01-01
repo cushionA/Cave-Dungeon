@@ -23,6 +23,8 @@ namespace Game.Tests.PlayMode
                 warning.PlayDangerousMelee(null);
                 AudioSource voice = FindCueSources(clip)[0];
                 AudioSource alert = FindMeleeWarningAudio();
+                Assert.AreEqual("SE", voice.outputAudioMixerGroup.name);
+                Assert.AreSame(voice.outputAudioMixerGroup, alert.outputAudioMixerGroup);
                 AudioClip warningClip = alert.clip;
                 Assert.That(voice.volume, Is.EqualTo(0.6f).Within(0.001f));
                 Assert.That(alert.volume, Is.EqualTo(0.6f).Within(0.001f));
