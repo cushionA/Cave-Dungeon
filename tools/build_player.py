@@ -56,9 +56,29 @@ def resolved_rider(root):
     return cache
 
 
-def stage_project(root, stage, demos):
+IMMUTABLE_MEDIA_SUFFIXES = frozenset({
+    ".fbx", ".obj", ".glb", ".gltf", ".blend",
+    ".wav", ".mp3", ".ogg", ".aif", ".aiff", ".flac",
+    ".png", ".jpg", ".jpeg", ".tga", ".tif", ".tiff", ".psd", ".exr", ".hdr",
+    ".mp4", ".mov", ".webm",
+})
+
+
+def _copy_asset_file(src, dst):
+    if Path(src).suffix.lower() in IMMUTABLE_MEDIA_SUFFIXES and not os.path.islink(src):
+        try:
+            os.link(src, dst)
+            return dst
+        except OSError:
+            pass
+    return shutil.copy2(src, dst)
+
+
+def stage_project(root, stage, demos, link_media=True):
     rider = resolved_rider(root)
-    for name in ("Assets", "Packages", "ProjectSettings"):
+    shutil.copytree(root / "Assets", stage / "Assets",
+                    copy_function=_copy_asset_file if link_media else shutil.copy2)
+    for name in ("Packages", "ProjectSettings"):
         shutil.copytree(root / name, stage / name)
 
     # Retain resolved Git packages and compiled shader variants when available.
@@ -124,7 +144,7 @@ def build(args):
     with tempfile.TemporaryDirectory(prefix=".cave-player-stage-", dir=output.parent) as tmp:
         Path(tmp, ".gitignore").write_text("*\n", encoding="utf-8")
         stage = Path(tmp) / "project"
-        excluded = stage_project(ROOT, stage, demos)
+        excluded = stage_project(ROOT, stage, demos, link_media=not getattr(args, "copy_all", False))
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
@@ -142,6 +162,8 @@ def main():
     parser.add_argument("--output", required=True, type=Path, help="Unity Player locationPathName")
     parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
     parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")
+    parser.add_argument("--copy-all", action="store_true",
+                        help="copy all Assets files instead of hardlinking immutable media files")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--scenes", choices=["enabled", "expedition", "long-expedition"], default="enabled")
     group.add_argument("--scene", action="append", help="repeat for each scene in build order")

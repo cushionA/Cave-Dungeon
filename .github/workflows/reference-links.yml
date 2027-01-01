@@ -17,29 +17,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run reference checker tests
-        run: python3 -B -m unittest discover -s tools -p test_check_reference_links.py
-
       - name: Check repository reference links
         run: python3 -B tools/check_reference_links.py
-
-      - name: Run feature DB tests
-        run: python3 -B -m unittest discover -s tools -p test_feature_db.py
-
-      - name: Run asset production tests
-        run: python3 -B -m unittest discover -s tools -p test_asset_production.py
-
-      - name: Run security validator tests
-        run: python3 -B -m unittest discover -s tools -p test_pr_validate.py
 
       - name: Test release build scene validation
         run: bash tools/test_pre_build_validation.sh
 
-      - name: Test authoring tools
-        run: |
-          for suite in cave asset_promote visual_promote rehearse_assets asset_targets asset_inventory check_combat_assets asset_impact asset_report check_authoring master_data world check_ui check_expedition_scenes check_flags; do
-            python3 -B -m unittest discover -s tools -p "test_$suite.py"
-          done
+      - name: Run all Python tool tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
 
       - name: Check assets, references, gameplay data, maps and UI
         run: python3 -B tools/cave.py check

@@ -1,53 +1,37 @@
-═══ claude-progress.txt — Effective Harnesses 進捗集約 ═══
+═══ claude-progress.txt — 作業文脈スナップショット ═══
 
-このファイルは Wave 5 Phase 7 で導入した「現在の作業文脈」スナップショット。
-pipeline-state.json が機械可読、本ファイルは人間とエージェント双方が
-1 画面で読める作業ノート。
-
-更新タイミング:
-  - phase-boundary-commit hook が feature 完了検出時
-  - /handoff-note 実行時 (セッション末)
-  - 手動 (機能追加・方針変更・blocker 発見時)
+このファイルは人間とエージェント双方が 1 画面で現在地を把握するための作業ノート。
+詳細な個別タスク・残課題の正本は GitHub Issues（.claude/rules/issue-workflow.md）で管理する。
 
 ────────────────────────────────────────────────────────────────
-## 現在 Phase
+## 現在フェーズ
 
-phase             : idle
-currentSection    : -
-currentBranch     : feature/wave5-phase7-effective-harnesses
-lastUpdated       : 2026-04-25 (Wave 5 Phase 7 着手)
+phase             : pre-production (3D遠征基盤完了・本制作移行準備)
+currentBranch     : main
+lastUpdated       : 2026-12-31
 
-## 直前にやったこと
+## 到達点（確認済み）
 
-- Wave 4 全 PR (#56 / #57) マージ完了
-- ブロッカー対応 (#58) マージ完了
-- handoff note 「2026-04-25_session-end-blockers-resolved」記録済
+- 旧 2D 物理・タイルマップの実行経路を撤去済み、3D コア基盤・SoA・Addressables・保存/移行・Pixel Crushers 連携・72 区画ストリーミングを統合済み
+- `386f5eeb` 時点で Unity EditMode / PlayMode 計 4,103 件全件成功（`docs/reports/experiments/2026-12-30_3d-spec-verification.md`）
+- `python3 -B tools/cave.py check` 全 10 項目エラー 0、接続済み機能経路 463 件照合済み
 
-## 次にやること (verifiableRequirements)
+## 次にやること（GitHub Issues が正本）
 
-Wave 5 Phase 7 〜 Phase 24 の 6 PR を順次。Phase 16 のみ 5/2 以降。
-
-  1. [in_progress] Phase 7   Effective Harnesses 二相基盤
-       要件: scripts/init.sh / claude-progress.txt / pipeline-state.schema.json /
-              phase-boundary-commit.sh / .claude/rules/effective-harnesses.md
-  2. [pending] Phase 24   Compound 恒常化 (auto-extract + /compound-learn)
-  3. [pending] Phase 23   SDD 統合 (Spec/Design/Tasks 分離 + 人間 gate)
-  4. [pending] Phase 14   Mutation Testing (Stryker .NET)
-  5. [pending] Phase 19   Harness 二相分離 (init-agent / coding-agent)
-  6. [pending] Phase 18   Ralph ループ (dual-condition exit gate)
-  7. [pending] Phase 16   Cache TTL 対策 (5/2 以降、Phase 15 計測待ち)
-
-## ブロッカー / 注意
-
-- main 直 push 禁止。各 Phase は feature/wave5-phaseN-* ブランチ + PR
-- Phase 16 は Phase 15 P15-T8 (1 週間コスト計測、5/2 完了予定) のデータ待ち
-- ProjectSettings.asset の M 状態は Wave 5 と無関係、コミット対象外
+- 本制作・量産前の優先課題:
+  - #673 ステージ・区画・地図・転移先の登録をデータ駆動カタログへ一元化
+  - #674 未使用 MasterAudioBridge 整理＋AudioMixer・Addressables 軽量オーディオ基盤整備
+  - #675 URP 品質設定・Player 設定整理＋PC 版 IL2CPP ビルド検証
+  - #672 別アセットリポジトリの本番素材を検査・ビルドへ連携する手順整理
+  - #676 実機 Player での LoadSceneAsync メモリ増・初回オートセーブ停止の再計測
+- 操作感・戦闘仕様の未完課題: #660, #668, #669, #670
+- 余力・保守課題: #677, #679
 
 ## 重要参照
 
-- docs/WAVE_PLAN.md L848-932           Wave 5 タスク表
-- docs/wave2-4-blockers.md § 3        着手前チェックリスト
-- ~/.claude/plans/wave5-logical-tome.md  本セッションの plan ファイル
-- .claude/rules/effective-harnesses.md  二相運用ルール (本 Phase で新設)
+- GitHub Issues: `gh issue list --state open`（タスク管理の正本）
+- 仕様・実測サマリ: `docs/reports/experiments/2026-12-30_3d-spec-verification.md`
+- 引き継ぎ索引: `docs/reports/_registry.md`
+- 3D 制作の入口: `docs/wiki/3D制作.md`
 
 ────────────────────────────────────────────────────────────────

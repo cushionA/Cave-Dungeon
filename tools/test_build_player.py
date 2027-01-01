@@ -230,3 +230,80 @@ class PlayerBuildTests(unittest.TestCase):
         master = [p for p in demos if p.startswith("Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/")
                   and Path(p).name == "hello.mp3"]
         self.assertEqual((18, 3), (len(dialogue), len(master)))
+
+    def test_stage_project_hardlinks_immutable_media_and_copies_editable_assets(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        Path(str(model) + ".meta").write_text("guid: abc")
+        stage = self.tmp / "stage"
+        build_player.stage_project(self.project, stage, [self.demo])
+
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertEqual(model.stat().st_ino, staged_model.stat().st_ino)
+        # Editable text assets and .meta files stay isolated copies.
+        self.assertNotEqual(Path(str(model) + ".meta").stat().st_ino, Path(str(staged_model) + ".meta").stat().st_ino)
+        self.assertNotEqual((self.project / self.scene).stat().st_ino, (stage / self.scene).stat().st_ino)
+        self.assertNotEqual((self.project / "Packages/manifest.json").stat().st_ino,
+                            (stage / "Packages/manifest.json").stat().st_ino)
+        # Relocated demo audio still leaves the source file intact.
+        self.assertTrue((self.project / self.demo).is_file())
+        self.assertEqual((self.project / self.demo).read_bytes(), self.demo.encode())
+
+    def test_stage_project_falls_back_to_copy_when_hardlink_fails(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        stage = self.tmp / "stage-fallback"
+        with patch("os.link", side_effect=OSError("cross-device link")):
+            build_player.stage_project(self.project, stage, [])
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertNotEqual(model.stat().st_ino, staged_model.stat().st_ino)
+
+    def test_stage_project_copy_all_disables_hardlinks(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        stage = self.tmp / "stage-copy"
+        build_player.stage_project(self.project, stage, [], link_media=False)
+        staged_model = stage / "Assets/Models/Hero.fbx"
+        self.assertEqual(staged_model.read_bytes(), b"fbx-payload")
+        self.assertNotEqual(model.stat().st_ino, staged_model.stat().st_ino)
+
+    def test_cli_copy_all_flag_propagates_to_stage_project(self):
+        model = self.project / "Assets/Models/Hero.fbx"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(b"fbx-payload")
+        command = ["build_player.py", "--target", "StandaloneLinux64", "--mode", "mock",
+                   "--copy-all", "--scene", self.scene, "--output", str(self.tmp / "Out/Game.x86_64")]
+        observed_inodes = []
+
+        def check(cmd, **options):
+            if cmd[0] == "bash":
+                return
+            staged_model = Path(cmd[2]) / "Assets/Models/Hero.fbx"
+            observed_inodes.append(staged_model.stat().st_ino)
+
+        with patch.object(build_player, "ROOT", self.project), patch("sys.argv", command), \
+                patch.object(subprocess, "run", side_effect=check):
+            build_player.main()
+        self.assertEqual(len(observed_inodes), 1)
+        self.assertNotEqual(model.stat().st_ino, observed_inodes[0])
+
+    def test_stage_project_does_not_hardlink_minekit_or_symlinked_media(self):
+        minekit = self.project / "Assets/Data/Galleries.minekit"
+        minekit.parent.mkdir(parents=True, exist_ok=True)
+        minekit.write_text('{"rooms":[]}', encoding="utf-8")
+        target = self.tmp / "external.fbx"
+        target.write_bytes(b"external-fbx")
+        link = self.project / "Assets/Models/Linked.fbx"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(target)
+        stage = self.tmp / "stage-symlink"
+        build_player.stage_project(self.project, stage, [])
+        self.assertNotEqual(minekit.stat().st_ino, (stage / "Assets/Data/Galleries.minekit").stat().st_ino)
+        self.assertNotEqual(target.stat().st_ino, (stage / "Assets/Models/Linked.fbx").stat().st_ino)
+
+
