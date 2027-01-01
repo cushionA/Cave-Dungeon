@@ -89,6 +89,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Title_AcceptsOwnStagesWithoutDuplicatingPathsButRejectsUnrelatedScenes()
+        {
+            ExpeditionWorldCatalog catalog = CreateSampleCatalog();
+            ExpeditionSceneLoading.RegisterCatalog(catalog);
+            GameObject host = new GameObject("CatalogTitle");
+            _created.Add(host);
+            host.SetActive(false);
+            ExpeditionTitle3D title = host.AddComponent<ExpeditionTitle3D>();
+            const string hub = "Assets/Scenes/Production/CampHub.unity";
+            Assert.IsFalse(title.SupportsScene(hub));
+
+            using (var settings = new UnityEditor.SerializedObject(title))
+            {
+                settings.FindProperty("worldCatalog").objectReferenceValue = catalog;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Assert.IsTrue(title.SupportsScene(hub));
+            Assert.IsTrue(title.SupportsScene("Assets/Scenes/Production/Crypt01.unity"));
+            Assert.IsFalse(title.SupportsScene("Assets/Scenes/Production/ProductionTitle.unity"));
+            Assert.IsFalse(title.SupportsScene("Assets/Scenes/ExpeditionMock3DScene.unity"));
+            Assert.IsFalse(title.SupportsScene(null));
+        }
+
+        [Test]
         public void CollectCatalogScenePaths_DeduplicatesCaseInsensitively()
         {
             ExpeditionWorldCatalog catalog = CreateSampleCatalog();

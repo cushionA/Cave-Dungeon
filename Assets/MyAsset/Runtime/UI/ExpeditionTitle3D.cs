@@ -675,9 +675,15 @@ namespace Game.Runtime
             _suspendedPresentation.Clear();
         }
 
-        private bool SupportsScene(string path)
+        internal bool SupportsScene(string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || supportedScenePaths == null
+            if (string.IsNullOrWhiteSpace(path)) { return false; }
+            // 他のタイトルが登録したシーンや、追加登録されたイベント用シーンは自動で許可しない。
+            if (worldCatalog != null && worldCatalog.TryFindStageByScenePath(path, out _))
+            {
+                return ExpeditionSceneLoading.IsCatalogScene(path);
+            }
+            if (supportedScenePaths == null
                 || !Array.Exists(supportedScenePaths, candidate => string.Equals(candidate, path, StringComparison.Ordinal)))
             {
                 return false;

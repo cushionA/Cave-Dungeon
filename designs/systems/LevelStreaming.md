@@ -153,6 +153,7 @@ Standalone では起動時に環境変数 `CAVE_ENTRY_TIMING=1` を指定する�
 本制作で手作業のステージを追加する際は、C# 配列（`ExpeditionSceneLoading.s_CatalogPaths` や `LongExpeditionRoute`）を編集せず、[ExpeditionWorldCatalog](../../Assets/MyAsset/Core/Map/ExpeditionWorldCatalog.cs) の ScriptableObject アセットを正本とする。
 
 - 1 つの `ExpeditionWorldCatalog` エントリに、`scenePath`、`stageId`、`isPersistentHub`、`includeInMap`、`area`、`fastTravelPointId` / `fastTravelDisplayName`、`autosaveOnArrive`、`minimapCorridors` をまとめて記述する。
+- タイトルの `ExpeditionTitle3D` にも同じカタログを割り当てる。登録区画は開始・再開先として認識され、`supportedScenePaths` への重複登録は不要。`additionalScenePaths` のみのシーンは明示的に許可した場合だけ開始・再開できる。
 - 永続ハブシーンの `LevelStreamingController`・`ExpeditionWorldMap3D`・`ExpeditionFastTravel3D`・`ExpeditionAutosave3D` に同じカタログを割り当てると、各コンポーネントのローカル配列が空の場合に自動で展開され、`ExpeditionSceneLoading` への動的登録とミニマップの任意通路描画も行われる（既存の通常遠征・暁鐘遠征の Inspector 配列はそのまま後方互換を維持する）。
 - 静的検査（[check_build_placeholders.py](../../tools/check_build_placeholders.py) / [check_expedition_scenes.py](../../tools/check_expedition_scenes.py)）も `ExpeditionWorldCatalog` アセットに登録されたシーンパスをカタログ対象として認識する。
 - **運用境界**: `Assets/Scenes/LongExpedition/` 配下は `LongExpeditionBuilder` の再生成対象（試験・検証盤面）であり、再構築すると直接編集が上書きされる。本番の手作業ステージは別フォルダ（例: `Assets/Scenes/Production/`）と専用の `ExpeditionWorldCatalog`・Addressables グループに分離して運用する。
