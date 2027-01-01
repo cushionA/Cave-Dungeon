@@ -15,7 +15,9 @@ namespace Game.Core
         Marksman = 2,
         Disruptor = 3,
         Exploration = 4,
-        Apex = 5
+        Apex = 5,
+        Trickster = 6,
+        Support = 7
     }
 
     /// <summary>通常探索で呼べる種と一体のコストから、出発前の編成を確定する。</summary>
@@ -36,6 +38,10 @@ namespace Game.Core
                     return "探索・ギミック";
                 case SummonRole.Apex:
                     return "切り札";
+                case SummonRole.Trickster:
+                    return "撹乱・陽動";
+                case SummonRole.Support:
+                    return "支援・補助";
                 default:
                     return string.Empty;
             }

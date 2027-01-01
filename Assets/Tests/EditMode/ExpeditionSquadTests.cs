@@ -124,6 +124,8 @@ namespace Game.Tests.EditMode
             Assert.That(ExpeditionSquad.FormatRole(SummonRole.Disruptor), Is.EqualTo("崩し・状態異常"));
             Assert.That(ExpeditionSquad.FormatRole(SummonRole.Exploration), Is.EqualTo("探索・ギミック"));
             Assert.That(ExpeditionSquad.FormatRole(SummonRole.Apex), Is.EqualTo("切り札"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Trickster), Is.EqualTo("撹乱・陽動"));
+            Assert.That(ExpeditionSquad.FormatRole(SummonRole.Support), Is.EqualTo("支援・補助"));
 
             ExpeditionAidUnlocks unlocks = new ExpeditionAidUnlocks(new FlagManager());
             unlocks.TryComplete("scout.helped", s_Completions);
