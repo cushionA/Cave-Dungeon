@@ -205,12 +205,24 @@ namespace Game.Runtime
             }
         }
 
-        private bool TryBufferLightAttack(ActorRef owner)
+        private bool TryBufferLightAttack(ActorRef owner, long request = 0)
         {
             if (_lightChain == null || owner != _comboOwner) { return false; }
             if (_comboInstance != 0 && (!_comboExecution.TryGetInstance(_comboInstance, out ActionExecution current)
-                || current.phase == AnimationPhase.Anticipation)) { return true; }
+                || current.phase == AnimationPhase.Anticipation))
+            {
+                _trace?.Note(request, "Rejected", "OutsideWindow");
+                return true;
+            }
+            bool queued = _combo.HasQueuedChain;
             _combo.QueueChain();
+            if (queued || !_combo.HasQueuedChain)
+                _trace?.Note(request, "Rejected", queued ? "AlreadyBuffered" : "OutsideWindow");
+            else
+            {
+                _comboRequest = request;
+                _trace?.Note(request, "Buffered", "Chain");
+            }
             return true;
         }
 
@@ -256,8 +268,11 @@ namespace Game.Runtime
                 return;
             }
             _comboExecution.Changed -= OnComboAction;
-            if (!runtime.ExecutePlayerAttack3D(_actor, next, false, out long id, ActionVariant.Aerial)
-                || _comboExecution == null || !runtime.TryGetAttackSettings(id, out AttackExecutionSettings settings))
+            _trace?.Attempt(_comboRequest);
+            _comboRequest = 0;
+            bool started = runtime.ExecutePlayerAttack3D(_actor, next, false, out long id, ActionVariant.Aerial);
+            _trace?.EndAttempt();
+            if (!started || _comboExecution == null || !runtime.TryGetAttackSettings(id, out AttackExecutionSettings settings))
             {
                 ResetAttackCombo();
                 return;
@@ -275,6 +290,8 @@ namespace Game.Runtime
 
         internal void ResetAttackCombo()
         {
+            _trace?.Note(_comboRequest, "Discarded", "ComboReset");
+            _comboRequest = 0;
             if (_comboExecution != null) { _comboExecution.Changed -= OnComboAction; }
             _comboExecution = null;
             _comboOwner = default;

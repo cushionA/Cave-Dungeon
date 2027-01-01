@@ -166,9 +166,15 @@ namespace Game.Core
         public ActionDefinitionSnapshot definition;
     }
 
+    public enum ActionStartFailure : byte
+    {
+        InvalidRequest, Dead, Vanished, Blocked, Stamina, Mana, ResourceConflict, InvalidSource, GroupConflict
+    }
+
     public struct ActionExecutionEvent
     {
         public ActionSignalKind kind;
+        public ActState? replacedBy;
         public ActionExecution execution;
         public int signalId;
     }

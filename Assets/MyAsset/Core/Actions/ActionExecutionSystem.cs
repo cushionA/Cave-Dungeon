@@ -52,6 +52,13 @@ namespace Game.Core
         private bool _disposed;
 
         public event Action<ActionExecutionEvent> Changed;
+        public event Action<ActionRequest, ActionStartFailure> StartRejected;
+
+        private bool Reject(in ActionRequest request, ActionStartFailure failure)
+        {
+            StartRejected?.Invoke(request, failure);
+            return false;
+        }
 
         public int DefinitionCount => _definitions.Count;
         public int ActiveCount => _instances.Count;
@@ -204,25 +211,26 @@ namespace Game.Core
                 || !_world.TryGetActor(request.ownerHash, out ActionActorState actor)
                 || !ValidSource(request.ownerHash, request.sourceInstanceId, allowInterruptedSource))
             {
-                return false;
+                return Reject(request, ActionStartFailure.InvalidRequest);
             }
             if (!definition.motionOnly)
             {
                 bool dead = actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead;
                 if (dead && !(request.forced && definition.actState == ActState.Dead))
                 {
-                    return false;
+                    return Reject(request, ActionStartFailure.Dead);
                 }
                 if (!request.forced && actor.flags.IsVanished
-                    && !IsCostFreeRequiredContinuation(request, definition)) { return false; }
+                    && !IsCostFreeRequiredContinuation(request, definition)) { return Reject(request, ActionStartFailure.Vanished); }
                 if (!request.forced && (Blocked(definition, actor.statusEffects) || IsActionBlockingReaction(actor.flags.ActState)))
                 {
-                    return false;
+                    return Reject(request, ActionStartFailure.Blocked);
                 }
                 if (!request.forced && (actor.resources.currentStamina < definition.staminaCost
                     || actor.resources.currentMp < definition.mpCost))
                 {
-                    return false;
+                    return Reject(request, actor.resources.currentStamina < definition.staminaCost
+                        ? ActionStartFailure.Stamina : ActionStartFailure.Mana);
                 }
             }
 
@@ -236,7 +244,7 @@ namespace Game.Core
                 }
                 if (!CanReplace(request, definition, existing))
                 {
-                    return false;
+                    return Reject(request, ActionStartFailure.ResourceConflict);
                 }
                 conflicts ??= new List<long>();
                 conflicts.Add(pair.Key);
@@ -245,12 +253,12 @@ namespace Game.Core
             if (completedSourceId != 0)
             {
                 if (!_instances.TryGetValue(completedSourceId, out Instance source)
-                    || source.execution.ownerHash != request.ownerHash) { return false; }
+                    || source.execution.ownerHash != request.ownerHash) { return Reject(request, ActionStartFailure.InvalidSource); }
                 conflicts ??= new List<long>();
                 if (!conflicts.Contains(completedSourceId)) { conflicts.Add(completedSourceId); }
             }
             if (!CollectGroupReplacement(request, definition, ref conflicts, out ExecutionGroup replaced)
-                || !ResolveRequestGroup(ref request, out ExecutionGroup group)) { return false; }
+                || !ResolveRequestGroup(ref request, out ExecutionGroup group)) { return Reject(request, ActionStartFailure.GroupConflict); }
             groupId = group.id;
             if (replaced != null)
             {
@@ -321,7 +329,7 @@ namespace Game.Core
                         try { Notify(previous, ActionSignalKind.Completed); }
                         finally { _completionBarriers.Remove(completedSourceId); }
                     }
-                    else { Notify(previous, ActionSignalKind.Interrupted); }
+                    else { Notify(previous, ActionSignalKind.Interrupted, replacedBy: definition.actState); }
                 }
             }
             if (!_instances.ContainsKey(instanceId))
@@ -1100,12 +1108,12 @@ namespace Game.Core
             return true;
         }
 
-        private void Notify(Instance state, ActionSignalKind kind, int signalId = 0)
+        private void Notify(Instance state, ActionSignalKind kind, int signalId = 0, ActState? replacedBy = null)
         {
             try
             {
                 ProcessTransitions(state, kind, signalId);
-                Emit(new ActionExecutionEvent { kind = kind, execution = CurrentSnapshot(state), signalId = signalId });
+                Emit(new ActionExecutionEvent { kind = kind, execution = CurrentSnapshot(state), signalId = signalId, replacedBy = replacedBy });
             }
             finally
             {
