@@ -54,6 +54,20 @@ namespace Game.Runtime
             return floor.IsValid;
         }
 
+        internal static bool TryBelow(CharacterActor3D owner, Vector3 point, float range, float radius,
+            out GroundAttack3D impact)
+        {
+            impact = default;
+            PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
+            Vector3 offset = point - owner.Motor.FeetPosition;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > range * range || !world.Raycast(point + Vector3.up * k_PlaneTolerance,
+                Vector3.down, out RaycastHit hit, range + k_PlaneTolerance, LayerMask.GetMask("Ground"),
+                QueryTriggerInteraction.Ignore) || hit.normal.y < .7f) { return false; }
+            impact = new GroundAttack3D(hit.collider, world, hit.point, hit.normal, radius);
+            return impact.IsValid;
+        }
+
         public static bool TryCreateAhead(CharacterActor3D caster, float aimRange, float radius, out GroundAttack3D impact)
         {
             impact = default;

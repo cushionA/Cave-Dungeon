@@ -217,17 +217,40 @@ namespace Game.Runtime
             }
         }
 
+        private void ThrowConsumable(CharacterActor3D owner, CombatExecution combat, in AttackContext context,
+            ConsumableUse use)
+        {
+            PlayerCharacterInput3D input = owner.PlayerControls;
+            Camera camera = input != null ? input.GameplayCamera : null;
+            float pitch = camera == null ? 0f : Mathf.Asin(camera.transform.forward.y) * Mathf.Rad2Deg;
+            Vector3? target = input != null && PlayerCharacterInput3D.TryGetMarkPosition(input.CameraLockTarget,
+                out Vector3 point) ? point : null;
+            Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
+            Vector3 velocity = ProjectileManager3D.ThrowVelocity(origin, owner.Motor.Facing, pitch,
+                combat.magic.bulletProfile.speed, target);
+            Scene scene = owner.gameObject.scene;
+            Vector3 offset = owner.transform.TransformVector(use.effectOffset);
+            GameManager.Projectiles3D.LaunchImpact(owner, origin, velocity, true, combat.attack3D,
+                combat.magic, combat.attack, context,
+                position => ShowItemEffectAt(use, scene, position + offset, Quaternion.identity));
+        }
+
         private void ShowConsumableEffect(ConsumableUse use, CharacterActor3D owner, CombatExecution combat)
         {
             if (owner == null) { return; }
-            GameObject prefab = GameManager.ResolveCombatPrefab3D(use.effectGuid, use.effect);
-            if (prefab == null) { return; }
             bool ground = combat != null && combat.attack3D.shape == AttackShape3D.GroundArea && combat.groundAttack3D.IsValid;
             Scene scene = ground ? combat.groundAttack3D.Surface.gameObject.scene : owner.gameObject.scene;
-            if (!scene.isLoaded) { return; }
             Vector3 position = ground ? combat.groundAttack3D.Center + owner.transform.TransformVector(use.effectOffset)
                 : owner.transform.TransformPoint(use.effectOffset);
-            GameObject effect = UnityEngine.Object.Instantiate(prefab, position, owner.transform.rotation,
+            ShowItemEffectAt(use, scene, position, owner.transform.rotation);
+        }
+
+        private void ShowItemEffectAt(ConsumableUse use, Scene scene, Vector3 position, Quaternion rotation)
+        {
+            GameObject prefab = GameManager.ResolveCombatPrefab3D(use.effectGuid, use.effect);
+            if (prefab == null) { return; }
+            if (!scene.isLoaded) { return; }
+            GameObject effect = UnityEngine.Object.Instantiate(prefab, position, rotation,
                 new InstantiateParameters { scene = scene });
             if (effect != null)
             {

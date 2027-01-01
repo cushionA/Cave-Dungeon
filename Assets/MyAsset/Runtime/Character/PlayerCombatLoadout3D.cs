@@ -94,7 +94,7 @@ namespace Game.Runtime
             internal bool StartingOwned => startingOwned;
         }
 
-        public enum CooperationEffectKind { StatusEffect = 0, ReflectionShield = 1, Warp = 2 }
+        public enum CooperationEffectKind { StatusEffect = 0, ReflectionShield = 1, Warp = 2, Fireball = 3 }
 
         internal readonly struct CooperationEffect
         {
@@ -120,6 +120,7 @@ namespace Game.Runtime
                 {
                     switch (Kind)
                     {
+                        case CooperationEffectKind.Fireball: return true;
                         case CooperationEffectKind.ReflectionShield:
                             return ShieldDuration > 0f && float.IsFinite(ShieldDuration)
                                 && ShieldRadius > 0f && float.IsFinite(ShieldRadius);

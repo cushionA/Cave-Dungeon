@@ -73,6 +73,24 @@ namespace Game.Runtime
         private int _freeCast;
         private int _paidCast;
         private long _cast;
+        private Vector3? _firePoint;
+
+        internal bool UsesFireAim => TryResolveCooperation(out _, out CooperationEffect effect)
+            && effect.Kind == CooperationEffectKind.Fireball;
+
+        private void FinishFireCast(ActionExecutionEvent change)
+        {
+            if (!_firePoint.HasValue || change.execution.instanceId != _cast
+                || change.kind is not (ActionSignalKind.Completed or ActionSignalKind.Interrupted)) { return; }
+            Vector3 point = _firePoint.Value;
+            _firePoint = null;
+            if (change.kind == ActionSignalKind.Completed && _actor != null && _actor.Actor == _owner
+                && _actor.IsAlive && !_mp.IsVanished && GameManager.Projectiles3D != null)
+            {
+                GameManager.Projectiles3D.LaunchCooperationFire(_actor, point, _cast);
+            }
+        }
+
         private bool _startingCooperation;
         private readonly CoopWarpLanding3D _warpLanding = new();
         private bool _vanishPresentation;
@@ -316,7 +334,9 @@ namespace Game.Runtime
                 || !press.IsCurrent(source, target)) { return false; }
             PlayerCombatLoadoutSelection settings = GameManager.CombatLoadout;
             ulong revision = settings?.CooperationSettingsRevision ?? 0;
-            int count = cooperationId >= 0 ? settings?.CooperationStepCount ?? 0 : 0;
+            bool fire = effect.Kind == CooperationEffectKind.Fireball;
+            if (fire && (!press.Point.HasValue || GameManager.Projectiles3D == null)) { return false; }
+            int count = !fire && cooperationId >= 0 ? settings?.CooperationStepCount ?? 0 : 0;
             int stepIndex = count > 0 && revision == _comboRevision && Time.fixedTime <= _comboUntil ? _nextComboStep : 0;
             var selected = SelectCooperationTarget(requester, effect, press, settings, count, stepIndex);
             if (!CanApplyCooperation(requester, selected, effect)) { return false; }
@@ -359,7 +379,12 @@ namespace Game.Runtime
             }
             _cast = cast;
             bool applied;
-            if (warp)
+            if (fire)
+            {
+                _firePoint = press.Point;
+                applied = true;
+            }
+            else if (warp)
             {
                 availableMp = Mathf.FloorToInt(_mp.CurrentMp);
                 applied = (free || availableMp >= cooperationMpCost) && CanSupport(requester, out _)
@@ -404,6 +429,7 @@ namespace Game.Runtime
         private bool CanApplyCooperation(CharacterActor3D requester, CharacterActor3D selected, in CooperationEffect effect)
         {
             if (selected == null || !selected.IsAlive) { return false; }
+            if (effect.Kind == CooperationEffectKind.Fireball) { return true; }
             if (effect.Kind == CooperationEffectKind.Warp)
             {
                 return _warpLanding.TryFind(requester, selected, selected != _actor, out _);
@@ -561,6 +587,7 @@ namespace Game.Runtime
                 followDistance, explosiveShot, explosiveProps, levers, _mp);
             _tactics.SetDecisionTable(useDecisionTable);
             _tactics.SetConfig(tactics);
+            _actions.Execution.Changed += FinishFireCast;
             _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
             _paidCast = _actions.RegisterCooperationCast(CastDefinition(cooperationMpCost), cooperationCastPose);
             _actorRemoved = GameManager.Events.OnCharacterRemoved.Subscribe(OnActorRemoved);
@@ -630,6 +657,7 @@ namespace Game.Runtime
         {
             if (_cast != 0) { _actions.Execution.Cancel(_cast, force: true); }
             _cast = 0;
+            _firePoint = null;
         }
 
         private void ReleaseActor()
@@ -646,6 +674,7 @@ namespace Game.Runtime
             if (_actions != null)
             {
                 CancelCast();
+                _actions.Execution.Changed -= FinishFireCast;
                 _actions.UnregisterCooperationCast(_freeCast);
                 _actions.UnregisterCooperationCast(_paidCast);
             }

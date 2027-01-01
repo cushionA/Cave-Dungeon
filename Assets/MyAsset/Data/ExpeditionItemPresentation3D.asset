@@ -123,3 +123,8 @@ MonoBehaviour:
     displayName: "連携ワープ"
     flavorText: "シスターが道を結び、騎士だけを呼び寄せる術。選んだ行き先はシスターのそばか、狙った敵の背後。"
     icon: {fileID: 21300024, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 5
+    itemId: 4245
+    displayName: "連携火球"
+    flavorText: "連携ボタンを押したまま狙い、離して着弾地点を決める。シスターの火球は壁や敵に触れると炸裂し、近くの火薬に引火する。"
+    icon: {fileID: 21300024, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}

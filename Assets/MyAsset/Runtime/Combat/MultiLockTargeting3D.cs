@@ -51,7 +51,7 @@ namespace Game.Runtime
                 shape, relations, range, requireSight, out position);
         }
 
-        private static bool TryGetCandidate(ActorRef owner, CharacterBelong faction, PhysicsScene world, Vector3 origin,
+        internal static bool TryGetCandidate(ActorRef owner, CharacterBelong faction, PhysicsScene world, Vector3 origin,
             ActorRef target, in AttackProfile3D shape, AttackTargetRelation relations, float range, bool requireSight,
             out Vector3 position)
         {

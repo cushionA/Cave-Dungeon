@@ -102,6 +102,7 @@ namespace Game.Editor
                     break;
                 case 54:
                     Add(4244, ItemCategory.CompanionMagic, "連携ワープ", 20);
+                    Add(4245, ItemCategory.CompanionMagic, "連携火球", 20);
                     Add(4232, ItemCategory.Shield, "坑道の鉄盾", 15);
                     Add(4213, ItemCategory.Core, "熾火のコア", 12);
                     break;

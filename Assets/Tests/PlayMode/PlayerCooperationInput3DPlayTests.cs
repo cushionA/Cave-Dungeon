@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -97,6 +98,40 @@ namespace Game.Tests.PlayMode
             _combatSettings.Clear();
             yield return null;
             _devices.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator FireCooperation_OnlyReleaseStartsTheCastAndMapChangeCancelsAim()
+        {
+            var fire = CreateSupport(4245, StatusEffectId.AttackUp, true);
+            SetField(fire, "effectKind", PlayerCombatLoadout3D.CooperationEffectKind.Fireball);
+            SetField(_loadout, "cooperationOptions", new[] { fire });
+            SetField(_loadout, "startingCooperationId", 4245);
+            yield return null;
+            Assert.AreEqual(4245, _loadout.CurrentCooperationId);
+            _input.camera = new GameObject("Aim").AddComponent<Camera>();
+            _input.camera.transform.position = new Vector3(0, 1, -3);
+            PressKeyboard(true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_companion.IsCooperating);
+            _input.SwitchCurrentActionMap("UI");
+            PressKeyboard(false);
+            _input.SwitchCurrentActionMap("Player");
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.AreEqual(0f, _companion.CooperationCooldownRemaining);
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_companion.IsCooperating);
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+            _input.camera.transform.rotation = Quaternion.Euler(0, 90, 0);
+            _knight.transform.position += Vector3.left;
+            GameManager.Actions.Execution.Tick(.4f);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            GameManager.Projectiles3D.SimulationTick(.2f);
+            var shot = _scene.GetRootGameObjects().Single(g => g.activeSelf && g.name == "[Projectile 3D]");
+            Assert.Greater(shot.transform.position.z, 2f);
+            Assert.Less(shot.transform.position.x, 1.5f);
         }
 
         [UnityTest]

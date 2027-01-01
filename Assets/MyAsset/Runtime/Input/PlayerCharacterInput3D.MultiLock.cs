@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
@@ -9,7 +10,6 @@ namespace Game.Runtime
 {
     public sealed partial class PlayerCharacterInput3D
     {
-        private const float StickSelectThresholdSquared = 0.25f;
         private const float StickRearmThresholdSquared = 0.0625f;
         private readonly MultiLockTargeting3D _targeting3D = new MultiLockTargeting3D();
         private readonly List<int> _candidateHashes = new List<int>(64);
@@ -22,8 +22,16 @@ namespace Game.Runtime
         private AttackInfo _multiLockDefinition;
         private ActorRef _multiLockOwner;
         private (SaveManager Manager, ulong Revision) _multiLockSave;
-        private Vector3 _lastMarkPosition;
-        private bool _stickCentered;
+        private Dictionary<ActorRef, float> _tracking = new();
+        private Dictionary<ActorRef, float> _nextTracking = new();
+        private readonly List<(ActorRef actor, float distance)> _inside = new();
+        private Vector3? _confirmedAim;
+        private bool _ringAim;
+        internal bool HasAimRing => _ringAim && _multiLockButton != null && IsMultiLockInputActive();
+        internal int LockLimit => Mathf.Clamp(_multiLockDefinition.lockLimit, 1, ActionTargetSelection.MaxTargets);
+        internal float RingRadius(Camera camera) => Mathf.Clamp(_multiLockDefinition.lockRadiusRatio, .01f, .5f) * camera.pixelHeight;
+        internal float LockSeconds => Mathf.Max(.01f, _multiLockDefinition.lockSeconds);
+        internal Dictionary<ActorRef, float> CaptureTimes => _tracking;
         private bool _multiLockReleasePending;
         private bool _multiLockRequiresGuard;
         private ulong _multiLockRevision;
@@ -38,16 +46,12 @@ namespace Game.Runtime
         {
             if (_look != null)
             {
-                _look.performed -= SelectFromStick;
-                _look.canceled -= SelectFromStick;
                 _look.performed -= CycleFromStick;
                 _look.canceled -= CycleFromStick;
             }
             _look = action;
             if (_look != null)
             {
-                _look.performed += SelectFromStick;
-                _look.canceled += SelectFromStick;
                 _look.performed += CycleFromStick;
                 _look.canceled += CycleFromStick;
             }
@@ -57,7 +61,8 @@ namespace Game.Runtime
             bool requiresGuard)
         {
             SaveManager saves = GameManager.Saves;
-            if (_multiLockButton != null || context.control is not ButtonControl button || !button.isPressed
+            if (_aimingFire.Requester.IsValid || (_multiLockButton != null && _ringAim)
+                || context.control is not ButtonControl button || !button.isPressed
                 || saves == null || saves.IsApplyingLoad || GameManager.Data.GetStatusEffects(_actor.Actor.Hash).BlocksActions) { return; }
 
             CancelMultiLock();
@@ -71,29 +76,24 @@ namespace Game.Runtime
             _multiLockRequiresGuard = requiresGuard;
             _multiLockOwner = _actor.Actor;
             _multiLockSave = (saves, saves.LoadRevision);
-            _stickCentered = _look == null || _look.activeControl?.device != button.device
-                || _look.ReadValue<Vector2>().sqrMagnitude <= StickRearmThresholdSquared;
-            // 視点で選んでいる敵がこの魔法の射程内なら、その敵からマークを始める。
-            ActorRef focus = CameraLockTarget;
-            if (focus.IsValid && GameplayCamera != null
-                && _targeting3D.TryGetCandidate(_actor, focus, definition, out Vector3 point)
-                && TryProjectMark(GameplayCamera, point, out _))
-            {
-                _multiLockTargets.Add(focus);
-                _lastMarkPosition = point;
-            }
-            else { SelectMultiLockTarget(); }
+            _ringAim = MultiLockTargeting3D.GetRange(definition) > 0f;
+            BeginCameraAim();
         }
 
         private void ReleaseMultiLock(InputAction.CallbackContext context)
         {
             if (_multiLockButton == null || context.action != _multiLockInput) { return; }
-            if (!IsMultiLockInputActive() || _multiLockButton.isPressed || _multiLockTargets.Count == 0)
+            if (!IsMultiLockInputActive() || _multiLockButton.isPressed || (_ringAim && _multiLockTargets.Count == 0))
             {
                 CancelMultiLock();
                 return;
             }
 
+            if (!_ringAim)
+            {
+                if (!TryAimPoint(out Vector3 point, out _)) { CancelMultiLock(); return; }
+                _confirmedAim = point;
+            }
             _multiLockButton = null;
             _multiLockReleasePending = true;
         }
@@ -119,73 +119,54 @@ namespace Game.Runtime
             _multiLockSave = default;
             _multiLockReleasePending = false;
             _multiLockTargets.Clear();
+            _tracking.Clear();
+            _nextTracking.Clear();
+            _confirmedAim = null;
+            _ringAim = false;
         }
 
-        private void SelectFromStick(InputAction.CallbackContext context)
-        {
-            if (_multiLockButton?.device is not Gamepad pad || context.control?.device != pad
-                || !IsMultiLockInputActive()) { return; }
-
-            Vector2 stick = context.ReadValue<Vector2>();
-            float magnitude = stick.sqrMagnitude;
-            if (magnitude <= StickRearmThresholdSquared) { _stickCentered = true; }
-            if (!_stickCentered || magnitude < StickSelectThresholdSquared) { return; }
-
-            _stickCentered = false;
-            if (_multiLockTargets.Count < ActionTargetSelection.MaxTargets)
-            {
-                SelectMultiLockTarget(ScreenDirection(stick));
-            }
-        }
-
-        private void SelectMultiLockTarget(int direction = -1)
+        private void UpdateCapture(float seconds)
         {
             Camera camera = GameplayCamera;
-            if (camera == null) { return; }
-
-            bool first = _multiLockTargets.Count == 0;
-            if (!first && TryGetMarkPosition(_multiLockTargets[_multiLockTargets.Count - 1], out Vector3 last))
+            if (camera == null) { CancelMultiLock(); return; }
+            AttackInfo attack = _multiLockDefinition;
+            for (int i = _multiLockTargets.Count - 1; i >= 0; i--)
             {
-                _lastMarkPosition = last;
+                if (!_targeting3D.TryGetCandidate(_actor, _multiLockTargets[i], attack.attack3D,
+                    AttackTargetRelation.Hostile, MultiLockTargeting3D.GetRange(attack), false, out _))
+                {
+                    _multiLockTargets.RemoveAt(i);
+                }
             }
-            Vector3 lastScreen = first ? default : camera.WorldToScreenPoint(_lastMarkPosition);
-            if (!first && lastScreen.z <= 0f) { return; }
-
-            Vector3 ownerCenter = _actor.Body.bounds.center;
+            if (_multiLockTargets.Count >= LockLimit) { _tracking.Clear(); return; }
+            _inside.Clear();
+            float radius = RingRadius(camera);
             _candidateHashes.Clear();
             GameManager.Data.GetAllHashes(_candidateHashes);
-            ActorRef nearest = default;
-            Vector3 nearestWorld = default;
-            float nearestDistance = float.PositiveInfinity;
             foreach (int hash in _candidateHashes)
             {
-                if (HasMultiLockMark(hash) || !GameManager.Actors.TryGet(hash, out ActorRef candidate)
-                    || !_targeting3D.TryGetCandidate(_actor, candidate, _multiLockDefinition, out Vector3 world)
-                    || !TryProjectMark(camera, world, out Vector2 screen)) { continue; }
-
-                Vector2 offset = screen - (Vector2)lastScreen;
-                if (!first && (offset.sqrMagnitude < 0.01f || ScreenDirection(offset) != direction)) { continue; }
-                float distance = first ? (world - ownerCenter).sqrMagnitude : offset.sqrMagnitude;
-                if (distance > nearestDistance || (distance == nearestDistance && hash >= nearest.Hash)) { continue; }
-
-                nearest = candidate;
-                nearestWorld = world;
-                nearestDistance = distance;
+                if (!GameManager.Actors.TryGet(hash, out ActorRef candidate) || _multiLockTargets.Contains(candidate)
+                    || !_targeting3D.TryGetCandidate(_actor, candidate, attack, out Vector3 point)
+                    || !TryProjectMark(camera, point, out Vector2 screen)) { continue; }
+                if (!InCaptureRing(screen, camera.pixelRect.center, radius, out float distance)
+                    || Obscured(gameObject.scene.GetPhysicsScene(), camera.transform.position, point))
+                {
+                    continue;
+                }
+                _inside.Add((candidate, distance));
             }
-            if (nearest.IsValid)
+            _nextTracking.Clear();
+            _inside.Sort(static (a, b) => a.distance != b.distance
+                ? a.distance.CompareTo(b.distance) : a.actor.Hash.CompareTo(b.actor.Hash));
+            foreach (var (actor, _) in _inside)
             {
-                _multiLockTargets.Add(nearest);
-                _lastMarkPosition = nearestWorld;
+                _tracking.TryGetValue(actor, out float elapsed);
+                elapsed += seconds;
+                if (elapsed + .000001f < LockSeconds) { _nextTracking[actor] = elapsed; continue; }
+                _multiLockTargets.Add(actor);
+                if (_multiLockTargets.Count == LockLimit) { _nextTracking.Clear(); break; }
             }
-        }
-
-        private bool HasMultiLockMark(int hash)
-        {
-            foreach (ActorRef mark in _multiLockTargets)
-            {
-                if (mark.Hash == hash) { return true; }
-            }
-            return false;
+            (_tracking, _nextTracking) = (_nextTracking, _tracking);
         }
 
         internal static bool TryGetMarkPosition(ActorRef target, out Vector3 position)
@@ -197,10 +178,10 @@ namespace Game.Runtime
             return true;
         }
 
-        internal static int ScreenDirection(Vector2 vector)
+        internal static bool InCaptureRing(Vector2 screen, Vector2 center, float radius, out float distanceSquared)
         {
-            float angle = Mathf.Atan2(vector.y, vector.x) * Mathf.Rad2Deg;
-            return Mathf.FloorToInt((angle + 22.5f) / 45f) & 7;
+            distanceSquared = (screen - center).sqrMagnitude;
+            return distanceSquared <= radius * radius;
         }
 
         internal static bool TryProjectMark(Camera camera, Vector3 world, out Vector2 screen)

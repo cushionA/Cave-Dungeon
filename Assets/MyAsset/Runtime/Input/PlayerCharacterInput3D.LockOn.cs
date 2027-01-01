@@ -50,7 +50,7 @@ namespace Game.Runtime
 
         private void ToggleCameraLock(InputAction.CallbackContext context)
         {
-            if (BlockedByOverlay(context)) { return; }
+            if (IsAiming || BlockedByOverlay(context)) { return; }
             if (_cameraTarget.IsValid) { ClearCameraLock(); return; }
             SaveManager saves = GameManager.Saves;
             if (!LockInputActive() || saves == null || saves.IsApplyingLoad || _fieldOrderIssuer.IsValid
@@ -65,7 +65,7 @@ namespace Game.Runtime
             SelectCameraTarget(delta > 0f ? 1 : -1);
         }
 
-        private bool CanCycleLock() => CameraLockTarget.IsValid && _multiLockButton == null
+        private bool CanCycleLock() => !IsAiming && CameraLockTarget.IsValid && _multiLockButton == null
             && !_fieldOrderIssuer.IsValid;
 
         private void CycleFromStick(InputAction.CallbackContext context)

@@ -304,7 +304,7 @@ namespace Game.Tests.PlayMode
             int weapon = _loadout.CurrentWeaponId;
             GripMode grip = GameManager.Data.GetEquipmentStatus(_knight.Actor.Hash).gripMode;
             var moving = new GamepadState { leftStick = Vector2.up };
-            foreach (int expected in new[] { 4242, 4243, 4241 })
+            foreach (int expected in new[] { 4242, 4243, 4245, 4241 })
             {
                 var pressed = moving;
                 SendPad(pressed.WithButton(GamepadButton.DpadLeft));

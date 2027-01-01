@@ -77,6 +77,39 @@ namespace Game.Runtime
             return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId, catalyst: catalyst);
         }
 
+        private (ActorRef actor, int definition, Vector3? point)? _startingAim;
+
+        internal bool ExecuteAimed3D(CharacterActor3D owner, AttackInfo attack, Vector3? point,
+            IReadOnlyList<ActorRef> marks, out long instance,
+            CatalystModifiers? catalyst)
+        {
+            instance = 0;
+            if (_startingAim.HasValue) { return false; }
+            _startingAim = (owner.Actor, _catalog.Register(attack, owner.Actor), point);
+            try
+            {
+                return point.HasValue ? Execute3D(owner, attack, default, default, out instance, catalyst: catalyst)
+                    : Execute3D(owner, attack, marks, out instance, catalyst);
+            }
+            finally { _startingAim = null; }
+        }
+
+        internal void AimCharge(long instance, Vector3 point)
+        {
+            if (!_combat.TryGetValue(instance, out CombatExecution combat)) { return; }
+            combat.aimPoint = point;
+            if (combat.magic.groundImpactRange > 0f)
+            {
+                ClearGroundWarning(combat);
+                combat.groundAttack3D = default;
+                if (Execution.TryGetInstance(instance, out ActionExecution execution)
+                    && MultiLockTargeting3D.TryGetActor(execution.ownerRef, out CharacterActor3D owner))
+                {
+                    CaptureGroundProjectile3D(owner, default, combat);
+                }
+            }
+        }
+
         internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge,
             out long instanceId, ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null,
             bool isLightOpener = false, AttackEquipmentSource? techniqueHand = null)
@@ -271,6 +304,12 @@ namespace Game.Runtime
                             explosiveShot.Value.selection?.Prop, explosiveShot.Value.selection?.PropGeneration ?? 0,
                             explosiveShot.Value.selection?.ConfirmAssignedDetonation) : default,
                 };
+                if (_startingAim is { } aim && aim.actor == current.ownerRef && aim.definition == current.definitionId)
+                {
+                    capture.aimPoint = aim.point;
+                    capture.ringSelection = !aim.point.HasValue;
+                    _startingAim = null;
+                }
                 if (capture.multiLockRange > 0f && capture.multiLockTargets.Count == 0)
                 {
                     capture.avoidOverlappingShots = capture.attack3D.shape == AttackShape3D.Projectile
@@ -412,6 +451,11 @@ namespace Game.Runtime
                 activationRotation = owner.transform.rotation;
             }
 
+            if (consumable != null && combat.attack3D.shape == AttackShape3D.Projectile)
+            {
+                ThrowConsumable(owner, combat, context, consumable);
+                return;
+            }
             if (combat.magic.groundImpactRange > 0f)
             {
                 ReleaseGroundProjectile3D(owner, current.targetRef, combat, context);
@@ -509,7 +553,7 @@ namespace Game.Runtime
             foreach (KeyValuePair<long, CombatExecution> pair in _combat)
             {
                 CombatExecution combat = pair.Value;
-                if (combat.attack3D.shape != AttackShape3D.Projectile || combat.magic.magicType != MagicType.Attack
+                if (combat.ringSelection || combat.attack3D.shape != AttackShape3D.Projectile || combat.magic.magicType != MagicType.Attack
                     || !combat.multiLockTargets.Contains(actor.Actor)
                     || !TryGetNativeAttackWindup3D(pair, out ActionExecution action)
                     || !action.selectedTargets.Contains(actor.Actor)
@@ -551,7 +595,23 @@ namespace Game.Runtime
             {
                 ActorRef primary = current.targetRef;
                 Vector3 direction = forward;
-                if (combat.magic.magicType != MagicType.Attack
+                if (combat.aimPoint is Vector3 point)
+                {
+                    direction = (point - origin).normalized;
+                    combat.magic.bulletProfile.homingSearchRadius3D = 0f;
+                    if (combat.magic.bulletProfile.explodeRadius > 0f && combat.magic.bulletCount == 1
+                        && combat.magic.additionalShots is not { Length: > 0 } && combat.magic.bulletProfile.hitLimit == 1
+                        && combat.magic.childBullet.trigger == ChildBulletTrigger.None)
+                    {
+                        float speed = combat.magic.bulletProfile.speed;
+                        combat.magic.bulletProfile.lifeTime = Mathf.Min(combat.magic.bulletProfile.lifeTime,
+                            Vector3.Distance(origin, point) / speed);
+                        manager.LaunchImpact(owner, origin, direction * speed, false, combat.attack3D, combat.magic,
+                            combat.attack, context);
+                        return;
+                    }
+                }
+                else if (combat.magic.magicType != MagicType.Attack
                     && (context.TargetRelations & AttackTargetRelation.Self) != 0
                     && (primary == context.Owner || (!primary.IsValid && context.TargetRelations == AttackTargetRelation.Self)))
                 {
@@ -591,7 +651,7 @@ namespace Game.Runtime
                     }
                 }
                 manager.SpawnSpread(scene, origin, direction, spreadAngle, combat.attack3D, combat.magic,
-                    combat.attack, context, primary, combat.explosiveContact3D);
+                    combat.attack, context, primary, combat.explosiveContact3D, fixedAim: combat.aimPoint.HasValue);
                 return;
             }
 
@@ -603,7 +663,7 @@ namespace Game.Runtime
                 return;
             }
             ActionTargetSelection firstContacts = default;
-            bool manual = current.selectedTargets.Count > 0 && combat.magic.magicType == MagicType.Attack
+            bool manual = !combat.ringSelection && current.selectedTargets.Count > 0 && combat.magic.magicType == MagicType.Attack
                 && (current.definition.gameplay & ActionGameplayFlags.Cast) != 0;
             for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
@@ -637,7 +697,8 @@ namespace Game.Runtime
                 manager.SpawnSpread(scene, origin, offset.sqrMagnitude > 0f ? offset.normalized : forward,
                     0f, combat.attack3D, combat.magic, combat.attack, context, target, combat.explosiveContact3D,
                     multiLock: true, targetState: manual ? ProjectileManager3D.LaunchTargetState.ManualMark
-                        : ProjectileManager3D.LaunchTargetState.Normal);
+                        : ProjectileManager3D.LaunchTargetState.Normal,
+                    requiredLockRange: combat.ringSelection ? combat.multiLockRange : 0f);
             }
         }
 

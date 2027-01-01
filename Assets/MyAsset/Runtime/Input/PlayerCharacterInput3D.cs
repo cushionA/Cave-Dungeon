@@ -98,11 +98,11 @@ namespace Game.Runtime
                 if (keyboard.leftAltKey.isPressed) { return Vector2.zero; }
                 captureMouse = true;
             }
-            if (_multiLockButton != null) { return Vector2.zero; }
             canRotate = true;
-            focus = CameraLockTarget;
-            if (focus.IsValid) { return Vector2.zero; }
             Vector2 look = _look.ReadValue<Vector2>();
+            if (IsAiming && look.sqrMagnitude > .0001f) { _manualAim = true; }
+            focus = IsAiming && _manualAim ? default : CameraLockTarget;
+            if (focus.IsValid) { return Vector2.zero; }
             // ポインターはフレーム内の移動量、スティックは倒している間の角速度として扱う。
             return _look.activeControl?.device is Pointer
                 ? look * .11f
@@ -420,7 +420,8 @@ namespace Game.Runtime
             if (definition == null || _actor.Actor != owner || !action.enabled
                 || _playerInput.currentActionMap != action.actionMap) { return; }
             // 受理された別行動の Started で連撃を切る。拒否された操作では次段の予約を失わない。
-            if (MultiLockTargeting3D.GetRange(definition) > 0f)
+            if (MultiLockTargeting3D.GetRange(definition) > 0f
+                || (CanAimShot(definition) && definition.chargeTimeMin <= 0f && GameplayCamera != null))
             {
                 BeginMultiLock(context, action, definition, requiresGuard);
                 return;
@@ -654,6 +655,7 @@ namespace Game.Runtime
             _chargeButton = button;
             _chargeOwner = execution.ownerRef;
             _chargeInstance = instance;
+            if (CanAimShot(attack)) { _chargeAim = attack; BeginCameraAim(); }
             _chargeReleasePending = released;
             UpdateChargingInput(runtime);
         }
@@ -678,6 +680,11 @@ namespace Game.Runtime
             {
                 long instance = _chargeInstance;
                 ActorRef owner = _chargeOwner;
+                if (_chargeAim != null && GameplayCamera != null)
+                {
+                    if (!TryAimPoint(out Vector3 point, out _)) { CancelChargingInput(); return; }
+                    runtime.AimCharge(instance, point);
+                }
                 ClearChargingInput();
                 runtime.Execution.ReleaseAuthoredCharge(instance, owner);
             }
@@ -699,6 +706,7 @@ namespace Game.Runtime
 
         private void ClearChargingInput()
         {
+            _chargeAim = null;
             _chargeRuntime = null;
             _chargeAction = null;
             _chargeButton = null;
@@ -749,6 +757,9 @@ namespace Game.Runtime
             ApplyGuardInput(actionsRuntime);
             ResolveReleasedGuardAttack();
             if (_multiLockAction != null && !IsMultiLockInputActive()) { CancelMultiLock(); }
+            if (HasAimRing) { UpdateCapture(Time.fixedDeltaTime); }
+            if (_aimingFire.Requester.IsValid && (companion == null
+                || !_aimingFire.IsCurrent(companion.Caster, _actor.Actor))) { ClearPendingCooperation(); }
             if (_pendingAttack != null || _multiLockReleasePending)
             {
                 AttackInfo immediateAttack = _pendingAttack;
@@ -766,7 +777,8 @@ namespace Game.Runtime
                     {
                         if ((!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
                             && ResolveCastingModifiers(_multiLockAction, _multiLockDefinition, out CatalystModifiers? catalyst)
-                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast, catalyst))
+                            && actionsRuntime.ExecuteAimed3D(_actor, _multiLockDefinition, _confirmedAim,
+                                _multiLockTargets, out long cast, catalyst))
                         {
                             TrackInputAttack(actionsRuntime, cast);
                         }

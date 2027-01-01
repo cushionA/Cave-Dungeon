@@ -126,7 +126,7 @@ public enum ItemCategory : byte
 
 拾ったアイテムは所持品に加わる。ベルトから使うと選択中のアイテムと使用者を確定し、アイテム固有のモーションを準備・効果発揮・後隙の順で再生する。所持数とMPは開始時と効果発揮時に確認し、効果発揮時に消費を確定してから回復や3D攻撃判定とエフェクトを出す。発揮前に中断した場合や、その時点で所持数・MPが足りなくなっていた場合は、所持数とMPを維持する。攻撃アイテムは判定を出した時点で消費が確定する。
 
-回復薬と火炎瓶の効果Prefabは `combat-presentation` ラベルから起動時に読み込む。使用を開始した時点の参照を保持し、効果発揮時に読み込み済みのPrefabを同期取得する。プレハブが未設定または未取得の場合も、回復・ダメージ・消費は通常どおり処理する。取得できた演出は使用者の区画、床範囲攻撃の場合は命中する床の区画に直接生成する。初回の `Awake` と `OnEnable` からその区画を参照できる。表示時間の終了、区画の退場、または共有素材の所有者の破棄で演出を終了する。[3D消耗品の実行](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs)・[作成済みの遠征シーンの試験](../../Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs)
+回復薬と火炎瓶の効果Prefabは `combat-presentation` ラベルから起動時に読み込む。回復薬は使用位置、火炎瓶は最初の衝突位置に演出を生成する。火炎瓶は発射時に消費し、空中の敵・地面・壁にも衝突する。初速の基準は10 m/s、重力加速度は18 m/s²、爆発半径は1.85 m。発射後は追尾しない。演出が未取得でもダメージと消費は処理する。表示時間の終了、区画の退場、または共有素材の所有者の破棄で演出を終了する。[3D消耗品の実行](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs)・[試験](../../Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs)
 
 アイテム定義の `Consume On Use` と `Mp Cost` は個別に設定できる。所持はどの設定でも必要で、消費するMPはベルトに表示する。`Mp Cost` の初期値は0。
 

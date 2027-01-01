@@ -72,6 +72,7 @@ namespace Game.Tests.PlayMode
             _playerInput.actions = _actions;
             _playerInput.defaultActionMap = "Player";
             _playerInput.camera = _camera;
+            _knight.gameObject.AddComponent<PlayerItemUse3D>();
             _adapter = _knight.gameObject.AddComponent<PlayerCharacterInput3D>();
             EquipmentDefinition catalyst = ScriptableObject.CreateInstance<EquipmentDefinition>();
             _assets.Add(catalyst);
@@ -102,6 +103,183 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AimRing_CustomLimitProgressAndOcclusionUseTheSameRadiusAsTheOverlay()
+        {
+            var skill = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_adapter);
+            skill.lockLimit = 1;
+            skill.lockSeconds = .2f;
+            skill.lockRadiusRatio = .1f;
+            var center = AddEnemy("Center", new Vector3(0f, .4f, 5f));
+            var edge = AddEnemy("Edge", new Vector3(.98f, .4f, 5f));
+            var outside = AddEnemy("Outside", new Vector3(-1.05f, .4f, 5f));
+            var wall = new GameObject("Cover").AddComponent<BoxCollider>();
+            wall.transform.position = Vector3.forward * 3f + Vector3.up;
+            wall.size = new Vector3(.3f, 3f, .1f);
+            yield return null;
+            Physics.SyncTransforms();
+            SetButton(_pad.rightTrigger, true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(48f, _adapter.RingRadius(_camera), .001f);
+            Assert.IsTrue(_adapter.CaptureTimes.ContainsKey(edge.Actor));
+            Assert.IsFalse(_adapter.CaptureTimes.ContainsKey(center.Actor));
+            Assert.IsFalse(_adapter.CaptureTimes.ContainsKey(outside.Actor));
+            yield return new WaitForSeconds(.23f);
+            wall.enabled = false;
+            yield return new WaitForSeconds(.25f);
+            CollectionAssert.AreEqual(new[] { edge.Actor }, _adapter.MultiLockTargets);
+            GameManager.Data.GetResources(edge.Actor.Hash).currentHp = 0;
+            yield return new WaitForFixedUpdate();
+            Assert.IsEmpty(_adapter.MultiLockTargets);
+            yield return new WaitForSeconds(.23f);
+            CollectionAssert.AreEqual(new[] { center.Actor }, _adapter.MultiLockTargets);
+        }
+
+        [UnityTest]
+        public IEnumerator AimPoint_GroundOnlyRequiresAFloorBelowTheLockedBody()
+        {
+            var high = AddEnemy("High", new Vector3(0f, 2.4f, 3f));
+            var shot = ConfigureAuthoredCharge();
+            shot.chargeTimeMin = shot.chargeTimeMax = 0f;
+            shot.projectileInfo.trajectory = BulletMoveType.Straight;
+            shot.projectileInfo.groundImpactRange = 8f;
+            shot.projectileInfo.aoeRadius = 1.5f;
+            var platform = new GameObject("Platform").AddComponent<BoxCollider>();
+            platform.gameObject.layer = LayerMask.NameToLayer("Ground");
+            platform.transform.position = new Vector3(0f, .5f, 3f);
+            yield return null;
+            Physics.SyncTransforms();
+            TapLockOn();
+            Assert.AreEqual(high.Actor, _adapter.CameraLockTarget);
+            SetButton(_pad.rightShoulder, true);
+            Assert.IsTrue(_adapter.TryAimPoint(out Vector3 point, out float radius));
+            Assert.AreEqual(1.5f, radius);
+            Assert.Less(Vector3.Distance(point, new Vector3(0f, 1f, 3f)), .01f);
+            platform.enabled = false;
+            Physics.SyncTransforms();
+            Assert.IsFalse(_adapter.TryAimPoint(out _, out _));
+            SetButton(_pad.rightShoulder, false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator Throw3D_ItemButtonImmediatelyStartsAnUnaimedWindupAndHitsALockedAirborneEnemy()
+        {
+            var flask = UnityEditor.AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset");
+            Assert.IsNotNull(flask);
+            var use = _knight.GetComponent<PlayerItemUse3D>();
+            typeof(PlayerItemUse3D).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(use, new[] { flask });
+            GameManager.Inventory.Add(flask.ItemId, ItemCategory.Consumable, 1, 99);
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, flask.ItemId));
+            var high = AddEnemy("Airborne", new Vector3(0f, 2.4f, 4f));
+            yield return null;
+            Physics.SyncTransforms();
+            TapLockOn();
+            Assert.AreEqual(high.Actor, _adapter.CameraLockTarget);
+            int hp = GameManager.Data.GetVitals(high.Actor.Hash).currentHp;
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_adapter.IsAiming);
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
+            Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+            Assert.AreEqual(1, GameManager.Inventory.GetConsumableCount(flask.ItemId));
+            GameManager.Actions.Execution.Tick(flask.UseAction.GetMotion().preMotionDuration);
+            Assert.AreEqual(0, GameManager.Inventory.GetConsumableCount(flask.ItemId));
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            GameManager.Projectiles3D.SimulationTick(1f);
+            Assert.Less(GameManager.Data.GetVitals(high.Actor.Hash).currentHp, hp);
+            Assert.IsFalse(_adapter.IsAiming);
+            SetButton(_pad.buttonWest, false);
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator AimPoint_ManualCameraLeavesTheLockAndKeepsTheConfirmedRay()
+        {
+            var high = AddEnemy("High", new Vector3(0f, 2.4f, 3f));
+            var shot = ConfigureAuthoredCharge();
+            shot.chargeTimeMin = shot.chargeTimeMax = 0;
+            shot.projectileInfo.trajectory = BulletMoveType.Straight;
+            yield return null;
+            Physics.SyncTransforms();
+            TapLockOn();
+            Assert.AreEqual(high.Actor, _adapter.CameraLockTarget);
+            SetButton(_pad.rightShoulder, true);
+            Assert.IsTrue(_adapter.TryAimPoint(out Vector3 point, out _));
+            Assert.AreEqual(high.Body.bounds.center.y, point.y, .01f);
+            SetStick(Vector2.right);
+            _adapter.ReadCameraLook(out _, out ActorRef focus);
+            Assert.IsFalse(focus.IsValid);
+            _camera.transform.position += Vector3.right * 3f;
+            var chosen = AddEnemy("Manual", new Vector3(3f, .4f, 3f));
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.IsTrue(_adapter.TryAimPoint(out Vector3 manual, out _));
+            Assert.AreEqual(3f, manual.x, .01f);
+            int hp = GameManager.Data.GetVitals(chosen.Actor.Hash).currentHp;
+            SetStick(Vector2.zero);
+            SetButton(_pad.rightShoulder, false);
+            _camera.transform.position -= Vector3.right * 3f;
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(high.Actor, _adapter.CameraLockTarget);
+            Assert.IsFalse(_adapter.IsAiming);
+            GameManager.Actions.Execution.Tick(.22f);
+            GameManager.Projectiles3D.SimulationTick(.9f);
+            Assert.Less(GameManager.Data.GetVitals(chosen.Actor.Hash).currentHp, hp);
+        }
+
+        [UnityTest]
+        public IEnumerator AimRing_RequiresContinuousDwellAndKeepsCompletedMarksOutside()
+        {
+            var target = AddEnemy("Center", Vector3.forward * 3f);
+            yield return null;
+            Physics.SyncTransforms();
+            SetButton(_pad.rightTrigger, true);
+            Assert.IsEmpty(_adapter.MultiLockTargets);
+            yield return new WaitForSeconds(.28f);
+            _camera.transform.position += Vector3.right * 5f;
+            yield return new WaitForFixedUpdate();
+            _camera.transform.position -= Vector3.right * 5f;
+            yield return new WaitForSeconds(.28f);
+            Assert.IsEmpty(_adapter.MultiLockTargets);
+            yield return new WaitForSeconds(.28f);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            _camera.transform.position += Vector3.right * 5f;
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsEmpty(_adapter.MultiLockTargets);
+        }
+
+        [UnityTest]
+        public IEnumerator AimRing_DelayedLaunchDropsTheMarkIfTheEnemyLeavesRange()
+        {
+            var skill = (AttackInfo)typeof(PlayerCharacterInput3D).GetField("skill3D",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_adapter);
+            skill.projectileInfo.moveStartDelay = .3f;
+            var target = AddEnemy("Moving", Vector3.forward * 3f);
+            yield return null;
+            Physics.SyncTransforms();
+            SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            SetButton(_pad.rightTrigger, false);
+            yield return new WaitForFixedUpdate();
+            GameManager.Actions.Execution.Tick(.22f);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            target.transform.position = Vector3.forward * 15f;
+            Physics.SyncTransforms();
+            GameManager.Instance.SimulationTick(.35f, Time.fixedTime);
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+        }
+
+        [UnityTest]
         public IEnumerator SkillHold_ModifiedEnterKeepsCatalystCostWhenReleased()
         {
             Keyboard keys = InputSystem.AddDevice<Keyboard>();
@@ -120,6 +298,7 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetResources(_knight.Actor.Hash).currentMp = 10;
             SetButton(keys.leftShiftKey, true);
             SetButton(keys.enterKey, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             SetButton(keys.leftShiftKey, false);
             SetButton(keys.enterKey, false);
@@ -128,7 +307,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SkillHold_GamepadMovesFromLastMark_ReleasesOneProjectileForEachSelectedActor()
+        public IEnumerator SkillHold_RingSweepsAcrossGroundAndAir_ReleasesOneProjectileForEachSelectedActor()
         {
             CharacterActor3D first = AddEnemy("First", new Vector3(0f, 1.2f, 3f));
             CharacterActor3D diagonal = AddEnemy("Diagonal", new Vector3(2f, 3.2f, 3f));
@@ -138,19 +317,13 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
 
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { first.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.up);
-            CollectionAssert.AreEqual(new[] { first.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.zero);
-            SetStick(new Vector2(0.8f, 0.8f));
-            CollectionAssert.AreEqual(new[] { first.Actor, diagonal.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.right);
-            CollectionAssert.AreEqual(new[] { first.Actor, diagonal.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.zero);
-            SetStick(Vector2.right);
+            _camera.transform.position += new Vector3(2f, 2.8f, 0f);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { first.Actor, diagonal.Actor, right.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.zero);
-            SetStick(Vector2.right);
+            _camera.transform.position += Vector3.right * 4f;
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { first.Actor, diagonal.Actor, right.Actor }, _adapter.MultiLockTargets);
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
@@ -188,7 +361,7 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
 
             SetButton(_pad.rightTrigger, true);
-            SetStick(Vector2.right);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { first.Actor, second.Actor }, _adapter.MultiLockTargets);
             sister.gameObject.SetActive(true);
             companion.SetAIConfig(new CompanionAIConfig
@@ -256,6 +429,7 @@ namespace Game.Tests.PlayMode
             TapLockOn();
             Assert.AreEqual(0, Select());
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             ActorRef original = target.Actor;
             CollectionAssert.AreEqual(new[] { original }, _adapter.MultiLockTargets);
             Assert.AreEqual(original.Hash, Select());
@@ -277,6 +451,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, Select(), "The live replacement has the same hash but was never marked.");
             SetButton(_pad.rightTrigger, false);
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             Assert.AreEqual(target.Actor.Hash, Select());
 
@@ -287,6 +462,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, Select(), "Holding the button across a load cannot retain the previous selection.");
             SetButton(_pad.rightTrigger, false);
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             Assert.AreEqual(target.Actor.Hash, Select());
         }
@@ -544,6 +720,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Physics.SyncTransforms();
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             _playerInput.SwitchCurrentActionMap("UI");
             _playerInput.SwitchCurrentActionMap("Player");
@@ -554,6 +731,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             _knight.enabled = false;
             _knight.enabled = true;
@@ -564,6 +742,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
 
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             SetButton(_pad.rightTrigger, false);
             yield return new WaitForFixedUpdate();
             GameManager.Actions.Execution.Tick(0.25f);
@@ -583,6 +762,7 @@ namespace Game.Tests.PlayMode
 
             SetButton(_pad.rightShoulder, true);
             SetButton(_pad.rightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             yield return new WaitForFixedUpdate();
             ActionExecutionSystem execution = GameManager.Actions.Execution;
@@ -599,13 +779,14 @@ namespace Game.Tests.PlayMode
 
             execution.Tick(0.4f);
             SetButton(_pad.rightShoulder, true);
+            SetButton(_pad.rightShoulder, false);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution ordinary));
             Assert.AreEqual(GameManager.Actions.RegisterDefinition(normal), ordinary.definitionId);
         }
 
         [UnityTest]
-        public IEnumerator AttackHold_WhenTheCameraRolls_UsesTheNewScreenDirections()
+        public IEnumerator AttackHold_WhenTheCameraRolls_RetainsMarksAndAcquiresInScreenSpace()
         {
             CharacterActor3D first = AddEnemy("First", new Vector3(0f, 1.2f, 3f));
             CharacterActor3D above = AddEnemy("World up", new Vector3(0f, 3.2f, 3f));
@@ -616,13 +797,12 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
 
             SetButton(_pad.rightShoulder, true);
-            CollectionAssert.AreEqual(new[] { first.Actor }, _adapter.MultiLockTargets);
+            yield return new WaitForSeconds(.55f);
+            CollectionAssert.AreEqual(new[] { first.Actor, beside.Actor }, _adapter.MultiLockTargets);
             _camera.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
-            SetStick(Vector2.right);
-            CollectionAssert.AreEqual(new[] { first.Actor, above.Actor }, _adapter.MultiLockTargets);
-            SetStick(Vector2.zero);
-            SetStick(new Vector2(-0.8f, -0.8f));
-            CollectionAssert.AreEqual(new[] { first.Actor, above.Actor, beside.Actor }, _adapter.MultiLockTargets);
+            _camera.transform.position += Vector3.up * 3f;
+            yield return new WaitForSeconds(.55f);
+            CollectionAssert.AreEqual(new[] { first.Actor, beside.Actor, above.Actor }, _adapter.MultiLockTargets);
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
         }
 
@@ -719,12 +899,21 @@ namespace Game.Tests.PlayMode
             SetStick(Vector2.zero);
             SetButton(_pad.rightTrigger, true);
             _adapter.ReadCameraLook(out _, out ActorRef aiming);
-            Assert.IsFalse(aiming.IsValid, "詠唱中は視点を固定する");
+            Assert.AreEqual(right.Actor, aiming);
+            _camera.transform.position += Vector3.right * 2f;
+            _camera.orthographicSize = 3f;
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { right.Actor }, _adapter.MultiLockTargets);
             SetStick(Vector2.right);
+            Assert.Greater(_adapter.ReadCameraLook(out _, out aiming).x, 0f);
+            Assert.IsFalse(aiming.IsValid);
+            _camera.transform.position += Vector3.right * 2f;
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { right.Actor, far.Actor }, _adapter.MultiLockTargets);
             Assert.AreEqual(right.Actor, _adapter.CameraLockTarget);
             SetButton(_pad.rightTrigger, false);
+            _camera.transform.position -= Vector3.right * 4f;
+            _camera.orthographicSize = 5f;
             SetStick(Vector2.zero);
             SetStick(Vector2.left);
             Assert.AreEqual(front.Actor, _adapter.CameraLockTarget);

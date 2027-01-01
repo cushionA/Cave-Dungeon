@@ -386,12 +386,13 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Catalyst_FallenMarkFiresThroughDeathPositionWithoutSeekingAnotherEnemy()
+        public IEnumerator Catalyst_FallenMarkIsReleasedBeforeFiringWithoutSeekingAnotherEnemy()
         {
             Vector3 start = _knight.transform.position;
             CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
             AttackInfo bolt = EquipTestHeavy(4221);
             SendPad(new GamepadState { rightTrigger = 1f });
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
             SendPad(default);
             yield return new WaitForFixedUpdate();
@@ -411,7 +412,7 @@ namespace Game.Tests.PlayMode
             target.transform.position = start + Vector3.right * 5f;
             CharacterActor3D other = CreateTarget(start + Vector3.right * 2f);
             _execution.Tick(.02f);
-            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount, "死亡だけでは発射を中止しない");
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount, "発射前に死亡した印は無効");
             for (int tick = 0; tick < 7; tick++) { GameManager.Projectiles3D.SimulationTick(.02f); }
             CharacterActor3D crossing = CreateTarget(fallen);
             for (int tick = 0; tick < 45 && GameManager.Projectiles3D.ActiveCount > 0; tick++)
@@ -419,7 +420,7 @@ namespace Game.Tests.PlayMode
                 GameManager.Projectiles3D.SimulationTick(.02f);
             }
             Assert.AreEqual(100, Hp(other));
-            Assert.Less(Hp(crossing), 100, "倒れた場所を横切った敵には通常どおり命中する");
+            Assert.AreEqual(100, Hp(crossing));
         }
 
         // 旧魔法の追尾弾などの単体検証用。専用の編成を作り、製品の武器アセットには書き込まない。

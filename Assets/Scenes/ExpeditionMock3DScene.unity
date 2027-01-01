@@ -6399,6 +6399,20 @@ MonoBehaviour:
     displayName: "\u9023\u643A\u30EF\u30FC\u30D7"
     effectKind: 2
     startingOwned: 0
+  - itemId: 4245
+    displayName: "\u9023\u643A\u706B\u7403"
+    effectKind: 3
+    effect:
+      effect: 0
+      accumulateValue: 0
+      duration: 0
+      tickDamage: 0
+      tickInterval: 0
+      modifier: 0
+      maxStack: 0
+    shieldDuration: 0
+    shieldRadius: 0
+    startingOwned: 1
   startingWeaponId: 4201
   startingCoreId: 4211
   startingSpellId: -1

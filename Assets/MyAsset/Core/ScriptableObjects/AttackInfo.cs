@@ -72,6 +72,11 @@ namespace Game.Core
         [MinValue(0)]
         [Tooltip("マルチロックの射程。0なら通常の攻撃対象を使用")]
         public float multiLockRange;
+        [TitleGroup("対象条件"), Range(.01f, .5f), Tooltip("捕捉リング半径。画面の高さに対する割合")]
+        public float lockRadiusRatio = .22f;
+        [TitleGroup("対象条件"), MinValue(.01f)] public float lockSeconds = .5f;
+        [TitleGroup("対象条件"), Range(1, ActionTargetSelection.MaxTargets)]
+        public int lockLimit = ActionTargetSelection.MaxTargets;
 
         [TitleGroup("3Dの命中判定")]
         public AttackProfile3D attack3D;
