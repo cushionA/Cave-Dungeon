@@ -43,6 +43,49 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void StopMusic_DuringCrossfade_FadesBothClipsFromTheirCurrentLevels()
+        {
+            GameObject host = new GameObject("CrossfadeStop");
+            _created.Add(host);
+            var player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+            player.PlayMusic(CreateDummyClip("First"), 0f);
+            player.PlayMusic(CreateDummyClip("Second"), 1f);
+            player.TickFade(0.25f);
+            player.StopMusic(1f);
+            Assert.AreEqual(0.25f, player.MusicActiveFadeForTest, 0.001f);
+            Assert.AreEqual(0.75f, player.MusicOutgoingFadeForTest, 0.001f);
+            player.TickFade(0.5f);
+            Assert.AreEqual(0.125f, player.MusicActiveFadeForTest, 0.001f);
+            Assert.AreEqual(0.375f, player.MusicOutgoingFadeForTest, 0.001f);
+            player.TickFade(0.5f);
+            Assert.IsFalse(player.IsMusicFading);
+            foreach (AudioSource source in host.GetComponentsInChildren<AudioSource>(true))
+            {
+                Assert.IsNull(source.clip);
+            }
+        }
+
+        [Test]
+        public void StopMusic_DuringCrossfade_CanResumeIncomingClip()
+        {
+            GameObject host = new GameObject("CrossfadeResume");
+            _created.Add(host);
+            var player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+            AudioClip second = CreateDummyClip("Second");
+            player.PlayMusic(CreateDummyClip("First"), 0f);
+            player.PlayMusic(second, 1f);
+            player.TickFade(0.5f);
+            player.StopMusic(1f);
+            player.TickFade(0.5f);
+            player.PlayMusic(second, 1f);
+            player.TickFade(0.5f);
+            Assert.AreEqual(0.625f, player.MusicActiveFadeForTest, 0.001f);
+            player.TickFade(0.5f);
+            Assert.AreSame(second, player.ActiveMusicClip);
+            Assert.IsFalse(player.IsMusicFading);
+        }
+
+        [Test]
         public void Crossfade_TransitionsFadeFactorsAndStopsPreviousDeck()
         {
             GameObject host = new GameObject("AudioPlayerHost");

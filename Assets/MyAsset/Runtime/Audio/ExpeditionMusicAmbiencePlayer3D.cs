@@ -29,6 +29,7 @@ namespace Game.Runtime
             private float _incomingStartFade;
             private float _outgoingStartFade;
             private bool _fading;
+            private bool _stopping;
             private bool _disposed;
             private int _loadGeneration;
             private string _pendingAssetGuid;
@@ -162,20 +163,12 @@ namespace Game.Runtime
                     return;
                 }
 
-                // アクティブ側に音声があればそれをフェードアウトさせ、なければ既存の outgoing フェードを継続短縮する。
-                if (activeHasAudio)
-                {
-                    StopSlot(otherIndex);
-                    _outgoingStartFade = activeBinding.FadeFactor;
-                    _incomingStartFade = 0f;
-                    _activeIndex = otherIndex;
-                }
-                else
-                {
-                    StopSlot(_activeIndex);
-                    _outgoingStartFade = otherBinding.FadeFactor;
-                    _incomingStartFade = 0f;
-                }
+                // 片方だけ鳴っている場合は従来どおり outgoing 側に置く。
+                if (!otherHasAudio) { _activeIndex = otherIndex; }
+                if (!activeHasAudio || !otherHasAudio) { StopSlot(_activeIndex); }
+                _incomingStartFade = ActiveFadeFactor;
+                _outgoingStartFade = OutgoingFadeFactor;
+                _stopping = true;
                 _fadeDuration = fadeSeconds;
                 _fadeElapsed = 0f;
                 _fading = true;
@@ -189,7 +182,7 @@ namespace Game.Runtime
                 int outgoing = 1 - _activeIndex;
                 if (_sources[_activeIndex] != null && _sources[_activeIndex].clip != null && _bindings[_activeIndex] != null)
                 {
-                    _bindings[_activeIndex].SetFadeFactor(Mathf.Lerp(_incomingStartFade, 1f, t));
+                    _bindings[_activeIndex].SetFadeFactor(Mathf.Lerp(_incomingStartFade, _stopping ? 0f : 1f, t));
                 }
                 if (_sources[outgoing] != null && _sources[outgoing].clip != null && _bindings[outgoing] != null)
                 {
@@ -198,6 +191,7 @@ namespace Game.Runtime
                 if (t >= 1f)
                 {
                     StopSlot(outgoing);
+                    if (_stopping) { StopSlot(_activeIndex); }
                     _fading = false;
                 }
             }
@@ -226,6 +220,7 @@ namespace Game.Runtime
             {
                 if (MatchesSlot(_activeIndex, clip, guid))
                 {
+                    _stopping = false;
                     ExpeditionAudioChannelSource activeBinding = _bindings[_activeIndex];
                     if (activeBinding != null) { activeBinding.SetAuthoredVolume(baseVolume); }
                     if (fadeSeconds <= 0f)
@@ -249,6 +244,7 @@ namespace Game.Runtime
                 if (MatchesSlot(outgoing, clip, guid))
                 {
                     // フェードアウト中の同一曲を途切れさせず、現在のフェード値から滑らかに復帰させる。
+                    _stopping = false;
                     ExpeditionAudioChannelSource resumedBinding = _bindings[outgoing];
                     ExpeditionAudioChannelSource prevActiveBinding = _bindings[_activeIndex];
                     if (resumedBinding != null) { resumedBinding.SetAuthoredVolume(baseVolume); }
@@ -287,6 +283,7 @@ namespace Game.Runtime
                     return;
                 }
 
+                _stopping = false;
                 _handles[nextIndex] = handle;
                 _hasHandle[nextIndex] = ownsHandle;
                 _assetGuids[nextIndex] = assetGuid;
