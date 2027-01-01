@@ -158,3 +158,7 @@ __pycache__/
 /.claude/skills/urp-postprocessing
 /.agents/skills/project-auditor-fixes
 /.claude/skills/project-auditor-fixes
+
+# 本番素材は公開リポジトリの外で管理する（docs/wiki/アセット管理.md）
+/Assets/PrivateProduction/
+/Assets/PrivateProduction.meta

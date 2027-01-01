@@ -21699,6 +21699,42 @@
   {
     "feature": "AssetManagement_ProductionPipeline",
     "path": {
+      "key": "build-standalone-il2cpp",
+      "title": "PC用のビルドコピーでIL2CPPとMinimalを選び、結果を記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "tools/build_player.py",
+          "symbol": "main",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/build_player.py",
+          "symbol": "build",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/CavePlayerBuilder.cs",
+          "symbol": "CavePlayerBuilder.Build",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_build_player.py"
+      ],
+      "notes": "Linux x64 の非Development、モック長距離遠征。区画計測用の処理をビルドコピーに加えて検証。Windows・出荷素材は未確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/CavePlayerBuilder.cs": "1d586a64473ee7828482a63dd8b3169df0d6db29b40cf545a278419317381453",
+        "tools/build_player.py": "8a5f5af63820942bf96b4f4f946f06303bb076f1b77c4a743ee0b6c29416c91c",
+        "tools/test_build_player.py": "46917664b4a468ab005c7ec7fcfc215a4249573fadf1c0ce82c9868f00ddc318"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
       "key": "connect-documented-player-build-entry-to-available-builder",
       "title": "配布コマンドから対象プラットフォーム・シーン順・出力先を指定してPlayerをビルドする",
       "implementation_status": "implemented",
@@ -26534,6 +26570,144 @@
     }
   },
   {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "trace-weak-strike-and-dodge",
+      "title": "弱攻撃と回避の入力から予約・拒否・開始・実損失を追跡する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInputTrace",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.TryBufferLightAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
+          "symbol": "PlayerCharacterInput3D.TryStartDodge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.Reject",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ExecutionTypes.cs",
+          "symbol": "ActionExecutionEvent.replacedBy",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.Changed",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.Damage",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.Mark",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 の仮想パッドで弱攻撃120回、回避予約と期限切れ、装備変更、怯み、ガード後の実損失と世代の分離を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "06e1f5367c018e4c946f78d1291c1e65aaaaf73d933394ba04bebf9f979380e2",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "6edbdbe0e7f48013be883f67ca8b77299857e01e96174f86d8b48da2c2a9319d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "5422c686a9a020199cb1da353ea88d08c99c83717989286e5ff2c64111199be2",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "65ebd88110e8f8e6566767ce6e808e444ccaef68c5f0bbfe128d05cf7d1ea0a9",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "ff4070faee44597a0a0280fff08d0901d09d1bb8d1aa282bd5abcf8836736abf",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "5619be679eb5c2da397f187dd2e3d7ee762ad291c34ee9a8f32b58238ff7f712"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "summarize-combat-trace",
+      "title": "戦闘記録の一意な入力と実損失を集計する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/cave.py",
+          "symbol": "main",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/combat_trace.py",
+          "symbol": "summarize",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_cave.py"
+      ],
+      "notes": "欠落時の率の抑止、派生と重複命中の除外、HPとMPの区別を確認。PlayModeの書き出しで弱攻撃24/120、拒否96件と照合。",
+      "verification_hashes": {
+        "tools/cave.py": "d21b0ddc829b99b3d33ff96fa48bc04f87f285ae2daf492c3b4d51e57f6c5e47",
+        "tools/combat_trace.py": "f592c14d6d34eda1aa3f90ac113aacaf8cddc33dfb049c3f6f8ddfa0c5cdcfbd",
+        "tools/test_cave.py": "7f468cc8aed319da9dfea122beaac1cf27ba9e8717db5d88c67bdffd760eec17"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "trace-training-static-strike",
+      "title": "訓練の的への一撃を新規状態から2回計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs",
+          "symbol": "ExpeditionTutorial3D.BeginTraining",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionTutorialCourse3D.cs",
+          "symbol": "ExpeditionTutorialCourse3D.Hit",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.Mark",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
+      ],
+      "notes": "訓練場の的の1.2m手前で弱攻撃。セーブ前にシーンを解放し、資源・技・対象の初期状態と起爆を再確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
+        "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs": "c396b58eee5aeb4be6bc61899d8bc4984ded22c5e3e16aeabf590d2a1d7e544b",
+        "Assets/MyAsset/Runtime/World/ExpeditionTutorialCourse3D.cs": "df1170bb45b73f57789de2109458947069bcf39cb9a24bf6fcb5bace6b1a1892",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "f863ac9c43043ab406a96db2e4ccf0754e5b102cd94466b83935bb185a9029d1"
+      }
+    }
+  },
+  {
     "feature": "UISystem_HUD",
     "path": {
       "key": "display-live-expedition-combat-reactions",
@@ -29479,6 +29653,122 @@
   {
     "feature": "AssetManagement_ProductionPipeline",
     "path": {
+      "key": "apply-confirmed-shared-group",
+      "title": "共有素材の確認済み参照をまとめて変更し、途中の競合から復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs",
+          "symbol": "PlaceholderBindingWindow.DrawUses",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs",
+          "symbol": "PlaceholderBinding.Uses",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs",
+          "symbol": "PlaceholderBinding.PreviewGroup",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Apply",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Backup.Restore",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs",
+          "symbol": "PlaceholderBindingWindow.Sync",
+          "kind": "call"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "resync_asset",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs",
+        "Assets/Tests/EditMode/CaveAgentTests.cs",
+        "tools/test_feature_db.py"
+      ],
+      "notes": "Unity 6000.7.0f1 EditMode。2シーンと1 Prefab の全交換、一部交換、2件目の保存時の台帳競合、実行前の変更、同じファイル内の複数欄と目印を検証。Python で行別の同期と復元を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "812310167e4f0ce72fc7f336108d3e740a8f5e6b71cf6b8eaf299edbea398080",
+        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "ca502957880de7c08942576031ac6b76da08bf5605e9d3668471486239d42b23",
+        "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "bc1ba03be459f1637fddef3d2fe4cd767c91ec49ef148ff0b27f5d3a33ebfefd",
+        "Assets/Tests/EditMode/CaveAgentTests.cs": "d1f38addc35ee394f4bbbdc8254c81295495521f346f4d1bf9f4380fbd28c68e",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "081842ba0ca3a081dd3c2181cb2ab952e0447fb59152a66b34442db6d6cb80cd",
+        "tools/feature-db.py": "b518c719c4b8acf7069fde7fcd19e813211a580722fc23eeac1361e8e2e58063",
+        "tools/test_feature_db.py": "f3a3a8b0e9f35bf64fceb3906059deb3d63ca9a87c62dbd6ca588d31a5bb4116"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "select-regression-from-asset",
+      "title": "素材変更前後の参照から機能経路とテスト候補を挙げ、実行結果を照合する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "tools/cave.py",
+          "symbol": "main",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/asset_regression.py",
+          "symbol": "compare",
+          "kind": "read"
+        },
+        {
+          "file": "tools/asset_impact.py",
+          "symbol": "AssetIndex",
+          "kind": "read"
+        },
+        {
+          "file": "tools/asset_regression.py",
+          "symbol": "select",
+          "kind": "call"
+        },
+        {
+          "file": "tools/asset_regression.py",
+          "symbol": "fixtures",
+          "kind": "read"
+        },
+        {
+          "file": "tools/asset_regression.py",
+          "symbol": "results",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_asset_impact.py",
+        "tools/test_cave.py"
+      ],
+      "notes": "一時 Git の削除・改名、共有・循環、Importer、Addressables と NUnit XML の成否を Python で確認。実素材での候補数と限界は AssetBinding に記録。",
+      "verification_hashes": {
+        "tools/asset_impact.py": "189b2dfc2ad5a1bf3eead45ee1c113685533c6139a6b1612fb78aefad3b88d6f",
+        "tools/asset_regression.py": "51a3450c0fafaf20132f4ef548e4e44d32a4ed8f97be216d877f70357eba2b90",
+        "tools/cave.py": "d21b0ddc829b99b3d33ff96fa48bc04f87f285ae2daf492c3b4d51e57f6c5e47",
+        "tools/test_asset_impact.py": "4055c41c94556b1e5132088ebd867dc5b18e14289bdff83c76873eefb1ec916f",
+        "tools/test_cave.py": "7f468cc8aed319da9dfea122beaac1cf27ba9e8717db5d88c67bdffd760eec17"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
       "key": "compare-actor-models",
       "title": "モデルとキャラクターの外接箱・接続点を比較する",
       "implementation_status": "implemented",
@@ -29510,6 +29800,42 @@
         "Assets/MyAsset/Editor/ModelComparison.cs": "b9472423e0e3614eec0f52b1c3b63027419e4966c2ccf16b40ec4cf67d08c71d",
         "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fa517e4ba3d4734d4b6df4b41ba7d009ccf2f2c706dfdf7d96faa310af011f85",
         "Assets/Tests/EditMode/ModelComparisonTests.cs": "f3664ccb07a600bf095e0addb4adb43e15fb53a44f2294fcaebc9e003597f0e7"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "compare-controller-parameters",
+      "title": "交換前に移動や防御の Animator パラメーターの欠落を検出する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/CaveAgent.cs",
+          "symbol": "CaveAgent.Compare",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ModelComparison.cs",
+          "symbol": "ModelComparison.Parameters",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ModelComparison.cs",
+          "symbol": "ModelComparison.CompareParameters",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ModelComparisonTests.cs"
+      ],
+      "notes": "訓練用工兵と EngineerChief で Speed と IsWalking の相違、ShotAnchor の消失を検出。同じ本体・静止モデルの交換では Speed の警告なし。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/CaveAgent.cs": "7a62c0f07f960c6d2139f5fa028141db6c2da7bcc3a589f65f59d7242ec452e4",
+        "Assets/MyAsset/Editor/ModelComparison.cs": "4775ffafe722853099324893c146e03e601619a91f171f71149720ce45cdc5ca",
+        "Assets/Tests/EditMode/ModelComparisonTests.cs": "53856ea8849fca593271555c4771e1d8ce816eb7516e46e8343f428d704acd16"
       }
     }
   },
