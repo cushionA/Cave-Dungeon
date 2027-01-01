@@ -678,8 +678,9 @@ namespace Game.Runtime
         internal bool SupportsScene(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) { return false; }
-            // 他のタイトルが登録したシーンや、追加登録されたイベント用シーンは自動で許可しない。
-            if (worldCatalog != null && worldCatalog.TryFindStageByScenePath(path, out _))
+            // 加算区画は単独で起動できないため、永続ハブだけを自動で許可する。
+            if (worldCatalog != null && worldCatalog.TryFindStageByScenePath(path, out ExpeditionStageEntry stage)
+                && stage.isPersistentHub)
             {
                 return ExpeditionSceneLoading.IsCatalogScene(path);
             }

@@ -107,7 +107,7 @@ namespace Game.Tests.EditMode
             }
 
             Assert.IsTrue(title.SupportsScene(hub));
-            Assert.IsTrue(title.SupportsScene("Assets/Scenes/Production/Crypt01.unity"));
+            Assert.IsFalse(title.SupportsScene("Assets/Scenes/Production/Crypt01.unity"));
             Assert.IsFalse(title.SupportsScene("Assets/Scenes/Production/ProductionTitle.unity"));
             Assert.IsFalse(title.SupportsScene("Assets/Scenes/ExpeditionMock3DScene.unity"));
             Assert.IsFalse(title.SupportsScene(null));
