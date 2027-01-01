@@ -114,6 +114,59 @@ namespace Game.Editor
             return results.ToArray();
         }
 
+        public static Plan PreviewGroup(string manifestPath, string id, SharedUse[] selection, Object replacement)
+        {
+            if (selection == null || selection.Length == 0 || selection.Select(u => u.Key).Distinct().Count() != selection.Length)
+                throw new InvalidOperationException("異なる参照欄を選んでください。");
+            var uses = Uses(manifestPath, id);
+            if (selection.Any(use => uses.Count(u => u.Key == use.Key) != 1))
+                throw Changed("共有先");
+            string original = selection[0].Original;
+            var entries = Read(original);
+            var row = entries.OfType<JObject>().Single(item => (string)item["id"] == id);
+            if ((string)row["status"] != "pending") throw Changed(id);
+            CheckAddress((string)row["placeholder"]);
+            var primary = CreatePlan(manifestPath, id, replacement, row, null, group: true);
+            var representative = uses.SingleOrDefault(u => u.File == primary.File
+                && (string)u.Target["object"] == primary.Hierarchy && (string)u.Target["component"] == primary.Component
+                && (string)u.Target["property"] == primary.Property);
+            if (representative == null || !representative.Matches(primary.Previous, primary.Before)) throw Changed(primary.File);
+            var selected = selection.Select(u => u.Key).ToHashSet();
+            bool complete = uses.Length == selection.Length;
+            if (!complete && selected.Contains(representative.Key))
+                throw new InvalidOperationException("一部の交換では未処理の代表欄を残してください。全欄を選ぶとまとめて退避できます。");
+
+            var group = new Plan
+            {
+                ManifestPath = manifestPath, Original = original, Entries = entries, Row = row, Previous = primary.Previous,
+                Next = primary.Next, Group = new List<Plan>(), Uses = uses, File = primary.File
+            };
+            int number = 1;
+            foreach (var use in uses.Where(u => selected.Contains(u.Key)))
+            {
+                if (use.Source.Guid != primary.Previous.Guid || use.Source.LocalId != primary.Previous.LocalId)
+                    throw new InvalidOperationException("代表欄と異なるサブアセットです。別の欄として交換してください。");
+                Plan item = use == representative ? primary : PreviewAdditional(manifestPath, id, use, replacement);
+                if (item.Original != original || !use.Matches(item.Previous, item.Before)
+                    || !group.Next.Matches(item.Next.Value)) throw Changed(use.File);
+                if (item == primary) item.Row = row;
+                else
+                {
+                    while (entries.Any(r => (string)r["id"] == $"{id}-ref-{number}")) number++;
+                    item.Row = (JObject)item.Row.DeepClone();
+                    item.Row["id"] = $"{id}-ref-{number++}";
+                    entries.Add(item.Row);
+                }
+                group.UpdatedIds.Add((string)item.Row["id"]);
+                group.Group.Add(item);
+            }
+            if (complete) PlanRetirement(group, primary.Previous.Path);
+            group.Description = $"{group.Previous} → {group.Next}\n" +
+                string.Join("\n", uses.Select(u => (selected.Contains(u.Key) ? "交換 " : "未処理 ") + u)) +
+                (complete ? $"\n全欄を照合後に退避 {group.Retired}" : "\n代表欄は未完了。仮素材を残します。");
+            return group;
+        }
+
         public static Plan PreviewAdditional(string manifestPath, string id, SharedUse use, Object replacement)
             => CreatePlan(manifestPath, id, replacement, null, null, use ?? throw new ArgumentNullException(nameof(use)));
 

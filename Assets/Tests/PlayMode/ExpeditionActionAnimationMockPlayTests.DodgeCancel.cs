@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -321,6 +322,144 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_execution.Cancel(attack, force: true));
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_BufferFollowsOneDodgeAndRecordsInterruption()
+        {
+            var input = _knight.GetComponent<PlayerCharacterInput3D>();
+            var trace = input.BeginInputTrace("late-dodge");
+            yield return Press(GamepadButton.RightShoulder);
+            long attack = AnticipatingInstance();
+            _execution.Tick(.24f);
+            yield return TapDodge(false);
+            var buffered = trace.Rows.Single(r => r.kind == "Buffered" && r.reason == "Recovery");
+            Assert.Greater(buffered.deadline, buffered.simulationTime);
+            _execution.Tick(.07f);
+            yield return new WaitForFixedUpdate();
+            var accepted = trace.Rows.Single(r => r.request == buffered.request && r.kind == "Started");
+            Assert.AreNotEqual(attack, accepted.instance);
+            Assert.IsTrue(trace.Rows.Any(r => r.kind == "Interrupted" && r.instance == attack
+                && r.request != buffered.request && r.generation == _knight.Actor.Generation));
+            StringAssert.Contains("cancel", trace.Mark("cancel"));
+            Assert.AreEqual(2, trace.Rows.Count(r => r.kind == "Input"));
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_DistinguishesResourceRejectionAndBoundedHistory()
+        {
+            var input = _knight.GetComponent<PlayerCharacterInput3D>();
+            var trace = input.BeginInputTrace("empty", 8);
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 0f;
+            yield return TapDodge(false);
+            Assert.IsTrue(trace.Rows.Any(r => r.kind == "Rejected" && r.reason == "Stamina"));
+            for (int i = 0; i < 10; i++) trace.Mark("test");
+            Assert.AreEqual(8, trace.Rows.Count());
+            Assert.Greater(trace.Dropped, 0);
+            input.StopInputTrace();
+            yield return TapDodge(false);
+            Assert.AreEqual("Marker", trace.Rows.Last().kind);
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_AttackWindowAndEquipmentAndHitReactionHaveDistinctReasons()
+        {
+            var input = _knight.GetComponent<PlayerCharacterInput3D>();
+            var trace = input.BeginInputTrace("queued-strike");
+            yield return Press(GamepadButton.RightShoulder);
+            long attack = AnticipatingInstance();
+            yield return Press(GamepadButton.RightShoulder);
+            Assert.IsTrue(trace.Rows.Any(r => r.reason == "OutsideWindow"));
+            _execution.Tick(.24f);
+            yield return Press(GamepadButton.RightShoulder);
+            input.ClearPendingWeaponInput();
+            Assert.IsTrue(trace.Rows.Any(r => r.reason == "EquipmentChanged"));
+            GameManager.Actions.React(_knight.Actor.Hash, HitReaction.Flinch);
+            Assert.IsTrue(trace.Rows.Any(r => r.instance == attack && r.kind == "Interrupted" && r.reason == "Flinch"));
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_DodgeDeadlineExpiresWhenActionClockStops()
+        {
+            var trace = _knight.GetComponent<PlayerCharacterInput3D>().BeginInputTrace("expired");
+            yield return Press(GamepadButton.RightShoulder);
+            _execution.Tick(.24f);
+            yield return TapDodge(false);
+            var buffered = trace.Rows.Single(r => r.reason == "Recovery");
+            for (int i = 0; i < 12; i++) yield return new WaitForFixedUpdate();
+            Assert.IsTrue(trace.Rows.Any(r => r.request == buffered.request && r.reason == "Expired"));
+            Assert.IsFalse(trace.Rows.Any(r => r.request == buffered.request && r.kind == "Started"));
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_GuardedHitLinksActualLossToOnePressAndIgnoresOldGeneration()
+        {
+            var target = CreateTarget(_knight.transform.position + Vector3.forward * 2.7f, 2000, s_DrillDefense, 500f);
+            target.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            Physics.SyncTransforms();
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(target.Actor.Hash, true, out _));
+            _execution.Tick(.3f);
+            GameManager.Actions.Tick();
+            var trace = _knight.GetComponent<PlayerCharacterInput3D>().BeginInputTrace("guard");
+            int before = Hp(target);
+            yield return Press(GamepadButton.RightShoulder);
+            long id = AnticipatingInstance();
+            for (int i = 0; i < 35 && Hp(target) == before; i++)
+            {
+                _execution.Tick(Time.fixedDeltaTime);
+                GameManager.Actions.Tick();
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Less(Hp(target), before);
+            var owner = _knight.Actor;
+            GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                actionInstanceId = id, hpLost = 999, defenderRef = target.Actor,
+                attackerRef = new ActorRef(owner.Hash, owner.Generation + 1)
+            }, owner.Hash, target.Actor.Hash);
+            var hit = trace.Rows.Single(r => r.kind == "Damage");
+            Assert.AreEqual(trace.Rows.Single(r => r.kind == "Input").request, hit.request);
+            Assert.AreEqual(target.Actor.Generation, hit.targetGeneration);
+            Assert.AreEqual(target.Actor.Hash, hit.target);
+            Assert.AreEqual(id, hit.instance);
+            Assert.AreEqual(before - Hp(target), hit.hpLost);
+            Assert.AreEqual(nameof(GuardResult.Guarded), hit.guard);
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_WeakAttackBurst_AccountsForEveryInputOnce()
+        {
+            var trace = _knight.GetComponent<PlayerCharacterInput3D>().BeginInputTrace("weak-burst", 4096, "scripted");
+            for (int i = 0; i < 120; i++)
+            {
+                GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 100f;
+                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+                SendPad(default);
+                yield return new WaitForFixedUpdate();
+                _execution.Tick(.1f);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                _execution.Tick(1f);
+                yield return new WaitForFixedUpdate();
+            }
+            var inputs = trace.Rows.Where(r => r.kind == "Input").Select(r => r.request).ToArray();
+            var outcomes = trace.Rows.Where(r => r.kind == "Started" || r.kind == "Rejected" || r.kind == "Discarded").ToArray();
+            string directory = System.Environment.GetEnvironmentVariable("CAVE_COMBAT_TRACE_DIR");
+            if (!string.IsNullOrEmpty(directory))
+            {
+                System.IO.Directory.CreateDirectory(directory);
+                string file = System.IO.Path.Combine(directory, $"weak-burst-{System.Guid.NewGuid():N}.json");
+                System.IO.File.WriteAllText(file, trace.Mark("end"));
+            }
+            Assert.AreEqual(120, inputs.Length);
+            Assert.AreEqual(0, trace.Dropped);
+            CollectionAssert.AreEquivalent(inputs, outcomes.Select(r => r.request));
+            Assert.IsTrue(outcomes.Any(r => r.kind == "Started"));
+            Assert.IsTrue(outcomes.Any(r => r.kind == "Rejected"));
+            Assert.IsFalse(outcomes.Any(r => r.reason == "NoExecution"));
+            Debug.Log("InputTrace weak-burst " + string.Join(", ", outcomes.GroupBy(r => r.reason ?? r.kind)
+                .Select(g => g.Key + "=" + g.Count())));
         }
 
         private IEnumerator TapDodge(bool holdTrigger)

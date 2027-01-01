@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace Game.Editor
 {
-    /// <summary>指定された一つの参照を保存し、読み直してから共有の一覧を確定する。</summary>
+    /// <summary>確認した参照を保存し、読み直してから共有の一覧を確定する。</summary>
     public static partial class PlaceholderBinding
     {
         internal const string Manifest = "designs/asset-manifest.json";
@@ -94,6 +94,8 @@ namespace Game.Editor
             internal Hash128 Import;
             internal Reference Previous, Next;
             internal SharedUse Additional;
+            internal SharedUse[] Uses;
+            internal List<Plan> Group;
             internal JArray Entries;
             internal JObject Row;
             internal readonly List<string> UpdatedIds = new List<string>();
@@ -110,7 +112,7 @@ namespace Game.Editor
         public static Plan Preview(string manifestPath, string id, Object replacement = null, JObject expected = null)
             => CreatePlan(manifestPath, id, replacement, expected, null);
 
-        private static Plan CreatePlan(string manifestPath, string id, Object replacement, JObject expected, string selectedPath, SharedUse extra = null)
+        private static Plan CreatePlan(string manifestPath, string id, Object replacement, JObject expected, string selectedPath, SharedUse extra = null, bool group = false)
         {
             CheckEditor();
             string original = File.ReadAllText(manifestPath);
@@ -151,7 +153,7 @@ namespace Game.Editor
                 Before = Fingerprint(file), Import = AssetDatabase.GetAssetDependencyHash(file)
             };
             plan.UpdatedIds.Add(id);
-            if (!placed && extra == null) PlanRetirement(plan, old);
+            if (!placed && extra == null && !group) PlanRetirement(plan, old);
 
             // Resolve the exact slot and both identities while the temporary scene/Prefab is open.
             Visit(file, hierarchy, component, (owner, contents) =>
@@ -190,7 +192,8 @@ namespace Game.Editor
 
             string scope = extra != null ? $"追加の一欄だけを {id} に記録。元の行は未完了、仮素材は退避しません。"
                 : plan.Retired != null ? $"退避 {old} → {plan.Retired}（.meta を含む）"
-                : placed ? "この欄だけを変更。以前の本番素材は残します。" : $"改名後 {plan.CleanHierarchy}（一覧 {string.Join(", ", plan.UpdatedIds)} を更新）";
+                : placed ? "この欄だけを変更。以前の本番素材は残します。"
+                : plan.CleanHierarchy == hierarchy ? "ほかの欄が未処理のため目印を残します。" : $"改名後 {plan.CleanHierarchy}（一覧 {string.Join(", ", plan.UpdatedIds)} を更新）";
             if (row["binding"] is JObject binding && ((string)binding["assetHash"] != plan.Previous.Hash
                 || (string)binding["targetHash"] != plan.Before))
                 scope += "\n前回から素材または対象の内容が変わっています。再検品してください。";
@@ -208,12 +211,13 @@ namespace Game.Editor
                 if (!name.StartsWith(k_FileMarker, StringComparison.Ordinal))
                     throw new InvalidOperationException("退避対象に仮素材の目印がありません。ファイルを確認してください。");
                 var dependents = plan.Entries.Where(other => other != plan.Row
+                    && plan.Group?.Any(item => item.Row == other) != true
                     && ((string)other["target"]?["file"] == old || (string)other["path"] == old
                         || ((string)other["status"] == "pending" && (string)other["placeholder"] == old)))
                     .Select(other => (string)other["id"]).ToArray();
                 if (dependents.Length != 0)
                     throw new InvalidOperationException($"共有する素材のため退避できません。{string.Join(", ", dependents)} の参照先を手動で移行してください。");
-                CheckExclusiveUse(old, plan.File);
+                CheckExclusiveUse(old, plan.Group?.Select(p => p.File).Distinct().ToArray() ?? new[] { plan.File });
                 plan.Retired = AssetDatabase.GenerateUniqueAssetPath(old.Substring(0, old.Length - name.Length)
                     + "Retired_" + name.Substring(k_FileMarker.Length));
                 return;
@@ -222,6 +226,10 @@ namespace Game.Editor
             string leaf = plan.Hierarchy.Split('/').Last();
             if (!leaf.StartsWith(k_ObjectMarker, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(leaf.Substring(k_ObjectMarker.Length)))
                 throw new InvalidOperationException("階層末尾の目印を確認してください。");
+            if (plan.Entries.Any(other => other != plan.Row && (string)other["status"] == "pending"
+                && (string)other["target"]?["file"] == plan.File && (string)other["target"]?["object"] == plan.Hierarchy
+                && ((string)other["target"]["component"] != plan.Component || (string)other["target"]["property"] != (string)plan.Row["target"]["property"])))
+                return;
             plan.CleanHierarchy = plan.Hierarchy.Substring(0, plan.Hierarchy.Length - leaf.Length) + leaf.Substring(k_ObjectMarker.Length).TrimStart();
             foreach (JToken entry in plan.Entries)
             {
@@ -284,87 +292,139 @@ namespace Game.Editor
             return BitConverter.ToString(hash.ComputeHash(pair)).Replace("-", "").ToLowerInvariant();
         }
 
+        private sealed class Backup
+        {
+            public readonly byte[] FileBytes, MetaBytes;
+            public string Current;
+
+            public Backup(Plan item)
+            {
+                FileBytes = File.ReadAllBytes(item.File);
+                MetaBytes = File.ReadAllBytes(item.File + ".meta");
+                Current = item.Before;
+            }
+
+            public void Restore(string file)
+            {
+                if (!File.Exists(file) || !File.Exists(file + ".meta") || Fingerprint(file) != Current)
+                    throw Changed(file);
+                if (!File.ReadAllBytes(file).SequenceEqual(FileBytes)) File.WriteAllBytes(file, FileBytes);
+                if (!File.ReadAllBytes(file + ".meta").SequenceEqual(MetaBytes)) File.WriteAllBytes(file + ".meta", MetaBytes);
+                Reimport(file);
+            }
+        }
+
         public static void Apply(Plan plan)
         {
             CheckEditor();
-            string file = AssetPath(plan.File);
             string manifestPath = plan.ManifestPath;
             if (File.ReadAllText(manifestPath) != plan.Original) throw Changed(manifestPath);
-            if (Fingerprint(file) != plan.Before || AssetDatabase.GetAssetDependencyHash(file) != plan.Import) throw Changed(file);
-            Object old = plan.Previous?.Resolve();
-            Object next = plan.Next.Resolve();
-            if (plan.Additional != null)
+            if (plan.Group != null)
+            {
+                var current = Uses(manifestPath, (string)plan.Row["id"]);
+                if (!current.Select(u => u.Key).OrderBy(k => k).SequenceEqual(plan.Uses.Select(u => u.Key).OrderBy(k => k)))
+                    throw Changed("共有先");
+                CheckAddress(plan.Previous.Path);
+            }
+            else if (plan.Additional != null)
             {
                 JArray original = Read(plan.Original);
                 var primary = original.OfType<JObject>().Single(row => (string)row["id"] == plan.Additional.Id);
                 CheckAdditional(plan.Additional, primary, original, plan.Original);
             }
+            var slots = plan.Group ?? new List<Plan> { plan };
+            var backups = new Dictionary<string, Backup>();
+            foreach (var item in slots)
+            {
+                string file = AssetPath(item.File);
+                if (Fingerprint(file) != item.Before || AssetDatabase.GetAssetDependencyHash(file) != item.Import)
+                    throw Changed(file);
+                if (!backups.ContainsKey(file)) backups.Add(file, new Backup(item));
+            }
+            Object old = plan.Previous?.Resolve();
+            Object next = plan.Next.Resolve();
             if (plan.Retired != null)
             {
-                CheckExclusiveUse(plan.Previous.Path, file);
+                CheckExclusiveUse(plan.Previous.Path, backups.Keys.ToArray());
                 if (File.Exists(plan.Retired) || File.Exists(plan.Retired + ".meta")) throw Changed(plan.Retired);
             }
 
-            byte[] before = File.ReadAllBytes(file);
             string temp = manifestPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            string written = null;
             bool moved = false;
-            bool editing = false;
+            var edited = new HashSet<string>();
             try
             {
-                written = Visit(file, plan.Hierarchy, plan.Component, (owner, _) =>
+                foreach (var item in slots)
                 {
-                    string field = FindReference(owner, plan.Property, plan.Previous?.Path);
-                    using SerializedObject serialized = new SerializedObject(owner);
-                    SerializedProperty slot = serialized.FindProperty(field);
-                    if (slot.objectReferenceValue != old || Fingerprint(file) != plan.Before) throw Changed(field);
-                    slot.objectReferenceValue = next;
-                    editing = true;
-                    if (!serialized.ApplyModifiedPropertiesWithoutUndo())
-                        throw new InvalidOperationException("指定された欄を変更できません。");
-                    if (plan.Previous == null) ((Component)owner).gameObject.name = plan.CleanHierarchy.Split('/').Last();
-                }, save: true, expectedHash: plan.Before);
-                Reimport(file);
-                Visit(file, plan.CleanHierarchy, plan.Component, (owner, _) =>
+                    string file = item.File;
+                    var backup = backups[file];
+                    if (File.ReadAllText(manifestPath) != plan.Original) throw Changed(manifestPath);
+                    backup.Current = Visit(file, item.Hierarchy, item.Component, (owner, _) =>
+                    {
+                        string field = FindReference(owner, item.Property, item.Previous?.Path);
+                        using SerializedObject serialized = new SerializedObject(owner);
+                        SerializedProperty slot = serialized.FindProperty(field);
+                        if (slot.objectReferenceValue != old || Fingerprint(file) != backup.Current) throw Changed(field);
+                        slot.objectReferenceValue = next;
+                        edited.Add(file);
+                        if (!serialized.ApplyModifiedPropertiesWithoutUndo())
+                            throw new InvalidOperationException("指定された欄を変更できません。");
+                        if (item.Previous == null && item.CleanHierarchy != item.Hierarchy)
+                            ((Component)owner).gameObject.name = item.CleanHierarchy.Split('/').Last();
+                    }, save: true, expectedHash: backup.Current);
+                    Reimport(file);
+                }
+                foreach (var item in slots)
                 {
-                    using SerializedObject serialized = new SerializedObject(owner);
-                    SerializedProperty slot = serialized.FindProperty(plan.Property);
-                    if (slot == null || !plan.Next.Matches(slot.objectReferenceValue))
-                        throw new InvalidOperationException($"再読込後の参照が一致しません。{plan.Property}");
-                }, save: false);
+                    Visit(item.File, item.CleanHierarchy, item.Component, (owner, _) =>
+                    {
+                        using SerializedObject serialized = new SerializedObject(owner);
+                        SerializedProperty slot = serialized.FindProperty(item.Property);
+                        if (slot == null || !item.Next.Matches(slot.objectReferenceValue))
+                            throw new InvalidOperationException($"再読込後の参照が一致しません。{item.Property}");
+                    }, save: false);
+                    item.Row["path"] = item.Next.Path;
+                    item.Row["target"]["property"] = item.Property;
+                    item.Row["status"] = "placed";
+                    item.Row["binding"] = new JObject
+                    {
+                        ["guid"] = item.Next.Guid, ["localId"] = item.Next.LocalId,
+                        ["assetHash"] = item.Next.Hash, ["targetHash"] = backups[item.File].Current
+                    };
+                }
 
+                if (File.ReadAllText(manifestPath) != plan.Original) throw Changed(manifestPath);
                 if (plan.Retired != null)
                 {
-                    if (AssetDatabase.GetDependencies(file, false).Contains(plan.Previous.Path))
-                        throw new InvalidOperationException("同じファイルに別の参照が残っています。参照をすべて確認してください。");
+                    plan.Previous.Resolve();
+                    CheckExclusiveUse(plan.Previous.Path);
+                    if (File.Exists(plan.Retired) || File.Exists(plan.Retired + ".meta")) throw Changed(plan.Retired);
                     Move(plan.Previous.Path, plan.Retired);
                     moved = true;
                 }
-
-                plan.Row["path"] = plan.Next.Path;
-                plan.Row["target"]["property"] = plan.Property;
-                plan.Row["status"] = "placed";
-                plan.Row["binding"] = new JObject
-                {
-                    ["guid"] = plan.Next.Guid, ["localId"] = plan.Next.LocalId,
-                    ["assetHash"] = plan.Next.Hash, ["targetHash"] = written
-                };
                 File.WriteAllText(temp, plan.Entries.ToString(Formatting.Indented).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
                 if (File.ReadAllText(manifestPath) != plan.Original) throw Changed(manifestPath);
-                if (Fingerprint(file) != written || Fingerprint(plan.Next.Path) != plan.Next.Hash) throw Changed(file);
+                foreach (var pair in backups)
+                    if (Fingerprint(pair.Key) != pair.Value.Current) throw Changed(pair.Key);
+                if (Fingerprint(plan.Next.Path) != plan.Next.Hash) throw Changed(plan.Next.Path);
                 File.Replace(temp, manifestPath, null);
             }
-            catch
+            catch (Exception failure)
             {
-                // A later edit belongs to its author. Never restore our snapshot over it.
-                if (editing && (!File.Exists(file) || Fingerprint(file) != (written ?? plan.Before)))
-                    throw new InvalidOperationException($"処理中に別の変更が入りました。復元せず {file} と一覧を残しました。退避先 {plan.Retired} も確認してください。");
-                if (moved) Move(plan.Retired, plan.Previous.Path);
-                if (editing)
+                var errors = new List<string>();
+                if (moved)
                 {
-                    if (!File.ReadAllBytes(file).SequenceEqual(before)) File.WriteAllBytes(file, before);
-                    Reimport(file);
+                    try { Move(plan.Retired, plan.Previous.Path); }
+                    catch (Exception error) { errors.Add($"{plan.Retired} → {plan.Previous.Path} {error.Message}"); }
                 }
+                foreach (string file in edited)
+                {
+                    try { backups[file].Restore(file); }
+                    catch (Exception error) { errors.Add($"{file} {error.Message}"); }
+                }
+                if (errors.Count > 0)
+                    throw new InvalidOperationException($"復元未完了。後続の変更を保護し、次のファイルと .meta をバックアップと照合してから {manifestPath} を再読込してください。\n"
+                        + string.Join("\n", errors), failure);
                 throw;
             }
             finally { File.Delete(temp); }
@@ -390,11 +450,11 @@ namespace Game.Editor
             return path;
         }
 
-        private static void CheckExclusiveUse(string old, string file)
+        private static void CheckExclusiveUse(string old, params string[] files)
         {
             CheckAddress(old);
             string[] others = AssetDatabase.GetAllAssetPaths().Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)
-                && p != old && p != file && !AssetDatabase.IsValidFolder(p)).ToArray();
+                && p != old && !files.Contains(p) && !AssetDatabase.IsValidFolder(p)).ToArray();
             if (AssetDatabase.GetDependencies(others, false).Contains(old))
                 throw new InvalidOperationException("別のファイルにも参照が残っています。共有先を調べて追加の欄から差し替えてください。");
         }

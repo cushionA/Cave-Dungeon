@@ -19,6 +19,19 @@
 
 下の Section 1〜4 は2D試作時の実装順を記録している。[戦闘と探索](systems/Common_Section1.md)、[仲間と連携](systems/Common_Section2.md)、[世界の広がり](systems/Common_Section3.md)、[やり込み](systems/Common_Section4.md) は当時の共通型や判断理由を調べる資料。番号は [GDDの4段階](game-design.md#セクション一覧) と対応しない。現在の接続を調べるときは [実装とテストの経路](call-paths.json) から対象シーンと呼び出し元までたどる。
 
+## 3D遠征への接続状況（#677）
+
+`23b371f1` の追跡ファイルで、定義名の C# 参照と、シーン・Prefab・asset・UXML 内の GUID を照合した。テストからだけ呼ぶ型もある。文字列を実行時に組み立てる参照や私有素材の利用は別途確認が必要。
+
+| 判定 | 対象と根拠 |
+|---|---|
+| 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs) は ChallengeDefinition と ChallengeScoreCalculator を使い、援軍訓練でも制限時間を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
+| 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は旧ツール・テスト向けの入口。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
+| 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion・Cooldown、MenuStackManager、WorldMapData、EnemyPool、LootRewardDistributor、BossArenaLogic、BossRewardLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
+| 削除候補・要判断 | [HUD.uxml](../Assets/MyAsset/UI/HUD/HUD.uxml) と [LoveHateBridge](../Assets/Integration/LoveHateBridge.cs) の配置・生成元を確認できなかった。非公開側の配置と、派閥連携を残すかを確認するまで保留する。 |
+
+非同期の例外処理も確認した。AddressableInitializer.Start、ExpeditionTitle3D.Start、ExpeditionWorldMap3D.ShowView はロードのキャンセルと例外を捕捉する。ExpeditionLoadoutPanel3D.Preparation の Start は各 LoadTemplateAsync で捕捉し、失敗したテンプレートに null を返す。これはロード処理の調査結果であり、開始前の同期処理まで例外が捕捉されるという保証はない。
+
 ## Section 1: MVP — 戦闘と探索の基盤
 
 ### 実装順序（レイヤー順）

@@ -529,6 +529,124 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, JArray.Parse(File.ReadAllText(_manifest)).Count);
         }
 
+        [TestCase("all")]
+        [TestCase("partial")]
+        [TestCase("second-save")]
+        [TestCase("stale")]
+        public void Shared_MaterialInTwoScenesAndPrefab_OnlyCommitsConfirmedGroup(string mode)
+        {
+            const string material = "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.mat";
+            string old = _folder + "/PLACEHOLDER_Bolt.mat", next = _folder + "/Paint.mat";
+            Assert.True(AssetDatabase.CopyAsset(material, old));
+            Assert.True(AssetDatabase.CopyAsset(material, next));
+            Material replacement = AssetDatabase.LoadAssetAtPath<Material>(next);
+            replacement.name = "Paint";
+            EditorUtility.SetDirty(replacement);
+            AssetDatabase.SaveAssetIfDirty(replacement);
+            string[] files = { _folder + "/A.unity", _folder + "/B.unity", _folder + "/Rock.prefab" };
+            if (string.IsNullOrEmpty(SceneManager.GetActiveScene().path))
+            {
+                if (!Application.isBatchMode) Assert.Ignore("無題シーンを保存してから実行してください。");
+                Assert.True(EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), _folder + "/Harness.unity"));
+            }
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                var rock = new GameObject("Rock", typeof(MeshRenderer));
+                SceneManager.MoveGameObjectToScene(rock, scene);
+                rock.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(old);
+                foreach (string file in files.Take(2)) Assert.True(EditorSceneManager.SaveScene(scene, file, true));
+                PrefabUtility.SaveAsPrefabAsset(rock, files[2]);
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+
+            _entry["type"] = "Material";
+            _entry["placeholder"] = old;
+            _entry["path"] = next;
+            _entry["target"] = Target(files[0], "Rock", "MeshRenderer", "m_Materials.Array.data[0]");
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var uses = PlaceholderBinding.Uses(_manifest, "swing");
+            Assert.AreEqual(3, uses.Length);
+            var selection = mode == "partial" ? uses.Skip(1).ToArray() : uses;
+            var plan = PlaceholderBinding.PreviewGroup(_manifest, "swing", selection, replacement);
+            if (mode == "stale") File.AppendAllText(files[1], "\n# later change\n");
+            var snapshot = files.Append(old).SelectMany(f => new[] { f, f + ".meta" }).Append(_manifest)
+                .ToDictionary(f => f, File.ReadAllBytes);
+            int saves = 0;
+            void OnSave(Scene saved)
+            {
+                if (files.Contains(saved.path) && ++saves == 2 && mode == "second-save")
+                    File.AppendAllText(_manifest, "\n");
+            }
+            EditorSceneManager.sceneSaved += OnSave;
+            try
+            {
+                if (mode is "stale" or "second-save")
+                {
+                    Assert.Throws<InvalidOperationException>(() => PlaceholderBinding.Apply(plan));
+                    Assert.AreEqual(mode == "stale" ? 0 : 2, saves);
+                    foreach (var item in snapshot)
+                    {
+                        if (item.Key == _manifest && mode == "second-save")
+                            Assert.AreEqual(new JArray(_entry).ToString() + "\n", File.ReadAllText(_manifest));
+                        else CollectionAssert.AreEqual(item.Value, File.ReadAllBytes(item.Key), item.Key);
+                    }
+                    return;
+                }
+                PlaceholderBinding.Apply(plan);
+            }
+            finally { EditorSceneManager.sceneSaved -= OnSave; }
+            var entries = JArray.Parse(File.ReadAllText(_manifest));
+            Assert.AreEqual(3, entries.Count);
+            Assert.AreEqual(mode == "partial", File.Exists(old));
+            Assert.AreEqual(mode == "partial" ? "pending" : "placed", (string)entries[0]["status"]);
+            foreach (var row in entries.Where(r => (string)r["status"] == "placed"))
+                StringAssert.Contains("参照一致", PlaceholderBinding.Verify(_manifest, (string)row["id"]));
+            if (mode == "partial") Assert.AreEqual(1, PlaceholderBinding.Uses(_manifest, "swing").Length);
+        }
+
+        [Test]
+        public void Shared_TwoSlotsInSameFile_BothRecordFinalHash()
+        {
+            var motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);
+            motion.info.preMotionClip = ActiveClip();
+            EditorUtility.SetDirty(motion);
+            AssetDatabase.SaveAssetIfDirty(motion);
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+            var uses = PlaceholderBinding.Uses(_manifest, "swing");
+            PlaceholderBinding.Apply(PlaceholderBinding.PreviewGroup(_manifest, "swing", uses, null));
+            foreach (var id in new[] { "swing", "swing-ref-1" })
+                StringAssert.DoesNotContain("変更されています", PlaceholderBinding.Verify(_manifest, id));
+        }
+
+        [Test]
+        public void Bind_TwoPendingFieldsOnOneObject_KeepsMarkerUntilBothPlaced()
+        {
+            string file = _folder + "/Room.prefab", mesh = _folder + "/Mesh.asset";
+            AssetDatabase.CreateAsset(new Mesh(), mesh);
+            var room = new GameObject("Room");
+            try
+            {
+                var rock = new GameObject("[PLACEHOLDER] Rock", typeof(MeshFilter), typeof(MeshCollider));
+                rock.transform.SetParent(room.transform);
+                PrefabUtility.SaveAsPrefabAsset(room, file);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(room); }
+            _entry.Remove("placeholder");
+            _entry["path"] = mesh;
+            _entry["target"] = Target(file, "Room/[PLACEHOLDER] Rock", "MeshFilter", "m_Mesh");
+            var other = (JObject)_entry.DeepClone();
+            other["id"] = "collision";
+            other["target"]["component"] = "MeshCollider";
+            File.WriteAllText(_manifest, new JArray(_entry, other).ToString());
+            PlaceholderBinding.Apply(_manifest, "swing");
+            Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(file).transform.Find("[PLACEHOLDER] Rock"));
+            PlaceholderBinding.Apply(_manifest, "collision");
+            Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(file).transform.Find("Rock"));
+            PlaceholderBinding.Verify(_manifest, "swing");
+            PlaceholderBinding.Verify(_manifest, "collision");
+        }
+
         private AnimationClip ActiveClip() => AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion).info.activeClip;
 
         private static JObject Target(string file, string path, string component, string property) =>

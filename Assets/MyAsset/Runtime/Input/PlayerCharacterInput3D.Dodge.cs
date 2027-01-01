@@ -67,6 +67,8 @@ namespace Game.Runtime
             if (button == null || !ReferenceEquals(context.control, button) || !button.device.added || button.isPressed
                 || !IsDodgeTap(context.time - _dodgePressedAt) || !TryGetDodgeOwner(out ActorRef owner) || owner != pressedOwner) { return; }
 
+            _trace?.Note(_dodgeRequest, "Discarded", "Superseded");
+            _dodgeRequest = TraceInput("Dodge", context.time);
             _pendingDodgeDevice = button.device;
             _pendingDodgeOwner = owner;
             _bufferedDodgeSource = 0;
@@ -103,11 +105,17 @@ namespace Game.Runtime
             InputDevice device = _pendingDodgeDevice;
             Vector3 direction = _pendingDodgeDirection;
             long buffered = _bufferedDodgeSource;
+            long request = _dodgeRequest;
+            _dodgeRequest = 0;
             _bufferedDodgeSource = 0;
             _pendingDodgeOwner = default;
             _pendingDodgeDevice = null;
             if (!requestedOwner.IsValid || device == null || !device.added || runtime == null || !_motor.IsGrounded
-                || !TryGetDodgeOwner(out ActorRef owner) || owner != requestedOwner) { return; }
+                || !TryGetDodgeOwner(out ActorRef owner) || owner != requestedOwner)
+            {
+                _trace?.Note(request, "Rejected", "Unavailable");
+                return;
+            }
 
             Vector2 planar = new Vector2(direction.x, direction.z);
             int revision = _dodgeInputRevision;
@@ -115,21 +123,38 @@ namespace Game.Runtime
             // 入力した一振りだけを待つ。怯み・別行動・操作の切替後に予約を持ち越さない。
             bool attacking = runtime.Execution.TryGetInstance(attack, out ActionExecution action)
                 && action.ownerRef == owner;
-            if (buffered != 0 && (!attacking || attack != buffered || Time.fixedTimeAsDouble > _bufferedDodgeDeadline)) { return; }
+            if (buffered != 0 && (!attacking || attack != buffered || Time.fixedTimeAsDouble > _bufferedDodgeDeadline))
+            {
+                _trace?.Note(request, "Discarded", !attacking || attack != buffered ? "SourceLost" : "Expired");
+                return;
+            }
             if (attacking && action.phase == AnimationPhase.Active && !action.canCancel)
             {
                 float remaining = action.definition.activeDuration - action.phaseElapsed;
                 float window = runtime.RecoveryDodgeWindow(action);
                 if (window > 0f && remaining <= window && !GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions)
                 {
-                    if (buffered == 0) { _bufferedDodgeDeadline = Time.fixedTimeAsDouble + remaining + Time.fixedDeltaTime; }
+                    if (buffered == 0)
+                    {
+                        _bufferedDodgeDeadline = Time.fixedTimeAsDouble + remaining + Time.fixedDeltaTime;
+                        _trace?.Note(request, "Buffered", "Recovery", _bufferedDodgeDeadline);
+                    }
+                    _dodgeRequest = request;
                     _bufferedDodgeSource = attack;
                     _pendingDodgeOwner = owner;
                     _pendingDodgeDevice = device;
                     return;
                 }
             }
-            if (planar.sqrMagnitude <= 0.0001f || !runtime.TryPlayerDodge3D(owner, planar, attack, out long instance)) { return; }
+            if (planar.sqrMagnitude <= 0.0001f)
+            {
+                _trace?.Note(request, "Rejected", "NoDirection");
+                return;
+            }
+            _trace?.Attempt(request);
+            bool started = runtime.TryPlayerDodge3D(owner, planar, attack, out long instance);
+            _trace?.EndAttempt();
+            if (!started) { return; }
             if (revision != _dodgeInputRevision || !TryGetDodgeOwner(out ActorRef acceptedOwner) || acceptedOwner != owner)
             {
                 runtime.CancelDodge3D(owner, instance);
@@ -159,6 +184,8 @@ namespace Game.Runtime
 
         private void ClearDodgeInput()
         {
+            _trace?.Note(_dodgeRequest, "Discarded", "InputCleared");
+            _dodgeRequest = 0;
             _dodgeInputRevision++;
             _bufferedDodgeSource = 0;
             _dodgeButton = null;

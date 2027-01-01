@@ -408,6 +408,55 @@ namespace Game.Tests.PlayMode
         private const string k_Training = "Assets/Scenes/LongExpeditionTutorial.unity";
 
         [UnityTest]
+        public IEnumerator TrainingTrace_FreshRunsHitTheSameTargetWithoutSaving()
+        {
+            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                // 訓練から出発する前に破棄し、新しいゲームで同じ条件からやり直す。
+                (int hp, float mp, float stamina, int actors, int weapon, int definition)? first = null;
+                for (int trial = 0; trial < 2; trial++)
+                {
+                    yield return LaunchJourney(skipTraining: false);
+                    var knight = Find<CharacterActor3D>(SceneManager.GetActiveScene(), k_CampKnight);
+                    var target = SceneManager.GetSceneByPath(k_Training).GetRootGameObjects()
+                        .SelectMany(root => root.GetComponentsInChildren<ExplosiveProp3D>()).Single();
+                    Assert.IsFalse(target.HasDetonated);
+                    ExpeditionSavePoint3D.PlaceKnight(knight, target.transform.position + new Vector3(0, .04f, -1.2f), Quaternion.identity);
+                    yield return new WaitForFixedUpdate();
+                    var vitals = GameManager.Data.GetVitals(knight.Actor.Hash);
+                    int actors = GameManager.Data.Count;
+                    var input = knight.GetComponent<PlayerCharacterInput3D>();
+                    var trace = input.BeginInputTrace("training-static-1.2m", series: "scripted");
+                    InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightShoulder));
+                    yield return null;
+                    yield return new WaitForFixedUpdate();
+                    InputSystem.QueueStateEvent(pad, default(GamepadState));
+                    yield return WaitFor(() => target.HasDetonated, "静止した的への弱攻撃");
+                    var request = trace.Rows.Single(r => r.kind == "Input");
+                    var start = trace.Rows.Single(r => r.kind == "Started" && r.request == request.request);
+                    Assert.AreEqual(1, request.request);
+                    Assert.IsTrue(trace.Rows.Any(r => r.request == request.request && r.phase == "Active"));
+                    var conditions = (vitals.currentHp, vitals.currentMp, vitals.currentStamina, actors, request.weapon, start.definition);
+                    first ??= conditions;
+                    Assert.AreEqual(first.Value, conditions);
+                    string directory = System.Environment.GetEnvironmentVariable("CAVE_COMBAT_TRACE_DIR");
+                    if (!string.IsNullOrEmpty(directory))
+                    {
+                        Directory.CreateDirectory(directory);
+                        string file = Path.Combine(directory, $"training-{trial}-{System.Guid.NewGuid():N}.json");
+                        File.WriteAllText(file, trace.Mark("訓練の的が起爆"));
+                    }
+                    yield return UnloadJourney();
+                    Assert.IsFalse(File.Exists(SlotFile(0)));
+                    Assert.IsFalse(SceneManager.GetSceneByPath(k_Training).isLoaded);
+                }
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+        }
+
+        [UnityTest]
         public IEnumerator LongExpeditionTitle_NewDataTrainsWithLiveControls_ThenResumesInCamp()
         {
             using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();

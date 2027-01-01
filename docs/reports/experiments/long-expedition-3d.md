@@ -62,9 +62,9 @@ python3 tools/build_player.py --target StandaloneLinux64 --mode mock --scenes lo
 
 ## 素材と配置を変更する
 
-- [共通素材](../../../Assets/MyAsset/Data/LongExpedition/)の壁は順に `Waterway`、`Kiln`、`Geode`、`Wind`、`Archives`、`Belfry`。プレハブの参照と幅20 m の衝突判定を残して見た目を替える。床は `Reach01Floor.mat` から `Reach24Floor.mat` まで独立している。
+- [共通素材](../../../Assets/MyAsset/Data/LongExpedition/)の壁は順に `Waterway`、`Kiln`、`Geode`、`Wind`、`Archives`、`Belfry`。プレハブの参照と幅20 m の衝突判定を残して見た目を替える。床材は区画ごとに独立しており、第一章は `Reach01Floor.mat` から `Reach24Floor.mat`、続く二章を含めると `Reach72Floor.mat` まである。
 - 敵は `PLACEHOLDER_LongBolt`、`LongBurst`、`LongCaptain`、`LongSentinel` の4種（いずれも `PLACEHOLDER_` 付き）。ルートの戦闘設定、当たり判定、参照先を保ち、`Visual/Body` の表示を差し替える。仕掛けと宝箱は `LongExpeditionRelay` と `LongExpeditionCache`、転移地点は `Waystone`。GUID を保つため .meta を維持する。
-- 区画ごとの微調整は [Reach01〜72](../../../Assets/Scenes/LongExpedition/) を直接編集する。ミニマップを含めて経路を変えるときは [共有する経路データ](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) も更新する。まとめて作り直す場合は [区画の生成](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・訓練場・野営地・全72区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
+- 区画ごとの微調整は [Reach01〜72](../../../Assets/Scenes/LongExpedition/) を直接編集する。ミニマップを含めて経路を変えるときは [共有する経路データ](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) も更新する。選択再生成でも手配置は消える。[隔離コピーでの比較](../../wiki/開発ワークフロー.md#暁鐘遠征の区画を再生成する前に) を先に行う。まとめて作り直す場合は [区画の生成](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs)、[記録と仕掛け](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs)、[戦闘](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs) を編集し、Unity の `Tools > Long Expedition > Rebuild test scenes…` を実行する。**タイトル・訓練場・野営地・全72区画への直接編集が上書きされる**。既存の共通プレハブと床材は再利用する。経路を変えた場合は経路検査の期待距離も見直す。
 
 ## 区画の登録を確認する
 
@@ -439,6 +439,25 @@ pass,rssMiB,deltaMiB,allocatedMiB,reservedMiB,monoUsedMiB,monoHeapMiB,driverMiB,
 #### 保存画像の読み出し（#629）
 
 同じ版の Editor で別途 PlayMode を実行し、非同期読み出しに対応する llvmpipe を使用した。`Title_Screenshot_AsyncReadback` で色の異なる 160 × 90 画素を読み出し、元の RGB 値と順序が全画素で一致した。既知の配列で較正した後、コールバックでの変換だけを測ると、`GC.Alloc` は1回、保存用 RGB の要素は43,200バイト、管理ヒープの使用量の差は45,056バイトだった。変換前の RGBA を複製していた57,600バイト分の配列が不要になった。別の試験で自動保存した画像と進行の復元も確認した。実機 GPU の転送時間やフレーム時間は未計測。
+
+#### Linux IL2CPP Player での第1〜24区画の往復（#675、#676）
+
+**3回の独立した起動すべてで、2周目にも RSS が11.46〜13.97 MiB 増えた。** 野営地の読み込み後と各周の終端ではいずれも登録数は3人。2周では増加が続くか収束するかを判定できない。
+
+`23b371f1` 基点、Unity 6000.7.0f1、Linux x64、モックの長距離遠征。ビルド用コピーで `--il2cpp` を指定し、BuildReport で Development 無効、IL2CPP、Minimal を確認した。起点は ExpeditionBootstrap。Xvfb、OpenGL、llvmpipe、640×360、音声機器なし。各走で HOME と XDG の保存先を新しくした。計測用コードは隔離コピーだけに置いた。製品設定の変更後のビルドや Windows での動作は未確認。
+
+- タイトルからスロット0を新規開始。訓練場の読み込みを含む。操作を無効にし、実際の LevelStreamingController に読み込みを要求した。第1区画→第24区画→第1区画の47回と野営地への切り替えを1周とした。各区画の準備完了を待って直前の区画を解放し、野営地で3秒待機。これを2周実行した。歩行・死亡再挑戦・集団戦は含まない。
+- 約0.2秒間隔で `/proc/<pid>/smaps_rollup` を採取。開始は初回要求直前の1.2秒、各帰還後は帰還確認の最初の標本から1.5〜2.75秒後の中央値（各5〜6標本）。各欄は RSS / Private_Clean と Private_Dirty の合計、単位は MiB。末尾は読み込み要求から利用可能になるまでの経過時間の中央値。解放時間を含まない。
+
+| 起動 | 開始 | 1周後 | 2周後 | 2周目のRSS増分 | 1周目 / 2周目の読み込み（ms） |
+|---|---:|---:|---:|---:|---:|
+| 1 | 805.71 / 784.72 | 858.28 / 837.29 | 869.74 / 848.75 | 11.46 | 138.7 / 136.5 |
+| 2 | 808.41 / 787.42 | 853.40 / 832.41 | 867.37 / 846.38 | 13.97 | 144.3 / 144.1 |
+| 3 | 803.47 / 782.48 | 849.23 / 828.24 | 862.93 / 841.94 | 13.70 | 146.2 / 124.1 |
+
+`CAVE_ENTRY_TIMING=1` で各走94回の区画入場を確認。直後に次の区画を要求するため、各走92件は計測が次の入場で終了した。初回入場の保存完了までの内訳は判定できない。最後の第1区画で完了を観測できた6件では、画像提出に2.10〜10.70 ms、読み戻し開始から終了まで31.30〜46.83 ms、保存開始から成功まで51.42〜88.40 ms。非同期待ちを含む。これら6件の計測中の最長フレーム間隔は35.67 ms。途中で計測が終わった入場はこの最大値の対象外。
+
+Linux の常駐量と Windows のネイティブプライベートコミットは別の指標。ソフトウェア描画や自動保存も含むため、増分を LoadSceneAsync 単体に帰属できない。ハンドルの解放やスクリーンショットの仕様変更は保留する。次回は同一機で保存の有無と最初の入場後の待機を固定し、長い往復と再挑戦を分け、ハンドル数・メッシュとシェーダーの保持量・保存中のフレーム間隔を併記する。
 
 ## 検証記録
 

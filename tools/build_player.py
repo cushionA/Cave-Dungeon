@@ -114,6 +114,9 @@ def stage_project(root, stage, demos, link_media=True):
 
 
 def build(args):
+    il2cpp = getattr(args, "il2cpp", False)
+    if il2cpp and args.target not in ("StandaloneLinux64", "StandaloneWindows64"):
+        raise ValueError("--il2cpp requires a Standalone Linux or Windows target.")
     explicit = args.scene or (EXPEDITION if args.scenes in ("expedition", "long-expedition") else [])
     for scene in explicit:
         if not scene.startswith("Assets/") or ".." in Path(scene).parts or not scene.endswith(".unity") or not (ROOT / scene).is_file():
@@ -148,7 +151,7 @@ def build(args):
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
-            "longExpedition": args.scenes == "long-expedition",
+            "longExpedition": args.scenes == "long-expedition", "il2cpp": il2cpp,
             "forbidden": excluded, "report": str(report) if report else "",
         }), encoding="utf-8")
         command = ["unity", "build", str(stage), "--target", args.target,
@@ -160,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, choices=TARGETS)
     parser.add_argument("--output", required=True, type=Path, help="Unity Player locationPathName")
+    parser.add_argument("--il2cpp", action="store_true", help="Use IL2CPP and minimal stripping in the isolated PC build")
     parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
     parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")
     parser.add_argument("--copy-all", action="store_true",

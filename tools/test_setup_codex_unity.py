@@ -31,6 +31,16 @@ REQUIRED = (
 
 @unittest.skipUnless(os.name == "posix", "Bash setup with POSIX command doubles")
 class SetupCodexUnityTests(unittest.TestCase):
+    def test_nuget_importer_is_pinned_to_resolved_git_commit(self):
+        import json
+        packages = SCRIPT.parents[1] / "Packages"
+        key = "com.github-glitchenzo.nugetforunity"
+        url = json.loads((packages / "manifest.json").read_text())["dependencies"][key]
+        locked = json.loads((packages / "packages-lock.json").read_text())["dependencies"][key]
+        self.assertEqual(locked["version"], url)
+        self.assertRegex(locked["hash"], r"^[a-f0-9]{40}$")
+        self.assertEqual(locked["hash"], url.partition("#")[2])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

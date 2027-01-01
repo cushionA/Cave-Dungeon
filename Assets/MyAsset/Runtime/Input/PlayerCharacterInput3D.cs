@@ -138,6 +138,7 @@ namespace Game.Runtime
             if (_actor != null && _actor.PlayerControls == this) { _actor.PlayerControls = null; }
             InputSystem.onActionChange -= OnActionChange;
             BindActions(null);
+            StopInputTrace();
             if (_motor != null)
             {
                 _motor.CancelAerialAttack();
@@ -392,6 +393,7 @@ namespace Game.Runtime
             if ((action == _attack || action == _heavyAttack)
                 && TryBufferTechniqueInput(owner, action == _attack
                     ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
+            long request = action == _attack ? TraceInput("Attack", context.time) : 0;
             bool requiresGuard = false;
             AttackInfo definition;
             if (action == _weaponSkill)
@@ -411,20 +413,28 @@ namespace Game.Runtime
                 requiresGuard = definition != null;
                 if (!requiresGuard)
                 {
-                    if (TryBufferLightAttack(owner)) { return; }
+                    if (TryBufferLightAttack(owner, request)) { return; }
                     definition = hasLoadout ? _combatLoadout.ResolveWeaponAttack() : attack3D;
                 }
             }
             if (definition == null || _actor.Actor != owner || !action.enabled
-                || _playerInput.currentActionMap != action.actionMap) { return; }
+                || _playerInput.currentActionMap != action.actionMap)
+            {
+                _trace?.Note(request, "Rejected", "Unavailable");
+                return;
+            }
             // 受理された別行動の Started で連撃を切る。拒否された操作では次段の予約を失わない。
             if (MultiLockTargeting3D.GetRange(definition) > 0f
                 || (CanAimShot(definition) && definition.chargeTimeMin <= 0f && GameplayCamera != null))
             {
+                _trace?.Note(request, "Transferred", "Aim");
                 BeginMultiLock(context, action, definition, requiresGuard);
                 return;
             }
             _pendingHeavyFollow = default;
+            _trace?.Note(_attackRequest, "Discarded", "Superseded");
+            _attackRequest = request;
+            _trace?.Note(request, "Queued", "FixedUpdate");
             _pendingAttackAction = action;
             _pendingRequiresGuard = requiresGuard;
             _pendingAttackButton = context.control as ButtonControl;
@@ -480,8 +490,16 @@ namespace Game.Runtime
             }
         }
 
+        private void DiscardWeaponRequests(string reason)
+        {
+            _trace?.Note(_attackRequest, "Discarded", reason);
+            _trace?.Note(_comboRequest, "Discarded", reason);
+            _attackRequest = _comboRequest = 0;
+        }
+
         internal void ClearPendingWeaponInput()
         {
+            DiscardWeaponRequests("EquipmentChanged");
             _heldGripOwner = _pendingGripSwitchOwner = default;
             if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack || _pendingAttackAction == _weaponSkill) { ClearPendingAttack(); }
             if (_multiLockAction == _attack || _multiLockAction == _heavyAttack) { CancelMultiLock(); }
@@ -490,8 +508,9 @@ namespace Game.Runtime
             ClearStance();
         }
 
-        internal void ClearLoadoutCombatInput()
+        internal void ClearLoadoutCombatInput(string reason = "EquipmentChanged")
         {
+            DiscardWeaponRequests(reason);
             _heldGripOwner = _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             ResetAttackCombo();
@@ -536,7 +555,7 @@ namespace Game.Runtime
             _moveInput = Vector2.zero;
             _canTurnWindup = false;
             ClearCameraLock();
-            ClearLoadoutCombatInput();
+            ClearLoadoutCombatInput("InputCleared");
             ClearJump();
             ClearGuardInput();
             ClearDodgeInput();
@@ -548,6 +567,8 @@ namespace Game.Runtime
 
         private void ClearPendingAttack()
         {
+            _trace?.Note(_attackRequest, "Discarded", "InputCleared");
+            _attackRequest = 0;
             _pendingHeavyFollow = default;
             _pendingAttackAction = null;
             _pendingRequiresGuard = false;
@@ -696,13 +717,14 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
+            if (_trace != null && (_actor == null || !_trace.Tick(_actor.Actor))) StopInputTrace();
             InputActionAsset actions = _playerInput.actions;
             if (_actions != actions) { BindActions(actions); }
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))
             {
                 ClearJump();
                 ClearCameraLock();
-                ClearLoadoutCombatInput();
+                ClearLoadoutCombatInput("InputCleared");
                 ClearGuardInput();
                 ClearDodgeInput();
                 CancelFieldOrderPress();
@@ -742,8 +764,12 @@ namespace Game.Runtime
                 (ButtonControl Button, bool Released) heavyFollow = _pendingHeavyFollow;
                 ActorRef immediateOwner = _pendingAttackOwner;
                 bool requiresGuard = _pendingRequiresGuard;
+                long request = _attackRequest;
+                _attackRequest = 0;
                 ClearPendingAttack();
-                if (actionsRuntime != null && _actor != null)
+                _trace?.Attempt(request);
+                if (actionsRuntime == null || _actor == null) { _trace?.EndAttempt(); }
+                else
                 {
                     ActorRef actor = _actor.Actor;
                     if (_multiLockReleasePending)
@@ -767,6 +793,7 @@ namespace Game.Runtime
                         BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased, requiresGuard,
                             heavyFollow: heavyFollow);
                     }
+                    _trace?.EndAttempt();
                     if (_actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive || _actor.Actor != actor)
                     {
                         ClearInput();

@@ -131,13 +131,17 @@ class PlayerBuildTests(unittest.TestCase):
             for keep in (self.keep, self.ui):
                 self.assertEqual((stage / (keep + suffix)).read_bytes(), (self.project / (keep + suffix)).read_bytes())
 
+    def test_il2cpp_override_is_for_desktop_copies_only(self):
+        with self.assertRaisesRegex(ValueError, "Standalone"):
+            build_player.build(argparse.Namespace(target="WebGL", il2cpp=True))
+
     def test_command_propagates_selection_and_build_failure_and_cleans_stage(self):
         demo_list = self.tmp / "samples.txt"
         demo_list.write_text(self.demo)
         output = self.tmp / "output" / "Test.x86_64"
         report = self.tmp / "report.json"
         args = argparse.Namespace(target="StandaloneLinux64", mode="release", scenes="enabled",
-                                  scene=[self.scene], output=output, report=report)
+                                  scene=[self.scene], output=output, report=report, il2cpp=True)
         invoked = []
         def run(command, **options):
             invoked.append(command)
@@ -151,6 +155,7 @@ class PlayerBuildTests(unittest.TestCase):
             self.assertIn("CavePlayerBuilder.Build", command)
             self.assertEqual(command[command.index("--output") + 1], str(output))
             request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
+            self.assertTrue(request["il2cpp"])
             self.assertEqual(request["scenes"], [self.scene])
             self.assertEqual(request["target"], "StandaloneLinux64")
             self.assertFalse(request["development"])

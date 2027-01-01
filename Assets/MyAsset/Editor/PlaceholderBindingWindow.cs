@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -23,7 +24,7 @@ namespace Game.Editor
         private bool _rebind;
         private PlaceholderBinding.Plan _plan;
         private PlaceholderBinding.SharedUse[] _uses;
-        private PlaceholderBinding.SharedUse _extra;
+        private readonly HashSet<PlaceholderBinding.SharedUse> _selection = new();
         private Vector2 _detailScroll;
         private bool _running;
         private string _message;
@@ -44,7 +45,7 @@ namespace Game.Editor
         {
             _selected = null;
             _uses = null;
-            _extra = null;
+            _selection.Clear();
             _replacement = null;
             _plan = null;
             _message = null;
@@ -119,7 +120,7 @@ namespace Game.Editor
                     {
                         _selected = row;
                         _uses = null;
-                        _extra = null;
+                        _selection.Clear();
                         _replacement = null;
                         _plan = null;
                         _message = null;
@@ -173,8 +174,9 @@ namespace Game.Editor
                 try
                 {
                     string id = (string)_selected["id"];
-                    _plan = _extra == null ? PlaceholderBinding.Preview(PlaceholderBinding.Manifest, id, _replacement, _selected)
-                        : PlaceholderBinding.PreviewAdditional(PlaceholderBinding.Manifest, id, _extra, _replacement);
+                    _plan = _selection.Count == 0
+                        ? PlaceholderBinding.Preview(PlaceholderBinding.Manifest, id, _replacement, _selected)
+                        : PlaceholderBinding.PreviewGroup(PlaceholderBinding.Manifest, id, _selection.ToArray(), _replacement);
                 }
                 catch (Exception error) { _message = error.Message; }
             }
@@ -185,7 +187,7 @@ namespace Game.Editor
                 DrawPreview("交換後", _plan.Next);
             }
             EditorGUILayout.HelpBox(_plan.Description, MessageType.Info);
-            if (!GUILayout.Button(_rebind ? "この欄を再差し替えして保存・検査" : "この欄に差し替えて保存・検査")) return;
+            if (!GUILayout.Button(_selection.Count > 0 ? $"選択した {_selection.Count} 欄を保存・検査" : _rebind ? "この欄を再差し替えして保存・検査" : "この欄に差し替えて保存・検査")) return;
             try
             {
                 PlaceholderBinding.Apply(_plan);
@@ -216,28 +218,39 @@ namespace Game.Editor
             if (GUILayout.Button("共有先を調べる（対象シーンは保存して閉じてください）"))
             {
                 _uses = null;
-                _extra = null;
+                _selection.Clear();
                 _plan = null;
                 _message = null;
                 try { _uses = PlaceholderBinding.Uses(PlaceholderBinding.Manifest, id, _selected); }
                 catch (Exception error) { _message = error.Message; }
             }
             if (_uses == null) return;
-            EditorGUILayout.LabelField($"直接の参照 {_uses.Length} 欄。追加の欄を先に交換し、最後に一覧の代表欄を選びます。",
+            EditorGUILayout.LabelField($"直接の参照 {_uses.Length} 欄。選択なしで代表欄、一部の交換では代表欄を残します。",
                 EditorStyles.wordWrappedLabel);
-            if (GUILayout.Toggle(_extra == null, "一覧の代表欄（最後に退避）", EditorStyles.miniButton) && _extra != null)
+            using (new EditorGUILayout.HorizontalScope())
             {
-                _extra = null;
-                _plan = null;
-                _message = null;
+                if (GUILayout.Button("全欄を選択"))
+                {
+                    _selection.UnionWith(_uses);
+                    _plan = null;
+                    _message = null;
+                }
+                if (GUILayout.Button("選択を解除"))
+                {
+                    _selection.Clear();
+                    _plan = null;
+                    _message = null;
+                }
             }
             foreach (var use in _uses)
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Toggle(_extra == use, "追加", EditorStyles.miniButton, GUILayout.Width(50)) && _extra != use)
+                    bool current = _selection.Contains(use);
+                    if (GUILayout.Toggle(current, "交換", GUILayout.Width(56)) != current)
                     {
-                        _extra = use;
+                        if (current) _selection.Remove(use);
+                        else _selection.Add(use);
                         _plan = null;
                         _message = null;
                     }
@@ -291,9 +304,10 @@ namespace Game.Editor
             if (applied != null)
             {
                 message = "参照と共有一覧を保存しました。\n" + applied.Description + "\n";
-                string option = applied.Additional != null ? " --insert-only" : "";
                 foreach (string id in applied.UpdatedIds)
                 {
+                    bool added = applied.Additional != null || applied.Group != null && id != (string)applied.Row["id"];
+                    string option = added ? " --insert-only" : "";
                     try
                     {
                         if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[\w.-]+\z"))

@@ -32,6 +32,7 @@ namespace Game.Editor
                 : Matrix4x4.identity;
             JObject left = Inspect(before, frame, "before", warnings, out Bounds? oldBox);
             JObject right = Inspect(after, parent, "after", warnings, out Bounds? newBox);
+            if (actor != null && !nest) { CompareParameters(left, right, warnings); }
             bool inherit = nest && after.transform.Find("ShotAnchor") == null;
             JToken anchor = (inherit ? left : right)["shotAnchor"];
             if (anchor.Type == JTokenType.Null && left["shotAnchor"].Type != JTokenType.Null)
@@ -51,6 +52,34 @@ namespace Game.Editor
                     ["footY"] = newBox.Value.min.y - oldBox.Value.min.y
                 } : null
             };
+        }
+
+        private static JObject Parameters(Animator animator)
+        {
+            RuntimeAnimatorController source = animator.runtimeAnimatorController;
+            if (source is AnimatorOverrideController overrides) { source = overrides.runtimeAnimatorController; }
+            if (source is not UnityEditor.Animations.AnimatorController controller) { return null; }
+            JObject result = new JObject();
+            foreach (var parameter in controller.parameters) { result[parameter.name] = parameter.type.ToString(); }
+            return result;
+        }
+
+        // CharacterActor3D.UpdateMotionParameters が書く欄のうち、交換で失う設定だけを知らせる。
+        private static void CompareParameters(JObject before, JObject after, JArray warnings)
+        {
+            var original = (JArray)before["animators"];
+            var replacement = (JArray)after["animators"];
+            if (original.Count != 1 || replacement.Count != 1
+                || original[0]["parameters"] is not JObject old || replacement[0]["parameters"] is not JObject next) { return; }
+            foreach (string name in new[] { "Speed", "Grounded", "Guarding", "Dodging" })
+            {
+                string type = name == "Speed" ? "Float" : "Bool";
+                if ((string)old[name] != type || (string)next[name] == type) { continue; }
+                string actual = (string)next[name] ?? "未定義";
+                string available = string.Join(", ", next.Properties().Select(p => $"{p.Name} ({p.Value})"));
+                warnings.Add($"after: {after["path"]} の {replacement[0]["path"]} で {name} ({type}) が使えません。" +
+                    $"実際は {actual}。Controller の名前と型を確認してください。候補のパラメーター [{available}]");
+            }
         }
 
         private static GameObject Load(string path)
@@ -87,6 +116,7 @@ namespace Game.Editor
                 animators.Add(new JObject
                 {
                     ["path"] = path, ["controller"] = animator.runtimeAnimatorController != null ? animator.runtimeAnimatorController.name : null,
+                    ["parameters"] = Parameters(animator),
                     ["avatar"] = animator.avatar != null ? animator.avatar.name : null, ["enabled"] = animator.enabled
                 });
             }
