@@ -33,6 +33,25 @@ namespace Game.Runtime
             if (_companion != null) { _companionRenderers = _companion.GetComponentsInChildren<Renderer>(true); }
         }
 
+        internal void AlignAim(PlayerCharacterInput3D input, Vector3 facing)
+        {
+            if (_orbitInput != input || _target == null) { return; }
+            SetAimAngles(facing, input.CameraLockTarget);
+            ApplyOrbit(_target.position, input.CameraLockTarget);
+        }
+
+        private void SetAimAngles(Vector3 facing, Game.Core.ActorRef focus)
+        {
+            if (PlayerCharacterInput3D.TryGetMarkPosition(focus, out Vector3 point))
+            {
+                facing = point - _target.position;
+                _pitch = -Mathf.Asin(facing.normalized.y) * Mathf.Rad2Deg;
+            }
+            else { _pitch = 0f; }
+            _yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
+            _closeLockPitch = 0f;
+        }
+
         private void LateUpdate()
         {
             if (_target == null || _orbitInput == null)
@@ -56,13 +75,18 @@ namespace Game.Runtime
                 float horizontal = new Vector2(offset.x, offset.z).magnitude;
                 // 密着時は騎士の背中で敵が隠れる。解除後の操作に見下ろし角を残さない。
                 closePitch = Mathf.SmoothStep(0f, 26f, Mathf.InverseLerp(2.6f, 1f, offset.magnitude));
-                if (horizontal > .05f)
+                if (_orbitInput.IsAiming)
+                {
+                    SetAimAngles(offset, focus);
+                    closePitch = 0f;
+                }
+                else if (horizontal > .05f)
                 {
                     float yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
                     _yaw = Mathf.LerpAngle(_yaw, yaw, blend);
                 }
                 float pitch = 12f - Mathf.Atan2(offset.y, horizontal + _distance) * Mathf.Rad2Deg;
-                _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(pitch, -24f, 62f), blend);
+                if (!_orbitInput.IsAiming) { _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(pitch, -24f, 62f), blend); }
             }
             else
             {
@@ -71,6 +95,11 @@ namespace Game.Runtime
             }
             // 照準やUI操作で視点を止めている間は、近距離の補正角も保持する。
             if (canRotate) { _closeLockPitch = Mathf.Lerp(_closeLockPitch, closePitch, blend); }
+            ApplyOrbit(pivot, focus);
+        }
+
+        private void ApplyOrbit(Vector3 pivot, Game.Core.ActorRef focus)
+        {
             Quaternion rotation = Quaternion.Euler(Mathf.Min(62f, _pitch + _closeLockPitch), _yaw, 0f);
             Vector3 back = rotation * Vector3.back;
             float limit = _offset.magnitude;
@@ -103,6 +132,8 @@ namespace Game.Runtime
                     rotation = Quaternion.Euler(Mathf.Atan2(ray.y, forward) * Mathf.Rad2Deg, _yaw, 0f);
                 }
             }
+            if (_orbitInput.IsAiming && focus.IsValid && PlayerCharacterInput3D.TryGetMarkPosition(focus, out Vector3 body)
+                && (body - eye).sqrMagnitude > .0001f) { rotation = Quaternion.LookRotation(body - eye); }
             transform.SetPositionAndRotation(eye, rotation);
             if (_companion != null)
             {

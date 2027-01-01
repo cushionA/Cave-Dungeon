@@ -113,13 +113,13 @@ namespace Game.Tests.PlayMode
             Vector3 ground = knight.Motor.Ground.Point;
             _enemyInfo = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion);
             _enemyInfo.baseDefense = default;
-            CharacterActor3D inside = CreateEnemy(knight, ground + Vector3.right * 0.9f);
+            CharacterActor3D inside = CreateEnemy(knight, ground + knight.Motor.Facing * 1.6f);
             CharacterActor3D outside = CreateEnemy(knight, ground + Vector3.right * 3f);
             Assert.AreSame(knight.Motor.Ground.Surface, inside.Motor.Ground.Surface);
             Assert.AreSame(knight.Motor.Ground.Surface, outside.Motor.Ground.Surface);
             AttackInfo fire = ember.UseAction as AttackInfo;
             Assert.IsNotNull(fire);
-            Assert.AreEqual(AttackShape3D.GroundArea, fire.attack3D.shape);
+            Assert.AreEqual(AttackShape3D.Projectile, fire.attack3D.shape);
             Assert.AreEqual(Element.Fire, fire.ResolveAttackElement());
             if (silenced)
             {
@@ -138,6 +138,13 @@ namespace Game.Tests.PlayMode
                 "The knight's own ember flask must not show a danger warning.");
 
             execution.Tick(fire.GetMotion().preMotionDuration);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            Assert.AreEqual(100, GameManager.Data.GetVitals(inside.Actor.Hash).currentHp);
+            Assert.IsNull(FindEffect(emberPrefab));
+            for (int i = 0; i < 30 && GameManager.Projectiles3D.ActiveCount > 0; i++)
+            {
+                GameManager.Projectiles3D.SimulationTick(.02f);
+            }
             int power = ConsumableDefinition.CalculatePower(ember.BasePower, ember.ScalingStat, ember.StatScale,
                 GameManager.Data.GetAttributes(knightHash));
             Assert.AreEqual(100 - power, GameManager.Data.GetVitals(inside.Actor.Hash).currentHp);
@@ -146,8 +153,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(k_HealingDraught));
             ParticleSystem blastEffect = FindEffect(emberPrefab);
             Assert.IsNotNull(blastEffect);
-            Vector3 expectedOrigin = ground + knight.transform.TransformVector(ember.EffectOffset);
-            Assert.That(Vector3.Distance(expectedOrigin, blastEffect.transform.position), Is.LessThan(0.01f));
+            Assert.That(Vector3.Distance(inside.Body.bounds.center, blastEffect.transform.position), Is.LessThan(1f));
             yield return AssertVisibleBurst(emberPrefab);
             Assert.IsTrue(_mock.isLoaded);
             Object.Destroy(GameManager.Instance.gameObject);

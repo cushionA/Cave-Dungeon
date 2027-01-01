@@ -366,10 +366,14 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
             Assert.IsTrue(keyboard.xKey.isPressed);
             Assert.IsTrue(input.currentActionMap.FindAction("HeavyAttack").IsPressed());
-            Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(1));
-            for (int i = 0; i < 6; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(1));
-            Assert.AreEqual(target.Actor, knightInput.MultiLockTargets[0]);
+            Assert.IsEmpty(knightInput.MultiLockTargets);
+            yield return new WaitForSeconds(.55f);
+            Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(3));
+            CollectionAssert.Contains(knightInput.MultiLockTargets, target.Actor);
+            yield return null;
+            VisualElement overlay = FindHud().rootVisualElement.Q("aim-overlay");
+            Assert.AreEqual(DisplayStyle.Flex, overlay.style.display.value);
+            Assert.AreEqual("3 / 3", overlay.Q<Label>("aim-count").text);
             Assert.That(GameManager.Data.GetVitals(target.Actor.Hash).currentHp, Is.EqualTo(initialHp));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());

@@ -845,6 +845,7 @@ namespace Game.Tests.PlayMode
             else { aiming = aiming.WithButton(GamepadButton.LeftShoulder); }
             InputSystem.QueueStateEvent(_pad, aiming);
             InputSystem.Update();
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, adapter.MultiLockTargets);
             if (trigger)
             {

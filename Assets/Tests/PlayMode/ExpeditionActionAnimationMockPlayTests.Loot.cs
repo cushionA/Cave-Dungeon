@@ -95,8 +95,10 @@ namespace Game.Tests.PlayMode
             SendPad(new GamepadState { leftTrigger = 1f });
             Assert.IsTrue(input.actions["Player/WeaponSkill"].IsPressed());
             yield return new WaitForFixedUpdate();
-            long id = AnticipatingInstance();
+            Assert.IsTrue(_knight.GetComponent<PlayerCharacterInput3D>().IsAiming);
             SendPad(new GamepadState());
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
             _execution.Tick(art.GetMotion().preMotionDuration + k_ActiveSampleOffset);
             Assert.AreEqual(3, GameManager.Projectiles3D.ActiveCount);
             for (int shot = 1; shot <= 3; shot++)
@@ -152,8 +154,8 @@ namespace Game.Tests.PlayMode
                 GameManager.Projectiles3D.SimulationTick(Time.fixedDeltaTime);
             }
             Assert.IsFalse(_execution.TryGetInstance(id, out _));
-            Assert.AreEqual(DamageCalculator.CalculateTotalDamage(expected, cast ? 1.06f : 1f, s_DrillDefense), hp - Hp(target));
-            Assert.AreEqual(mp - cost * (cast ? .976f : 1f), GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp, .0001f);
+            Assert.AreEqual(DamageCalculator.CalculateTotalDamage(expected, 1f, s_DrillDefense), hp - Hp(target));
+            Assert.AreEqual(mp - cost, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp, .0001f);
         }
     }
 }

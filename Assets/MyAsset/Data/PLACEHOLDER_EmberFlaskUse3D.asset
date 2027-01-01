@@ -59,16 +59,16 @@ MonoBehaviour:
     landingSound: {fileID: 0}
     guardWarningSound: {fileID: 0}
   projectileInfo:
-    hasProjectile: 0
+    hasProjectile: 1
     projectilePrefab: {fileID: 0}
     trajectory: 0
-    speed: 0
-    lifetime: 0
+    speed: 10
+    lifetime: 3
     homingStrength: 0
     pierceCount: 0
-    aoeRadius: 0
+    aoeRadius: 1.85
     groundImpactRange: 0
-    projectileCount: 0
+    projectileCount: 1
     spreadAngle: 0
   knockbackInfo:
     hasKnockback: 0
@@ -93,17 +93,17 @@ MonoBehaviour:
     targets: 0
   multiLockRange: 0
   attack3D:
-    shape: 2
-    localCenter: {x: 0, y: 0, z: 0}
+    shape: 3
+    localCenter: {x: 0, y: 1.1, z: 0}
     halfExtents: {x: 0, y: 0, z: 0}
-    radius: 1.85
-    projectileRadius: 0
+    radius: 0
+    projectileRadius: 0.12
     targetLayers:
       serializedVersion: 2
-      m_Bits: 256
+      m_Bits: 257
     obstructionLayers:
       serializedVersion: 2
-      m_Bits: 0
+      m_Bits: 64
   repeatHits:
     maxHitsPerTarget: 0
     interval: 0

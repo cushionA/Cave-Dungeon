@@ -168,6 +168,7 @@ namespace Game.Tests.PlayMode
                 _knight.transform.rotation = Quaternion.LookRotation(Vector3.right);
                 yield return new WaitForFixedUpdate();
                 Tap(Key.X, true);
+                yield return new WaitForSeconds(.55f);
                 CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
                 Tap(Key.X, false);
                 yield return new WaitForFixedUpdate();

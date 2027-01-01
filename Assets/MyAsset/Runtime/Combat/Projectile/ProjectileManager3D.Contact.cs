@@ -30,6 +30,13 @@ namespace Game.Runtime
                     BeginFlight(first, deltaTime);
                     continue;
                 }
+                if (contact.continueArc)
+                {
+                    FinishFlightStep(first);
+                    first.stepStart = time;
+                    if (first.active) { BeginFlight(first, deltaTime); }
+                    continue;
+                }
                 if (contact.emitTimed)
                 {
                     AdvanceUnobstructed(first, contact.distance);
@@ -71,6 +78,7 @@ namespace Game.Runtime
             if (shot.stepDuration >= life)
             {
                 Retire(shot);
+                if (shot.burstOnStop && !shot.throwVelocity.HasValue) { BurstAtContact(shot, shot.position); }
                 if (shot.child.trigger == ChildBulletTrigger.OnDestroy) { EmitChildren(shot, shot.position); }
             }
             shot.stepDuration = 0f;
@@ -108,6 +116,11 @@ namespace Game.Runtime
                             distance = Mathf.Min(shot.remainingDistance, (emission - shot.stepStart) * shot.Speed),
                         };
                     }
+                    else if (!candidate.found && shot.throwVelocity.HasValue && shot.stepEnd < deltaTime)
+                    {
+                        candidate.continueArc = true;
+                        arrival = shot.stepEnd;
+                    }
                     else if (!candidate.found) { continue; }
                 }
                 if (first != null && (arrival > time || (arrival == time && shot.leaseId > first.leaseId))) { continue; }
@@ -138,6 +151,11 @@ namespace Game.Runtime
         private void HitObstruction(Shot shot, in Contact contact)
         {
             Retire(shot);
+            if (shot.burstOnStop)
+            {
+                BurstAtContact(shot, shot.position + shot.direction * contact.distance);
+                return;
+            }
             if (shot.child.trigger == ChildBulletTrigger.OnDestroy)
             {
                 EmitChildren(shot, shot.position + shot.direction * contact.distance);
@@ -159,6 +177,12 @@ namespace Game.Runtime
         private void ResolveContact(Shot shot, in Contact contact)
         {
             Vector3 impact = shot.position + shot.direction * contact.distance;
+            if (shot.burstOnStop)
+            {
+                Retire(shot);
+                BurstAtContact(shot, impact, contact.actor);
+                return;
+            }
             bool dodged = shot.magicType == MagicType.Attack && shot.profile.hitLimit > 1
                 && GameManager.Actions.IsDodging(contact.actor.Hash)
                 && GameManager.Actions.Execution.EvaluateEffects(contact.actor.Hash).isInvincible;

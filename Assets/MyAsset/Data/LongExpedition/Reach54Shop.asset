@@ -33,6 +33,26 @@ MonoBehaviour:
     hasLimitedStock: 1
     stockLimit: 1
     listingId: 4244
+  - itemId: 4245
+    category: 5
+    displayName: "連携火球"
+    buyPrice: 20
+    maxStack: 1
+    useConsumableDefinition: 0
+    consumable: {fileID: 0}
+    purchaseConditions:
+      mode: 0
+      requirements: []
+    requiredQuestId:
+    sellPriceLimit: 0
+    alternateShopMap:
+    alternateProgressMap:
+    alternateConditions:
+      mode: 0
+      requirements: []
+    hasLimitedStock: 1
+    stockLimit: 1
+    listingId: 4245
   - itemId: 4232
     category: 1
     displayName: "\u5751\u9053\u306E\u9244\u76FE"

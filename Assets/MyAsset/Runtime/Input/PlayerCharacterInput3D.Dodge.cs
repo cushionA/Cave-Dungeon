@@ -143,6 +143,7 @@ namespace Game.Runtime
             ResetAttackCombo();
             ClearPendingAttack();
             CancelMultiLock();
+            if (_aimingFire.Requester.IsValid) { ClearPendingCooperation(); }
         }
 
         private bool TryGetDodgeMovement(GameActionRuntime runtime, out Vector3 velocity)

@@ -15,7 +15,11 @@ namespace Game.Runtime
             float radius = combat.magic.bulletProfile.explodeRadius;
             Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             GroundAttack3D impact;
-            if (primary.IsValid)
+            if (combat.aimPoint is Vector3 point)
+            {
+                if (!GroundAttack3D.TryBelow(owner, point, range, radius, out impact)) { return; }
+            }
+            else if (primary.IsValid)
             {
                 if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, combat.attack.targetPolicy.Resolve(),
                         float.PositiveInfinity, requireSight: false, out Vector3 targetCenter)

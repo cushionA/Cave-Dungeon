@@ -203,7 +203,7 @@ namespace Game.Tests.PlayMode
             ConfigureLockSpellAndCamera();
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
-            MarkTwoEnemies(first, second);
+            yield return MarkTwoEnemies(first, second);
             Vector3 sister = _companion.GetComponent<CharacterActor3D>().Motor.FeetPosition;
 
             TapWarpGamepad();
@@ -229,6 +229,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
             SetWarpButton(GamepadButton.RightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
@@ -236,6 +237,7 @@ namespace Game.Tests.PlayMode
             SetWarpButton(GamepadButton.RightTrigger, false);
             Assert.That(_adapter.MultiLockTargets, Is.Empty);
             SetWarpButton(GamepadButton.RightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             yield return new WaitForFixedUpdate();
 
@@ -288,6 +290,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
             SetWarpButton(GamepadButton.RightTrigger, true);
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
@@ -313,7 +316,8 @@ namespace Game.Tests.PlayMode
             Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
             yield return WaitForSupportToFinish();
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
-            MarkTwoEnemies(target, other);
+            _input.camera.transform.position += Vector3.right * 2f;
+            yield return MarkTwoEnemies(target, other);
             ActorRef mark = target.Actor;
             ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
             GameManager.Data.GetResources(caster.Hash).currentMp = 25f;
@@ -349,7 +353,7 @@ namespace Game.Tests.PlayMode
             ConfigureLockSpellAndCamera();
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
-            MarkTwoEnemies(dead, live);
+            yield return MarkTwoEnemies(dead, live);
             GameManager.Data.GetResources(dead.Actor.Hash).currentHp = 0;
 
             TapWarpGamepad();
@@ -394,13 +398,11 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private void MarkTwoEnemies(CharacterActor3D first, CharacterActor3D second)
+        private IEnumerator MarkTwoEnemies(CharacterActor3D first, CharacterActor3D second)
         {
             Physics.SyncTransforms();
             SetWarpButton(GamepadButton.RightTrigger, true);
-            _warpPadState.rightStick = Vector2.right;
-            InputSystem.QueueStateEvent(_pad, _warpPadState);
-            InputSystem.Update();
+            yield return new WaitForSeconds(.55f);
             CollectionAssert.AreEqual(new[] { first.Actor, second.Actor }, _adapter.MultiLockTargets);
         }
 
@@ -425,6 +427,7 @@ namespace Game.Tests.PlayMode
             AttackInfo spell = CreateShieldTestProjectile();
             spell.category = AttackCategory.Magic;
             spell.multiLockRange = 12f;
+            spell.lockRadiusRatio = .45f;
             spell.attack3D.targetLayers = 1 << 8;
             spell.attack3D.obstructionLayers = 1;
             const int weaponId = 4277;

@@ -70,6 +70,9 @@ namespace Game.Runtime
             public Vector3 position;
             public Vector3 direction;
             public float elapsed;
+            public Vector3? throwVelocity;
+            public bool burstOnStop;
+            public Action<Vector3> presentImpact;
             public float stepStart;
             public float stepDuration;
             public float stepEnd;
@@ -95,6 +98,7 @@ namespace Game.Runtime
             public PlayerProgression3D.ProjectileCredit reward;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
+            public float requiredLockRange;
             public float? manualLaunchAngle;
             public Vector3? fallenCenter;
             public bool suppressLockWarning;
@@ -115,6 +119,7 @@ namespace Game.Runtime
         {
             public bool found;
             public bool emitTimed;
+            public bool continueArc;
             public float distance;
             public ActorRef actor;
             public Collider propCollider;
@@ -208,17 +213,20 @@ namespace Game.Runtime
 
         internal bool Spawn(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
-            ExplosiveContact explosiveContact = default, float? manualLaunchAngle = null, Vector3? fallenCenter = null)
+            ExplosiveContact explosiveContact = default, float? manualLaunchAngle = null, Vector3? fallenCenter = null,
+            float requiredLockRange = 0f)
             => SpawnWithProfile(scene, position, direction, shape, magic, magic.bulletProfile, attack, context,
-                explicitTarget, explosiveContact, manualLaunchAngle, fallenCenter);
+                explicitTarget, explosiveContact, manualLaunchAngle, fallenCenter, requiredLockRange);
 
         private bool SpawnWithProfile(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in BulletProfile profile, in AttackMotionData attack, in AttackContext context,
-            ActorRef explicitTarget, ExplosiveContact explosiveContact, float? manualLaunchAngle, Vector3? fallenCenter)
+            ActorRef explicitTarget, ExplosiveContact explosiveContact, float? manualLaunchAngle, Vector3? fallenCenter,
+            float requiredLockRange)
         {
             Shot shot = CreateShot(scene, position, direction, shape, magic, profile, attack, context,
                 fallenCenter.HasValue ? default : explicitTarget);
             if (shot == null) { return false; }
+            shot.requiredLockRange = requiredLockRange;
             if (shot.IsWaiting && IsCasterHomingShot(shot.profile)) { shot.manualLaunchAngle = manualLaunchAngle; }
             if (fallenCenter.HasValue)
             {
@@ -254,7 +262,8 @@ namespace Game.Runtime
         internal void SpawnSpread(Scene scene, Vector3 position, Vector3 direction, float spreadAngle,
             in AttackProfile3D shape, in MagicDefinition magic, in AttackMotionData attack,
             in AttackContext context, ActorRef explicitTarget, ExplosiveContact explosiveContact,
-            bool multiLock = false, LaunchTargetState targetState = LaunchTargetState.Normal, Vector3? fallenCenter = null)
+            bool multiLock = false, LaunchTargetState targetState = LaunchTargetState.Normal, Vector3? fallenCenter = null,
+            float requiredLockRange = 0f, bool fixedAim = false)
         {
             // マルチロックは扇状の基本弾を各標的1発に置き換える。追加設定は標的ごとに1組。
             int count = multiLock ? 1 : magic.bulletCount;
@@ -265,19 +274,21 @@ namespace Game.Runtime
                 float offset = SpreadOffset(i, count, spreadAngle);
                 Vector3 heading = offset == 0f ? direction : Quaternion.AngleAxis(offset, Vector3.up) * direction;
                 if (!Spawn(scene, position, heading, shape, magic, attack, context, explicitTarget, explosiveContact,
-                    manual ? offset : null, fallenCenter))
+                    manual ? offset : null, fallenCenter, requiredLockRange))
                 {
                     return;
                 }
             }
 
-            foreach (ref readonly BulletProfile profile in magic.additionalShots.AsSpan())
+            foreach (ref readonly BulletProfile additional in magic.additionalShots.AsSpan())
             {
-                if (!CanLaunch(profile, targetState, fallenCenter.HasValue)) { continue; }
+                if (!CanLaunch(additional, targetState, fallenCenter.HasValue)) { continue; }
+                BulletProfile profile = additional;
+                if (fixedAim) { profile.homingSearchRadius3D = 0f; }
                 Vector3 heading = profile.spreadAngle == 0f
                     ? direction : Quaternion.AngleAxis(profile.spreadAngle, Vector3.up) * direction;
                 if (!SpawnWithProfile(scene, position, heading, shape, magic, profile, attack, context,
-                    explicitTarget, explosiveContact, manual ? profile.spreadAngle : null, fallenCenter))
+                    explicitTarget, explosiveContact, manual ? profile.spreadAngle : null, fallenCenter, requiredLockRange))
                 {
                     return;
                 }
@@ -591,7 +602,18 @@ namespace Game.Runtime
                 if (shot.appearRemaining > 0f) { return false; }
             }
             else { shot.moveStartRemaining -= wait; }
-            if (shot.moveStartRemaining == 0f) { return true; }
+            if (shot.moveStartRemaining == 0f)
+            {
+                if (shot.requiredLockRange > 0f && (!targetCenter.HasValue ||
+                    !MultiLockTargeting3D.TryGetCandidate(owner.Actor, _data.GetFlags(owner.ObjectHash).Belong,
+                        shot.world, MultiLockTargeting3D.Origin(owner, shot.shape), shot.explicitTarget, shot.shape,
+                        AttackTargetRelation.Hostile, shot.requiredLockRange, true, out _)))
+                {
+                    Retire(shot);
+                    return false;
+                }
+                return true;
+            }
             if (!shot.visual.activeSelf) { ShowProjectile(shot); }
             return false;
         }
@@ -629,6 +651,15 @@ namespace Game.Runtime
                 }
             }
 
+            if (shot.throwVelocity is Vector3 velocity)
+            {
+                // 各区間の平均速度で球を掃引し、低フレームレートでも放物線と地形の接触を拾う。
+                duration = Mathf.Min(duration, .04f);
+                Vector3 average = velocity + Vector3.down * (ThrowGravity * duration * .5f);
+                shot.throwVelocity = velocity + Vector3.down * (ThrowGravity * duration);
+                shot.profile.speed = average.magnitude;
+                if (shot.profile.speed > 0f) { shot.direction = average.normalized; }
+            }
             float distance = shot.Speed * duration;
             if (!float.IsFinite(distance)) { Retire(shot); return; }
             shot.stepEnd = shot.stepStart + duration;
@@ -671,6 +702,7 @@ namespace Game.Runtime
             StopHoming(shot);
             shot.attack.actionInstanceId = 0;
             shot.explosiveContact = new ExplosiveContact(null);
+            shot.throwVelocity = null;
             shot.direction = Vector3.Reflect(shot.direction, contact.normal).normalized;
             MoveShot(shot, impact);
         }

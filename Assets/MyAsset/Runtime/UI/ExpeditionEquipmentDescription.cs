@@ -210,6 +210,8 @@ namespace Game.Runtime
             var effect = option.GetEffect();
             return effect.Kind switch
             {
+                PlayerCombatLoadout3D.CooperationEffectKind.Fireball =>
+                    $"連携ボタンを押して狙い、離すとシスターが火球を放つ。半径{ProjectileManager3D.FireRadius:0.#}mの炎で火薬を起爆できる。",
                 PlayerCombatLoadout3D.CooperationEffectKind.Warp => "騎士をシスターのそばか、ロックオンした敵の背後へ移す。",
                 PlayerCombatLoadout3D.CooperationEffectKind.ReflectionShield =>
                     $"飛来する弾を反射する。効果時間 {effect.ShieldDuration:0.##} 秒　半径 {effect.ShieldRadius:0.##} m",

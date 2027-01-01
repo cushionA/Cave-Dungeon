@@ -11,6 +11,7 @@ namespace Game.Runtime
         internal CompanionController3D Companion => companion;
         private InputAction _cooperationAction;
         private CooperationPress _pendingCooperation;
+        private CooperationPress _aimingFire;
         private InputAction _cooperationNext;
         private int _pendingTacticPresetStep;
         private ActorRef _pendingTacticPresetOwner;
@@ -20,6 +21,7 @@ namespace Game.Runtime
         {
             private readonly PlayerCharacterInput3D _input;
             internal readonly ActorRef Requester;
+            internal readonly Vector3? Point;
             private readonly ActorRef _caster;
             private readonly ActorRef _lockedEnemy;
             private readonly ulong _inputRevision;
@@ -29,8 +31,9 @@ namespace Game.Runtime
             private readonly SaveManager _saves;
             private readonly ulong _loadRevision;
 
-            internal CooperationPress(PlayerCharacterInput3D input, ActorRef requester)
+            internal CooperationPress(PlayerCharacterInput3D input, ActorRef requester, Vector3? point = null)
             {
+                Point = point;
                 _input = input;
                 Requester = requester;
                 _caster = input.companion.Caster;
@@ -80,9 +83,17 @@ namespace Game.Runtime
 
         private void BindCooperation(InputAction action)
         {
-            if (_cooperationAction != null) { _cooperationAction.performed -= QueueCooperation; }
+            if (_cooperationAction != null)
+            {
+                _cooperationAction.performed -= QueueCooperation;
+                _cooperationAction.canceled -= ConfirmFire;
+            }
             _cooperationAction = action;
-            if (_cooperationAction != null) { _cooperationAction.performed += QueueCooperation; }
+            if (_cooperationAction != null)
+            {
+                _cooperationAction.performed += QueueCooperation;
+                _cooperationAction.canceled += ConfirmFire;
+            }
         }
 
         internal CooperationPress CaptureCooperationPress(CompanionController3D caster) => companion == caster
@@ -90,7 +101,26 @@ namespace Game.Runtime
 
         private void QueueCooperation(InputAction.CallbackContext context)
         {
-            _pendingCooperation = CaptureCooperationPress(companion);
+            CooperationPress press = CaptureCooperationPress(companion);
+            if (press.Requester.IsValid && companion.UsesFireAim)
+            {
+                if (IsAiming || GameplayCamera == null) { return; }
+                _aimingFire = press;
+                BeginCameraAim();
+            }
+            else { _pendingCooperation = press; }
+        }
+
+        private void ConfirmFire(InputAction.CallbackContext context)
+        {
+            CooperationPress press = _aimingFire;
+            if (!press.Requester.IsValid) { return; }
+            if (companion != null && press.IsCurrent(companion.Caster, press.Requester)
+                && companion.UsesFireAim && TryAimPoint(out Vector3 point, out _))
+            {
+                _pendingCooperation = new CooperationPress(this, press.Requester, point);
+            }
+            _aimingFire = default;
         }
 
         private void CycleCooperation(InputAction.CallbackContext context)
@@ -102,6 +132,7 @@ namespace Game.Runtime
         internal void ClearPendingCooperation()
         {
             _pendingCooperation = default;
+            _aimingFire = default;
             _cooperationRevision++;
             ClearPendingTacticPresetStep();
         }

@@ -429,6 +429,7 @@ namespace Game.Runtime
             }
             _displayedWarpDestination = EquippedWarpDestination();
             _displayedCooperationRevision = GameManager.CombatLoadout?.CooperationSettingsRevision ?? 0;
+            if (loadout.FindCooperation(equipped)?.Kind == PlayerCombatLoadout3D.CooperationEffectKind.Fireball) { return; }
             if (loadout.OwnsCooperation(equipped)) { RenderCooperationSteps(_displayedWarpDestination.HasValue); }
             if (!_displayedWarpDestination.HasValue || GameManager.CombatLoadout.CooperationStepCount > 0) { return; }
 

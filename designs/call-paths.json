@@ -13823,14 +13823,14 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "select-player-eight-way-multilock",
-      "title": "騎士がマルチロック対応攻撃を押している間に画面の8方向から標的を追加",
+      "title": "騎士の画面中央のリングと敵ごとの連続捕捉時間を表示する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
-          "symbol": "PlayerCharacterInput3D.SelectFromStick / SelectMultiLockTarget / ScreenDirection",
+          "symbol": "PlayerCharacterInput3D.UpdateCapture / InCaptureRing",
           "kind": "entry"
         },
         {
@@ -13864,19 +13864,17 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。武器の強攻撃に設定した追尾弾はX／RTで照準。カメラロック対象が有効なら最初の印にし、照準中のスティックは印の追加に使う。画面の8方向から最大三体を選び、解放後の発射、解除、射程と遮蔽を検証した。",
+      "notes": "#668。Unity 6000.7.0f1、Linux。技別の画面半径・時間・上限に従って連続捕捉し、確定後の画面外移動、世代交代、遮蔽、遅延発射時の射程外を検証。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9290995fcd02bf349325b610bd91544b35deb1ffbd32d6b9d50ebb978bc7faef",
-        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "0bbe6f944e131f50b9842978e172e20887485ca4b64f6bc9e755df976bdc9cea",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "845100cbdb66daed590c944646297ee16dface93005bd0217ec3697aa0a2d74d",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5782d10e73608b4e4ba22106691c593e727147d763592a397a1d4607fc993a7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
-        "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "eae96e6861472a06f46868b8d77795655a7ba27c7ce111e37b8c716f5032ad96",
-        "Assets/Tests/EditMode/ScreenDirectionTests.cs": "01ff9b3a526b1fc74c1b587e28bab88c232963b1048bace0e8a462c05c62a723",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "0bb5dbdcddd1f3e30127f6fb0f7d1d4e73df2a4d48e291d56a8f3d03fe431472",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "a44a9dc8a19d2c5551d0eb90d7d3e7817ef3c4a5ca46a29e83f132aa59b7f5f9"
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c3e87a59c9f1fb1d4eb9add18ebce7ba53034af6ccb9c30e647b622f3b10a7e0",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "f3095d341eedc8d27503244283b57ba7c794a3d8e277fe9dc1fa46ec46db527e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "284281aecbf1fe8bf6a277bf6840075611ba8b6e50d851667a02f143b458c273",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "462a21b2d7a34873492220457c1c8b5ad6d0feba7bace53acd628079e6655022",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "685f06f0817c12de60ca5ba1944c45957edca3a3198dc8adbbef048308ae2c27",
+        "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "8475ba7d62cc280586a74ef6d587369d1db22c7168b138498a84beea1675244a",
+        "Assets/Tests/EditMode/ScreenDirectionTests.cs": "f89ce6f961db9ff8b128f427e94712a1a55064e81f1b63f2eed60a12bdfce1ea",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "bcb80076ce121506f850be6ba132f4a658a6d7940f446ec5e2f71a226c8e8ccf",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "f0203234dac6c0ff4078656a4f46dc0c42f1c4c1020b95421153f1768e7e3264"
       }
     }
   },
@@ -13884,7 +13882,7 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "select-player-3d-multilock",
-      "title": "3Dの騎士が攻撃の長押しと画面8方向から標的を選ぶ",
+      "title": "3Dの騎士が照準リングで地上と空中の敵を捕捉し、発射時に再検査する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -13906,13 +13904,8 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
-          "symbol": "PlayerCharacterInput3D.SelectFromStick",
+          "symbol": "PlayerCharacterInput3D.UpdateCapture / InCaptureRing",
           "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
-          "symbol": "PlayerCharacterInput3D.SelectMultiLockTarget",
-          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs",
@@ -13931,17 +13924,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.Execute3D",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.CaptureFallenMark3D",
+          "symbol": "GameActionRuntime.ExecuteAimed3D",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.CaptureWaitingMark",
+          "symbol": "ProjectileManager3D.PrepareLaunch",
           "kind": "call"
         },
         {
@@ -13962,19 +13950,19 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。長押しで照準して画面の8方向から最大三体を追加。離して発射し、マップ切替や無効化で解除。検証用の固定武器は強攻撃で追尾弾、武器スキルで剣技を使える。\n2026-12-24 東橋の試遊記録07。手動印の世代ごとに死亡地点を保持する。他の印の追尾、射程外・遮蔽・登録解除による失効を保つ。 Unity 6000.7.0f1、Linux。関連テストは機能単位で24件成功。",
+      "notes": "#668。Unity 6000.7.0f1、Linux。技別の画面半径・時間・上限に従って連続捕捉し、確定後の画面外移動、世代交代、遮蔽、遅延発射時の射程外を検証。",
       "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "1751c48147a54b56a31c6fe7bff4af94c0afb567f5de24a3ff6270f54f3e2da6",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5782d10e73608b4e4ba22106691c593e727147d763592a397a1d4607fc993a7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "dc82f39f511d9bfb87bf9ed3cd415fb8b20704e8dc29aafa49ad99b916322438",
-        "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "eae96e6861472a06f46868b8d77795655a7ba27c7ce111e37b8c716f5032ad96",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "0bb5dbdcddd1f3e30127f6fb0f7d1d4e73df2a4d48e291d56a8f3d03fe431472",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "a44a9dc8a19d2c5551d0eb90d7d3e7817ef3c4a5ca46a29e83f132aa59b7f5f9",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "10bc916f5d771e17f9ab5cf985d70d65794decfd1190a1572f54c4bf4d75e4ed",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "c7d999a4a580e9342e26ae4ce0cb2097343673cf844276fef5c58c70c8d45026",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs": "d42388b8c2e6a223fe09be11265d8305aa879bc5a61669fc0e8574f93b6fe637"
+        "Assets/InputSystem_Actions.inputactions": "ed0eb41276a905c99f9d58fd614bb0cb4b3e67ea010147438dead4dd8fe22fb0",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c3e87a59c9f1fb1d4eb9add18ebce7ba53034af6ccb9c30e647b622f3b10a7e0",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "8000f8f3d23148f9ec2d392fb9c27679741407f6d4e0bbbe5b2b191eb36c0f28",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "462a21b2d7a34873492220457c1c8b5ad6d0feba7bace53acd628079e6655022",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "685f06f0817c12de60ca5ba1944c45957edca3a3198dc8adbbef048308ae2c27",
+        "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "8475ba7d62cc280586a74ef6d587369d1db22c7168b138498a84beea1675244a",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "bcb80076ce121506f850be6ba132f4a658a6d7940f446ec5e2f71a226c8e8ccf",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "0c50a0a017e2ff68d4ac045682f7baa2fc5387ba8235a5f1ce2e02037f372b0f",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "f0203234dac6c0ff4078656a4f46dc0c42f1c4c1020b95421153f1768e7e3264",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs": "d5d31f1829ba8bdb4341dd347fd76cd09868749458274e520eb624604daa1428",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "a690746282ef5435aa9ff31530006ec38bf1b5dc94e540bb3c934d3bd7ed9718"
       }
     }
   },
@@ -20474,7 +20462,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
-          "symbol": "PlayerCharacterInput3D.BeginMultiLock / SelectMultiLockTarget",
+          "symbol": "PlayerCharacterInput3D.BeginMultiLock / UpdateCapture",
           "kind": "read"
         },
         {
@@ -30397,6 +30385,168 @@
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "078b39c8c25a9bcdd0fb87aea67fc324e3396384881d95c05593b703f59c18fc",
         "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "de151086548fc6cef9c7d61ddb8c703737a2c1f6fda047a89abde5ddca3cac6c",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs": "be13c0140773f7a49c41cf22b1c3fb3bca1d76e0fdd44578328168b5e176bc3c"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "aim-3d-camera-point",
+      "title": "カメラロックから自由照準に移り射線と着弾範囲を確認する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Aim.cs",
+          "symbol": "PlayerCharacterInput3D.BeginCameraAim",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
+          "symbol": "CameraFollow3D.AlignAim / LateUpdate",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Aim.cs",
+          "symbol": "PlayerCharacterInput3D.TryAimPoint / TryPreviewImpact",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
+          "symbol": "GroundAttack3D.TryBelow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs",
+          "symbol": "ProjectileManager3D.PredictContact",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs",
+          "symbol": "MultiLockMarkerHud3D.DrawAim",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。#668。ロック対象の身体から手動操作で自由照準へ移り、確定した方向と元のカメラロックを保持する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "87ee322953e2bdc33e47a4ad24a787e0864d98764d78aa40b5b48a0b35259907",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "77b72ca1ec12bce1f8308e4cde07ab1ea9310109d988123d9d4d6be0256764e0",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs": "b24d44063206686027c5362a7d255a7999a03b2a117e58a83e47a3025d63e86c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Aim.cs": "a23d004991192a9b8ee067580ea267f090e6b4570d8fb7ad4ab0dbec7f454dec",
+        "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "8475ba7d62cc280586a74ef6d587369d1db22c7168b138498a84beea1675244a",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "85274de545ae59150107f2e5b65ee75ecf002a944e4110c7678c0a4d2659722f",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "f0203234dac6c0ff4078656a4f46dc0c42f1c4c1020b95421153f1768e7e3264"
+      }
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "throw-consumable-3d",
+      "title": "火炎瓶をロック対象または騎士の正面へ投げ、初回接触で炸裂させる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeItemInput",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs",
+          "symbol": "PlayerItemUse3D.TryUseActive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs",
+          "symbol": "GameActionRuntime.ThrowConsumable",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs",
+          "symbol": "ProjectileManager3D.ThrowVelocity / LaunchImpact",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs",
+          "symbol": "ProjectileManager3D.BurstAtContact",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Aim.cs",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。#669。移動する標的への非追尾、空中、投げ上げ、投げ下ろし、壁への着弾と実際の消費を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "dfbf8c2f91529424dd63118835e0eee51f6dc33caf9179f3e6badfbfb9e8fd26",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs": "b24d44063206686027c5362a7d255a7999a03b2a117e58a83e47a3025d63e86c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs": "616c0821375cdacbe87d45e55498fcced1ad18dec57ce5dc41161d253ebd66bc",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "fbb70d2e01eae6747e9393a82c284531b8ca6953dc94414ae09527f1e3cf2dc0",
+        "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs": "eb64b1a67d26842f89364f5deddfc2aec75b02b58732782df40bea5f1eebbbec",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "f0203234dac6c0ff4078656a4f46dc0c42f1c4c1020b95421153f1768e7e3264",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Aim.cs": "1ae10b3c6a5b1f46dc3e8a4e601ce8a22c22483186ac98c0993c934b724659cf"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "cooperate-fireball-3d",
+      "title": "騎士が確定した地点にシスターが詠唱後の火球を撃つ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.QueueCooperation / ConfirmFire",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.StartCooperation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FinishFireCast",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs",
+          "symbol": "ProjectileManager3D.LaunchCooperationFire / BurstAtContact",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Aim.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。#670。確定前キャンセル、詠唱中の移動、通常の範囲攻撃、空中、樽の起爆、遮蔽、別物理シーンへの非干渉を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "2885b9c4a5bd4c857caf58e531f8c3e58877a3c6b6ffb219fd6f59970c632d54",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "01e26b0b615219caf17991f67ccca73c03121ef064012bf3fab845c3ef028f2e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.PointImpact.cs": "b24d44063206686027c5362a7d255a7999a03b2a117e58a83e47a3025d63e86c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "94a94e4c757fc44eae89560035c647538789db98f520cbc93b0f45b62be6ff55",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "188c9b26c3bb892a98ffbe94471abe75b09d74db852fadcc63c4216ba931671e",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "85274de545ae59150107f2e5b65ee75ecf002a944e4110c7678c0a4d2659722f",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Aim.cs": "1ae10b3c6a5b1f46dc3e8a4e601ce8a22c22483186ac98c0993c934b724659cf"
       }
     }
   }
