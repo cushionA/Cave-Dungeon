@@ -25,6 +25,8 @@ namespace Game.Runtime
     {
         [SerializeField] private string newGameScenePath;
         [SerializeField] private string[] supportedScenePaths = Array.Empty<string>();
+        [SerializeField, Tooltip("設定するとタイトル起動時に本番ステージのカタログを登録し、Addressables 経由で開始できる。")]
+        private ExpeditionWorldCatalog worldCatalog;
         [SerializeField] private string saveFolder = "ExpeditionMock3D";
         [SerializeField, Tooltip("スロット一覧で最終位置として出す、保存地点の ID と表示名。登録のない保存地点は名前を出さない。")]
         private LocationLabel[] locationLabels = Array.Empty<LocationLabel>();
@@ -71,6 +73,7 @@ namespace Game.Runtime
         private string _requestedScene;
         private ExpeditionSlot _requestedSave;
         private ExpeditionRetry _retry;
+        private bool _catalogRegistered;
 
         private SaveDataStore Store => _store ??= new SaveDataStore(string.IsNullOrWhiteSpace(saveFolder)
             ? Application.persistentDataPath : Path.Combine(Application.persistentDataPath, saveFolder));
@@ -79,6 +82,11 @@ namespace Game.Runtime
 
         private void Awake()
         {
+            if (worldCatalog != null && !_catalogRegistered)
+            {
+                ExpeditionSceneLoading.RegisterCatalog(worldCatalog);
+                _catalogRegistered = true;
+            }
             _templateOwner = GetComponent<AddressableInitializer>();
             EventSystem current = EventSystem.current;
             if (current != null && GameManager.Instance != null && current.gameObject.scene == GameManager.Instance.OriginScene
@@ -121,6 +129,15 @@ namespace Game.Runtime
             _config.Close(restoreFocus: false);
             // 加算ロードは止められない。完了通知で読み込んだシーンを破棄する。
             if (_busy) { _cancelled = true; }
+        }
+
+        private void OnDestroy()
+        {
+            if (_catalogRegistered)
+            {
+                _catalogRegistered = false;
+                ExpeditionSceneLoading.UnregisterCatalog(worldCatalog);
+            }
         }
 
         private void Update()
@@ -658,9 +675,16 @@ namespace Game.Runtime
             _suspendedPresentation.Clear();
         }
 
-        private bool SupportsScene(string path)
+        internal bool SupportsScene(string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || supportedScenePaths == null
+            if (string.IsNullOrWhiteSpace(path)) { return false; }
+            // 加算区画は単独で起動できないため、永続ハブだけを自動で許可する。
+            if (worldCatalog != null && worldCatalog.TryFindStageByScenePath(path, out ExpeditionStageEntry stage)
+                && stage.isPersistentHub)
+            {
+                return ExpeditionSceneLoading.IsCatalogScene(path);
+            }
+            if (supportedScenePaths == null
                 || !Array.Exists(supportedScenePaths, candidate => string.Equals(candidate, path, StringComparison.Ordinal)))
             {
                 return false;

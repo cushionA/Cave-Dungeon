@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using Game.Core;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -18,12 +19,15 @@ namespace Game.Runtime
             public string stageId;
         }
 
+        [SerializeField, Tooltip("設定するとシーン登録と区画素材IDをカタログから自動展開する（stageAssets が空のとき）。")]
+        private ExpeditionWorldCatalog worldCatalog;
         [SerializeField] private StageAssets[] stageAssets = Array.Empty<StageAssets>();
         private readonly Dictionary<string, string> _heldStageIds = new();
         private AddressableInitializer _addressables;
         private Scene _stageOrigin;
         private bool _waitingForStageOrigin;
         private bool _retiringStageAssets;
+        private bool _catalogRegistered;
         private UniTask _assetLoad;
         private string _preparingArea;
         private AsyncOperationHandle<SceneInstance> _stageSceneLoad;
@@ -34,7 +38,46 @@ namespace Game.Runtime
 #if UNITY_INCLUDE_TESTS
         internal Func<string, AsyncOperationHandle<SceneInstance>> LoadAddressableStageSceneForTest { private get; set; }
         internal void RetirePendingStageSceneForTest() => RetireStageSceneLoad();
+        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
+        {
+            UnregisterWorldCatalog();
+            worldCatalog = catalog;
+            stageAssets = Array.Empty<StageAssets>();
+        }
+        internal int StageAssetCountForTest => stageAssets != null ? stageAssets.Length : 0;
 #endif
+
+        internal void ResolveStageAssetsFromCatalog()
+        {
+            if (worldCatalog == null) { return; }
+            if (!_catalogRegistered)
+            {
+                ExpeditionSceneLoading.RegisterCatalog(worldCatalog);
+                _catalogRegistered = true;
+            }
+            if (stageAssets != null && stageAssets.Length > 0) { return; }
+            IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
+            List<StageAssets> resolved = new List<StageAssets>(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ExpeditionStageEntry entry = entries[i];
+                if (entry.isPersistentHub || string.IsNullOrWhiteSpace(entry.scenePath)
+                    || string.IsNullOrWhiteSpace(entry.stageId)) { continue; }
+                resolved.Add(new StageAssets
+                {
+                    scenePath = entry.scenePath.Trim(),
+                    stageId = entry.stageId.Trim(),
+                });
+            }
+            stageAssets = resolved.ToArray();
+        }
+
+        private void UnregisterWorldCatalog()
+        {
+            if (!_catalogRegistered) { return; }
+            _catalogRegistered = false;
+            ExpeditionSceneLoading.UnregisterCatalog(worldCatalog);
+        }
 
         private bool BeginStagePreparation(string sceneName)
         {

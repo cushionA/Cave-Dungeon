@@ -24,6 +24,8 @@ namespace Game.Runtime
         private const float k_LabelPitch = 36f;
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private CompanionController3D sister;
+        [SerializeField, Tooltip("設定すると地図エリア一覧と任意ミニマップ通路をカタログから展開する（areas が空のとき）。")]
+        private ExpeditionWorldCatalog worldCatalog;
         [SerializeField] private Area[] areas = Array.Empty<Area>();
 
         private UIDocument _document;
@@ -45,15 +47,58 @@ namespace Game.Runtime
         private Rect _world;
         private string[] _visitKeys;
         private float[] _labelCenters;
+        private Rect[][] _areaCorridors;
         private VisualElement _marker;
         private Action _closedToPause;
+
+#if UNITY_INCLUDE_TESTS
+        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
+        {
+            worldCatalog = catalog;
+            areas = Array.Empty<Area>();
+            ResolveAreasFromCatalog();
+        }
+
+        internal int AreaCountForTest => areas != null ? areas.Length : 0;
+        internal int AreaCorridorCountForTest(int index) =>
+            _areaCorridors != null && index >= 0 && index < _areaCorridors.Length && _areaCorridors[index] != null
+                ? _areaCorridors[index].Length : 0;
+#endif
 
         private void Awake()
         {
             _document = GetComponent<UIDocument>();
             _input = knight != null ? knight.GetComponent<PlayerInput>() : null;
+            ResolveAreasFromCatalog();
+        }
+
+        internal void ResolveAreasFromCatalog()
+        {
+            Rect[][] catalogCorridors = null;
+            if (worldCatalog != null && (areas == null || areas.Length == 0))
+            {
+                System.Collections.Generic.IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
+                System.Collections.Generic.List<Area> resolved = new System.Collections.Generic.List<Area>(entries.Count);
+                System.Collections.Generic.List<Rect[]> corridors = new System.Collections.Generic.List<Rect[]>(entries.Count);
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    ExpeditionStageEntry entry = entries[i];
+                    if (!entry.includeInMap || string.IsNullOrWhiteSpace(entry.area.areaId)) { continue; }
+                    resolved.Add(new Area
+                    {
+                        scenePath = entry.scenePath != null ? entry.scenePath.Trim() : string.Empty,
+                        shape = entry.area,
+                    });
+                    corridors.Add(entry.minimapCorridors != null && entry.minimapCorridors.Length > 0
+                        ? entry.minimapCorridors : null);
+                }
+                areas = resolved.ToArray();
+                catalogCorridors = corridors.ToArray();
+            }
+
             _visitKeys = new string[areas.Length];
             _labelCenters = new float[areas.Length];
+            _areaCorridors = new Rect[areas.Length][];
             for (int i = 0; i < areas.Length; i++)
             {
                 AreaDefinition shape = areas[i].shape;
@@ -61,6 +106,17 @@ namespace Game.Runtime
                 Rect b = shape.bounds;
                 _world = i == 0 ? b : Rect.MinMaxRect(Mathf.Min(_world.xMin, b.xMin), Mathf.Min(_world.yMin, b.yMin),
                     Mathf.Max(_world.xMax, b.xMax), Mathf.Max(_world.yMax, b.yMax));
+                if (catalogCorridors != null)
+                {
+                    _areaCorridors[i] = catalogCorridors[i];
+                }
+                else if (worldCatalog != null
+                    && (worldCatalog.TryFindStageByScenePath(areas[i].scenePath, out ExpeditionStageEntry matched)
+                        || worldCatalog.TryFindStageByAreaId(shape.areaId, out matched))
+                    && matched.minimapCorridors != null && matched.minimapCorridors.Length > 0)
+                {
+                    _areaCorridors[i] = matched.minimapCorridors;
+                }
             }
         }
 

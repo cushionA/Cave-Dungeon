@@ -153,7 +153,12 @@ namespace Game.Runtime
                 style.height = bounds.height * k_MinimapScale;
                 Color fill = current ? s_CurrentFloor : s_VisitedFloor;
                 Color edge = current ? s_CurrentEdge : s_VisitedEdge;
-                if (isReach) { DrawReach(floor, bounds, reach, i - _currentArea, fill, edge); }
+                Rect[] corridors = _areaCorridors != null && i < _areaCorridors.Length ? _areaCorridors[i] : null;
+                if (corridors != null && corridors.Length > 0)
+                {
+                    DrawCorridors(floor, bounds, corridors, fill, edge);
+                }
+                else if (isReach) { DrawReach(floor, bounds, reach, i - _currentArea, fill, edge); }
                 else
                 {
                     style.backgroundColor = fill;
@@ -174,6 +179,36 @@ namespace Game.Runtime
             }
             _minimapWorld.Add(_minimapSister);
             _minimapSisterPoint = new Vector2(float.NaN, float.NaN);
+        }
+
+        private static void DrawCorridors(VisualElement floor, Rect bounds, Rect[] corridors, Color fill, Color edge)
+        {
+            const float inset = k_MinimapBorder / k_MinimapScale;
+            DrawPass(0f, edge);
+            DrawPass(inset, fill);
+
+            void DrawPass(float shrink, Color color)
+            {
+                for (int i = 0; i < corridors.Length; i++)
+                {
+                    Rect rect = corridors[i];
+                    if (rect.width <= 0f || rect.height <= 0f) { continue; }
+                    float s = Mathf.Min(shrink, Mathf.Min(rect.width, rect.height) * 0.45f);
+                    float left = rect.xMin + s;
+                    float south = rect.yMin + s;
+                    float right = rect.xMax - s;
+                    float north = rect.yMax - s;
+                    VisualElement strip = new VisualElement { pickingMode = PickingMode.Ignore };
+                    IStyle style = strip.style;
+                    style.position = Position.Absolute;
+                    style.left = (left - bounds.xMin) * k_MinimapScale;
+                    style.top = (bounds.yMax - north) * k_MinimapScale;
+                    style.width = (right - left) * k_MinimapScale;
+                    style.height = (north - south) * k_MinimapScale;
+                    style.backgroundColor = color;
+                    floor.Add(strip);
+                }
+            }
         }
 
         private static void DrawReach(VisualElement floor, Rect bounds, int reach, int offset, Color fill, Color edge)

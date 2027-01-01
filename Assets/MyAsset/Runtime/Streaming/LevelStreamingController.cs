@@ -152,6 +152,7 @@ namespace Game.Runtime
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
             _addressables = GetComponent<AddressableInitializer>();
             if (_addressables != null) { _addressables.StagesRetiring += RetireStageAreas; }
+            ResolveStageAssetsFromCatalog();
             _stageOrigin = stageAssets.Length > 0 ? GameManager.Instance.OriginScene : default;
             _waitingForStageOrigin = false;
             IndexBuildScenes();
@@ -219,6 +220,7 @@ namespace Game.Runtime
 
         private void OnDestroy()
         {
+            UnregisterWorldCatalog();
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
             RetireExpeditionLoads();
             ReleasePendingStageUnload();

@@ -12,6 +12,8 @@ namespace Game.Runtime
     public sealed class ExpeditionAutosave3D : MonoBehaviour
     {
         [SerializeField] private ExpeditionSavePoint3D savePoint;
+        [SerializeField, Tooltip("設定するとオートセーブ対象の区画パスをカタログから自動展開する（areaPaths が空のとき）。")]
+        private ExpeditionWorldCatalog worldCatalog;
         [SerializeField, Tooltip("オートセーブするストリーミング先の完全シーンパス。")]
         private string[] areaPaths = Array.Empty<string>();
         [SerializeField] private EncounterSession3D[] encounters = Array.Empty<EncounterSession3D>();
@@ -92,8 +94,34 @@ namespace Game.Runtime
         private GameManager _runnerWorld;
         private CancellationTokenRegistration _worldDestruction;
 
+#if UNITY_INCLUDE_TESTS
+        internal void SetWorldCatalogForTest(ExpeditionWorldCatalog catalog)
+        {
+            worldCatalog = catalog;
+            areaPaths = Array.Empty<string>();
+            ResolveAreaPathsFromCatalog();
+        }
+
+        internal int AreaPathCountForTest => areaPaths != null ? areaPaths.Length : 0;
+#endif
+
+        internal void ResolveAreaPathsFromCatalog()
+        {
+            if (worldCatalog == null || (areaPaths != null && areaPaths.Length > 0)) { return; }
+            IReadOnlyList<ExpeditionStageEntry> entries = worldCatalog.Stages;
+            List<string> resolved = new List<string>(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ExpeditionStageEntry entry = entries[i];
+                if (entry.isPersistentHub || !entry.autosaveOnArrive || string.IsNullOrWhiteSpace(entry.scenePath)) { continue; }
+                resolved.Add(entry.scenePath.Trim());
+            }
+            areaPaths = resolved.ToArray();
+        }
+
         private void OnEnable()
         {
+            ResolveAreaPathsFromCatalog();
             if (encounters != null)
             {
                 foreach (EncounterSession3D encounter in encounters)

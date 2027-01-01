@@ -89,6 +89,42 @@ def included_catalog_entries(assets_by_guid, *, scenes_only=False, root=Path("."
             yield group, address, asset, has_addresses
 
 
+EXPEDITION_WORLD_CATALOG_SCRIPT = Path("Assets/MyAsset/Core/Map/ExpeditionWorldCatalog.cs.meta")
+
+
+def world_catalog_scene_paths(root=Path(".")):
+    meta = root / EXPEDITION_WORLD_CATALOG_SCRIPT
+    if not meta.is_file():
+        return set()
+    match = GUID.search(meta.read_bytes())
+    if not match:
+        return set()
+    script_guid = match[1].lower()
+    script_pattern = re.compile(rb"(?m)^  m_script: \{[^\n]*\bguid: " + script_guid + rb"\b")
+    paths = {}
+    assets_root = root / "Assets"
+    if not assets_root.is_dir():
+        return set()
+    for asset in assets_root.rglob("*.asset"):
+        raw = asset.read_bytes().replace(b"\r\n", b"\n")
+        if not script_pattern.search(raw.lower()):
+            continue
+        text = raw.decode("utf-8-sig", errors="replace")
+        raw_values = [v.strip().strip("\"'") for v in re.findall(r"(?m)^[ \t]+(?:-[ \t]+)?scenePath:[ \t]*(.*)$", text)]
+        for block in re.findall(r"(?m)^  additionalScenePaths:[ \t]*\n((?:  - .*(?:\n|$))*)", text):
+            raw_values.extend(v.strip().strip("\"'") for v in re.findall(r"(?m)^  - [ \t]*(.*)$", block))
+        for value in raw_values:
+            if not value:
+                continue
+            if not value.startswith("Assets/") or not value.endswith(".unity"):
+                raise ValueError(f"Invalid expedition scene path in {asset}: {value}.")
+            key = value.casefold()
+            if key in paths and paths[key] != value:
+                raise ValueError(f"Duplicate scene path in {asset}: {paths[key]} and {value}.")
+            paths[key] = value
+    return set(paths.values())
+
+
 def expedition_scene_paths():
     source = EXPEDITION_SCENE_LOADING.read_text(encoding="utf-8-sig")
     source = re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.DOTALL)
@@ -107,6 +143,11 @@ def expedition_scene_paths():
         key = path.casefold()
         if key in paths:
             raise ValueError(f"Duplicate path in s_CatalogPaths: {paths[key]} and {path}.")
+        paths[key] = path
+    for path in sorted(world_catalog_scene_paths()):
+        key = path.casefold()
+        if key in paths and paths[key] != path:
+            raise ValueError(f"Case-conflicting scene path between s_CatalogPaths and catalog asset: {paths[key]} and {path}.")
         paths[key] = path
     return set(paths.values())
 
