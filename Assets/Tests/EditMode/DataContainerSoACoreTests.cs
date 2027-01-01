@@ -354,5 +354,45 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ActState.Attacking, flags.ActState);
             Assert.AreEqual(AbilityFlag.AirDash, flags.AbilityFlags);
         }
+
+        [Test]
+        public void SoACharaDataDic_BaseStats_StaysConsistentAcrossAddRemoveOverwriteAndCapacityFailure()
+        {
+            SoACharaDataDic dic = new SoACharaDataDic(2);
+            try
+            {
+                dic.Add(10, new CharacterVitals { currentHp = 100, maxHp = 100, level = 1 }, default, default, default);
+                dic.Add(20, new CharacterVitals { currentHp = 200, maxHp = 200, level = 2 }, default, default, default);
+                Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
+                Assert.AreEqual(2, dic.BaseStatsCountForTest);
+
+                // 容量上限でも既存キーの上書きは成功し、_baseStats も最新値へ同期される。
+                dic.Add(20, new CharacterVitals { currentHp = 250, maxHp = 250, level = 3 }, default, default, default);
+                Assert.AreEqual(2, dic.Count);
+                Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
+                Assert.AreEqual(250, dic.GetBaseStats(20).maxHp);
+
+                // 容量超過時に例外が出ても _baseStats 側に孤立エントリを残さない。
+                Assert.Throws<System.InvalidOperationException>(() =>
+                    dic.Add(30, new CharacterVitals { currentHp = 300, maxHp = 300, level = 3 }, default, default, default));
+                Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
+                Assert.AreEqual(2, dic.BaseStatsCountForTest);
+
+                // swap-back 削除後もキー集合と件数が完全一致する。
+                dic.Remove(10);
+                Assert.IsTrue(dic.HasConsistentBaseStatsForTest());
+                Assert.AreEqual(1, dic.BaseStatsCountForTest);
+                Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => dic.GetBaseStats(10));
+
+                // 削除済み行の index へのアクセスは範囲外例外で拒否される。
+                Assert.Throws<System.ArgumentOutOfRangeException>(() => dic.GetCharacterResourcesByIndex(1));
+                Assert.Throws<System.ArgumentOutOfRangeException>(() => dic.GetCharacterResourcesByIndex(-1));
+            }
+            finally
+            {
+                dic.Dispose();
+            }
+            Assert.AreEqual(0, dic.BaseStatsCountForTest);
+        }
     }
 }
