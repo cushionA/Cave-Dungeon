@@ -459,6 +459,32 @@ pass,rssMiB,deltaMiB,allocatedMiB,reservedMiB,monoUsedMiB,monoHeapMiB,driverMiB,
 
 Linux の常駐量と Windows のネイティブプライベートコミットは別の指標。ソフトウェア描画や自動保存も含むため、増分を LoadSceneAsync 単体に帰属できない。ハンドルの解放やスクリーンショットの仕様変更は保留する。次回は同一機で保存の有無と最初の入場後の待機を固定し、長い往復と再挑戦を分け、ハンドル数・メッシュとシェーダーの保持量・保存中のフレーム間隔を併記する。
 
+#### Linux Mono Player でのメモリ増加と初回保存の切り分け（#676）
+
+[再計測の原記録](https://github.com/cushionA/Cave-Dungeon/issues/676#issuecomment-8277876877) は `23b371f1`、Unity 6000.7.0f1、Linux x64 非 Development、Mono、Xvfb・llvmpipe、640×360。メモリと時間は別起動で測った。上の IL2CPP 版とは集計を分ける。
+
+| 24 区画往復後の野営地 | 開始 | 1 周後 | 8 周後 |
+|---|---:|---:|---:|
+| RSS（MiB） | 728.77 | 788.94 | 848.34 |
+| EntityIdStore 常駐分（KiB） | 144 | 7,760 | 60,752 |
+
+2〜8 周目に `EntityIdStore` が増えた 52,992 KiB のうち、シーン読み込み中に 52,064 KiB（98.2%）、バンドル解放中に 928 KiB 増えた。1 周 47 ロードで平均約 161 KiB/ロード。Linux Player のシンボルでは `LoadSceneOperation::Perform` から `Remapper::GetOrGenerateInstanceID` を経て `FillMagazineFromStore` に至る。帰還時のハンドル、Mesh、Shader、Material の数は横ばいだった。98.2% は ID 領域内の割合で、プロセス全体の増加要因はまだ確定していない。
+
+保存予約を省いた最初の 3 周も増加量は同じ。第 1 区画だけを 94 回読み直すと通常解放・`UnloadAllEmbeddedSceneObjects` のどちらも後半 47 回で +5,184 KiB。毎回 `Resources.UnloadUnusedAssets` を待っても前半 47 回の増加は変わらず、解放設定は維持する。
+
+死亡再挑戦 10 回は全て保存成功。帰還後の `DialogueDatabase` は毎回 3 個、`Knight visor` は 0 個で #634 の残留は再現しなかった。1 回目から 10 回目までに RSS は 791.56 → 834.36 MiB、ID 領域は +1,200 KiB。再挑戦時の増加分には別の要因もある。
+
+| 初回入場の条件 | 最長 LateUpdate 間隔の中央値（各 3 走） |
+|---|---:|
+| 通常 | 367.86 ms |
+| Mesa キャッシュ継承 | 119.26 ms |
+| 画像なし | 48.85 ms |
+| 保存なし | 33.87 ms |
+
+通常時の非同期読み出し発行は 1.12 ms、保存候補取得は 41.37 ms。東の橋（敵 28 体・味方 8 体）では 3 走とも初回の `TryStartObservedAttack` を含むフレームで `Drive` 合計が最大（49.32〜70.36 ms）だった。
+
+**残る実機確認**　Windows 非 Development Player で 24 区画往復と死亡再挑戦の確保元を調べる。RTX 2070 Super では初回保存完了まで次の区画を要求せず、本番 1 区画の投入前後で各 5 走以上を比較する。開通から保存完了までと開戦後 2 秒間の最長フレーム間隔は 33.3 ms 以下、保存候補取得と 1 フレームの `Drive` 合計は各 8 ms 以下を暫定目標とする。上記 Linux 計測は目標未達。Windows の判定は保留する。
+
 ## 検証記録
 
 Codex Cloud の Linux、Unity 6000.7.0f1、`/workspace/Cave-Dungeon`。開始時の `origin/main` は `981189830de429e924c8d5473a6037c40fcc6f10`。この版に今回の作業差分を適用して実行した。
