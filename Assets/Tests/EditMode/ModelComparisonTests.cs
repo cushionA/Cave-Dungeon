@@ -52,6 +52,27 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Compare_Engineer_ReportsUnsupportedMovementParameterAndLostShotAnchor()
+        {
+            const string drill = k_Data + "PLACEHOLDER_DrillEngineer3D.prefab";
+            const string chief = k_Data + "FieldRoute/EngineerHi3D/Prefabs/EngineerChief.prefab";
+            JObject result = ModelComparison.Compare(drill, chief);
+            JToken original = result["before"]["animators"].Single();
+            JToken replacement = result["after"]["animators"].Single();
+            Assert.IsNotNull(replacement["parameters"]);
+            Assert.AreEqual("Float", (string)original["parameters"]["Speed"]);
+            Assert.AreEqual("Bool", (string)replacement["parameters"]["IsWalking"]);
+            Assert.IsNull(replacement["parameters"]["Speed"]);
+            Assert.IsTrue(result["warnings"].Values<string>().Any(w =>
+                w.Contains("after") && w.Contains("Speed") && w.Contains("Float") && w.Contains("IsWalking")));
+            Assert.AreEqual(JTokenType.Null, result["shotAnchor"].Type);
+            Assert.IsFalse(ModelComparison.Compare(drill, k_Body)["warnings"].Values<string>()
+                .Any(w => w.Contains("Speed")));
+            Assert.IsFalse(ModelComparison.Compare(drill, drill)["warnings"].Values<string>()
+                .Any(w => w.Contains("Speed")));
+        }
+
+        [Test]
         public void Compare_SameFbx_NoChangeInBounds()
         {
             const string model = k_Data + "FieldRoute/EngineerHi3D/Model/Engineer.fbx";
