@@ -122,9 +122,26 @@ namespace Game.Runtime
         internal DamageResult ReceiveExplosionDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
             => !attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
 
+        /// <summary>罠は対象の世代だけに命中する。攻撃者を持たず、無敵・防御値・仲間のバリアを通常通り解決する。</summary>
+        internal DamageResult ReceiveHazardDamage3D(ActorRef target, int amount, PhysicsScene world, bool poison)
+        {
+            if (!target.IsValid || amount <= 0) { return default; }
+            ElementalStatus power = poison ? new ElementalStatus { dark = amount } : new ElementalStatus { fire = amount };
+            AttackContext context = AttackContext.Capture(target, power, 1f,
+                CharacterBelong.Neutral, null, targetRelations: AttackTargetRelation.Self);
+            DamageData damage = new DamageData
+            {
+                motionValue = 1f,
+                attackElement = poison ? Element.Dark : Element.Fire,
+                feature = AttackFeature.Unguardable | AttackFeature.JustGuardImmune,
+            };
+            context.ApplyTo(ref damage, target);
+            return ResolveDamage3D(damage, transform.position, world, fromHazard: true);
+        }
+
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
             AttackPresentationCue presentation = default, Vector3? incoming = null,
-            in PlayerProgression3D.ProjectileCredit reward = default)
+            in PlayerProgression3D.ProjectileCredit reward = default, bool fromHazard = false)
         {
             CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
@@ -145,7 +162,7 @@ namespace Game.Runtime
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
                 : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
             DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset,
-                reward, ref presentation, ref hitPosition);
+                reward, ref presentation, ref hitPosition, fromHazard);
             if (result.defenderRef.IsValid && result.defenderRef == attack.defenderRef)
             {
                 float hitStop = player && result.guardResult == GuardResult.JustGuard
@@ -180,7 +197,7 @@ namespace Game.Runtime
 
         private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away,
             Vector2 horizontalAttackOffset, in PlayerProgression3D.ProjectileCredit reward,
-            ref AttackPresentationCue presentation, ref Vector3 hitPosition)
+            ref AttackPresentationCue presentation, ref Vector3 hitPosition, bool fromHazard)
         {
             int hash = ObjectHash;
             SoACharaDataDic data = GameManager.Data;
@@ -212,7 +229,7 @@ namespace Game.Runtime
                 horizontalAttackOffset = horizontalAttackOffset,
                 usesMpBarrier = barrier != null,
                 currentTime = GameManager.Instance.CombatTime,
-                bonusConfig = _bonusConfig,
+                bonusConfig = fromHazard ? default : _bonusConfig,
             };
 
             float guardStatusCut;
@@ -235,7 +252,9 @@ namespace Game.Runtime
             bool friendlyHit = result.totalDamage > 0 && !result.isKill && data.GetFlags(hash).IsConfusedEnemy
                 && AttackTargetRules.GetRelation(attack.attackContext.Belong, CharacterBelong.Ally,
                     attack.attackContext.Owner == targetRef) == AttackTargetRelation.Friendly;
-            result.attackerRef = attack.attackContext.Owner;
+            // 罠の Self は対象を限定するための指定。被害者を攻撃者や撃破報酬の受取人にしない。
+            if (fromHazard) { attack.attackerHash = 0; }
+            result.attackerRef = fromHazard ? default : attack.attackContext.Owner;
             result.defenderRef = targetRef;
             // 攻撃者とその行動が通知で入れ替わる前に、弾いた一撃の削りを確定する。
             if (resolution.attackerArmorBreak > 0f && result.attackerRef != targetRef

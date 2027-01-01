@@ -34,6 +34,7 @@ namespace Game.Runtime
                 enabled = false;
                 return;
             }
+            FallRecovery3D.SetUnstable(platform, true);
             if (!IsMoving)
             {
                 platform.transform.position = (State == TravelState.AtStart ? startStop : endStop).transform.position;
@@ -52,6 +53,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            FallRecovery3D.SetUnstable(platform, false);
             if (startStop != null) { Disconnect(startStop.Call, MoveToStart); }
             if (endStop != null) { Disconnect(endStop.Call, MoveToEnd); }
             Disconnect(ride, Depart);

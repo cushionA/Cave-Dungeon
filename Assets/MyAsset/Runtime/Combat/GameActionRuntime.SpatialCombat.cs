@@ -697,45 +697,54 @@ namespace Game.Runtime
             Vector3 center = owner.transform.TransformPoint(profile.localCenter);
             Quaternion orientation = owner.transform.rotation;
             PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
+            bool multiLock = combat.multiLockRange > 0f;
+            bool hitSurfaces = !multiLock && BreakableSurface3D.HasSurfaces;
+            // 地形は遮蔽レイヤーに置いたまま、破壊可能なものだけを直接攻撃の候補に加える。
+            int layers = profile.targetLayers.value | (hitSurfaces ? profile.obstructionLayers.value : 0);
             int count;
             while (true)
             {
                 count = world.OverlapBox(center, profile.halfExtents, _spatialOverlaps, orientation,
-                    profile.targetLayers, QueryTriggerInteraction.Ignore);
+                    layers, QueryTriggerInteraction.Ignore);
                 if (count < _spatialOverlaps.Length) { break; }
                 Array.Resize(ref _spatialOverlaps, _spatialOverlaps.Length * 2);
             }
 
             CharacterActor3D nearest = null;
             ExplosiveProp3D nearestProp = null;
+            BreakableSurface3D nearestSurface = null;
+            Collider nearestContact = null;
             float nearestDistance = float.PositiveInfinity;
-            bool multiLock = combat.multiLockRange > 0f;
             ActionTargetSelection hits = default;
             for (int i = 0; i < count; i++)
             {
                 Collider hit = _spatialOverlaps[i];
                 _spatialOverlaps[i] = null;
                 if (hit == null) { continue; }
-                ExplosiveProp3D prop = multiLock ? null : ExplosiveProp3D.FindLiveContact(hit);
-                if (prop != null)
+                bool targetLayer = (profile.targetLayers.value & (1 << hit.gameObject.layer)) != 0;
+                ExplosiveProp3D prop = !multiLock && targetLayer ? ExplosiveProp3D.FindLiveContact(hit) : null;
+                BreakableSurface3D surface = hitSurfaces && prop == null ? BreakableSurface3D.FindAttackTarget(hit, context) : null;
+                if (prop != null || surface != null)
                 {
-                    Vector3 toProp = hit.bounds.center - origin;
+                    Vector3 toProp = (surface != null ? hit.ClosestPoint(origin) : hit.bounds.center) - origin;
                     float propDistance = toProp.sqrMagnitude;
                     if (propDistance > nearestDistance || (propDistance == nearestDistance
-                        && (nearest != null || (nearestProp != null
-                            && ExplosiveProp3D.CompareContactOrder(hit, nearestProp.HitCollider) >= 0)))) { continue; }
-                    // 経路をふさぐ別のコライダーがあれば、その奥にある爆発物には届かない。
+                        && (nearest != null || (nearestContact != null
+                            && ExplosiveProp3D.CompareContactOrder(hit, nearestContact) >= 0)))) { continue; }
+                    // 経路をふさぐ別のコライダーがあれば、その奥の仕掛けには届かない。
                     if (propDistance > 0f && world.Raycast(origin, toProp.normalized, out RaycastHit obstruction,
                         Mathf.Sqrt(propDistance), profile.obstructionLayers, QueryTriggerInteraction.Ignore)
                         && obstruction.collider != hit) { continue; }
 
                     nearest = null;
                     nearestProp = prop;
+                    nearestSurface = surface;
+                    nearestContact = hit;
                     nearestDistance = propDistance;
                     continue;
                 }
 
-                if (!GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !GameManager.Actors.IsCurrent(targetRef)
+                if (!targetLayer || !GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !GameManager.Actors.IsCurrent(targetRef)
                     || _data.GetManaged(targetRef.Hash) is not CharacterActor3D target
                     || !CanHit3D(target, world, profile.targetLayers, context)
                     || !CanRegisterSpatialHit(combat, targetRef, phaseTime)) { continue; }
@@ -759,22 +768,25 @@ namespace Game.Runtime
 
                 nearest = target;
                 nearestProp = null;
+                nearestSurface = null;
+                nearestContact = null;
                 nearestDistance = distance;
             }
             if (nearest != null)
             {
                 return ApplySpatialHit(owner, nearest, combat, context, origin, phaseTime);
             }
-            if (nearestProp != null && Execution.CanApplyExecutionEffects(combat.attack.actionInstanceId)
+            if (nearestContact != null && Execution.CanApplyExecutionEffects(combat.attack.actionInstanceId)
                 && Execution.TryGetInstance(combat.attack.actionInstanceId, out ActionExecution current)
                 && current.ownerRef == context.Owner && current.phase == AnimationPhase.Active)
             {
-                bool detonated = nearestProp.TryDetonate(context, world);
-                if (detonated && combat.repeat3D != null && !combat.attack.repeatHits.IsEnabled)
+                bool activated = nearestProp != null ? nearestProp.TryDetonate(context, world)
+                    : nearestSurface != null && nearestSurface.BeginBreak();
+                if (activated && combat.repeat3D != null && !combat.attack.repeatHits.IsEnabled)
                 {
                     EndSpatialRepeat(current.instanceId, combat);
                 }
-                return detonated;
+                return activated;
             }
             if (!multiLock) { return false; }
             bool dispatchedEffects = false;

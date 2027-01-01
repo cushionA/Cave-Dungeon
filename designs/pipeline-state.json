@@ -8,7 +8,88 @@
   "pendingFeatures": [],
   "skippedFeatures": [],
   "failedAttempts": {},
-  "verifiableRequirements": [],
+  "verifiableRequirements": [
+    {
+      "id": "EM-001",
+      "description": "危険範囲に落ちた騎士を使える固定床へ戻し、下層通路への通常着地と取得済みの宝箱を維持する。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-002",
+      "description": "指定個体が指定面を外から横切ったときに発火し、距離条件を満たした射手を一度だけ出現させる。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.AreaEntry.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-003",
+      "description": "固定はしごは両側から使え、縄ばしごは騎士が上で展開した後に往復でき、中断時は元の床に戻れる。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-004",
+      "description": "接地中の対象が一つでも残れば門を開き、内側で固定すれば工兵を呼び戻しても閉じない。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-005",
+      "description": "橋の回転範囲が空いてから切り替え、停止した岸でのみ通行を許し、ロード時は直前の停止姿勢に戻す。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-006",
+      "description": "予告後に床を崩し、近接攻撃か爆風で壁を壊し、再命中やロードで破壊時の報酬を繰り返さない。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.BreakableSurface.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-007",
+      "description": "罠の有効時間中、対象の接地面や高さと個体別の被弾間隔を満たすときだけ被害を与える。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Hazards.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-008",
+      "description": "排水で階段を開き、仲間が残る間は注水を拒み、再開時に水面と歩行経路を同時に復元する。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-009",
+      "description": "騎士が押す箱は壁の手前で止まり、足場、遮蔽、感圧床の重しとして使え、安全に初期位置へ戻せる。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    },
+    {
+      "id": "EM-010",
+      "description": "時限門は指定した期限まで開き、戸口の全員が抜けてから閉じ、再操作やポーズで古い期限が残らない。",
+      "status": "passed",
+      "feature": "ExpeditionMechanisms3D",
+      "testFile": "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+      "specSource": "designs/specs/expedition_mechanisms/spec.md#behavior"
+    }
+  ],
   "lastAction": null,
   "lastUpdated": null,
   "awaitingHumanReview": false,

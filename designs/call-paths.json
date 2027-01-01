@@ -30916,5 +30916,545 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Aim.cs": "1ae10b3c6a5b1f46dc3e8a4e601ce8a22c22483186ac98c0993c934b724659cf"
       }
     }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "fall-recovery-3d",
+      "title": "落水した騎士と同行者を固定床に戻す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/FallRecovery3D.cs",
+          "symbol": "FallRecovery3D.Observe",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/FallRecovery3D.cs",
+          "symbol": "FallRecovery3D.IsFixed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/RecoveryPoint3D.cs",
+          "symbol": "RecoveryPoint3D.Available",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "CoopWarpLanding3D.TryStandAt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.PlaceKnight",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.RegroupAfterTraversal",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.RegroupIfSeparated",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#693。Unity 6000.7.0f1、Linux。危険範囲に落ちた騎士を使える固定床へ戻し、下層通路への通常着地と取得済みの宝箱を維持する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "e6def665f00274b5f34fe6d029acdaef29897b94c3d199fce26211f28bc8257c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "cf309ed6baa2c23416d00584b57814afe9910d6efc58b09246d6f9ecdf32d31a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "ae09f46bb27b28403ee1a72519a1bee36e182b3508b059d548cf4d13c153d9a3",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "aa9f18e9d16b4b375c61e287dc661db4b0099c406dded9f713185c8f14edb344",
+        "Assets/MyAsset/Runtime/World/FallRecovery3D.cs": "240bde3e830e9ff5b4d77f918dba3ddbd32b6aba24244dcdd855ffff5930ed7a",
+        "Assets/MyAsset/Runtime/World/RecoveryPoint3D.cs": "eeb9ed861984886d5eb37ac745808b2bb334e0d1929f8ee86c23e11f5aff3b7c",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "directional-entry-3d",
+      "title": "船尾からの進入で射手を出現させる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs",
+          "symbol": "ExpeditionDebug3D.BuildDock",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs",
+          "symbol": "DockMechanismSample3D.Approach",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AreaEntry3D.cs",
+          "symbol": "AreaEntry3D.Tick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AreaEntry3D.cs",
+          "symbol": "AreaEntry3D.Crossed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Update",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Spawn",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.AreaEntry.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#694。Unity 6000.7.0f1、Linux。指定個体が指定面を外から横切ったときに発火し、距離条件を満たした射手を一度だけ出現させる。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "50691fe66a8ec0fd94a6486a84094b8af3e04b04950d14266880c045abce1c50",
+        "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs": "e373806d86e25b750f67401d680a49bde84dbf8ea541303b8835e4abafed068f",
+        "Assets/MyAsset/Runtime/Debug/ExpeditionDebug3D.cs": "a37a29f23e3332612e1dcb4f6cf897d55651c14fc9ced0272ddee6f916b34ddb",
+        "Assets/MyAsset/Runtime/World/AreaEntry3D.cs": "825c463b1de1d2906c6bfe56a6d2430e56f729dcd87f2235a3519cec54037c5a",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.AreaEntry.cs": "2bee7634589421c657dd67e8eb52d5fb08eb0da66fca63aac76a457ad14a8252"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "ladder-3d",
+      "title": "上側で縄ばしごを展開して乗降する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Ladder3D.cs",
+          "symbol": "Ladder3D.TryUse",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Ladder3D.cs",
+          "symbol": "Ladder3D.Tick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Ladder3D.cs",
+          "symbol": "Ladder3D.Place",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#695。Unity 6000.7.0f1、Linux。固定はしごは両側から使え、縄ばしごは騎士が上で展開した後に往復でき、中断時は元の床に戻れる。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "b3f6c16a22a0bff337cb39dfc00fc7dd4fca9f7af1959bdbd86f2af14dadd625",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "7605fd12b3edb997736bb750444a68847df09f9758a79e60189fe14d9da22388",
+        "Assets/MyAsset/Runtime/World/Ladder3D.cs": "2617dc2851fa364480541827edcc97666e7a72683034526b3045edc9b826f549",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "pressure-plate-3d",
+      "title": "工兵が感圧床を踏み内側から門を固定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PressurePlate3D.cs",
+          "symbol": "PressurePlate3D.Sample",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.Hold",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.LatchOpen",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#696。Unity 6000.7.0f1、Linux。接地中の対象が一つでも残れば門を開き、内側で固定すれば工兵を呼び戻しても閉じない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "857df57ede7458ee1f1b0723b32ee2d7861eb09567704c9d72a43ffc6228cd26",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/MyAsset/Runtime/World/PassageGate3D.cs": "30fe4fe9c7c67ea92a12093711e1a3f121422d36248ae405e7e5b19ec6407774",
+        "Assets/MyAsset/Runtime/World/PressurePlate3D.cs": "066067cf456c6e7f80eadb6fa67906e6fa764caa237639543a821ab3311f5309",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "rotating-bridge-3d",
+      "title": "跳ね橋と回転橋が接続する岸を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Toggle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/MechanismActors3D.cs",
+          "symbol": "MechanismActors3D.Occupied",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/RotatingBridge3D.cs",
+          "symbol": "RotatingBridge3D.SetPose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.SetAccess",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#697。Unity 6000.7.0f1、Linux。橋の回転範囲が空いてから切り替え、停止した岸でのみ通行を許し、ロード時は直前の停止姿勢に戻す。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/MyAsset/Runtime/World/MechanismActors3D.cs": "fbb46914bcf1945a0483d822dfe75304ce6b37a87364c87d7b9868e9d1be2a9e",
+        "Assets/MyAsset/Runtime/World/RotatingBridge3D.cs": "93a0fc18380ef195abf423e612236793023d9597fb2845404f14e8dbd4d258e8",
+        "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs": "1e3cc3aeb9d7e36ad942a95eb0568e5b7aa8c8830b1b61685a42bdf5909beb3e",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "breakable-surface-3d",
+      "title": "予告後の崩落と近接攻撃・爆風による壁の破壊",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/BreakableSurface3D.cs",
+          "symbol": "BreakableSurface3D.Tick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ResolveMelee3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BreakableSurface3D.cs",
+          "symbol": "BreakableSurface3D.ApplyBlast",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BreakableSurface3D.cs",
+          "symbol": "BreakableSurface3D.BeginBreak",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BreakableSurface3D.cs",
+          "symbol": "BreakableSurface3D.Break",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.BreakableSurface.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#698。Unity 6000.7.0f1、Linux。予告後に床を崩し、近接攻撃か爆風で壁を壊し、再命中やロードで破壊時の報酬を繰り返さない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "32210e6daf8d17aee11fcb1916b9e6b4c3256f12410e90f845f6c1196ea4c340",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "034a35972f969843be95fbb16019706ca86e30a223f5576e33e3ada04710d8e0",
+        "Assets/MyAsset/Runtime/World/BreakableSurface3D.cs": "185647795ae9ab963409b7bccc3d28707ac12a6fef7f8a837c5ae810c5967f84",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.BreakableSurface.cs": "f39b51b71e6e5c38651ac9e8ae94292fb6595a9e97c8b2758bf7f9d5bb5de22b"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "hazard-cycle-3d",
+      "title": "接地中の毒沼と予告を伴う噴炎の被害を個体ごとに解決する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/Hazard3D.cs",
+          "symbol": "Hazard3D.Tick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Hazard3D.cs",
+          "symbol": "Hazard3D.HitOccupants",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveHazardDamage3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Hazards.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#699。Unity 6000.7.0f1、Linux。罠の有効時間中、対象の接地面や高さと個体別の被弾間隔を満たすときだけ被害を与える。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "9e7676d879340e8e0613c383ffd6716c6eb05b3dca8069e25d99d99ae80604ee",
+        "Assets/MyAsset/Runtime/World/Hazard3D.cs": "d76b542ac5611074a7afd7ae5155b440b1e36687334f4bab999198554be11b3e",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Hazards.cs": "cfbc5791b9514c409684c8fbabfd1b2bfd1e0f0ae0e0af52cd21e200553fca8f"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "water-level-3d",
+      "title": "水門の操作で水面と歩ける階段を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs",
+          "symbol": "DockMechanismSample3D.Sluice",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Toggle",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Tick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/WaterLevel3D.cs",
+          "symbol": "WaterLevel3D.SetPose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.SetAccess",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#700。Unity 6000.7.0f1、Linux。排水で階段を開き、仲間が残る間は注水を拒み、再開時に水面と歩行経路を同時に復元する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs": "e373806d86e25b750f67401d680a49bde84dbf8ea541303b8835e4abafed068f",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs": "1e3cc3aeb9d7e36ad942a95eb0568e5b7aa8c8830b1b61685a42bdf5909beb3e",
+        "Assets/MyAsset/Runtime/World/WaterLevel3D.cs": "127213dc82379bb38654609f7c40cd6fe02874b72b227f06ea02a6129d1647af",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "push-crate-3d",
+      "title": "騎士が荷箱を押して感圧床に載せる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulatePlayerStep",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PushCrate3D.cs",
+          "symbol": "PushCrate3D.Push",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PressurePlate3D.cs",
+          "symbol": "PressurePlate3D.Sample",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PushCrate3D.cs",
+          "symbol": "PushCrate3D.CountOn",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.Hold",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#701。Unity 6000.7.0f1、Linux。騎士が押す箱は壁の手前で止まり、足場、遮蔽、感圧床の重しとして使え、安全に初期位置へ戻せる。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "91e6aef32f2a7ed4f2b4a06e81f9c146cbcc92fc16c8781cf0947b770f18c551",
+        "Assets/MyAsset/Runtime/World/PassageGate3D.cs": "30fe4fe9c7c67ea92a12093711e1a3f121422d36248ae405e7e5b19ec6407774",
+        "Assets/MyAsset/Runtime/World/PressurePlate3D.cs": "066067cf456c6e7f80eadb6fa67906e6fa764caa237639543a821ab3311f5309",
+        "Assets/MyAsset/Runtime/World/PushCrate3D.cs": "1b2d48debb23e68b4aca6ccc0735c6dceae967c5da45718f7fdd38f33ed5cd7f",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionMechanisms3D",
+    "path": {
+      "key": "timed-passage-3d",
+      "title": "時限開通の期限と戸口の空きを調べる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs",
+          "symbol": "DockMechanismSample3D.Gate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.OpenTemporarily",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/MechanismActors3D.cs",
+          "symbol": "MechanismActors3D.Occupied",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.PartyCrossing",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PassageGate3D.cs",
+          "symbol": "PassageGate3D.SetOpen",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs"
+      ],
+      "notes": "#702。Unity 6000.7.0f1、Linux。時限門は指定した期限まで開き、戸口の全員が抜けてから閉じ、再操作やポーズで古い期限が残らない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs": "e373806d86e25b750f67401d680a49bde84dbf8ea541303b8835e4abafed068f",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/MyAsset/Runtime/World/MechanismActors3D.cs": "fbb46914bcf1945a0483d822dfe75304ce6b37a87364c87d7b9868e9d1be2a9e",
+        "Assets/MyAsset/Runtime/World/PassageGate3D.cs": "30fe4fe9c7c67ea92a12093711e1a3f121422d36248ae405e7e5b19ec6407774",
+        "Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs": "09e7b77ea1eb695270aacdf02d658bb59a75c0b062024dc7458c7975735bde7e",
+        "Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs": "8b076b9dadd6158e4a07af6f4b9378bf070fe00618e96a3a5e2b75d9b4769faf",
+        "Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs": "4a73949ce2fe69cd5e28561e64159f4932481d431557fbcdd685b496e64e47ed"
+      }
+    }
   }
 ]

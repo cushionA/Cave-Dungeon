@@ -109,6 +109,7 @@ namespace Game.Runtime
         [SerializeField, Min(0f), Tooltip("遠く離れた同行者を騎士の足場に戻す距離。0なら自動合流しない。")]
         private float regroupDistance;
         private CoopWarpLanding3D _regroupLanding;
+        private ActorRef _regroupLeader;
         [SerializeField, Min(k_MinFollowDistance)] private float followDistance = 2.2f;
         [SerializeField, Tooltip("通常召喚が迂回に使う同じ区画の床上の点。空なら従来の直進追従を使う。")]
         private Transform[] followWaypoints = Array.Empty<Transform>();
@@ -130,18 +131,28 @@ namespace Game.Runtime
 
         private void Awake() => _sister = GetComponent<CharacterActor3D>();
 
+        internal void RequestRegroup(CharacterActor3D knight)
+        {
+            if (knight != explorationLeader || !IsExplorationLeaderAvailable()) { return; }
+            if (_normal != null) { ClearExplorationOrder(_normal); }
+            _regroupLeader = knight.Actor;
+        }
+
         private void FixedUpdate()
         {
             _orderObservationTick++;
             _drivingExploration = true;
             try
             {
-                if (regroupDistance > 0f && !_changing && IsExplorationLeaderAvailable() && explorationLeader.Motor.IsGrounded)
+                bool force = _regroupLeader.IsValid && explorationLeader != null && _regroupLeader == explorationLeader.Actor;
+                if (!force) { _regroupLeader = default; }
+                if ((force || regroupDistance > 0f) && !_changing && IsExplorationLeaderAvailable() && explorationLeader.Motor.IsGrounded)
                 {
-                    RegroupIfSeparated(_sister);
+                    _regroupLeader = default;
+                    RegroupIfSeparated(_sister, force);
                     if (_normal != null)
                     {
-                        foreach (SummonUnit unit in _normal.units) { RegroupIfSeparated(unit.actor); }
+                        foreach (SummonUnit unit in _normal.units) { RegroupIfSeparated(unit.actor, force); }
                     }
                 }
                 DriveExploration();
@@ -153,12 +164,13 @@ namespace Game.Runtime
             }
         }
 
-        private void RegroupIfSeparated(CharacterActor3D actor)
+        private void RegroupIfSeparated(CharacterActor3D actor, bool force)
         {
             if (!IsLive(actor) || !actor.Body.enabled) { return; }
             Vector3 gap = explorationLeader.Motor.FeetPosition - actor.Motor.FeetPosition;
             // 直前の床が解放されて落下した場合も、騎士と同じ床に安全に立てるまで待つ。
-            if (gap.sqrMagnitude <= regroupDistance * regroupDistance && (actor.Motor.IsGrounded || gap.y <= 3f)) { return; }
+            if (force && (IsInEncounter(actor) || (actor.Motor.IsGrounded && gap.sqrMagnitude < 4f))) { return; }
+            if (!force && gap.sqrMagnitude <= regroupDistance * regroupDistance && (actor.Motor.IsGrounded || gap.y <= 3f)) { return; }
             _regroupLanding ??= new CoopWarpLanding3D();
             if (_regroupLanding.TryFindFollowerLanding(actor, explorationLeader, out Pose landing))
             {
@@ -277,6 +289,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            _regroupLeader = default;
             ObserveSaves(null);
             DismissAll();
             ClearParkedVisuals();
@@ -294,6 +307,7 @@ namespace Game.Runtime
         private void OnSlotLoaded(int slot)
         {
             if (!ReferenceEquals(_saves, GameManager.Saves)) { return; }
+            _regroupLeader = default;
             _revision++;
             bool previous = _changing;
             _changing = true;

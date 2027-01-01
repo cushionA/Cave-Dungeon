@@ -54,6 +54,8 @@ namespace Game.Runtime
         private CharacterController _controller;
         private CharacterActor3D _statusOwner;
         private GroundContact _groundFromMove;
+        private PushCrate3D _pushedCrate;
+        private Vector3 _pushNormal;
         private List<ActorRef> _actorsTouchedByMove;
         private ActorRef _contactOwner;
         private float _verticalSpeed;
@@ -75,6 +77,7 @@ namespace Game.Runtime
             _controller.center - Vector3.up * (_controller.height * 0.5f));
         public Vector3 Facing => transform.forward;
         internal LayerMask GroundLayers => groundLayers;
+        internal Ladder3D Ladder { get; set; }
         internal bool HasPendingPlayerJump => _playerJump.Instance != 0;
         internal float MoveSpeed => ResolveMoveSpeed(moveSpeed, ReadMovementStatus());
         internal float Gravity => gravity;
@@ -117,6 +120,7 @@ namespace Game.Runtime
 
         internal void ResetMotion()
         {
+            Ladder = null;
             CancelAerialAttack();
             _aerialLightOwner = default;
             Ground = default;
@@ -186,6 +190,11 @@ namespace Game.Runtime
                 if (_actorsTouchedByMove.Count == 0) { _contactOwner = _statusOwner.Actor; }
                 if (!_actorsTouchedByMove.Contains(actor)) { _actorsTouchedByMove.Add(actor); }
             }
+            if (Mathf.Abs(hit.normal.y) < .1f && PushCrate3D.TryGet(hit.collider, out PushCrate3D crate))
+            {
+                _pushedCrate = crate;
+                _pushNormal = hit.normal;
+            }
             if ((groundLayers.value & (1 << hit.gameObject.layer)) == 0) { return; }
             if (hit.normal.y < _minimumGroundNormalY) { return; }
 
@@ -247,7 +256,7 @@ namespace Game.Runtime
             bool sprintHeld = false, bool keepFacing = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulateMarker.Auto();
-            if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
+            if (Ladder != null || !isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
                 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
             {
                 return false;
@@ -371,6 +380,7 @@ namespace Game.Runtime
                 : CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime, gravityScale);
             Vector3 displacement = planarDisplacement + Vector3.up * verticalDistance;
             _groundFromMove = default;
+            _pushedCrate = null;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 
             Vector3 previousPosition = transform.position;
@@ -378,6 +388,10 @@ namespace Game.Runtime
             Collisions = _controller.Move(displacement);
             Velocity = (transform.position - previousPosition) / deltaTime;
             Ground = verticalDistance <= 0f && (Collisions & CollisionFlags.Below) != 0 ? _groundFromMove : default;
+            if (_pushedCrate != null && player != null && supported && IsGrounded && !knockback && !traversalOverride)
+            {
+                _pushedCrate.Push(player, planarDisplacement, _pushNormal, deltaTime);
+            }
             // 衝突コールバック中は Transform が移動前を指す。Move が確定した足元・支持床を報告する。
             if (_actorsTouchedByMove is { Count: > 0 } && _statusOwner != null && _statusOwner.Actor == _contactOwner)
             {

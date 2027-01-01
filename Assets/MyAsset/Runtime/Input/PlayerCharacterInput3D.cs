@@ -141,6 +141,7 @@ namespace Game.Runtime
             StopInputTrace();
             if (_motor != null)
             {
+                if (_motor.Ladder != null) { _motor.Ladder.Cancel(); }
                 _motor.CancelAerialAttack();
                 _motor.FinishPlayerJump();
             }
@@ -268,6 +269,7 @@ namespace Game.Runtime
         {
             if (_playerInput.currentActionMap != context.action.actionMap
                 || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive))) { return; }
+            if (_motor.Ladder != null) { _motor.Ladder.Cancel(); return; }
             if (_actor == null || !IsSprintHeld() || !_motor.HasRunUp(_actor.Actor)) { return; }
             _jumpPending = true;
             _jumpOwner = _actor != null ? _actor.Actor : default;
@@ -550,6 +552,16 @@ namespace Game.Runtime
             }
         }
 
+        private double _resumeMovement;
+
+        internal void RegroupAfterTraversal()
+        {
+            ClearInput();
+            // 長押しのまま崖を踏み越えた場合、一歩目に猶予を置いてから入力を読み直す。
+            _resumeMovement = Time.fixedTimeAsDouble + .2d;
+            if (explorationOrders != null) { explorationOrders.RequestRegroup(_actor); }
+        }
+
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
@@ -734,6 +746,13 @@ namespace Game.Runtime
                 return;
             }
 
+            if (_motor.Ladder != null)
+            {
+                if (_playerInput.currentActionMap != _gameplayMap) { _motor.Ladder.Cancel(); }
+                ClearInput();
+                return;
+            }
+
             if (ConsumeInteraction())
             {
                 _heldGripOwner = _pendingGripSwitchOwner = default;
@@ -810,7 +829,15 @@ namespace Game.Runtime
             if (_move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
             {
                 if (movementBlocked) { TurnAttackWindup(actionsRuntime, previousWindup); }
-                else { moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera); }
+                else if (Time.fixedTimeAsDouble >= _resumeMovement)
+                {
+                    if (_resumeMovement > 0d)
+                    {
+                        _resumeMovement = 0d;
+                        _moveInput = _move.ReadValue<Vector2>();
+                    }
+                    moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera);
+                }
             }
 
             if (_jumpPending && (_jump == null || !_jump.enabled || _playerInput.currentActionMap != _gameplayMap

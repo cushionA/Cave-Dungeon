@@ -111,6 +111,18 @@ namespace Game.Runtime
             pose = default;
             PhysicsScene world = area.GetPhysicsScene();
             if (!TryLimitOffset(world, knight, origin, offset, minimum, out Vector3 feet)) { return false; }
+            Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(-offset, Vector3.up));
+            return TryStandAt(knight, area, feet, facing, out pose, out _);
+        }
+
+        internal bool TryStandAt(CharacterActor3D knight, Scene area, Vector3 feet, Quaternion facing,
+            out Pose pose, out Collider floor)
+        {
+            pose = default;
+            floor = null;
+            PhysicsScene world = area.GetPhysicsScene();
+            if (!LevelStreamingController.CanUseExpeditionScene(knight.gameObject.scene, area)
+                || world != knight.gameObject.scene.GetPhysicsScene()) { return false; }
             float tolerance = Mathf.Max(0.22f, knight.Body.stepOffset + knight.Body.skinWidth);
             if (!TryFloor(world, area, knight, feet, tolerance, out RaycastHit support)) { return false; }
 
@@ -121,7 +133,7 @@ namespace Game.Runtime
                 || !HasFooting(world, area, knight, support, Vector3.forward * footprint)
                 || !HasFooting(world, area, knight, support, Vector3.back * footprint)) { return false; }
 
-            Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(-offset, Vector3.up));
+            floor = support.collider;
             return CharacterStandingPose3D.TryPlace(knight, support, facing,
                 Physics.AllLayers, _overlaps, out pose);
         }

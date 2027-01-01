@@ -24,6 +24,8 @@ namespace Game.Runtime
             internal string id;
             [SerializeField] internal Transform pose;
             [SerializeField] internal CharacterActor3D prefab;
+            [SerializeField, Tooltip("同じ区画の進入判定。未指定なら距離だけで出現を許可する。")]
+            internal AreaEntry3D entry;
             [SerializeField, Min(0.1f)] internal float activateRange = 16f;
             [SerializeField] internal EnemyRespawnPolicy respawn;
             [NonSerialized] internal string defeatFlag;
@@ -130,6 +132,7 @@ namespace Game.Runtime
             {
                 if (point == null || string.IsNullOrWhiteSpace(point.id) || point.pose == null
                     || point.pose.gameObject.scene != _scene || !CanClone(point.prefab) || !point.prefab.enabled
+                    || (point.entry != null && point.entry.gameObject.scene != _scene)
                     || point.prefab.Definition == null || point.prefab.Definition.belong != CharacterBelong.Enemy
                     || point.respawn is not (EnemyRespawnPolicy.OnRest or EnemyRespawnPolicy.Never)
                     || !float.IsFinite(point.activateRange * point.activateRange) || point.activateRange <= 0f
@@ -183,6 +186,7 @@ namespace Game.Runtime
                 if (!isActiveAndEnabled || _world != world || _active.Count >= maxAlive
                     || GameManager.Data.Count >= GameManager.Data.MaxCapacity) { break; }
                 if (point.active == null && point.pose != null && !IsDefeated(point)
+                    && (point.entry == null || point.entry.HasEntered)
                     && (position - point.pose.position).sqrMagnitude <= point.activateRange * point.activateRange)
                 {
                     Spawn(point, player);
