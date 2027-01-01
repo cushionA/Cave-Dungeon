@@ -255,7 +255,9 @@ namespace Game.Runtime
             {
                 if (_rows[i].species.SpeciesId != _unlocked[i].SpeciesId
                     || _rows[i].species.DisplayName != _unlocked[i].DisplayName
-                    || _rows[i].species.CostPerUnit != _unlocked[i].CostPerUnit)
+                    || _rows[i].species.CostPerUnit != _unlocked[i].CostPerUnit
+                    || _rows[i].species.Role != _unlocked[i].Role
+                    || _rows[i].species.RoleSummary != _unlocked[i].RoleSummary)
                 {
                     return false;
                 }
@@ -272,15 +274,40 @@ namespace Game.Runtime
                 SpeciesRow row = new SpeciesRow { species = species, quantity = FindCount(source, species.SpeciesId) };
                 VisualElement item = new VisualElement { name = "expedition-species-row" };
                 item.AddToClassList("expedition-squad__row");
+
+                VisualElement info = new VisualElement();
+                info.AddToClassList("expedition-squad__info");
+                VisualElement header = new VisualElement();
+                header.AddToClassList("expedition-squad__row-header");
                 Label speciesName = new Label(species.DisplayName) { name = "expedition-species-name" };
                 speciesName.AddToClassList("expedition-squad__name");
+                header.Add(speciesName);
+
+                string roleLabel = species.RoleLabel;
+                if (!string.IsNullOrEmpty(roleLabel))
+                {
+                    Label roleBadge = new Label(roleLabel) { name = "expedition-species-role" };
+                    roleBadge.AddToClassList("expedition-squad__role");
+                    header.Add(roleBadge);
+                }
+
+                info.Add(header);
+
+                string roleSummary = species.RoleSummary;
+                if (!string.IsNullOrEmpty(roleSummary))
+                {
+                    Label summaryLabel = new Label(roleSummary) { name = "expedition-species-summary" };
+                    summaryLabel.AddToClassList("expedition-squad__summary");
+                    info.Add(summaryLabel);
+                }
+
                 Label unitCost = new Label($"単価 {species.CostPerUnit}") { name = "expedition-unit-cost" };
                 unitCost.AddToClassList("expedition-squad__unit-cost");
                 row.quantityLabel = new Label { name = "expedition-quantity" };
                 row.quantityLabel.AddToClassList("expedition-squad__quantity");
                 row.decrease = CreateAdjustButton("expedition-decrease", "−", "減らす", () => ChangeQuantity(row, -1));
                 row.increase = CreateAdjustButton("expedition-increase", "+", "増やす", () => ChangeQuantity(row, 1));
-                item.Add(speciesName);
+                item.Add(info);
                 item.Add(unitCost);
                 item.Add(row.decrease);
                 item.Add(row.quantityLabel);

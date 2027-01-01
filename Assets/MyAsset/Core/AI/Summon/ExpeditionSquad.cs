@@ -7,9 +7,40 @@ using UnityEngine;
 
 namespace Game.Core
 {
+    /// <summary>本編の召喚魔物を区別する役割（ロール）軸。エリア追加に合わせて拡張する基準とする。</summary>
+    public enum SummonRole
+    {
+        Unspecified = 0,
+        Vanguard = 1,
+        Marksman = 2,
+        Disruptor = 3,
+        Exploration = 4,
+        Apex = 5
+    }
+
     /// <summary>通常探索で呼べる種と一体のコストから、出発前の編成を確定する。</summary>
     public sealed class ExpeditionSquad : ISaveableWithMissingEntry, ISaveableWithOwnedSnapshot
     {
+        /// <summary>編成画面に表示する役割ラベルを返す。未指定または定義外は空文字を返す。</summary>
+        public static string FormatRole(SummonRole role)
+        {
+            switch (role)
+            {
+                case SummonRole.Vanguard:
+                    return "盾・足止め";
+                case SummonRole.Marksman:
+                    return "遠距離・対高台";
+                case SummonRole.Disruptor:
+                    return "崩し・状態異常";
+                case SummonRole.Exploration:
+                    return "探索・ギミック";
+                case SummonRole.Apex:
+                    return "切り札";
+                default:
+                    return string.Empty;
+            }
+        }
+
         [Serializable]
         public struct Species
         {
@@ -18,16 +49,36 @@ namespace Game.Core
             [Min(1)]
             [SerializeField] private int costPerUnit;
             [SerializeField] private string displayName;
+            [Tooltip("編成画面に表示する役割（ロール）区分")]
+            [SerializeField] private SummonRole role;
+            [Tooltip("得意な地形や敵構成を短く示す補足文")]
+            [SerializeField] private string roleSummary;
 
             public string SpeciesId => speciesId;
             public int CostPerUnit => costPerUnit;
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? speciesId : displayName;
+            public SummonRole Role => role;
+            public string RoleLabel => FormatRole(role);
+            public string RoleSummary => string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
 
-            public Species(string speciesId, int costPerUnit, string displayName = null)
+            public Species(
+                string speciesId,
+                int costPerUnit,
+                string displayName = null,
+                SummonRole role = SummonRole.Unspecified,
+                string roleSummary = null)
             {
                 this.speciesId = speciesId;
                 this.costPerUnit = costPerUnit;
                 this.displayName = displayName;
+                this.role = role;
+                this.roleSummary = string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
+            }
+
+            internal Species Normalize()
+            {
+                roleSummary = string.IsNullOrWhiteSpace(roleSummary) ? string.Empty : roleSummary.Trim();
+                return this;
             }
         }
 
@@ -85,7 +136,7 @@ namespace Game.Core
                 {
                     throw new ArgumentException("Each squad species needs a unique ID and a positive cost.", nameof(species));
                 }
-                _species[index] = entry;
+                _species[index] = entry.Normalize();
             }
         }
 
