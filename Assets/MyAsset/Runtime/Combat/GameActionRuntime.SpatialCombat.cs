@@ -65,6 +65,10 @@ namespace Game.Runtime
 
         /// <summary>長押し中に選んだ世代付きの順序を、この攻撃の要求へコピーする。</summary>
         public bool Execute3D(CharacterActor3D owner, AttackInfo definition, IReadOnlyList<ActorRef> targets, out long instanceId)
+            => ExecuteMarked3D(owner, definition, targets, out instanceId, null);
+
+        private bool ExecuteMarked3D(CharacterActor3D owner, AttackInfo definition, IReadOnlyList<ActorRef> targets,
+            out long instanceId, AttackEquipmentSource? techniqueHand)
         {
             instanceId = 0;
             if (targets == null) { return false; }
@@ -73,21 +77,21 @@ namespace Game.Runtime
             {
                 selected.TryAdd(targets[i]);
             }
-            return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId);
+            return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId, techniqueHand: techniqueHand);
         }
 
         private (ActorRef actor, int definition, Vector3? point)? _startingAim;
 
         internal bool ExecuteAimed3D(CharacterActor3D owner, AttackInfo attack, Vector3? point,
-            IReadOnlyList<ActorRef> marks, out long instance)
+            IReadOnlyList<ActorRef> marks, out long instance, AttackEquipmentSource? techniqueHand)
         {
             instance = 0;
             if (_startingAim.HasValue) { return false; }
             _startingAim = (owner.Actor, _catalog.Register(attack, owner.Actor), point);
             try
             {
-                return point.HasValue ? Execute3D(owner, attack, default, default, out instance)
-                    : Execute3D(owner, attack, marks, out instance);
+                return point.HasValue ? Execute3D(owner, attack, default, default, out instance, techniqueHand: techniqueHand)
+                    : ExecuteMarked3D(owner, attack, marks, out instance, techniqueHand);
             }
             finally { _startingAim = null; }
         }

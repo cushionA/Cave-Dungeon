@@ -583,6 +583,13 @@ namespace Game.Runtime
                 && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
                 && action == _attack && attack == _combatLoadout.ResolveGuardAttack();
 
+        private AttackEquipmentSource? TechniqueHand(InputAction action, AttackInfo attack)
+        {
+            if (action != _weaponSkill) { return null; }
+            return attack.equipmentSource == AttackEquipmentSource.Shield
+                ? AttackEquipmentSource.Shield : AttackEquipmentSource.Weapon;
+        }
+
         private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
             ButtonControl button, bool released, bool requiresGuard, bool followUp = false, bool stanceBranch = false,
             (ButtonControl Button, bool Released) heavyFollow = default)
@@ -597,11 +604,7 @@ namespace Game.Runtime
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
             bool isLightOpener = action == _attack && !requiresGuard;
-            AttackEquipmentSource? techniqueHand = null;
-            if (action == _weaponSkill)
-            {
-                techniqueHand = attack.equipmentSource == AttackEquipmentSource.Shield ? AttackEquipmentSource.Shield : AttackEquipmentSource.Weapon;
-            }
+            AttackEquipmentSource? techniqueHand = TechniqueHand(action, attack);
             if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, isLightOpener, techniqueHand)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackInputAttack(runtime, instance);
@@ -747,10 +750,16 @@ namespace Game.Runtime
                     {
                         if ((!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
                             && (_multiLockAction != _heavyAttack || ResolveHeavy() == _multiLockDefinition)
+                            && (_multiLockAction != _weaponSkill || ResolveTechnique(actor) == _multiLockDefinition)
                             && actionsRuntime.ExecuteAimed3D(_actor, _multiLockDefinition, _confirmedAim,
-                                _multiLockTargets, out long cast))
+                                _multiLockTargets, out long cast, TechniqueHand(_multiLockAction, _multiLockDefinition)))
                         {
                             TrackInputAttack(actionsRuntime, cast);
+                            if (_multiLockAction == _weaponSkill)
+                            {
+                                _techniqueExecution = actionsRuntime.Execution;
+                                _techniqueInstance = cast;
+                            }
                         }
                     }
                     else if (actor == immediateOwner && (!requiresGuard || MatchesGuardAction(actor, immediateAction, immediateAttack)))
