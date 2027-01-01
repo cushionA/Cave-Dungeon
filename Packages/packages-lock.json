@@ -28,7 +28,7 @@
       "hash": "2e993ff18f28c931602a07292df0b0804eebef99"
     },
     "com.github-glitchenzo.nugetforunity": {
-      "version": "https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity",
+      "version": "https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity#c2af83c9d4f8cdaada9d4a0e94de2f195d8e1d01",
       "depth": 0,
       "source": "git",
       "dependencies": {},

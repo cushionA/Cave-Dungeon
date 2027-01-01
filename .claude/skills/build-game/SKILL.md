@@ -31,6 +31,10 @@ argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
 
 4. 終了コードを確認する。成功時に `--report` へ出力するJSONで、対象プラットフォーム、シーン順、暁鐘遠征の指定（`longExpedition`）、Development設定、ビルド総バイト数、同梱音声・Resourcesを確認できる。
 
+## PC の IL2CPP を試す
+
+`StandaloneLinux64` と `StandaloneWindows64` は上記コマンドに `--il2cpp` を加えると、ビルド用コピーだけで IL2CPP と Managed Stripping Level の Minimal を指定する。省略時はプロジェクト設定に従う。Linux では固定版 Editor の Linux Build Support (IL2CPP) と対応する SDK・ツールチェーンを先に導入する。出力 JSON の `scriptingBackend` と `managedStrippingLevel` を確認する。ビルド成功後もタイトル、戦闘、保存と再開、Addressables、会話とクエストは Player で確認する。
+
 ## プラットフォームと出力
 
 | プラットフォーム | `--target` | `--output` の指定例 |

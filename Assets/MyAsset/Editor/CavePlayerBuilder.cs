@@ -20,6 +20,7 @@ public static class CavePlayerBuilder
         public string output = "";
         public bool development = false;
         public bool longExpedition = false;
+        public bool il2cpp = false;
         public string[] forbidden = Array.Empty<string>();
         public string report = "";
     }
@@ -31,6 +32,8 @@ public static class CavePlayerBuilder
         public string[] scenes;
         public bool development;
         public bool longExpedition;
+        public string scriptingBackend;
+        public string managedStrippingLevel;
         public ulong bytes;
         public string[] audioClips;
         public string[] resources;
@@ -73,6 +76,16 @@ public static class CavePlayerBuilder
         {
             EditorUserBuildSettings.buildAppBundle = string.Equals(Path.GetExtension(request.output), ".aab", StringComparison.OrdinalIgnoreCase);
         }
+        var platform = NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target));
+        if (request.il2cpp)
+        {
+            if (target != BuildTarget.StandaloneLinux64 && target != BuildTarget.StandaloneWindows64)
+                throw new BuildFailedException("IL2CPP override requires a desktop target.");
+            PlayerSettings.SetScriptingBackend(platform, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetManagedStrippingLevel(platform, ManagedStrippingLevel.Minimal);
+            if (PlayerSettings.GetScriptingBackend(platform) != ScriptingImplementation.IL2CPP)
+                throw new BuildFailedException("The requested IL2CPP backend is unavailable.");
+        }
         BuildReport build = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             target = target, scenes = scenes, locationPathName = request.output,
@@ -92,6 +105,8 @@ public static class CavePlayerBuilder
             {
                 target = target.ToString(), scenes = scenes, development = request.development, bytes = build.summary.totalSize,
                 longExpedition = request.longExpedition,
+                scriptingBackend = PlayerSettings.GetScriptingBackend(platform).ToString(),
+                managedStrippingLevel = PlayerSettings.GetManagedStrippingLevel(platform).ToString(),
                 audioClips = packed.Where(asset => asset.type == typeof(AudioClip)).Select(asset => asset.sourceAssetPath)
                     .Distinct().OrderBy(asset => asset, StringComparer.Ordinal).ToArray(),
                 resources = packed.Select(asset => asset.sourceAssetPath).Where(asset => asset != null && asset.Contains("/Resources/"))
