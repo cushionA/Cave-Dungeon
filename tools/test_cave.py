@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import cave
+from combat_trace import summarize
 
 
 class CommandTests(unittest.TestCase):
@@ -56,3 +57,63 @@ class CommandTests(unittest.TestCase):
         self.assertEqual("tools/asset_inventory.py", run.call_args.args[0][-1])
         cave.main(["inventory", "--write"])
         self.assertEqual(["tools/asset_inventory.py", "--write"], run.call_args.args[0][-2:])
+
+    @patch("cave.subprocess.run")
+    def test_trace_and_regression_require_explicit_invocation(self, run):
+        run.return_value = subprocess.CompletedProcess([], 0, "", "")
+        for name, script in (("trace", "combat_trace.py"), ("regression", "asset_regression.py")):
+            self.assertNotIn(name, cave.COMMANDS)
+            self.assertEqual(0, cave.main([name, "sample", "--json"]))
+            self.assertEqual(["tools/" + script, "sample", "--json"], run.call_args.args[0][-3:])
+
+
+class TraceSummaryTests(unittest.TestCase):
+    def test_observed_requests_and_attack_outcomes_have_separate_denominators(self):
+        data = dict(session="test", scenario="drill", dropped=0, rows=[])
+        def event(request, kind, **fields):
+            data["rows"].append(dict(kind=kind, request=request, generation=1, **fields))
+        for i in range(1, 7):
+            event(i, "Input", reason="Dodge" if i == 2 else "Attack", realtime=10.)
+        event(1, "Rejected", reason="Stamina")
+        event(2, "Discarded", reason="Expired")
+        event(3, "Started", instance=10, realtime=10.01)
+        event(3, "Interrupted", instance=10, reason="Flinch")
+        for i in (4, 5):
+            event(i, "Started", instance=i, realtime=10.02)
+            event(i, "PhaseChanged", instance=i, phase="Active")
+        event(4, "Derived", instance=100, parent=4)
+        for target in (8, 9):
+            event(4, "Damage", instance=100, target=target, targetGeneration=1, hpLost=2)
+            event(4, "Damage", instance=100, target=target, targetGeneration=1, hpLost=5)
+        event(5, "Damage", instance=5, target=9, targetGeneration=1, guard="Guarded", hpLost=0, mpLost=1)
+        event(6, "Marker", reason="one")
+        r = summarize(data)
+        self.assertEqual("3/6", r["started"])
+        self.assertEqual("2/3", r["contact"])
+        self.assertEqual("1/3", r["hpLoss"])
+        self.assertEqual("2/2", r["activeContact"])
+        self.assertEqual([3], r["interruptedBeforeActive"])
+        self.assertEqual([5], r["guarded"])
+        self.assertEqual([5], r["mpOnly"])
+        self.assertEqual([6], r["unresolved"])
+        self.assertEqual([2], r["discarded"]["Expired"])
+        self.assertEqual([1], r["rejected"]["Stamina"])
+        self.assertEqual(20, r["latencyMs"]["median"])
+        self.assertEqual("one", r["markers"][0]["reason"])
+
+    def test_missing_prefix_cannot_be_a_success_rate(self):
+        data = dict(session="test", scenario="drill", dropped=2, rows=[dict(request=1, kind="Started")])
+        r = summarize(data)
+        self.assertIsNone(r["started"])
+        self.assertEqual(2, r["dropped"])
+        self.assertEqual([1], r["missingInputs"])
+
+    def test_two_links_to_one_input_do_not_count_as_two_starts(self):
+        data = dict(session="test", scenario="late-dodge", dropped=0, rows=[
+            dict(kind="Input", reason="Dodge", request=1),
+            dict(kind="Started", request=1, instance=1),
+            dict(kind="Started", request=1, instance=2)])
+        result = summarize(data)
+        self.assertEqual("1/1", result["started"])
+        self.assertIsNone(result["contact"])
+        self.assertIsNone(result["latencyMs"])

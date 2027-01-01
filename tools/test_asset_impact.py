@@ -141,3 +141,71 @@ class AssetImpactTests(unittest.TestCase):
         child = dict(id="texture", status="pending", target=dict(file=self.row["placeholder"]))
         info = report(self.index(), [self.row, child], self.row)
         self.assertEqual(["texture"], info["dependentIds"])
+
+    def regression_data(self):
+        design = self.root / "designs"
+        design.mkdir()
+        (design / "asset-manifest.json").write_text(json.dumps([dict(self.row, feature="Sword")]))
+        tests = self.root / "Assets/Tests/PlayMode/Swings.Failure.cs"
+        tests.parent.mkdir(parents=True)
+        tests.write_text("namespace Game.Tests { // class Fake {}\n"
+                         "public partial class Combat { [UnityTest] public IEnumerator Hit() {} } }")
+        path = dict(key="attack", steps=[dict(file="Assets/Forest.unity")],
+                    tests=["Assets/Tests/PlayMode/Swings.Failure.cs"],
+                    verification_hashes={"Assets/Move.asset": "old"})
+        (design / "call-paths.json").write_text(json.dumps([dict(feature="Sword", path=path)]))
+        (self.root / "ProjectSettings").mkdir()
+        (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
+        return tests
+
+    def test_regression_reports_importer_cycles_shared_uses_and_real_fixture(self):
+        self.regression_data()
+        self.put("Assets/Shared.unity", "f", self.ref("c"))
+        self.put("Assets/Texture.png", "1", "")
+        with Path(str(self.clip) + ".meta").open("a") as stream:
+            stream.write(self.ref("1"))
+        import asset_regression as regression
+        result = regression.select(self.index(), ["Assets/Texture.png.meta"], self.root)
+        self.assertEqual("Game.Tests.Combat", result["filters"]["PlayMode"])
+        self.assertFalse(result["directFilters"])
+        direct = regression.select(self.index(), ["Assets/PLACEHOLDER_Swing.anim"], self.root)
+        self.assertEqual("Game.Tests.Combat", direct["directFilters"]["PlayMode"])
+        self.assertEqual(["Assets/Forest.unity", "Assets/Shared.unity"], result["scenes"])
+        self.assertIn("Assets/PLACEHOLDER_Swing.anim.meta", str(result["reasons"]))
+        self.assertIn("Assets/Forest.unity", str(result["reasons"]))
+        self.assertIn("検証", str(result["review"]))
+        self.assertIn("未登録", str(result["review"]))
+
+    def test_regression_old_reference_and_deleted_test_do_not_become_pass(self):
+        import subprocess
+        tests = self.regression_data()
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root).decode().strip()
+        git("init", "-q")
+        git("add", ".")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "before")
+        self.clip.rename(self.clip.with_name("Moved.anim"))
+        Path(str(self.clip) + ".meta").rename(self.clip.with_name("Moved.anim.meta"))
+        self.motion.unlink()
+        tests.unlink()
+        git("add", "-A")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "after")
+        import asset_regression as regression
+        before, after = regression.compare(self.root, "HEAD~", "HEAD")
+        self.assertEqual(git("rev-parse", "HEAD~"), before["commit"])
+        self.assertIn("Assets/Forest.unity", before["scenes"])
+        self.assertIn("Assets/Moved.anim", after["changes"])
+        self.assertNotIn("Game.Tests.Combat", str(before["filters"]))
+        self.assertIn("Swings.Failure.cs", str(before["review"]))
+
+    def test_regression_address_and_results_are_separate_from_selection(self):
+        self.regression_data()
+        import asset_regression as regression
+        result = regression.select(self.index(), ["Assets/AddressableAssetsData/AssetGroups/Battle.asset"], self.root)
+        self.assertIn("motion/swing", str(result["reasons"]))
+        self.assertIn("動的", str(result["review"]))
+        xml = self.root / "result.xml"
+        xml.write_text('<test-run><test-case classname="Game.Tests.Combat" result="Failed"/>'
+                       '<test-case classname="Game.Tests.Other" result="Passed"/></test-run>')
+        self.assertEqual({"Game.Tests.Combat": {"Failed": 1}}, regression.results([result], [xml]))
+        self.assertEqual({"Game.Tests.Combat": {}}, regression.results([result], []))
