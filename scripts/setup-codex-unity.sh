@@ -175,7 +175,6 @@ required = {
     'Odin Inspector attributes': has_sirenix_assembly('Sirenix.OdinInspector.Attributes.dll'),
     'Odin Inspector Editor': has_sirenix_assembly('Sirenix.OdinInspector.Editor.dll'),
     'Odin Validator Editor': has_sirenix_assembly('Sirenix.OdinValidator.Editor.dll'),
-    'MasterAudio': (root / 'Assets/Plugins/DarkTonic/MasterAudio/Scripts/Singleton/MasterAudio.cs').is_file(),
     'Pixel Crushers Common': (root / 'Assets/Plugins/Pixel Crushers/Common/Scripts/Message System/MessageSystem.cs').is_file(),
     'Dialogue System': (root / 'Assets/Plugins/Pixel Crushers/Dialogue System/Scripts/Manager/DialogueManager.cs').is_file(),
     'Quest Machine': (root / 'Assets/Plugins/Pixel Crushers/Quest Machine/Scripts/Quest Machine/QuestMachine.cs').is_file(),
