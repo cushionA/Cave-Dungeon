@@ -30,10 +30,7 @@ namespace Game.Runtime
             }
             binding.EnsureInitialized();
             binding.channel = category;
-            if (mixerGroup != null)
-            {
-                binding.SetOutputMixerGroup(mixerGroup);
-            }
+            binding.SetOutputMixerGroup(mixerGroup != null ? mixerGroup : binding.outputMixerGroup);
             if (binding.isActiveAndEnabled) { binding.ApplyVolume(); }
             return binding;
         }
@@ -56,9 +53,14 @@ namespace Game.Runtime
         {
             EnsureInitialized();
             outputMixerGroup = mixerGroup;
+            ApplyOutput();
+        }
+
+        private void ApplyOutput()
+        {
             if (_source != null)
             {
-                _source.outputAudioMixerGroup = mixerGroup;
+                _source.outputAudioMixerGroup = outputMixerGroup != null ? outputMixerGroup : ExpeditionAudioRouting.Resolve(channel);
             }
         }
 
@@ -70,9 +72,9 @@ namespace Game.Runtime
             _source = GetComponent<AudioSource>();
             // 制作時の音量を一度だけ記録する。フェードを追加するときも ApplyVolume で倍率を掛け、最終音量を一元管理する。
             _authoredVolume = _source != null ? _source.volume : 1f;
-            if (_source != null && outputMixerGroup != null)
+            if (_source != null && (outputMixerGroup != null || _source.outputAudioMixerGroup == null))
             {
-                _source.outputAudioMixerGroup = outputMixerGroup;
+                ApplyOutput();
             }
             _initialized = true;
         }

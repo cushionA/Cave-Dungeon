@@ -33,6 +33,10 @@ Unity の UI Builder では次の UXML を開いてレイアウトを編集す�
 
 タイトルの「設定」と遠征の「設定」タブは同じ端末設定を使う。音量を動かすと再生中の音にも反映される。SE・BGM・環境音はそれぞれ0〜100%で、100%は音源に設定した音量、0%は消音。セーブスロットを替えたりゲームを起動し直したりしても引き継ぐ。
 
+[Expedition.mixer](../../Assets/MyAsset/Data/Audio/Expedition.mixer) の Master 直下に BGM・Ambience・SE を置く。[出力先の設定](../../Assets/MyAsset/Data/Audio/ExpeditionAudioRouting.asset) を Player Settings の Preloaded Assets に登録し、起動時に 3 グループを読み込む。タイトル曲は BGM、遠征の環境音は Ambience、攻撃・危険近接警告・番人の合図は SE に送る。音源ごとの音量は基準音量 × フェード係数 × 端末のカテゴリ音量。ミキサー側は初期値 0 dB とし、スライダーの値を二重に掛けない。クロスフェードの出力先を個別指定したときはその指定を優先し、解除すると既定グループに戻る。
+
+出力設定はクリップを参照しない。戦闘 SE は `AttackInfo`・`CharacterInfo` が持つクリップ参照を維持し、同じ音源を区画をまたいで使う場合は共有バンドルにまとめる。BGM と環境音の Addressables 再生では `ExpeditionMusicAmbiencePlayer3D` が各音源の再生終了までハンドルを保持する。
+
 仮音源を差し替えるにはタイトルの Title camera、遠征の Main Camera にある Audio Source のクリップを変更する。各シーンの基準音量と、再生中に操作するチャンネルはそのまま使える。[音源フォルダ](../../Assets/MyAsset/Data/Audio)
 
 「画面・描画」ではブルーム（明るい部分の光のにじみ）とビネット（画面周辺の陰影）を個別に切り替える。「画面効果を既定に戻す」を選ぶとシーンの演出に戻る。フレームレートの「既定」はゲーム本来の表示設定を使う。デスクトップでは30・60・120 FPSの上限、無制限、ディスプレイに合わせる垂直同期を選べる。端末の性能により実際に描画できるフレーム数は変わる。

@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ad2025b67541cc6fb8d812ebdae746e, type: 3}
+  m_Name: ExpeditionAudioRouting
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionAudioRouting
+  music: {fileID: -5706005220599423329, guid: 1f1fdbfbad91a4c2cbbcc3b1e1778aa2, type: 2}
+  ambience: {fileID: -433675198614956618, guid: 1f1fdbfbad91a4c2cbbcc3b1e1778aa2, type: 2}
+  soundEffects: {fileID: -8583946323624497643, guid: 1f1fdbfbad91a4c2cbbcc3b1e1778aa2, type: 2}

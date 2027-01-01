@@ -42,6 +42,46 @@ namespace Game.Tests.EditMode
             return clip;
         }
 
+        [TestCase(ExpeditionAudioChannel.Music, "BGM")]
+        [TestCase(ExpeditionAudioChannel.Ambience, "Ambience")]
+        [TestCase(ExpeditionAudioChannel.SoundEffects, "SE")]
+        public void Bind_RoutesToExpeditionMixer(ExpeditionAudioChannel channel, string group)
+        {
+            GameObject host = new GameObject("MixerRoute");
+            _created.Add(host);
+            AudioSource source = host.AddComponent<AudioSource>();
+            ExpeditionAudioChannelSource.Bind(source, channel);
+            Assert.IsNotNull(source.outputAudioMixerGroup);
+            Assert.AreEqual(group, source.outputAudioMixerGroup.name);
+            Assert.AreEqual("Expedition", source.outputAudioMixerGroup.audioMixer.name);
+        }
+
+        [Test]
+        public void Mixer_UsesPreloadedRoutingAndRestoresDefaultsOnBothDecks()
+        {
+            ExpeditionAudioRouting routing = UnityEditor.AssetDatabase.LoadAssetAtPath<ExpeditionAudioRouting>(
+                "Assets/MyAsset/Data/Audio/ExpeditionAudioRouting.asset");
+            Assert.IsNotNull(routing);
+            CollectionAssert.Contains(UnityEditor.PlayerSettings.GetPreloadedAssets(), routing);
+            GameObject host = new GameObject("MixerDecks");
+            _created.Add(host);
+            ExpeditionMusicAmbiencePlayer3D player = host.AddComponent<ExpeditionMusicAmbiencePlayer3D>();
+            UnityEngine.Audio.AudioMixerGroup se = ExpeditionAudioRouting.Resolve(ExpeditionAudioChannel.SoundEffects);
+            Assert.IsNotNull(se);
+            Assert.AreEqual(4, se.audioMixer.FindMatchingGroups("Master").Length);
+            player.SetMixerGroups(se, se);
+            AudioSource[] sources = host.GetComponentsInChildren<AudioSource>(true);
+            Assert.AreEqual(4, sources.Length);
+            foreach (AudioSource source in sources) { Assert.AreSame(se, source.outputAudioMixerGroup); }
+            player.SetMixerGroups(null, null);
+            foreach (AudioSource source in sources)
+            {
+                ExpeditionAudioChannel channel = source.GetComponent<ExpeditionAudioChannelSource>().Channel;
+                Assert.AreEqual(channel == ExpeditionAudioChannel.Music ? "BGM" : "Ambience",
+                    source.outputAudioMixerGroup.name);
+            }
+        }
+
         [Test]
         public void PlayMusic_DuringStopFade_KeepsFadingTrackWhenStartingAnother()
         {
