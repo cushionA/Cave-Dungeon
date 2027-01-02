@@ -100,7 +100,7 @@ Section: 1 — MVP
 
 ## 3D遠征の部隊戦況・動的HUDと非レーダー通知（#684）
 
-通常探索（召喚 1〜4体）は「個体管理」、総力戦（召喚 5〜16体）は「戦線管理」として、操作体系（騎士の 3D アクション＋4 つの簡易号令）を変えずに情報の粒度だけを自動で切り替える。[戦況評価モデル](../../Assets/MyAsset/Core/AI/Summon/BattlefieldSituationModel.cs)・[戦況HUD接続](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs)・[3D演出と音響](../../Assets/MyAsset/Runtime/UI/BattlefieldPresentation3D.cs)
+通常探索（召喚 1〜4体）は「個体管理」、総力戦（召喚 5〜16体）は「戦線管理」として、操作体系（騎士の 3D アクション＋4 つの簡易号令）を変えずに情報の粒度だけを自動で切り替える。全体仕様・5 段階判定表・レイアウト遷移図・禁止アンチパターンは専用設計書 [部隊戦況視認性・動的HUD](BattlefieldVisibility.md) を参照。[戦況評価モデル](../../Assets/MyAsset/Core/AI/Summon/BattlefieldSituationModel.cs)・[戦況HUD接続](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs)・[3D演出と音響](../../Assets/MyAsset/Runtime/UI/BattlefieldPresentation3D.cs)
 
 - **ミニマップ非レーダーの原則**: ミニマップ（[地図表示](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs)）は地形・現在地・探索ピンのみに限定し、敵味方の常時レーダー表示は行わない。
 - **動的 HUD レイアウトと戦闘中固定**:
