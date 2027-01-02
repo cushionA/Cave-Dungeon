@@ -72,13 +72,14 @@ namespace Game.Runtime
                 Collider hit = _spatialOverlaps[i];
                 _spatialOverlaps[i] = null;
                 if (hit == null || !GameManager.TryGetCharacterCollider(hit, out ActorRef id)
-                    || !GameManager.Actors.IsCurrent(id) || _data.GetManaged(id.Hash) is not CharacterActor3D target
+                    || !GameManager.TryGetTargetSpatial(id, out _, out _, out ActorBody3D body)
+                    || _data.GetManaged(id.Hash) is not CharacterActor3D target
                     || !CanHit3D(target, world, profile.targetLayers, sweep.context)) { continue; }
-                Vector3 offset = target.Body.bounds.center - start;
+                Vector3 offset = body.center - start;
                 float along = Vector3.Dot(offset, forward);
                 if (along < 0f || along > distance) { continue; }
                 Vector3 origin = start + forward * along;
-                Vector3 toTarget = target.Body.bounds.center - origin;
+                Vector3 toTarget = body.center - origin;
                 if (toTarget.sqrMagnitude > 0f && world.Raycast(origin, toTarget.normalized, toTarget.magnitude,
                     profile.obstructionLayers, QueryTriggerInteraction.Ignore)) { continue; }
                 if (sweep.hits.TryRegisterHit(id, action.phaseElapsed))
