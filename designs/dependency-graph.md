@@ -180,6 +180,8 @@ DamageSystem ──► EnemySystem
 
 ### システム間通信（Section 2）
 
+この表は旧設計の接続案。現在の撃破報酬、戦術変更、連携と消滅・復帰については[イベント一覧](../docs/wiki/イベントシステム.md)を参照。
+
 | 発信 | → | 受信 | 方式 | 内容 |
 |------|---|------|------|------|
 | EnemySystem | → | CurrencySystem | C# event (OnEnemyDefeated) | 通貨ドロップ |
@@ -325,6 +327,8 @@ Game.Core/ScriptableObjects (既存拡張)
 ```
 
 ## Section 4: エンドコンテンツ
+
+以下は将来案を含む旧設計。サバイバルの撃破判定と戦術テンプレート用に記した GameEvents の通知は削除済み。現行の 3D 遠征には接続していない。
 
 ### 実装順序（レイヤー順）
 ```

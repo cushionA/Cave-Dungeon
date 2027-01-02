@@ -197,8 +197,7 @@ AIMode "通常":
 - `InputSystem.cooperationPressed` → CoopActionManager.TryActivate()（CoopAction.md参照）
 - `CoopActionManager` → CompanionController.InterruptForCoop() / ResumeFromCoop()
 - `GameManager.Events.OnCompanionStanceChanged` → StanceManager が重み調整
-- `GameManager.Events.OnCompanionVanish` → UI通知（消滅表示）
-- `GameManager.Events.OnCompanionReturn` → UI通知（復帰表示）
+- 3D では [CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) が `CompanionMpManager.OnVanish` と `OnReturn` を直接購読し、消滅時と復帰時の表示を切り替える。
 - CompanionBehaviorSetting（ScriptableObject）: 追従距離、スタンス倍率テーブル
 - CompanionMpSettings: MP回復速度、消滅倍率等
 

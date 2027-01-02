@@ -19,7 +19,7 @@ AIルールのテンプレート管理。既存 PresetManager / CompanionAIConfi
   - `SaveManager.Register(ISaveable)` — テンプレート永続化
 - 出力:
   - テンプレート適用 → `CompanionAIConfig` を仲間AIに反映
-  - `GameEvents.OnCustomRulesChanged` — テンプレート適用後にAIルール変更を通知
+  - テンプレートの適用は将来案。現行の戦術画面は `CompanionController3D.ConfirmAIConfig` を通す。
 
 ### 旧設計からの変更点
 
@@ -91,7 +91,7 @@ public class AITemplateManager : ISaveable
     /// <summary>
     /// テンプレートを仲間に適用。
     /// 適用前の CompanionAIConfig を _previousConfig に保存（Revert用）。
-    /// 適用後に GameEvents.FireCustomRulesChanged() を発火。
+    /// 適用後の通知方法は未決定。
     /// </summary>
     public void ApplyTemplate(string templateId, int companionHash);
 
@@ -147,7 +147,7 @@ public static class AITemplateSuggester
 |--------|------|------|
 | PresetManager (Section 2) | コンポジション | 既存プリセットの読み書き基盤 |
 | RuleEditorLogic (Section 2) | データ参照 | CompanionAIConfig 構造 |
-| GameEvents.OnCustomRulesChanged | R3 Observable発火 | テンプレート適用後のAI更新通知 |
+| テンプレートの適用 | 将来案 | 3D での接続は未実装 |
 | SaveManager.Register() | メソッド呼び出し | テンプレートリスト永続化 |
 
 ### 機能分解

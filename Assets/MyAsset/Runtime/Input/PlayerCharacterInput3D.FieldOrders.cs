@@ -37,10 +37,6 @@ namespace Game.Runtime
         private double _teamPressedTime;
 
         private RaycastHit[] _fieldOrderHits = new RaycastHit[16];
-#if UNITY_INCLUDE_TESTS
-        private bool _fieldOrderHoldOverride;
-        internal void SetFieldOrderHoldForTest(bool holding) => _fieldOrderHoldOverride = holding;
-#endif
 
         internal int SelectedTeam
         {
@@ -120,16 +116,8 @@ namespace Game.Runtime
         internal BroadcastAction ActiveFieldOrder => GameManager.CombatLoadout is PlayerCombatLoadoutSelection loadout
             ? loadout.GetFieldOrder(DisplayOrderSlot) : PlayerCombatLoadoutSelection.GetDefaultFieldOrder(DisplayOrderSlot);
 
-        internal bool IsHoldingFieldOrder
-        {
-            get
-            {
-#if UNITY_INCLUDE_TESTS
-                if (_fieldOrderHoldOverride) { return true; }
-#endif
-                return _fieldOrderIssuer.IsValid && Time.unscaledTimeAsDouble - _fieldOrderPressedAt >= FieldOrderHoldSeconds;
-            }
-        }
+        internal bool IsHoldingFieldOrder =>
+            _fieldOrderIssuer.IsValid && Time.unscaledTimeAsDouble - _fieldOrderPressedAt >= FieldOrderHoldSeconds;
 
         private void BindFieldOrder(InputAction action)
         {

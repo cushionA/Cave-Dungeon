@@ -194,6 +194,8 @@ public enum GateType : byte
 
 ## 共通イベント（Section 2追加分）
 
+以下は旧設計の接続案。現行の発行元・購読先と試験だけで使う通知は[イベント一覧](../../docs/wiki/イベントシステム.md)を参照。
+
 | イベント | 発信元 | 受信先 | 内容 |
 |---------|--------|--------|------|
 | OnEnemyDefeated | EnemySystem | CurrencySystem, LevelUpSystem, InventorySystem | 撃破リワード配布 |
@@ -258,7 +260,7 @@ Section 2で CoopActionManager がこの入力を受け取って処理する。
 
 ### GameManager.Events 拡張
 Section 1で定義済みの OnCharacterDeath, OnDamageDealt に加えて、
-Section 2で OnEnemyDefeated, OnCoopActivated, OnMagicCast 等を追加。
+旧設計で検討した撃破報酬・戦術反映・連携は、現在は個別の実行側が扱う。
 
 ### ISaveable 実装
 GateRegistry, CompanionAIPreset, ActionUnlockRegistry はISaveable実装でSaveSystemと連携。
