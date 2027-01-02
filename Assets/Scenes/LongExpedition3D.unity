@@ -4230,12 +4230,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CompanionController3D
   cooperationComboInputWindow: 0.8
-  levers: []
-  leverWaypoints: []
-  leverJumpLinks: []
-  leverGroundLayers:
-    serializedVersion: 2
-    m_Bits: 1
   knight: {fileID: 1606096591}
   groupCombat: {fileID: 0}
   tactics:
@@ -4281,8 +4275,6 @@ MonoBehaviour:
   savedAttackReplacements:
   - previousId: 0f499d332469dacda9f7a0237ee3f600
     replacement: {fileID: 11400000, guid: 6f1babd91a91456cba5c8d68277a1d84, type: 2}
-  explosiveShot: {fileID: 0}
-  explosiveProps: []
   followDistance: 1.35
   sightRange: 15
   obstructionLayers:

@@ -703,17 +703,15 @@ namespace Game.Runtime
         }
 
         internal bool TryTacticAttack(CharacterActor3D owner, ActorRef target, AttackInfo attack, float range,
-            float sightRange, out long instance, EncounterExplosiveAim3D.Selection explosive = default)
+            float sightRange, out long instance)
         {
             instance = 0;
             if (_attackSlots == null || !Drives(owner) || owner.Motor.IsGuarding
                 || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D actor)
                 || !IsRegisteredParticipant(actor)) { return false; }
             var geometry = new MissionAttackSlots3D.ObservedGeometry(owner.Motor.Ground.Surface, range, sightRange);
-            return explosive.Enemy.IsValid
-                ? _attackSlots.TryExecuteExplosive(owner, attack, explosive, out instance, geometry)
-                : _attackSlots.TryExecute(owner, target, attack, out instance,
-                    allowDetonation: explosiveProps == null || explosiveProps.Length == 0, geometry: geometry);
+            return _attackSlots.TryExecute(owner, target, attack, out instance,
+                allowDetonation: explosiveProps == null || explosiveProps.Length == 0, geometry: geometry);
         }
 
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
@@ -730,12 +728,6 @@ namespace Game.Runtime
                 RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Pending);
             }
             bool movementBlocked = IsMovementBlocked(owner, actions);
-            // 集団戦がシスターより先に固定更新されても、着地までは戦闘移動で上書きしない。
-            if (!actor.Motor.IsGrounded && !actor.Motor.IsFinishingEncounterJump
-                && actor.TryGetComponent(out CompanionController3D companion))
-            {
-                companion.HandOffLeverJump(this);
-            }
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
             bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);

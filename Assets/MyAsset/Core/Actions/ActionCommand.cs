@@ -15,9 +15,7 @@ namespace Game.Core
         Follow,
         Retreat,
         Flee,
-        ShootExplosive,
-        PullLever,
-        MpRecover,
+        MpRecover = 12, // 廃止した行動の番号 10・11 は再利用しない。
     }
 
     public enum ActionVariant : byte
@@ -76,12 +74,7 @@ namespace Game.Core
             }
             if (slot.execType == ActionExecType.Instant)
             {
-                switch (slot.paramId)
-                {
-                    case (int)InstantAction.Dodge: command.kind = ActionCommandKind.Dodge; break;
-                    case (int)InstantAction.ShootExplosive: command.kind = ActionCommandKind.ShootExplosive; break;
-                    case (int)InstantAction.PullLever: command.kind = ActionCommandKind.PullLever; break;
-                }
+                if (slot.paramId == (int)InstantAction.Dodge) { command.kind = ActionCommandKind.Dodge; }
                 return command;
             }
             if (slot.execType != ActionExecType.Sustained) { return command; }

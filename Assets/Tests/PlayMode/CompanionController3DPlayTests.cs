@@ -14,7 +14,7 @@ using Is = NUnit.Framework.Is;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed partial class CompanionController3DPlayTests
+    public sealed class CompanionController3DPlayTests
     {
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previous;
@@ -705,107 +705,6 @@ namespace Game.Tests.PlayMode
             }
             Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
             Assert.AreEqual(injuredHp, GameManager.Data.GetVitals(target.Hash).currentHp);
-        }
-
-        [UnityTest]
-        public IEnumerator AppliedTactic_ShootExplosive_DetonatesSafeBarrelBesideObservedEnemy()
-            => CheckExplosiveTactic(allyInBlast: false);
-
-        [UnityTest]
-        public IEnumerator AppliedTactic_ShootExplosive_WithAllyInBlast_FallsBackToGuard()
-            => CheckExplosiveTactic(allyInBlast: true);
-
-        [UnityTest]
-        public IEnumerator AppliedTactic_ShootExplosive_WithInsufficientStamina_FallsBackToGuard()
-            => CheckExplosiveTactic(allyInBlast: false, shotStaminaCost: 1000f);
-
-        [UnityTest]
-        public IEnumerator AppliedTactic_ShootExplosiveAsDefault_WithAllyInBlast_StartsNoTacticAction()
-            => CheckExplosiveTactic(allyInBlast: true, explosiveIsDefault: true);
-
-        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f,
-            bool explosiveIsDefault = false)
-        {
-            CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
-            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
-            CharacterActor3D enemy = Actor("Observed enemy", Vector3.forward * 4.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            CharacterActor3D ally = Actor("Nearby ally", new Vector3(allyInBlast ? 2.6f : 4.5f, 0f, 4.5f),
-                CharacterBelong.Ally, CharacterFeature.Summon);
-            GameObject barrel = new GameObject("Barrel beside enemy");
-            barrel.transform.position = new Vector3(1.4f, 0.95f, 4.5f);
-            BoxCollider hit = barrel.AddComponent<BoxCollider>();
-            hit.size = new Vector3(0.45f, 1.1f, 0.5f);
-            ExplosiveProp3D prop = barrel.AddComponent<ExplosiveProp3D>();
-            SetExplosiveField(prop, "hitCollider", hit);
-            SetExplosiveField(prop, "blastRadius", 1.8f);
-            SetExplosiveField(prop, "blastDamage", 60);
-
-            AttackInfo shot = MakeAttack();
-            shot.staminaCost = shotStaminaCost;
-            shot.attack3D = new AttackProfile3D
-            {
-                shape = AttackShape3D.Projectile,
-                localCenter = new Vector3(0f, 0.95f, 0.1f),
-                projectileRadius = 0.15f,
-                targetLayers = LayerMask.GetMask("Enemy", "Default"),
-                obstructionLayers = LayerMask.GetMask("Ground"),
-            };
-            shot.projectileInfo = new ProjectileInfo
-            {
-                hasProjectile = true, trajectory = BulletMoveType.Straight, speed = 18f, lifetime = 1f, projectileCount = 1,
-            };
-            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
-            companion.ConfigureForTest(knight);
-            SetExplosiveField(companion, "explosiveShot", shot);
-            SetExplosiveField(companion, "explosiveProps", new[] { prop });
-            Physics.SyncTransforms();
-            Assert.IsTrue(CompanionTactics3D.CanSee(sister, enemy, 15f, LayerMask.GetMask("Default")));
-            CompanionAIConfig config = new CompanionAIConfig
-            {
-                modes = new[] { new AIMode
-                {
-                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
-                    targetSelects = new[] { new AITargetSelect
-                    {
-                        sortKey = TargetSortKey.Distance,
-                        filter = new TargetFilter { belong = CharacterBelong.Enemy },
-                    } },
-                    actions = new[]
-                    {
-                        new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.ShootExplosive },
-                        new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f },
-                    },
-                    actionRules = explosiveIsDefault ? System.Array.Empty<AIRule>() : new[]
-                    {
-                        new AIRule { actionIndex = 0, probability = 100, conditions = new[]
-                        {
-                            new AICondition { conditionType = AIConditionType.HpRatio, compareOp = CompareOp.Less,
-                                operandA = 0, filter = new TargetFilter { includeSelf = true } },
-                        } },
-                        new AIRule { actionIndex = 0, probability = 100 },
-                    },
-                    defaultActionIndex = explosiveIsDefault ? 0 : 1,
-                } },
-            };
-            companion.SetAIConfig(config);
-
-            int enemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
-            int allyHp = GameManager.Data.GetVitals(ally.Actor.Hash).currentHp;
-            int owner = sister.Actor.Hash;
-            float deadline = Time.fixedTime + 2f;
-            while (Time.fixedTime < deadline && !prop.HasDetonated && !GameManager.Data.GetDefenseState(owner).isGuarding)
-            {
-                yield return new WaitForFixedUpdate();
-            }
-
-            bool expectsShot = !allyInBlast && shotStaminaCost == 0f;
-            Assert.That(prop.HasDetonated, Is.EqualTo(expectsShot));
-            Assert.That(GameManager.Data.GetDefenseState(owner).isGuarding, Is.EqualTo(!expectsShot && !explosiveIsDefault));
-            if (explosiveIsDefault) { Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(owner, out _)); }
-            int remainingEnemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
-            if (expectsShot) { Assert.That(remainingEnemyHp, Is.LessThan(enemyHp)); }
-            else { Assert.That(remainingEnemyHp, Is.EqualTo(enemyHp)); }
-            Assert.That(GameManager.Data.GetVitals(ally.Actor.Hash).currentHp, Is.EqualTo(allyHp));
         }
 
         private static void SetExplosiveField(Object target, string fieldName, object value)

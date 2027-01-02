@@ -868,10 +868,6 @@ namespace Game.Runtime
             return _actionTypeRegistry.IsUnlocked(new ActionUnlockKey { execType = execType, paramId = paramId });
         }
 
-        private bool IsRetiredInstantAction(InstantAction action) =>
-            companion3D != null && companion3D.IsExpeditionSister
-            && action is InstantAction.ShootExplosive or InstantAction.PullLever;
-
         private string ResolveActionSlotLabel(ActionSlot slot)
         {
             if (slot.execType == ActionExecType.Instant && slot.paramId == (int)InstantAction.UseItem)
@@ -879,8 +875,7 @@ namespace Game.Runtime
                 return "旧アイテム使用（無効・騎士のベルトで使用）";
             }
 
-            if (slot.execType == ActionExecType.Instant && (!Enum.IsDefined(typeof(InstantAction), (InstantAction)slot.paramId)
-                || IsRetiredInstantAction((InstantAction)slot.paramId)))
+            if (slot.execType == ActionExecType.Instant && !Enum.IsDefined(typeof(InstantAction), (InstantAction)slot.paramId))
             {
                 return "廃止された行動（無効）";
             }
@@ -956,7 +951,7 @@ namespace Game.Runtime
             conditions = Array.Empty<AICondition>(), actionIndex = index, probability = 100,
         };
 
-        private bool RequiresTarget(AIMode mode)
+        private static bool RequiresTarget(AIMode mode)
         {
             bool NeedsEnemy(int index)
             {
@@ -965,8 +960,6 @@ namespace Game.Runtime
                 return slot.execType switch
                 {
                     ActionExecType.Attack or ActionExecType.Cast => true,
-                    ActionExecType.Instant => !IsRetiredInstantAction((InstantAction)slot.paramId)
-                        && (InstantAction)slot.paramId is InstantAction.ShootExplosive or InstantAction.PullLever,
                     ActionExecType.Sustained => (SustainedAction)slot.paramId is SustainedAction.MoveToTarget
                         or SustainedAction.Retreat or SustainedAction.Flee,
                     _ => false,

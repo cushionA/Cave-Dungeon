@@ -27,9 +27,6 @@ namespace Game.Runtime
         private readonly SaveManager _saves;
         private readonly AttackInfo[] _attacks;
         private readonly string[] _attackIds;
-        private readonly AttackInfo _explosiveShot;
-        private readonly ExplosiveProp3D[] _explosiveProps;
-        private readonly EncounterExplosiveAim3D _explosiveAim;
         private readonly float _defaultSightRange;
         private float _sightRange;
         private float _viewAngleDegrees;
@@ -61,9 +58,6 @@ namespace Game.Runtime
         private ActorRef _motionTarget;
         private readonly AIManager3D _ai;
         private float _motionEnd;
-        private long _explosiveObservationTick;
-        private int _explosiveTargetHash;
-        private EncounterExplosiveAim3D.Selection _selectedExplosive;
 
         public int ActiveModeIndex => _modes.CurrentModeIndex;
         public bool IsExecuting => _motion == ActionCommandKind.MpRecover
@@ -72,10 +66,8 @@ namespace Game.Runtime
 
         internal CompanionTactics3D(CharacterActor3D owner, CharacterActor3D knight, GameActionRuntime actions,
             AttackInfo[] attacks, float sightRange, LayerMask obstructionLayers, float followDistance,
-            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null, Lever3D[] levers = null,
             CompanionMpManager mp = null)
         {
-            _levers = levers ?? Array.Empty<Lever3D>();
             _owner = owner;
             _mp = mp;
             _ownerRef = owner.Actor;
@@ -88,9 +80,6 @@ namespace Game.Runtime
             _saves = GameManager.Saves;
             _attacks = attacks ?? Array.Empty<AttackInfo>();
             _attackIds = Array.ConvertAll(_attacks, attack => attack != null ? attack.PersistentId : null);
-            _explosiveShot = explosiveShot;
-            _explosiveProps = explosiveProps;
-            if (explosiveShot != null && explosiveProps is { Length: > 0 }) { _explosiveAim = new EncounterExplosiveAim3D(); }
             _defaultSightRange = sightRange;
             RefreshPerception();
             _obstructionLayers = obstructionLayers;
@@ -625,7 +614,6 @@ namespace Game.Runtime
                 case ActionCommandKind.MoveToTarget: direction = FollowDirection(_owner, target, 1f); break;
                 case ActionCommandKind.Flee:
                 case ActionCommandKind.Retreat: direction = -FollowDirection(_owner, target, 0f); break;
-                case ActionCommandKind.PullLever: return false;
                 case ActionCommandKind.Guard:
                     if (!IsExecuting) { return false; }
                     direction = FollowDirection(_owner, _knight, _followDistance);
@@ -636,8 +624,8 @@ namespace Game.Runtime
 
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
-            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive
-            or ActionCommandKind.PullLever or ActionCommandKind.Dodge or ActionCommandKind.MpRecover;
+            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle
+            or ActionCommandKind.Dodge or ActionCommandKind.MpRecover;
 
         // 待機は新旧どちらの保存番号でも同じ行動。戦術を組み直さず、現在の加護で判定する。
         internal static bool CanPray => GameManager.SisterProgression?.CanPray == true;
@@ -666,30 +654,10 @@ namespace Game.Runtime
                 return !CanPray || CanFocus(slot.paramValue);
             }
             if (slot.execType != ActionExecType.Instant) { return true; }
-            if (slot.paramId == (int)InstantAction.UseItem) { return false; }
-            if (slot.paramId == (int)InstantAction.ShootExplosive) { return TrySelectExplosive(targetHash); }
-            if (slot.paramId == (int)InstantAction.PullLever) { return _encounter == null && TrySelectLever(targetHash); }
-            if (slot.paramId == (int)InstantAction.Dodge)
-            {
-                float cost = GameManager.Data.GetMoveParams(_ownerRef.Hash).dodgeStaminaCost;
-                float stamina = GameManager.Data.GetResources(_ownerRef.Hash).currentStamina;
-                return _owner.Motor.IsGrounded && float.IsFinite(stamina) && cost >= 0f && stamina >= cost;
-            }
-            return true;
-        }
-
-        private bool TrySelectExplosive(int targetHash)
-        {
-            if (_explosiveAim == null || IsExecuting) { return false; }
-            long tick = _observation.Tick;
-            if (_explosiveObservationTick == tick && _explosiveTargetHash == targetHash) { return _selectedExplosive.Prop != null; }
-            _explosiveObservationTick = tick;
-            _explosiveTargetHash = targetHash;
-            _selectedExplosive = default;
-            if (!_observation.TryGetActor(targetHash, out AIActorObservation target)
-                || !GameManager.TryGetTargetSpatial(target.actor, out _, out _, out ActorBody3D body)) { return false; }
-            return _explosiveAim.TrySelect(_owner, target.actor, body.center, _explosiveShot, _explosiveProps,
-                _sightRange, _actions, out _selectedExplosive, requireResources: true);
+            if (slot.paramId != (int)InstantAction.Dodge) { return false; }
+            float cost = GameManager.Data.GetMoveParams(_ownerRef.Hash).dodgeStaminaCost;
+            float stamina = GameManager.Data.GetResources(_ownerRef.Hash).currentStamina;
+            return _owner.Motor.IsGrounded && float.IsFinite(stamina) && cost >= 0f && stamina >= cost;
         }
 
         bool IActionCommandBackend.Supports(ActionCommandKind kind) => Supports(kind);
@@ -710,28 +678,6 @@ namespace Game.Runtime
                 _motion = ActionCommandKind.MpRecover;
                 _motionTarget = default;
                 _motionEnd = float.PositiveInfinity;
-            }
-            else if (command.kind == ActionCommandKind.ShootExplosive)
-            {
-                if ((_selectedExplosive.Prop == null || _explosiveObservationTick != _observation.Tick
-                    || _selectedExplosive.Enemy != target) && !TrySelectExplosive(targetHash))
-                {
-                    return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget);
-                }
-                Vector3 facing = _selectedExplosive.HitCollider.bounds.center - _owner.Motor.FeetPosition;
-                facing.y = 0f;
-                if (facing.sqrMagnitude > 0.001f) { _owner.transform.rotation = Quaternion.LookRotation(facing); }
-                bool accepted = _encounter != null
-                    ? _encounter.TryTacticAttack(_owner, target, _explosiveShot, _sightRange, _sightRange, out _instance, _selectedExplosive)
-                    : _actions.TryExecuteExplosiveShot3D(_owner, _explosiveShot, _selectedExplosive, out _instance);
-                if (!accepted)
-                {
-                    return new ActionDispatchResult(ActionDispatchStatus.Rejected);
-                }
-            }
-            else if (command.kind == ActionCommandKind.PullLever)
-            {
-                if (_encounter != null || !TryStartLever(targetHash, target)) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
             }
             else if (command.kind is ActionCommandKind.Attack or ActionCommandKind.Cast)
             {
@@ -813,7 +759,6 @@ namespace Game.Runtime
             _instance = 0;
             _motion = ActionCommandKind.Unsupported;
             _motionTarget = default;
-            _lever = null;
         }
 
         internal void AdvanceModeClock() => _modeTick++;

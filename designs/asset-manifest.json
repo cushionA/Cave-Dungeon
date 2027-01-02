@@ -1243,8 +1243,8 @@
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset",
     "target": {
-      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
-      "object": "Companion explosive drill/[PLACEHOLDER] Sister explosive shooter",
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Sister",
       "component": "CharacterActor3D",
       "property": "characterInfo"
     },
@@ -1772,30 +1772,6 @@
     "target": {
       "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
       "object": "[PLACEHOLDER] Knight"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-explosive-chain3d-test-scene-sister-explosive-shooter",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "Model",
-    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Sister explosive shooter（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
-    "priority": "low",
-    "target": {
-      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
-      "object": "Companion explosive drill/[PLACEHOLDER] Sister explosive shooter"
-    },
-    "status": "pending"
-  },
-  {
-    "id": "ph-explosive-chain3d-test-scene-explosive-drill-target",
-    "feature": "Animation_Native3DActionPresentation",
-    "type": "Model",
-    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Explosive drill target（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
-    "priority": "low",
-    "target": {
-      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
-      "object": "Companion explosive drill/[PLACEHOLDER] Explosive drill target"
     },
     "status": "pending"
   },
