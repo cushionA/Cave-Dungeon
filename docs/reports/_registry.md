@@ -52,6 +52,7 @@
 
 ### analysis/
 
+- [2027-01-02 通常ダメージ、ガード消費とシスターの成長・戦術の作業順](analysis/2027-01-02_guard-and-sister-progression.md)
 - [2026-12-08 引き継ぎノート運用の効果記録](analysis/2026-12-08_handoff-registry-effect.md) — #344 P17-T9
 - [2026-04-25 ccusage 評価メモ](analysis/2026-04-25_ccusage-evaluation.md) — Phase 15 P15-T4
 
