@@ -46,6 +46,16 @@ namespace Game.Runtime
             && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
             && IsLiveOpponent(recipient, world, target);
 
+        internal int CountLiveFor(ActorRef target)
+        {
+            int count = 0;
+            foreach (ActorRef recipient in _targets.Keys)
+            {
+                if (TryGetTarget(recipient, out ActorRef assigned) && assigned == target) { count++; }
+            }
+            return count;
+        }
+
         internal bool ExceedsTargetLimit(ActorRef target, int limit)
         {
             int count = 0;

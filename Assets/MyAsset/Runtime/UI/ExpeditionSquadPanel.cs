@@ -17,7 +17,9 @@ namespace Game.Runtime
         private sealed class SpeciesRow
         {
             public ExpeditionSquad.Species species;
+            public int team;
             public int quantity;
+            public Label total;
             public Label quantityLabel;
             public Button decrease;
             public Button increase;
@@ -57,6 +59,7 @@ namespace Game.Runtime
         private int _slot = -1;
         private ulong _loadRevision;
         private Scene _scene;
+        private int _displayedLimit;
         private int _totalCount;
         private int _totalCost;
         private int _viewRevision;
@@ -67,6 +70,7 @@ namespace Game.Runtime
         private float _nextRefresh;
 
         private List<ExpeditionSquad.Selection> Draft => _reinforcing ? _reinforcementDraft : _sortieDraft;
+        private bool SisterSummons => !_reinforcing && _squad != null && _squad.UsesSisterSummoning;
         private int CountLimit => _reinforcing ? _budget.ConfiguredAdditionalCountLimit : _squad.MaxCount;
         private int CostLimit => _reinforcing ? _budget.ConfiguredAdditionalCostLimit : _squad.MaxCost;
 
@@ -117,7 +121,7 @@ namespace Game.Runtime
             bool budgetChanged = !ReferenceEquals(budget, _budget);
             bool attemptChanged = !ReferenceEquals(attempt, _attempt);
             bool reinforcing = budget != null && (scopeChanged ? startInReinforcementMode : _reinforcing);
-            bool totalsChanged = reinforcing && canDeploy != _canDeploy;
+            bool totalsChanged = reinforcing ? canDeploy != _canDeploy : squad != null && _displayedLimit != squad.MaxCost;
 
             if (scopeChanged) { _presetIndex = 0; }
             if (scopeChanged || confirmedChanged) { CopyDraft(squad?.Confirmed, _sortieDraft); }
@@ -248,16 +252,18 @@ namespace Game.Runtime
             if (source != null) { draft.AddRange(source); }
         }
 
+        private int TeamColumns => !_reinforcing && _squad != null && _squad.MaxCount > 1 ? ExpeditionSquad.k_TeamCount : 1;
+
         private bool RowsMatchUnlocked()
         {
-            if (_rows.Count != _unlocked.Count) { return false; }
-            for (int i = 0; i < _rows.Count; i++)
+            if (_rows.Count != _unlocked.Count * TeamColumns) { return false; }
+            for (int i = 0; i < _unlocked.Count; i++)
             {
-                if (_rows[i].species.SpeciesId != _unlocked[i].SpeciesId
-                    || _rows[i].species.DisplayName != _unlocked[i].DisplayName
-                    || _rows[i].species.CostPerUnit != _unlocked[i].CostPerUnit
-                    || _rows[i].species.Role != _unlocked[i].Role
-                    || _rows[i].species.RoleSummary != _unlocked[i].RoleSummary)
+                if (_rows[i * TeamColumns].species.SpeciesId != _unlocked[i].SpeciesId
+                    || _rows[i * TeamColumns].species.DisplayName != _unlocked[i].DisplayName
+                    || _rows[i * TeamColumns].species.CostPerUnit != _unlocked[i].CostPerUnit
+                    || _rows[i * TeamColumns].species.Role != _unlocked[i].Role
+                    || _rows[i * TeamColumns].species.RoleSummary != _unlocked[i].RoleSummary)
                 {
                     return false;
                 }
@@ -271,7 +277,6 @@ namespace Game.Runtime
             _rows.Clear();
             foreach (ExpeditionSquad.Species species in _unlocked)
             {
-                SpeciesRow row = new SpeciesRow { species = species, quantity = FindCount(source, species.SpeciesId) };
                 VisualElement item = new VisualElement { name = "expedition-species-row" };
                 item.AddToClassList("expedition-squad__row");
 
@@ -303,28 +308,62 @@ namespace Game.Runtime
 
                 Label unitCost = new Label($"単価 {species.CostPerUnit}") { name = "expedition-unit-cost" };
                 unitCost.AddToClassList("expedition-squad__unit-cost");
-                row.quantityLabel = new Label { name = "expedition-quantity" };
-                row.quantityLabel.AddToClassList("expedition-squad__quantity");
-                row.decrease = CreateAdjustButton("expedition-decrease", "−", "減らす", () => ChangeQuantity(row, -1));
-                row.increase = CreateAdjustButton("expedition-increase", "+", "増やす", () => ChangeQuantity(row, 1));
                 item.Add(info);
                 item.Add(unitCost);
-                item.Add(row.decrease);
-                item.Add(row.quantityLabel);
-                item.Add(row.increase);
-                _rows.Add(row);
+                VisualElement controls = item;
+                Label total = null;
+                if (TeamColumns > 1)
+                {
+                    total = new Label { name = "expedition-species-total" };
+                    total.AddToClassList("expedition-squad__unit-cost");
+                    item.Add(total);
+                    controls = new VisualElement();
+                    controls.AddToClassList("expedition-squad__teams");
+                    item.AddToClassList("expedition-squad__row--teams");
+                    item.Add(controls);
+                }
+                for (int team = 0; team < TeamColumns; team++)
+                {
+                    SpeciesRow row = new SpeciesRow
+                    {
+                        species = species, team = team, total = total,
+                        quantity = FindCount(source, species.SpeciesId, team)
+                    };
+                    string suffix = team == 0 ? string.Empty : $"-{team + 1}";
+                    string label = $"第{team + 1}隊";
+                    VisualElement cell = controls;
+                    if (TeamColumns > 1)
+                    {
+                        VisualElement column = new VisualElement();
+                        column.AddToClassList("expedition-squad__team");
+                        column.Add(new Label(label));
+                        cell = new VisualElement();
+                        cell.AddToClassList("expedition-squad__stepper");
+                        column.Add(cell);
+                        controls.Add(column);
+                    }
+                    row.quantityLabel = new Label { name = "expedition-quantity" + suffix };
+                    row.quantityLabel.AddToClassList("expedition-squad__quantity");
+                    row.decrease = CreateAdjustButton("expedition-decrease" + suffix, "−", label + "から外す", () => ChangeQuantity(row, -1));
+                    row.increase = CreateAdjustButton("expedition-increase" + suffix, "+", label + "に加える", () => ChangeQuantity(row, 1));
+                    cell.Add(row.decrease);
+                    cell.Add(row.quantityLabel);
+                    cell.Add(row.increase);
+                    _rows.Add(row);
+                }
                 _species.Add(item);
             }
         }
 
-        private static int FindCount(IReadOnlyList<ExpeditionSquad.Selection> source, string speciesId)
+        private int FindCount(IReadOnlyList<ExpeditionSquad.Selection> source, string speciesId, int team)
         {
             if (source == null) { return 0; }
+            int count = 0;
             foreach (ExpeditionSquad.Selection selection in source)
             {
-                if (selection.SpeciesId == speciesId) { return selection.Count; }
+                if (selection.SpeciesId == speciesId && (TeamColumns == 1 || selection.Team == team)) { count += selection.Count; }
             }
-            return 0;
+            return count;
         }
 
         private static Button CreateAdjustButton(string name, string text, string tooltip, Action change)
@@ -347,25 +386,34 @@ namespace Game.Runtime
             UpdatePresetControls();
         }
 
-        private bool CanAdd(SpeciesRow row) => _totalCount < CountLimit
+        private bool CanAdd(SpeciesRow row) => (SisterSummons || _totalCount < CountLimit)
             && _totalCost <= CostLimit - row.species.CostPerUnit;
 
         private void UpdateTotals(string feedback = null)
         {
             List<ExpeditionSquad.Selection> draft = Draft;
             draft.Clear();
+            int speciesCount = 0;
             foreach (SpeciesRow row in _rows)
             {
+                if (row.team == 0) { speciesCount = 0; }
+                speciesCount += row.quantity;
+                if (row.total != null && row.team == TeamColumns - 1) { row.total.text = $"計 {speciesCount}体"; }
                 row.quantityLabel.text = row.quantity.ToString();
-                if (row.quantity > 0) { draft.Add(new ExpeditionSquad.Selection(row.species.SpeciesId, row.quantity)); }
+                if (row.quantity > 0) { draft.Add(new ExpeditionSquad.Selection(row.species.SpeciesId, row.quantity, row.team)); }
             }
 
             _totalCount = 0;
             _totalCost = 0;
             _measured = _squad != null && _squad.TryMeasure(draft, out _totalCount, out _totalCost);
-            _count.text = _squad == null ? string.Empty : $"体数 {_totalCount} / {CountLimit}";
-            _cost.text = _squad == null ? string.Empty : $"コスト {_totalCost} / {CostLimit}";
-            bool fits = _measured && _totalCount <= CountLimit && _totalCost <= CostLimit;
+            _displayedLimit = _squad != null ? CostLimit : 0;
+            Label title = _panel.Q<Label>(className: "expedition-squad__title");
+            if (title != null) { title.text = SisterSummons ? $"シスターの召喚　加護 Lv.{_squad.BlessingLevel}" : "探索編成"; }
+            _count.text = _squad == null ? string.Empty : SisterSummons ? $"合計 {_totalCount}体" : $"体数 {_totalCount} / {CountLimit}";
+            _cost.text = _squad == null ? string.Empty : SisterSummons ? $"召喚コスト {_totalCost} / {CostLimit}"
+                : $"コスト {_totalCost} / {CostLimit}";
+            bool fits = _measured && (_reinforcing ? _totalCount <= CountLimit && _totalCost <= CostLimit
+                : _squad.FitsBudget(_totalCount, _totalCost));
             foreach (SpeciesRow row in _rows)
             {
                 row.decrease.SetEnabled(row.quantity > 0);
@@ -379,7 +427,7 @@ namespace Game.Runtime
         {
             if (_squad == null) { return "編成設定がありません"; }
             if (_unlocked.Count == 0) { return "解放済みの種がありません"; }
-            if (!fits) { return "体数またはコストが上限を超えています"; }
+            if (!fits) { return SisterSummons ? "コストが上限を超えています" : "体数またはコストが上限を超えています"; }
             if (_reinforcing && !_budget.IsOpen) { return feedback ?? "増援は遭遇開始後に投入できます"; }
             if (_reinforcing && !_canDeploy) { return feedback ?? "この遭遇の増援は投入済みです"; }
             return feedback ?? string.Empty;
@@ -492,7 +540,9 @@ namespace Game.Runtime
 
             bool accepted = _squad.TryConfirm(Draft);
             if (accepted) { _confirmed = _squad.Confirmed; }
-            _status.text = accepted ? "編成を確定しました" : "解放済みの種と上限を確認してください";
+            _status.text = accepted
+                ? (SisterSummons && _totalCount > 0 ? "シスターに話しかけて召喚" : "編成を確定しました")
+                : "解放済みの種と上限を確認してください";
         }
     }
 }

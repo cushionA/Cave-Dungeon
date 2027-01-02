@@ -11,6 +11,9 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterMotor3D), typeof(DamageReceiver))]
     public sealed partial class CharacterActor3D : ManagedCharacter
     {
+        // 出撃時に固定する通常召喚の指揮先。単一隊・増援・非召喚は従来の陣営号令を使う。
+        internal int OrderTeam { get; set; } = -1;
+
         [AutoStaticsCleanup]
         private static readonly Dictionary<Transform, CharacterActor3D> s_ColliderOwners = new();
 

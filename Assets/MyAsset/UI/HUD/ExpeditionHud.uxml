@@ -2,6 +2,7 @@
     <ui:Style src="HUD.uss" />
     <ui:Style src="ExpeditionHud.uss" />
     <ui:VisualElement name="hud-reactions" picking-mode="Ignore" />
+    <ui:VisualElement name="hud-crisis-edges" picking-mode="Ignore" />
     <ui:VisualElement name="expedition-hud" picking-mode="Ignore">
         <ui:VisualElement class="expedition-party" picking-mode="Ignore">
             <ui:VisualElement name="hud-knight" picking-mode="Ignore">
@@ -43,8 +44,23 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement name="hud-apex-slot" class="hud-apex-slot" picking-mode="Ignore">
+                <ui:VisualElement class="expedition-member-heading" picking-mode="Ignore">
+                    <ui:Label name="hud-apex-name" class="hud-apex-name" picking-mode="Ignore" />
+                    <ui:Label name="hud-apex-role" text="切り札" class="hud-apex-badge" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-apex-hp" class="bar-fill hud-apex-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="hud-squad-panel" class="hud-squad-panel" picking-mode="Ignore">
+                <ui:Label name="hud-squad-summary" class="hud-squad-summary" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-squad-list" class="hud-squad-list" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-squad-details" class="hud-squad-details" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:Label name="hud-cooperation" class="expedition-detail" picking-mode="Ignore" />
             <ui:Label name="hud-order" class="expedition-detail" picking-mode="Ignore" />
+            <ui:Label name="hud-order-receipt" class="expedition-detail hud-order-receipt" picking-mode="Ignore" />
             <ui:Label name="hud-tactic" class="expedition-detail" picking-mode="Ignore" />
             <ui:Label name="hud-currency" class="expedition-detail" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -54,6 +70,10 @@
                 <ui:VisualElement name="hud-boss-hp" class="bar-fill boss-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
             </ui:VisualElement>
         </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="expedition-adjutant" picking-mode="Ignore">
+        <ui:Label name="hud-purification" class="hud-purification" picking-mode="Ignore" />
+        <ui:Label name="hud-adjutant-report" class="hud-adjutant-report" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement class="expedition-feedback" picking-mode="Ignore">
         <ui:Label name="hud-guard-result" class="combat-result" picking-mode="Ignore" />

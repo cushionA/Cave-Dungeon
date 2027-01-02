@@ -13,7 +13,8 @@ namespace Game.Runtime
 
         private void RecordExplorationOrderReceipt(Deployment group, CharacterActor3D actor, FieldOrderReceiptStatus status)
         {
-            ExplorationOrder order = group.order;
+            if (actor == null) { return; }
+            ExplorationOrder order = group.OrderFor(actor.OrderTeam);
             if (order.recipients == null || !CanRespondToExplorationOrder(order, actor)) { return; }
             ActorRef recipient = actor.Actor;
             if (order.recipients.TryGetValue(recipient, out var previous)
@@ -52,23 +53,23 @@ namespace Game.Runtime
                 && (order.designations == null || order.designations.TryGetTarget(actor.Actor, out _))
                 && (order.command.Action != BroadcastAction.ModeSync || actor == _sister);
 
-        private void CompleteExplorationRally(Deployment group)
+        private void CompleteExplorationRally(Deployment group, int team)
         {
-            if (IsSisterRallyRecipient())
+            if (team < 0 && IsSisterRallyRecipient())
             {
                 RecordExplorationOrderReceipt(group, _sister, FieldOrderReceiptStatus.Accepted);
             }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Accepted);
+                if (actor != null && actor.OrderTeam == team) { RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Accepted); }
             }
-            EndExplorationOrder(group, FieldOrderReceiptStatus.Completed);
+            EndExplorationOrder(group, FieldOrderReceiptStatus.Completed, team);
         }
 
-        private void EndExplorationOrder(Deployment group, FieldOrderReceiptStatus status)
+        private void EndExplorationOrder(Deployment group, FieldOrderReceiptStatus status, int team)
         {
-            ExplorationOrder order = group.order;
-            group.order = default;
+            ExplorationOrder order = group.OrderFor(team);
+            group.OrderFor(team) = default;
             if (order.recipients == null) { return; }
             foreach (var pair in order.recipients)
             {

@@ -24751,6 +24751,60 @@
     }
   },
   {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "focus-the-squad-on-a-locked-target",
+      "title": "ロックオンした敵に騎士が集中攻撃を指示し、担当者が同時に攻撃する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.BeginFieldOrder / ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs",
+          "symbol": "PlayerCharacterInput3D.IsVisibleCameraTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue / Drive / TryStartObservedAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CanStartFocusAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute / Release",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs",
+        "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs"
+      ],
+      "notes": "押した時点の標的を解放時にも確認する。集団戦で同じ集中攻撃を受けた味方同士だけが予約を共有し、解除後の自律攻撃は残った予約を待つ。通常敵と南門の核で検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bd579090121d7741aceb34c594420de67a47623739fca83d63ff11e73425cb66",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "aa5b1cb7374ba7035a17cff0b12c4ed0ad0f0bf2eac1e12cef33b1473736ac53",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "8fd70fb948dd65d272314d216efa6acbb48a41046b2cbd275fe67a9c1c8dfa8c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "69c3f26fb9a5a775979214a35596348f901040a33c3636cd9193b1e9006206eb",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "a37c00e05f3c2470d0b9f07fe52f5fb3740c8734031fd7fa77d8b70b5bdab0b3",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "b6484a0d6430e2f78c1f62449a4d57bc87e74b7bd3f1bc66e272be0451607e4e",
+        "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "272f146df122bc643cd90f312bf8676cf9baa20ca11f7d08b97bc62e3a555785",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "edf2449c8a15a4b57bf65c45da148c9835ff4c4c1c3e2e89eeab9540b0a710bd"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionWorld_OrdinaryEnemySpawns3D",
     "path": {
       "key": "spawn-ordinary-enemies-per-area",
@@ -29701,6 +29755,364 @@
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "03a82d9276bd728fa3939763f8d9d28cabc5d598671541de3c3647d0626cd16e",
         "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "5e47f52cc29ce973a10870bb9a1a0754375706e7091d61642d997ce60f98c9e8",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "deploy-dawn-company-and-show-field-orders",
+      "title": "暁鐘の通常編成と区画をまたぐ部隊表示",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset",
+          "symbol": "DawnSquadRules",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.TryConfirm",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed / RegroupIfSeparated",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "CoopWarpLanding3D.TryFindFollowerLanding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.FindOrderEncounter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryReadExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs",
+          "symbol": "ExpeditionHud3D.RefreshBattlefieldHud",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/BattlefieldSituationModel.cs",
+          "symbol": "BattlefieldSituationTracker.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/BattlefieldPresentation3D.cs",
+          "symbol": "BattlefieldPresentation3D.UpdateDefenseFlag",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml",
+          "symbol": "hud-squad-panel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs",
+        "Assets/Tests/PlayMode/ExpeditionBattlefieldHud3DPlayTests.cs",
+        "Assets/Tests/EditMode/BattlefieldSituationModelTests.cs",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs"
+      ],
+      "notes": "#706 暁鐘の依頼報告、初期16体と加護最大時の40体の編成・出撃・第2区画への合流、探索中の地点防衛と解除、部隊人数別のHUDを確認。野営地の戦闘登録は南門の1件に限り、出撃地点は重複なしで42か所以上。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Summon/BattlefieldSituationModel.cs": "7262228f6a2b3c202b951479be3497039c7cfc2f7be2fdd68eb254536cbf6809",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "fce0f7b371c0834ecb800df4bdc98a2d66ee12d8e6ccd8da3992558eac251e0c",
+        "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset": "9e3418bf2a0c6d04e50dac001872bcc89229b98d5b610c389433001c080b2be3",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "5c6861a44080a10b6e4de760294c7b851f5bcdb63ed050ec98542dac264e5be6",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "18168ae88f462cb26acbc52d08b333d500f191d4168b571142b592ef4a017c2a",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "57f1bf3ae67f96e903c3421889fc48631cc9c52802aa3c01c8b1b0d3c82f6c51",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "8fd70fb948dd65d272314d216efa6acbb48a41046b2cbd275fe67a9c1c8dfa8c",
+        "Assets/MyAsset/Runtime/UI/BattlefieldPresentation3D.cs": "fb060231535a806b19fdca7b61d4628a71086adde7352da10a4a6d48f0c4aacd",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs": "49e4b4552df46c476b963eea24390ca454548ffb1500383068334e5ce6843ab0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "6ac7f3dc0a56175c611e3165b643a60874b536d7d4402ae6944c0c16f7002299",
+        "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "87ac34cee30d259217cf72106d037a71b2a83b15844789501d68690b682e7cc9",
+        "Assets/Tests/EditMode/BattlefieldSituationModelTests.cs": "4cd451a25c547c88c5adde366d9e73f2117adf432c451cb58e88f3f9ed389baa",
+        "Assets/Tests/PlayMode/ExpeditionBattlefieldHud3DPlayTests.cs": "7f45781751b308d80ceefe935511148a1ef8953d95e57d8eadc7014a76d4d167",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "85763c81127ff8e366e2686e9057a0f0fa5b99d2e210f746112a55340ae4aeff",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "e1072532dd28593f1bcfba6fea6b866335d4faea7b93c85a403970ec30fce06f"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "break-the-dawn-blight-core",
+      "title": "南門で魔法陣の守備を選び、核を破壊して封印戦に勝利する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "South gate - Purification",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs",
+          "symbol": "PlayerCharacterInput3D.SelectCameraTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue / Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/DawnPurificationCourt3D.cs",
+          "symbol": "DawnPurificationCourt3D.FixedUpdate / AdvanceSeal / ApproachSource",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs",
+          "symbol": "TotalWarPurificationEncounter3D.OnEncounterTick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame / HasLiveFactionWithin",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate / TryCooperate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Challenge/TotalWarPurificationModel.cs",
+          "symbol": "TotalWarPurificationLogic.Step",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs",
+          "symbol": "TotalWarPurificationEncounter3D.OnEncounterEnded",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs",
+          "symbol": "ExpeditionHud3D.RenderPurification",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs",
+        "Assets/Tests/PlayMode/TotalWarPurificationEncounter3DPlayTests.cs",
+        "Assets/Tests/EditMode/TotalWarPurificationModelTests.cs"
+      ],
+      "notes": "#708 南門の開戦・撤退、シスターの追従と連携、側面の射線、自陣奥の守備・奪還と全員進軍、高台からのロックオンと集中攻撃による西坂の進軍、増援、核破壊による霧散を実シーンで検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/World/Challenge/TotalWarPurificationModel.cs": "cd1aaadf2e1b5be3a31598c2b60ff21edd2928c0d6eebc8f0bf7c2f18bc50104",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e5fbaa90772a11803fbbbda6eca516740802f5528caf2773d7758122e13f35d9",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2763b276ec0758ec7df23e88b1b12b31ef1798e8d28edf0ba937779f0368a7f9",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "aa5b1cb7374ba7035a17cff0b12c4ed0ad0f0bf2eac1e12cef33b1473736ac53",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "8fd70fb948dd65d272314d216efa6acbb48a41046b2cbd275fe67a9c1c8dfa8c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "69c3f26fb9a5a775979214a35596348f901040a33c3636cd9193b1e9006206eb",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs": "49e4b4552df46c476b963eea24390ca454548ffb1500383068334e5ce6843ab0",
+        "Assets/MyAsset/Runtime/World/DawnPurificationCourt3D.cs": "bac8ea472c07a381e6834a4df653b0b3e82dc63cd6cf35021aad0afbe82c8e49",
+        "Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs": "b27fb84f1b7705343591a615f25bceabf66740e9d4588c9fe97eadd2e301580c",
+        "Assets/Scenes/LongExpedition3D.unity": "fc92681294b7751d8cb75c16ed20230f222120539fe41706d5b55e26891a011b",
+        "Assets/Tests/EditMode/TotalWarPurificationModelTests.cs": "712351b8079e321c46fc5c5348f9b01b12544cc48965f101b4f9942edfebecbe",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "ffb3781c31497f6c301cc62ff1596838680e19662b09f1599411b79113c5a031",
+        "Assets/Tests/PlayMode/TotalWarPurificationEncounter3DPlayTests.cs": "e5d9f515e92d815f64f904035f0a8a9c5da8dc839c1726fbe9c892610386f3a5"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "dawn-altar-and-team-budget",
+      "title": "シスターの加護を確定し、召喚予算内で種と隊ごとの体数を保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.ReceiveForgiveness / RenderMenu",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/SisterProgression.cs",
+          "symbol": "SisterProgression.AdvanceAtAltar",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/SisterProgressionTable.cs",
+          "symbol": "SisterProgressionTable.SummonCostBonus",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSquadManager.cs",
+          "symbol": "ExpeditionSquadManager.Initialize",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset",
+          "symbol": "DawnSquadRules",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ExpeditionSquadRules.cs",
+          "symbol": "ExpeditionSquadRules.CreateSquad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs",
+          "symbol": "ExpeditionSquadPanel.RebuildRows / UpdateTotals / LoadPreset",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.TryConfirm / TryMeasure / CostAtLevel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionDeckPresets.cs",
+          "symbol": "ExpeditionDeckPresets.TrySave / TryGet",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionSquadTests.cs",
+        "Assets/Tests/EditMode/SisterProgressionTests.cs",
+        "Assets/Tests/EditMode/ExpeditionDeckPresetTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSquadPanelPlayTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+      ],
+      "notes": "祭壇で加護を確定すると上限は16、20、24、32、40と増える。加護と編成を2スロットで復元。混成、コスト超過、同種の分隊、旧形式の第1隊への復元、プリセット、工兵40体と番人20体の予算判定、野営地での工兵40体出撃を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/SisterProgression.cs": "1d45197a1f4efa9cb686d4cb78b68ca87512358f647862612de706c39fdf0d58",
+        "Assets/MyAsset/Core/AI/Companion/SisterProgressionTable.cs": "43cf7b2aeb27547e7604d8defcc2ad07c52c9397f415796ce4cfc1d2f4d79348",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionDeckPresets.cs": "617a4cf217ebca2fdcb28ae1fc2a199bff0f32405ea158683a934eba6556e375",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "fce0f7b371c0834ecb800df4bdc98a2d66ee12d8e6ccd8da3992558eac251e0c",
+        "Assets/MyAsset/Core/ScriptableObjects/ExpeditionSquadRules.cs": "834aa8d49d69b6fbebe4731dd806762f29d9031a6912d341332d96bffb72c1aa",
+        "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset": "9e3418bf2a0c6d04e50dac001872bcc89229b98d5b610c389433001c080b2be3",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSquadManager.cs": "595b47cbe771f33fa7b3e7d68d3bf15723926dc1e55883ab9cd13c01422d856f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "098f5b87df084347303f7f159bf327b3389b781e6accfe9d5cfbfc6b3137e433",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "19363ceb996e0af43b09cc785277bdf24d992ee41701b44efad1c7f3a5eeb3a3",
+        "Assets/Tests/EditMode/ExpeditionDeckPresetTests.cs": "8c17e681a818a626fe294fab7801a717f576099778a96b86ff113a763abb1f8f",
+        "Assets/Tests/EditMode/ExpeditionSquadTests.cs": "04eda8e72f4e2399e57a7cd007d5ccc06c27177305a8f1cf1ee4708e82a25ca7",
+        "Assets/Tests/EditMode/SisterProgressionTests.cs": "c5bd9d6277291db45d02f48f02447f40719e70946c7a0bcd06ee6c047e31fc94",
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "4445d3acfe5ac3b7aba0b429419d796236eeeecee022f2e5144eb70f7789bebd",
+        "Assets/Tests/PlayMode/ExpeditionSquadPanelPlayTests.cs": "8ea307e6523014206f79c7764f8204aed1858d659038929626dedc282636b29b",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "85763c81127ff8e366e2686e9057a0f0fa5b99d2e210f746112a55340ae4aeff"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "direct-dawn-summon-teams",
+      "title": "同種の召喚を複数隊に分け、防衛と核への集中攻撃を同時に指揮する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/LongExpedition3D.unity",
+          "symbol": "LongExpedition3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed / RegroupIfSeparated",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OrderTeam",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ChooseOrder / ReleaseFieldOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs",
+          "symbol": "PlayerCharacterInput3D.CycleFromStick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs",
+          "symbol": "ExpeditionSummonDeployment3D.EndExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue / IssueTo / GetMovementOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs",
+          "symbol": "EncounterCombat3D.FillFocusVacancies / TryDesignateIdleMembers",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.EndOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs",
+          "symbol": "ExpeditionHud3D.RenderTeams",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "南門で第1隊が魔法陣を防衛中、第2隊が西の坂から核を攻撃。ゲームパッドの隊選択、キーボードの全隊解除後の復帰、同一標的の担当数、探索時の個別解除とHUDを確認。工兵20体と40体でも第1隊の守備と第2〜4隊の核攻撃を同時に指示。探索と戦闘の全隊号令で受理人数を合算し、1隊だけの解除・再指示も検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "78453226e1f8072c5d4b0d4d9f9623c5b998272a0dfb0778d20968a9952dbfe4",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "7e9fbd312f5e073035a1b20f08ab1fd9dacfbce3e04abe58062a7a45c8698ecf",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2763b276ec0758ec7df23e88b1b12b31ef1798e8d28edf0ba937779f0368a7f9",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "18168ae88f462cb26acbc52d08b333d500f191d4168b571142b592ef4a017c2a",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "a7993537713d1ab04344f799eeac565554ce4591f5cb001762a2425e0227f8eb",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "57f1bf3ae67f96e903c3421889fc48631cc9c52802aa3c01c8b1b0d3c82f6c51",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "306ab0f1b996dac46584efb6c2d10b5b14157bb7237630a70f314887ddc37ceb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "8fd70fb948dd65d272314d216efa6acbb48a41046b2cbd275fe67a9c1c8dfa8c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "69c3f26fb9a5a775979214a35596348f901040a33c3636cd9193b1e9006206eb",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs": "49e4b4552df46c476b963eea24390ca454548ffb1500383068334e5ce6843ab0",
+        "Assets/Scenes/LongExpedition3D.unity": "fc92681294b7751d8cb75c16ed20230f222120539fe41706d5b55e26891a011b",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "040ed897fe103a296a0324330528204fdbe506253c6b91a26be51be40c88e51d",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "85763c81127ff8e366e2686e9057a0f0fa5b99d2e210f746112a55340ae4aeff",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "ffb3781c31497f6c301cc62ff1596838680e19662b09f1599411b79113c5a031"
       }
     }
   },

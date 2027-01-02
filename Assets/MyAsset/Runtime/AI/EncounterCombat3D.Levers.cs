@@ -45,7 +45,7 @@ namespace Game.Runtime
             jumpPressed = false;
             ActorRef owner = actor.Actor;
             if (!HasLevers || faction != CharacterBelong.Ally || _approachRoutes == null || actions.IsPrimaryExecuting(owner.Hash)
-                || _orders.ContainsKey(faction) || actor.Motor.IsGuarding
+                || _orders.ContainsKey((faction, actor.OrderTeam)) || actor.Motor.IsGuarding
                 || (_leverRetryAt.TryGetValue(owner, out float retryAt) && Time.fixedTime < retryAt)
                 || CanAttackNow(member, actor, owner)) { return false; }
 

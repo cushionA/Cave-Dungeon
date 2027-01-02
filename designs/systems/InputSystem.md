@@ -112,7 +112,7 @@ HUDの「消耗品」をクリックして開いたベルトは、「閉じる�
 | `Look` | 遠征モックでマウスの移動量と右スティックの傾きから騎士を中心にカメラを回す。左Altを押している間はマウスポインターを解放する。UI操作、現場指示の照準中はカメラを回さない。[入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)・[追従と遮蔽](../../Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs)・[検証](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs) |
 | `Interact` | E／○ で調べる。 |
 | `CooperationNext` / `Cooperation` | 所持済みの連携を順送りする。発動は移動中でも同じ操作。 |
-| `FieldOrder` | 短押しで選択中の号令、0.35秒以上の長押しで次の号令。方向を入れたまま長押しを離すと戦術モードを選ぶ。 |
+| `FieldOrder` | 短押しで選択中の号令、方向なしで0.35秒以上長押しすると次の号令。複数隊では長押し中に右スティックか矢印の上下で宛先（ホイールでも可）、左右で号令を選ぶ。離すと選択を確定し、次の短押しで発令する。「全隊」は発令後に直前の隊へ戻る。選択中の回避で取り消す。隊を選択せずに左スティックを入れたまま長押しを離すと戦術モードを選ぶ。集中攻撃とターゲット指示では押した時点のロック先を使う。ロックしていなければマウスまたは右スティックで狙う。 |
 | `WeaponSwitch` | Tab／View長押しで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／△を離したとき、短押しなら片手・両手を切り替える。0.35秒以上押した場合はもう一方の武器枠に切り替える。空き枠なら持ち方も変化しない。 |
 | `Menu` | Esc／Startでポーズ画面を開く。開いている間は `Time.timeScale` を 0 にし、「再開」「消耗品ベルト」「全体マップ」「設定」を選べる。全体マップは時間を止めたまま開き、ピンも置ける。ベルト編集・全体マップ・設定は閉じるとポーズ画面へ戻り、再開かキャンセルで時間と遠征操作が戻る。時間を止めるのはポーズ画面だけで、全体マップ（M/Select）・メニュー・戦闘準備・店・転移・会話の間は時間が流れる。会話中や、ほかの処理で時間が止まっているときは開かない。NPCとの会話中の入力の扱いは `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[ポーズの画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs)・[機能DB](../call-paths.json) |

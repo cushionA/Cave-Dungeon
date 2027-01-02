@@ -61,6 +61,11 @@ namespace Game.Runtime
         private void CycleFromWheel(InputAction.CallbackContext context)
         {
             float delta = context.ReadValue<float>();
+            if (delta != 0f && CanChooseTeam(context.time))
+            {
+                ChooseOrder(delta > 0f ? -1 : 1, 0);
+                return;
+            }
             if (delta == 0f || !CanCycleLock()) { return; }
             SelectCameraTarget(delta > 0f ? 1 : -1);
         }
@@ -70,6 +75,7 @@ namespace Game.Runtime
 
         private void CycleFromStick(InputAction.CallbackContext context)
         {
+            if (ReadTeamStick(context)) { return; }
             if (!_cameraTarget.IsValid || context.control.device is not Gamepad) { return; }
             Vector2 stick = context.ReadValue<Vector2>();
             if (stick.sqrMagnitude <= StickRearmThresholdSquared) { _lockStickReady = true; return; }
@@ -143,13 +149,13 @@ namespace Game.Runtime
                 lockObstructions, QueryTriggerInteraction.Ignore);
         }
 
-        // ロック解除の猶予中も、壁越しのワープは許可しない。
-        internal bool IsVisibleCameraTarget(ActorRef target)
+        // ロック解除の猶予中も、壁越しのワープや号令は許可しない。
+        internal bool IsVisibleCameraTarget(ActorRef target, float maxRange = float.PositiveInfinity)
         {
-            if (!target.IsValid || target != CameraLockTarget) { return false; }
+            if (!target.IsValid || target != CameraLockTarget || !(maxRange > 0f)) { return false; }
             PhysicsScene world = _actor.gameObject.scene.GetPhysicsScene();
             Vector3 center = _actor.Body.bounds.center;
-            return TryLockPoint(target, world, center, lockRange + lockReleaseMargin, out Vector3 point)
+            return TryLockPoint(target, world, center, Mathf.Min(lockRange + lockReleaseMargin, maxRange), out Vector3 point)
                 && !Obscured(world, center, point);
         }
 

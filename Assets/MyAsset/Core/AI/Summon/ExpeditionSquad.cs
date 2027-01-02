@@ -91,6 +91,8 @@ namespace Game.Core
                 => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
         }
 
+        public const int k_TeamCount = 4;
+
         [Serializable]
         public readonly struct Selection
         {
@@ -99,11 +101,16 @@ namespace Game.Core
             [JsonProperty("count")]
             public int Count { get; }
 
+            // 旧セーブの省略値 0 は第1隊。表示時にだけ 1 を足す。
+            [JsonProperty("team")]
+            public int Team { get; }
+
             [JsonConstructor]
-            public Selection(string speciesId, int count)
+            public Selection(string speciesId, int count, int team = 0)
             {
                 SpeciesId = speciesId;
                 Count = count;
+                Team = team;
             }
         }
 
@@ -111,14 +118,25 @@ namespace Game.Core
         private readonly Species[] _species;
         private readonly Dictionary<string, int> _costBySpecies = new Dictionary<string, int>(StringComparer.Ordinal);
 
-        public int MaxCount { get; }
-        public int MaxCost { get; }
+        public bool UsesSisterSummoning { get; }
+        // 単価は正の整数。コスト制のとき、配置の見積もりに使える最大体数は予算以下。
+        public int MaxCount => UsesSisterSummoning ? MaxCost : _maxCount;
+        private readonly int _maxCount;
+        private readonly int _baseCost;
+        private readonly SisterProgression _blessing;
+        public int BlessingLevel => _blessing?.Level ?? SisterProgressionTable.k_InitialLevel;
+        public int MaxCost => CostAtLevel(BlessingLevel);
+
+        public int CostAtLevel(int level) => UsesSisterSummoning
+            ? (int)Math.Min(int.MaxValue, (long)_baseCost + SisterProgressionTable.SummonCostBonus(level))
+            : _baseCost;
         public IReadOnlyList<Selection> Confirmed { get; private set; } = Array.Empty<Selection>();
         public int ConfirmedCount { get; private set; }
         public int ConfirmedCost { get; private set; }
         public string SaveId => "ExpeditionSquad";
 
-        public ExpeditionSquad(ExpeditionAidUnlocks unlocks, IReadOnlyList<Species> species, int maxCount, int maxCost)
+        public ExpeditionSquad(ExpeditionAidUnlocks unlocks, IReadOnlyList<Species> species, int maxCount, int maxCost,
+            bool sisterSummoning = false, SisterProgression blessing = null)
         {
             _unlocks = unlocks ?? throw new ArgumentNullException(nameof(unlocks));
             if (species == null)
@@ -134,8 +152,10 @@ namespace Game.Core
                 throw new ArgumentOutOfRangeException(nameof(maxCost));
             }
 
-            MaxCount = maxCount;
-            MaxCost = maxCost;
+            UsesSisterSummoning = sisterSummoning;
+            _blessing = blessing;
+            _maxCount = maxCount;
+            _baseCost = maxCost;
             _species = new Species[species.Count];
             for (int index = 0; index < species.Count; index++)
             {
@@ -161,6 +181,24 @@ namespace Game.Core
             }
         }
 
+        /// <summary>設定アセットに登録された種別定義を解放有無によらず取得する。</summary>
+        public bool TryGetSpecies(string speciesId, out Species species)
+        {
+            if (!string.IsNullOrEmpty(speciesId))
+            {
+                for (int i = 0; i < _species.Length; i++)
+                {
+                    if (string.Equals(_species[i].SpeciesId, speciesId, StringComparison.Ordinal))
+                    {
+                        species = _species[i];
+                        return true;
+                    }
+                }
+            }
+            species = default;
+            return false;
+        }
+
         /// <summary>候補の合計を計算する。上限を超える編成も、確定前の表示用に計算できる。</summary>
         public bool TryMeasure(IReadOnlyList<Selection> selections, out int totalCount, out int totalCost)
         {
@@ -171,7 +209,7 @@ namespace Game.Core
                 return false;
             }
 
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<(string species, int team)> seen = new();
             long count = 0;
             long cost = 0;
             foreach (Selection selection in selections)
@@ -179,7 +217,8 @@ namespace Game.Core
                 string speciesId = selection.SpeciesId;
                 if (selection.Count <= 0 || string.IsNullOrWhiteSpace(speciesId)
                     || !_costBySpecies.TryGetValue(speciesId, out int costPerUnit)
-                    || !_unlocks.IsUnlocked(speciesId) || !seen.Add(speciesId))
+                    || !_unlocks.IsUnlocked(speciesId) || selection.Team < 0 || selection.Team >= k_TeamCount
+                    || !seen.Add((speciesId, selection.Team)))
                 {
                     return false;
                 }
@@ -197,7 +236,9 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>人数とコストの両方が上限内なら、受理した編成を入れ替える。</summary>
+        public bool FitsBudget(int count, int cost) => (UsesSisterSummoning || count <= MaxCount) && cost <= MaxCost;
+
+        /// <summary>出撃先の予算に収まる場合だけ確定値を入れ替える。</summary>
         public bool TryConfirm(IReadOnlyList<Selection> selections)
         {
             if (selections == null)
@@ -206,7 +247,7 @@ namespace Game.Core
             }
 
             Selection[] snapshot = selections.ToArray();
-            if (!TryMeasure(snapshot, out int count, out int cost) || count > MaxCount || cost > MaxCost)
+            if (!TryMeasure(snapshot, out int count, out int cost) || !FitsBudget(count, cost))
             {
                 return false;
             }

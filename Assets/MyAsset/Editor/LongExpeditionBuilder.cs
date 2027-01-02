@@ -247,6 +247,7 @@ namespace Game.Editor
             Place(s_Arrows[0], new Vector3(0, 0, -5), Vector3.forward);
             Boundary(-4, 8, 1, PathOf(1), "", -.3f);
             Boundary(-10, 4, -1, k_Hub, PathOf(1));
+            AddPurificationCourt(scene);
         }
 
         private static void ConnectReaches(Scene scene)

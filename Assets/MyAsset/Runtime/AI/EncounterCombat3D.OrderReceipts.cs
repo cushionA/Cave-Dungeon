@@ -54,9 +54,9 @@ namespace Game.Runtime
 
         private void EndOrder(CharacterBelong faction, Order order, FieldOrderReceiptStatus status)
         {
-            if (!_orders.TryGetValue(faction, out Order current) || !ReferenceEquals(current, order)) { return; }
-            _orders.Remove(faction);
-            _orderAssignments.Remove(faction);
+            if (!_orders.TryGetValue((faction, order.team), out Order current) || !ReferenceEquals(current, order)) { return; }
+            _orders.Remove((faction, order.team));
+            _orderAssignments.Remove((faction, order.team));
             CloseOrderReceipts(order, status);
         }
 

@@ -229,6 +229,57 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator FieldOrder_LockOverridesPointerAndRejectsObscuredTarget()
+        {
+            HoldKeyboard();
+            Assert.AreEqual(BroadcastAction.FocusFire, _adapter.ActiveFieldOrder);
+            SetField(_adapter, "lockObstructions", (LayerMask)1);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Q));
+            InputSystem.Update();
+            PressKeyboard(false);
+            Assert.AreEqual(_enemy.Actor, _adapter.CameraLockTarget);
+            AimPointer(_ally.Body.bounds.center);
+            SetField(_adapter, "fieldOrderAimDistance", 3f);
+            TapKeyboard();
+            Assert.IsNull(_encounter.ActiveOrder, "ロック先でも号令の射程を越えない");
+            SetField(_adapter, "fieldOrderAimDistance", 20f);
+            TapKeyboard();
+            Assert.AreEqual(BroadcastAction.FocusFire, _encounter.ActiveOrder);
+            CharacterActor3D knight = _adapter.GetComponent<CharacterActor3D>();
+            Assert.IsTrue(_encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            PressKeyboard(true);
+            CreateBox("Cover", new Vector3(0, 1, 3), new Vector3(2, 3, 1));
+            Physics.SyncTransforms();
+            ReleaseKeyboard(.08);
+            Assert.IsNull(_encounter.ActiveOrder, "遮蔽猶予中は壁越しに発令しない");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FieldOrder_UnlockDuringPressDoesNotRetargetToPointer()
+        {
+            HoldKeyboard();
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Q));
+            InputSystem.Update();
+            PressKeyboard(false);
+            Assert.AreEqual(_enemy.Actor, _adapter.CameraLockTarget);
+            CharacterActor3D other = CreateActor("Other", new Vector3(3f, 0f, 6f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            other.gameObject.SetActive(true);
+            Assert.IsTrue(_encounter.Register(other.gameObject.AddComponent<EncounterCombatant3D>()));
+            yield return null;
+            Physics.SyncTransforms();
+            AimPointer(other.Body.bounds.center);
+            PressKeyboard(true);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.F, Key.Q));
+            InputSystem.Update();
+            Assert.IsFalse(_adapter.CameraLockTarget.IsValid);
+            ReleaseKeyboard(.08);
+            Assert.IsNull(_encounter.ActiveOrder, "解放時に別の敵へ照準を切り替えない");
+            TapKeyboard();
+            Assert.AreEqual(BroadcastAction.FocusFire, _encounter.ActiveOrder, "次の入力では照準で指定できる");
+        }
+
         private void TapKeyboard()
         {
             PressKeyboard(true);

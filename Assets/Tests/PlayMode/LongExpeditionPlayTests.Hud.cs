@@ -1,9 +1,11 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -17,6 +19,135 @@ namespace Game.Tests.PlayMode
     {
         private VisualElement Root<T>() where T : Component =>
             All<T>(_entrance).Single().GetComponent<UIDocument>().rootVisualElement;
+
+        private ExpeditionSummonDeployment3D DeployBlessedEngineers(int perTeam)
+        {
+            ExpeditionSummonLifecycleProfile.PrepareTwoEngineers();
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            for (int i = 0; i < 20; i++) { GameManager.SisterProgression.RecordDefeat($"test/captain/{i}"); }
+            Assert.AreEqual(16, squad.MaxCost);
+            GameManager.SisterProgression.AdvanceAtAltar();
+            Assert.AreEqual(40, squad.MaxCost);
+            Assert.IsFalse(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("goblin-engineer", 41) }));
+            Assert.IsTrue(squad.TryConfirm(Enumerable.Range(0, 4)
+                .Select(team => new ExpeditionSquad.Selection("goblin-engineer", perTeam, team)).ToArray()));
+            ExpeditionSummonDeployment3D party = All<ExpeditionSummonDeployment3D>(_entrance).Single();
+            PlaceAt(-12f);
+            Assert.IsTrue(party.TryDeployConfirmed());
+            return party;
+        }
+
+        [UnityTest]
+        public IEnumerator DawnTeams_BlessingSummonsFortyAtCampAndDisplaysFourTeams()
+        {
+            ExpeditionSummonDeployment3D party = DeployBlessedEngineers(10);
+            yield return SettleParty();
+            yield return null;
+            Assert.AreEqual(40, party.ActiveCount);
+            List<ExpeditionSummonDeployment3D.DeployedSummon> deployed = new();
+            party.CopyActiveSummons(deployed);
+            Assert.AreEqual(40, deployed.Count(unit => GameManager.Data.GetManaged(unit.Actor.Hash) is CharacterActor3D actor
+                && actor.Actor == unit.Actor && actor.Motor.Ground.Surface?.gameObject.scene == _entrance),
+                "全隊が野営地の床に接地する");
+            VisualElement root = Root<ExpeditionHud3D>();
+            Assert.That(root.Q<Label>("hud-squad-summary").text, Does.Contain("40/40"));
+            for (int i = 1; i <= 4; i++)
+            {
+                Label row = root.Q<Label>($"hud-team-{i}");
+                Assert.That(row.text, Does.Contain($"第{i}隊").And.Contain("10/10"));
+            }
+            Assert.IsTrue(root.Q<Label>("hud-team-1").ClassListContains("hud-team-line--selected"));
+            Assert.IsFalse(root.Q<Label>("hud-team-2").ClassListContains("hud-team-line--selected"));
+
+            yield return LoadReach(2);
+            PlaceAt(k_Length + 30f);
+            yield return SettleParty();
+            int arrived = deployed.Count(unit => GameManager.Data.GetManaged(unit.Actor.Hash) is CharacterActor3D actor
+                && actor.Actor == unit.Actor && actor.Motor.Ground.Surface?.gameObject.scene.path == Reach(2));
+            TestContext.WriteLine($"加護Lv.5　第2区画の床へ合流 {arrived}/{deployed.Count}");
+            Assert.AreEqual(40, arrived);
+        }
+
+        [UnityTest]
+        public IEnumerator DawnBattlefield_NormalSquadDeploysSixteenAndSwitchesToTotalWar()
+        {
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            System.Type giver = ExpeditionQuest3DScenePlayTests.FindIntegrationType("Game.Runtime.ExpeditionQuestGiver");
+            Component quest = _entrance.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren(giver, true)).Single();
+            using SerializedObject settings = new SerializedObject(quest);
+            BoxCollider pad = (BoxCollider)settings.FindProperty("objective").objectReferenceValue;
+            Assert.IsTrue((bool)giver.GetMethod("TryAccept").Invoke(quest, null));
+            Vector3 destination = pad.transform.TransformPoint(pad.center) - _knight.Body.transform.TransformVector(_knight.Body.center);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, destination, Quaternion.identity);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue((bool)giver.GetMethod("TryReport").Invoke(quest, null));
+            yield return null;
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            PlaceAt(-12f);
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.AreEqual(16, squad.MaxCount);
+            Assert.AreEqual(16, squad.MaxCost);
+            Assert.IsFalse(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("goblin-engineer", 17) }));
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("goblin-engineer", 16) }));
+            ExpeditionSummonDeployment3D party = All<ExpeditionSummonDeployment3D>(_entrance).Single();
+            Assert.IsTrue(party.TryDeployConfirmed());
+            yield return SettleParty();
+            yield return null;
+            Assert.AreEqual(16, party.ActiveCount);
+            Assert.AreEqual(BattlefieldHudMode.TotalWar, All<ExpeditionHud3D>(_entrance).Single().BattlefieldTracker.HudMode);
+            Assert.That(Root<ExpeditionHud3D>().Q<Label>("hud-squad-summary").text, Does.Contain("16/16"));
+            yield return LoadReach(2);
+            PlaceAt(k_Length + 30f);
+            yield return SettleParty();
+            Assert.AreEqual(16, party.ActiveCount);
+            List<ExpeditionSummonDeployment3D.DeployedSummon> summons = new();
+            party.CopyActiveSummons(summons);
+            Assert.AreEqual(16, summons.Count(m => GameManager.Data.GetManaged(m.Actor.Hash) is CharacterActor3D actor
+                && actor.Motor.Ground.Surface?.gameObject.scene.path == Reach(2)));
+        }
+
+        [UnityTest]
+        public IEnumerator DawnBattlefield_ExplorationDefendTracksOrdersOnStreamedFloorAndClearsOnRelease()
+        {
+            using DeviceSettingsTestScope settings = new();
+            ExpeditionHud3D hud = All<ExpeditionHud3D>(_entrance).Single();
+            VisualElement root = Root<ExpeditionHud3D>();
+            VisualElement panel = root.Q("hud-squad-panel");
+            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+            ExpeditionSummonLifecycleProfile.PrepareTwoEngineers();
+            ExpeditionSummonDeployment3D party = All<ExpeditionSummonDeployment3D>(_entrance).Single();
+            Assert.IsTrue(party.TryDeployConfirmed());
+            yield return LoadReach(2);
+            PlaceAt(k_Length + 30f);
+            yield return SettleParty();
+            yield return null;
+            Assert.AreEqual("召喚部隊　2体", root.Q<Label>("hud-squad-summary").text);
+            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
+            Assert.AreEqual(2, hud.BattlefieldTracker.IndividualUnits.Count);
+            Collider floor = _knight.Motor.Ground.Surface;
+            Assert.AreEqual(Reach(2), floor.gameObject.scene.path);
+            Vector3 point = _knight.Motor.Ground.Point + Vector3.forward * 3f;
+            Assert.IsTrue(party.TryIssueExplorationOrder(_knight, BroadcastAction.DefendPoint,
+                position: point, surface: floor));
+            for (int i = 0; i < 12; i++) { yield return new WaitForFixedUpdate(); }
+            yield return null;
+            Assert.That(root.Q<Label>("hud-order-receipt").text, Does.Contain("ここを守れ"));
+            Assert.That(hud.BattlefieldTracker.IndividualUnits.Count(u => u.TaskGroup == SquadTaskGroup.Defend),
+                Is.EqualTo(2), "探索号令を受けた工兵が防衛任務に切り替わる");
+            GameObject flag = _entrance.GetRootGameObjects().Single(o => o.name == "[Battlefield Defense Flag 3D]");
+            Assert.IsTrue(flag.activeInHierarchy);
+            Assert.That(Vector3.Distance(point, flag.transform.position), Is.LessThan(.1f));
+            Assert.IsFalse(ExpeditionDeviceSettings.LongExpeditionMinimap);
+            Assert.IsTrue(party.TryIssueExplorationOrder(_knight, BroadcastAction.ReleaseOrder));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(flag.activeInHierarchy);
+            Assert.IsTrue(hud.BattlefieldTracker.IndividualUnits.All(u => u.TaskGroup == SquadTaskGroup.SupportAndUtility));
+            party.DismissAll();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+        }
 
         [UnityTest]
         public IEnumerator FirstReach_Minimap_ProjectsBranchesAndStopsAtWalls()

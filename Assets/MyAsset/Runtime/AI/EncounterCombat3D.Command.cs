@@ -67,7 +67,7 @@ namespace Game.Runtime
             bool hasRequiredReport = ReferenceEquals(enemyOpeningRallyReporter, null)
                 || (enemyOpeningRallyReporter != null && _observation.HasCurrentReport(commander, enemyOpeningRallyReporter.Actor));
             SquadDecisionView view = new(_observedAttempt, _openingEnemyRallyAttempt, _openingEnemyRallyCommander,
-                commander, _orders.ContainsKey(faction), hasRequiredReport,
+                commander, _orders.ContainsKey((faction, -1)), hasRequiredReport,
                 GetCommandSquad(faction, commander), _commandSummary.InfluenceFor(faction), _observation.Tick,
                 enemyOpeningRallyReporter != null ? enemyOpeningRallyReporter.Actor : default);
 
@@ -92,7 +92,7 @@ namespace Game.Runtime
                 if (!MultiLockTargeting3D.TryGetActor(proposal.Source, out CharacterActor3D source)
                     || !TryIssue(source, proposal.Issuer, proposal.Action)) { continue; }
 
-                _orders[faction].commanderAnchorsRally = true;
+                _orders[(faction, -1)].commanderAnchorsRally = true;
                 ClearOpeningEnemyRally();
                 break;
             }
