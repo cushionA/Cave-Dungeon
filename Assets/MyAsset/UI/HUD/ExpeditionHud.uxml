@@ -76,6 +76,7 @@
         <ui:Label name="hud-adjutant-report" class="hud-adjutant-report" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement class="expedition-feedback" picking-mode="Ignore">
+        <ui:Label name="hud-blessing-shard" class="combat-result" picking-mode="Ignore" />
         <ui:Label name="hud-guard-result" class="combat-result" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement class="expedition-prompt" picking-mode="Ignore">

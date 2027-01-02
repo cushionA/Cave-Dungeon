@@ -36,6 +36,25 @@
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
+#hud-blessing-shard {
+    color: rgb(255, 228, 160);
+    border-left-width: 3px;
+    border-left-color: rgb(236, 185, 87);
+}
+.shard-drop {
+    display: none;
+    position: absolute;
+    left: -9px;
+    top: -9px;
+    margin: 0;
+    padding: 0;
+    width: 18px;
+    height: 18px;
+    rotate: 45deg;
+    background-color: rgb(255, 242, 183);
+    border-width: 3px;
+    border-color: rgb(218, 155, 52);
+}
 .combat-result.just-guard { color: rgb(255, 219, 125); }
 .combat-result.guard-break { color: rgb(255, 154, 134); }
 

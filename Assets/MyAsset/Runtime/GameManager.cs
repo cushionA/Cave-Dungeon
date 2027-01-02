@@ -94,6 +94,36 @@ namespace Game.Runtime
 
         public static ProjectileManager3D Projectiles3D => GetSubManager<ProjectileManager3D>();
 
+        // 同時撃破でも各地点で演出するため、最後の回収から3秒間だけ位置を保持する。
+        // 所持数は常に SisterProgression の配置 ID から読み、通知自体は保存しない。
+        private readonly List<(double time, Vector3 feet)> _shardDrops = new();
+        private ulong _shardLoad;
+        private ulong _shardSlot;
+
+        internal IReadOnlyList<(double time, Vector3 feet)> RecentShardDrops
+        {
+            get
+            {
+                if (_shardDrops.Count > 0 && (_shardLoad != _core.Saves.LoadRevision
+                    || _shardSlot != _core.Saves.ActiveSlotRevision || Time.timeAsDouble - _shardDrops[^1].time >= 3d))
+                {
+                    _shardDrops.Clear();
+                }
+                return _shardDrops;
+            }
+        }
+
+        internal void CollectBlessingShard(string placement, Vector3 feet)
+        {
+            if (_core.Saves.IsApplyingLoad || !_core.SisterProgression.RecordDefeat(placement)) { return; }
+            if (RecentShardDrops.Count == 0)
+            {
+                _shardLoad = _core.Saves.LoadRevision;
+                _shardSlot = _core.Saves.ActiveSlotRevision;
+            }
+            _shardDrops.Add((Time.timeAsDouble, feet));
+        }
+
         internal async UniTask PreloadCombatAssetsAsync()
         {
             await _combatPrefabs3D.PreloadAsync();

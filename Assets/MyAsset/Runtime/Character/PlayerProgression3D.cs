@@ -138,7 +138,7 @@ namespace Game.Runtime
 
             if (reward.StrongEnemyPlacement != null && (dead.Feature & CharacterFeature.Boss) == 0)
             {
-                GameManager.SisterProgression.RecordDefeat(reward.StrongEnemyPlacement);
+                _world.CollectBlessingShard(reward.StrongEnemyPlacement, defeated.Motor.FeetPosition);
             }
             CurrencyManager currency = GameManager.Currency;
             int previousBalance = currency.Balance;

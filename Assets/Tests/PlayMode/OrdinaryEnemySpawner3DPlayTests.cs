@@ -100,9 +100,15 @@ namespace Game.Tests.PlayMode
             Defeat(ordinary);
             SisterProgression blessing = GameManager.SisterProgression;
             Assert.AreEqual(0, blessing.DefeatCount, "名前や再出現の有無だけで強敵にはならない");
+            Assert.IsEmpty(GameManager.Instance.RecentShardDrops);
+            Vector3 firstPosition = first.Motor.FeetPosition;
+            Vector3 secondPosition = second.Motor.FeetPosition;
             Defeat(first);
             Defeat(second);
-            Assert.AreEqual(2, blessing.DefeatCount);
+            Assert.AreEqual(2, blessing.ShardCount);
+            Assert.AreEqual(2, GameManager.Instance.RecentShardDrops.Count);
+            Assert.AreEqual(firstPosition, GameManager.Instance.RecentShardDrops[0].feet);
+            Assert.AreEqual(secondPosition, GameManager.Instance.RecentShardDrops[1].feet);
             Assert.AreEqual(1, blessing.Level);
             Assert.IsTrue(_checkpoint.TryAutosaveCurrentSlot(_knight.Actor));
             Assert.AreEqual(1, blessing.Level);
@@ -111,8 +117,10 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(blessing.CanPray);
             yield return WaitForScan();
             Assert.IsTrue(spawner.TryGetActiveActor("marked", out CharacterActor3D respawned));
+            int notices = GameManager.Instance.RecentShardDrops.Count;
             Defeat(respawned);
             Assert.AreEqual(2, blessing.DefeatCount);
+            Assert.AreEqual(notices, GameManager.Instance.RecentShardDrops.Count);
         }
 
         [UnityTest]

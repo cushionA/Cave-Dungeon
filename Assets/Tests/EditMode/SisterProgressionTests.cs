@@ -160,6 +160,36 @@ namespace Game.Tests.EditMode
             }
         }
 
+        [Test]
+        public void BlessingShards_LegacySlotRestoresOnlyPlacementsAndConfirmedLevel()
+        {
+            using GameManagerCore core = new();
+            SisterProgression progress = core.SisterProgression;
+            core.Saves.Save(1);
+            SaveSlotData legacy = core.Saves.Save(0);
+            legacy.entries[progress.SaveId] = new JObject
+            {
+                ["level"] = 2,
+                ["defeatedIds"] = new JArray("captain/3", "boss/a", "captain/5", "boss/b", "boss/c"),
+            };
+            Assert.IsTrue(core.Saves.Load(0));
+            Assert.AreEqual(5, progress.ShardCount);
+            Assert.AreEqual(2, progress.Level);
+            Assert.AreEqual(3, progress.PendingLevel);
+            Assert.IsFalse(progress.RecordDefeat("boss/a"));
+            Assert.IsTrue(core.Saves.Load(1));
+            Assert.Zero(progress.ShardCount);
+            Assert.AreEqual(1, progress.Level);
+            Assert.IsTrue(core.Saves.Load(0));
+            progress.AdvanceAtAltar();
+            Assert.IsNotNull(core.Saves.Save(0));
+            Assert.IsTrue(core.Saves.Load(1));
+            Assert.IsTrue(core.Saves.Load(0));
+            Assert.AreEqual(5, progress.ShardCount);
+            Assert.AreEqual(3, progress.Level);
+            Assert.IsFalse(progress.RecordDefeat("captain/3"));
+        }
+
         [TestCase(3, "unique")]
         [TestCase(2, "boss")]
         [TestCase(2, " ")]

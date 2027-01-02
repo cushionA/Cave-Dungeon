@@ -99,11 +99,15 @@ namespace Game.Tests.PlayMode
             Assert.That(wound.totalDamage, Is.GreaterThanOrEqualTo(50));
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, encounter.CurrentPhase);
+            Assert.Zero(GameManager.SisterProgression.ShardCount);
+            Assert.IsEmpty(GameManager.Instance.RecentShardDrops);
 
             Assert.IsTrue(Strike(knight, boss).isKill);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(ChallengeState.Completed, encounter.Result.state);
             Assert.AreEqual(1, GameManager.SisterProgression.DefeatCount);
+            Assert.AreEqual(1, GameManager.Instance.RecentShardDrops.Count);
+            double collected = GameManager.Instance.RecentShardDrops[0].time;
             Assert.AreEqual(1, GameManager.SisterProgression.Level);
             Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(k_AidSpecies));
             CollectionAssert.AreEqual(new[] { ChallengeState.Completed }, endings);
@@ -119,6 +123,8 @@ namespace Game.Tests.PlayMode
             GameManager.Events.FireCharacterDeath(defeated, knight.Actor);
             encounter.CompleteEncounter();
             CollectionAssert.AreEqual(new[] { ChallengeState.Completed, ChallengeState.Completed }, endings);
+            Assert.AreEqual(1, GameManager.SisterProgression.ShardCount);
+            Assert.AreEqual(collected, GameManager.Instance.RecentShardDrops[0].time);
             Assert.IsTrue(GameManager.GetSubManager<ExpeditionSquadManager>().Squad.TryConfirm(
                 new[] { new ExpeditionSquad.Selection(k_AidSpecies, 1) }));
         }
