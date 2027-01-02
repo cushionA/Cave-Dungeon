@@ -178,7 +178,7 @@ namespace Game.Runtime
             return detail;
         }
 
-        private static string DescribeSpell(AttackInfo spell)
+        internal static string DescribeSpell(AttackInfo spell)
         {
             string detail = $"消費MP {spell.mpCost:0.###}　消費スタミナ {spell.staminaCost:0.##}"
                 + $"　詠唱 {spell.GetMotion().preMotionDuration:0.###} 秒";

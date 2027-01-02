@@ -1,10 +1,18 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="ExpeditionInventoryPage.uss" />
     <ui:VisualElement name="inventory-content" class="expedition-inventory-page">
+        <ui:VisualElement name="inventory-groups" class="prep-sections" />
         <ui:VisualElement name="inventory-toolbar" class="expedition-inventory-toolbar">
             <ui:Button name="item-display-mode" text="アイテム表示：詳細" tooltip="アイテムの表示を切り替える" class="expedition-menu-button" />
         </ui:VisualElement>
         <ui:Label name="inventory-empty" text="所持しているアイテムがありません" />
-        <ui:ScrollView name="prep-items-list" mode="Vertical" />
+        <ui:VisualElement class="prep-columns">
+            <ui:ScrollView name="prep-items-list" mode="Vertical" />
+            <ui:ScrollView class="inventory-side">
+                <ui:Label class="prep-kicker" text="所持品　／　閲覧専用" />
+                <ui:VisualElement name="inventory-details" />
+                <ui:Button name="inventory-detail-close" text="一覧に戻る" class="expedition-menu-button" />
+            </ui:ScrollView>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

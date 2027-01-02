@@ -416,7 +416,7 @@ namespace Game.Runtime
         /// <summary>
         /// AITargetSelect の概要を1行で返す。リスト表示・ドロップダウンラベル用。
         /// </summary>
-        private static string FormatTargetSelectSummary(AITargetSelect ts)
+        internal static string FormatTargetSelectSummary(AITargetSelect ts)
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
             sb.Append(GetSortKeyLabel(ts.sortKey));

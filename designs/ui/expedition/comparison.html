@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暁鐘遠征　メニューと戦況の比較</title>
+<style>
+  body { margin: 4vw; background: #101319; color: #faf5e7; font: 1rem/1.65 system-ui, sans-serif }
+  main { max-width: 1800px; margin: auto }
+  h1, h2 { font-weight: 600; line-height: 1.3 }
+  h2 { margin: 2em 0 .4em; padding-top: .6em; border-top: 1px solid #71634c; color: #f4cb7a }
+  p { max-width: 54em }
+  section { display: flex; flex-wrap: wrap; gap: 1.5rem }
+  figure { flex: 1 1 32rem; margin: 0 }
+  figcaption { margin: .5rem 0 1rem }
+  img { display: block; width: 100% }
+  a { display: block; position: relative; color: #fff }
+  a:focus-visible { outline: 4px solid #91dfef }
+  b { position: absolute; display: block; border: 2px solid #ffc977; box-shadow: 0 0 0 1px #222; box-sizing: border-box }
+  b span { position: absolute; bottom: 100%; left: -2px; color: #17130e; background: #ffc977;
+    padding: 0 .5em; font-size: clamp(.7rem, 1.15vw, 1rem); white-space: nowrap }
+  b.top span { bottom: auto; top: 100% }
+  b.free { border-color: #91dfef; border-style: dashed }
+  b.free span { background: #91dfef }
+  input:checked ~ section b { display: none }
+</style>
+<main>
+<h1>暁鐘遠征　遠征メニューと総力戦</h1>
+<p>南門での PlayMode 記録。左が変更前、右が採用案。狭い画面では上から順に表示する。画像を開くと撮影時の解像度で読める。</p>
+<input id="notes" type="checkbox"> <label for="notes">注釈を隠す</label>
+<h2>装備　剣から弩へ</h2>
+<section>
+  <figure><a href="old-gear.webp"><img src="old-gear.webp" alt="旧画面の装備候補">
+    <b style="left:20%;top:56%;width:58%;height:21%"><span>説明を往復して補正を探す</span></b>
+  </a><figcaption>現在の枠と装備、隣の候補が同じ幅で並ぶ。攻撃補正を比べるには二つの説明を覚える必要がある。</figcaption></figure>
+  <figure><a href="gear.webp"><img src="gear.webp" alt="弩にフォーカスした変更前後の比較">
+    <b style="left:60%;top:26%;width:27%;height:35%"><span>先に差分を見る</span></b>
+  </a><figcaption>水色の枠が操作中の候補。装備中の剣には金の下線を残し、決定前に攻撃補正の変化を右に出す。</figcaption></figure>
+</section>
+<h2>所持品　ベルトの回復薬</h2>
+<section>
+  <figure><a href="old-items.webp"><img src="old-items.webp" alt="旧画面の所持品とお気に入り">
+    <b style="left:21%;top:32%;width:57%;height:6%"><span>星一つで一行を使う</span></b>
+    <b style="left:21%;top:86%;width:57%;height:5%"><span>薬はさらに下</span></b>
+  </a><figcaption>説明とお気に入りが各品の下を占め、回復薬は最初の画面に入らない。</figcaption></figure>
+  <figure><a href="items.webp"><img src="items.webp" alt="消耗品に絞った回復薬と登録数">
+    <b class="top" style="left:13%;top:31%;width:41%;height:8%"><span>登録状態と所持数</span></b>
+  </a><figcaption>同じ所持品から「消耗品」を選択。名前、登録、個数を一行で読み、右で効果を確認する。登録の変更は装備から行う。</figcaption></figure>
+</section>
+<h2>総力戦　誰を守るか</h2>
+<section>
+  <figure><a href="old-hud.webp"><img src="old-hud.webp" alt="変更前の南門と危険域の体力">
+    <b class="top" style="left:1%;top:2%;width:16%;height:18%"><span>残量を目で追う</span></b>
+    <b class="free top" style="left:34%;top:22%;width:32%;height:21%"><span>接敵と予告の帯</span></b>
+  </a><figcaption>騎士の HP が 12、シスターの MP が 52。部隊一覧や上部の目標に視線が散りやすい。中央を覆うと接敵や予告を見失う。</figcaption></figure>
+  <figure><a href="hud.webp"><img src="hud.webp" alt="二人の警告と足元を確保した南門">
+    <b class="top" style="left:1%;top:1%;width:20%;height:25%"><span>対象別の警告</span></b>
+    <b class="free top" style="left:39%;top:64%;width:22%;height:22%"><span>足元を空ける</span></b>
+  </a><figcaption>二人の危険を文と地色で区別。左端に四隊と拠点、上端に目標を寄せる。破線内に常設パネルを置かない。</figcaption></figure>
+</section>
+<h2>同じ画面で配色を比較</h2>
+<section>
+  <figure><a href="paper.webp"><img src="paper.webp" alt="写本をイメージした紙色の比較案"></a><figcaption>紙面案。面積の広い明色と説明の濃淡の差が強く、操作中の輪郭が弱い。</figcaption></figure>
+  <figure><a href="gear.webp"><img src="gear.webp" alt="黒鉄に金の下線を入れた採用案"></a><figcaption>黒鉄案。長い説明を下げ、金の差分と水色の操作位置を別々に追える。</figcaption></figure>
+</section>
+</main>
+</html>

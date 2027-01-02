@@ -1,5 +1,7 @@
 # 3D 遠征の UI 制作
 
+[遠征メニューの採用見本・検証手順](../../designs/ui/DESIGN.md) と [画像・書体・操作音の交換先](../../designs/ui/ExpeditionMenuSkin.md) を参照する。個々のアイコンは `python3 -B tools/check_ui.py --json` の `itemSprites` で品目 ID、シート、fileID、Sprite 名を照合できる。
+
 対象は [ProjectVersion.txt](../../ProjectSettings/ProjectVersion.txt) の Unity 6000.7。ゲーム画面には UI Toolkit と Input System を使っている。Unity 7 については 7000.0 の公式マニュアルを比較した。ここで示す移行案は 7 上での動作確認を含まない。
 
 ## 最初に画面の接続を調べる

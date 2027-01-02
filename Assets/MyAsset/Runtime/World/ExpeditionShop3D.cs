@@ -12,6 +12,16 @@ namespace Game.Runtime
 
         [SerializeField] private string storeId;
 
+        internal bool Offers(ItemCategory category, int id)
+        {
+            for (int i = 0; catalog != null && i < catalog.Count; i++)
+            {
+                ExpeditionShopCatalog3D.Listing listing = catalog.GetListing(i);
+                if (listing.ItemId == id && listing.Category == category && listing.IsValid) { return true; }
+            }
+            return false;
+        }
+
         internal string GetStockKey(in ExpeditionShopCatalog3D.Listing listing)
         {
             if (listing.StockLimit < 0 || !IsStableId(storeId) || !IsStableId(listing.ListingId)

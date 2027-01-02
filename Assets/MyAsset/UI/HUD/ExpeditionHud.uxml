@@ -6,7 +6,10 @@
     <ui:VisualElement name="expedition-hud" picking-mode="Ignore">
         <ui:VisualElement class="expedition-party" picking-mode="Ignore">
             <ui:VisualElement name="hud-knight" picking-mode="Ignore">
-                <ui:Label text="騎士" class="expedition-member" picking-mode="Ignore" />
+                <ui:VisualElement class="expedition-member-heading" picking-mode="Ignore">
+                    <ui:Label text="騎士" class="expedition-member" picking-mode="Ignore" />
+                    <ui:Label name="hud-knight-danger" text="！ HP低下" class="vital-danger" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement name="hud-knight-vitals" class="expedition-vitals" picking-mode="Ignore">
                     <ui:Label name="hud-knight-hp-value" picking-mode="Ignore" />
                     <ui:Label name="hud-knight-mp-value" picking-mode="Ignore" />
@@ -26,6 +29,7 @@
             <ui:VisualElement name="hud-sister" picking-mode="Ignore">
                 <ui:VisualElement class="expedition-member-heading" picking-mode="Ignore">
                     <ui:Label text="シスター" class="expedition-member" picking-mode="Ignore" />
+                    <ui:Label name="hud-sister-danger" text="！ MP低下" class="vital-danger" picking-mode="Ignore" />
                     <ui:Label name="hud-sister-return" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-vitals" class="expedition-vitals" picking-mode="Ignore">

@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System.Collections;
 using Game.Runtime;
+using Game.Core;
+using UnityEngine;
 using NUnit.Framework;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -11,6 +13,246 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
+        [UnityTest]
+        public IEnumerator DawnMenu_EscapeEditsBeltAndInspectsStockWithoutUsingIt()
+        {
+            using ModalTestInput routing = new();
+            Keyboard keyboard = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock();
+            PlayerInput input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            VisualElement root = Find<UIDocument>("Expedition consumable belt").rootVisualElement;
+            GameManager.Inventory.Add(4101, ItemCategory.Consumable, 3, 99);
+            int count = GameManager.Inventory.GetConsumableCount(4101);
+            float previous = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0.5f;
+                yield return PressMapKey(keyboard, Key.Escape);
+                yield return null;
+                Assert.Zero(Time.timeScale);
+                Assert.IsNotNull(root.Q("prep-tab-status"));
+                Submit(root, "loadout-tab-belt");
+                Submit(root, "consumable-belt-slot-1");
+                Submit(root, "consumable-belt-item-4101");
+                Assert.AreEqual(4101, GameManager.ConsumableBelt.GetItemId(1));
+                Submit(root, "prep-tab-items");
+                Submit(root, "inventory-tab-consumables");
+                VisualElement row = root.Q("inventory-Consumable-4101");
+                Assert.AreEqual("ベルト登録中", row.Q<Label>("inventory-assignment").text);
+                Assert.AreEqual(DisplayStyle.Flex, row.Q<Label>("inventory-assignment").style.display.value);
+                Assert.IsNull(root.Q("prep-page-items").Q("consumable-belt-use"));
+                row.Focus();
+                using (NavigationSubmitEvent detail = NavigationSubmitEvent.GetPooled())
+                {
+                    detail.target = row;
+                    row.SendEvent(detail);
+                }
+                yield return null;
+                ConfigPanelTestInput.Cancel(root.Q<Button>("inventory-detail-close"));
+                yield return null;
+                Assert.AreSame(row, root.focusController.focusedElement);
+                Assert.AreEqual(count, GameManager.Inventory.GetConsumableCount(4101));
+                Submit(root, "prep-tab-loadout");
+                Submit(root, "consumable-belt-clear");
+                Submit(root, "prep-tab-items");
+                Assert.AreEqual(DisplayStyle.None, root.Q("inventory-Consumable-4101").Q<Label>("inventory-assignment").style.display.value);
+                Submit(root, "prep-tab-status");
+                StringAssert.Contains("加護", root.Q<Label>("status-sister").text);
+                Submit(root, "prep-tab-settings");
+                ConfigPanelTestInput.Cancel(root.Q<Button>("config-close"));
+                Assert.Zero(Time.timeScale);
+                Assert.AreEqual("UI", input.currentActionMap.name);
+                Submit(root, "pause-resume");
+                yield return null;
+                Assert.AreEqual(0.5f, Time.timeScale);
+                Assert.AreEqual("Player", input.currentActionMap.name);
+                Assert.AreEqual(count, GameManager.Inventory.GetConsumableCount(4101));
+            }
+            finally { Time.timeScale = previous; }
+        }
+
+        [UnityTest]
+        public IEnumerator DawnMenu_BlessingAndAcquiredLinksFollowTheLoadedSlot()
+        {
+            yield return LoadMock();
+            yield return new WaitForFixedUpdate();
+            ExpeditionLoadoutPanel3D menu = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            VisualElement root = menu.GetComponent<UIDocument>().rootVisualElement;
+            SisterProgression blessing = GameManager.SisterProgression;
+            Assert.IsTrue(blessing.RecordDefeat("reach03/captain"));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Inspect(false);
+            Assert.AreEqual(1, blessing.Level);
+            blessing.AdvanceAtAltar();
+            Assert.AreEqual(1, GameManager.Inventory.Add(4244, ItemCategory.CompanionMagic, 1, 1));
+            Assert.IsNotNull(GameManager.Saves.Save(1));
+            Inspect(true);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return new WaitForFixedUpdate();
+            Inspect(false);
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            yield return new WaitForFixedUpdate();
+            Inspect(true);
+
+            void Inspect(bool advanced)
+            {
+                menu.Open();
+                Submit(root, "prep-tab-status");
+                string sister = root.Q<Label>("status-sister").text;
+                StringAssert.Contains("加護の欠片", sister);
+                StringAssert.Contains(advanced ? "1/5　あと4個" : "1個", sister);
+                StringAssert.Contains(advanced ? "祈る　使用可" : "祭壇で確定可能　Lv. 2", sister);
+                StringAssert.Contains(advanced ? " / 280" : " / 175", sister);
+                Submit(root, "status-topic-magic");
+                Assert.AreEqual(advanced ? 1 : 0, root.Query("status-link-4244").ToList().Count);
+                StringAssert.Contains(advanced ? "予備MP" : "解放予定", root.Q<Label>("status-pray").text);
+                Submit(root, "prep-tab-items");
+                Submit(root, "inventory-tab-key");
+                Assert.AreEqual("×1", root.Q("inventory-blessing-shards").Q<Label>("inventory-count").text);
+                Assert.AreEqual("加護の欠片", root.Q<Label>("inventory-detail-name").text);
+                menu.Close();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DawnMenu_MousePreviewsAndEquipsThenInspectsKeyWithoutChangingIt()
+        {
+            using ModalTestInput routing = new();
+            Keyboard keys = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock();
+            PlayerInput input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+            VisualElement root = Find<UIDocument>("Expedition consumable belt").rootVisualElement;
+            const int keyId = 97912;
+            Assert.AreEqual(1, GameManager.Inventory.Add(keyId, ItemCategory.KeyItem, 1, 1));
+            float previous = Time.timeScale;
+            try
+            {
+                yield return PressMapKey(keys, Key.Escape);
+                yield return null;
+                Button bow = root.Q<Button>("loadout-weapon-4202");
+                bow.Focus();
+                yield return null;
+                StringAssert.Contains("→", root.Q<Label>("prep-comparison").text);
+                yield return Click("loadout-weapon-4202");
+                PlayerCombatLoadout3D gear = input.GetComponent<PlayerCombatLoadout3D>();
+                Assert.AreEqual(4202, gear.CurrentWeaponId);
+                yield return Click("prep-tab-items");
+                yield return Click("inventory-tab-equipment");
+                VisualElement weapon = root.Q("inventory-Weapon-4202");
+                Assert.AreEqual(DisplayStyle.Flex, weapon.Q("inventory-assignment").style.display.value);
+                yield return Click("inventory-tab-key");
+                VisualElement key = root.Q("inventory-KeyItem-" + keyId);
+                key.Focus();
+                yield return null;
+                Assert.AreSame(key, root.focusController.focusedElement);
+                yield return Tap(Key.Enter);
+                Button back = root.Q<Button>("inventory-detail-close");
+                Assert.AreEqual(DisplayStyle.Flex, back.resolvedStyle.display, "Enter で詳細を開く");
+                Assert.AreSame(back, root.focusController.focusedElement);
+                yield return Tap(Key.Escape);
+                Assert.AreSame(key, root.focusController.focusedElement);
+                yield return Click("pause-resume");
+                Assert.AreEqual(1, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+                Assert.AreEqual(4202, gear.CurrentWeaponId);
+                Assert.AreEqual("Player", input.currentActionMap.name);
+            }
+            finally { Time.timeScale = previous; }
+
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keys, new KeyboardState(key));
+                yield return null;
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return null;
+                yield return null;
+            }
+
+            IEnumerator Click(string name)
+            {
+                Button button = root.Q<Button>(name);
+                Assert.IsNotNull(button, name);
+                // 一時停止中は FixedUpdate を待たず、描画フレームをまたいで押下・解放する。
+                int clicks = 0;
+                button.clicked += () => clicks++;
+                MouseState state = new MouseState { position = ExpeditionEvent3DScenePlayTests.ButtonPosition(button) };
+                InputSystem.QueueStateEvent(mouse, state);
+                InputSystem.Update();
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+                InputSystem.Update();
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, false));
+                InputSystem.Update();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1, clicks, name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DawnMenu_StartAndShouldersKeepOneClockAcrossTacticsAndCooperation()
+        {
+            using ModalTestInput routing = new();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock();
+            PlayerInput input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            VisualElement root = Find<UIDocument>("Expedition consumable belt").rootVisualElement;
+            float scale = Time.timeScale;
+            try
+            {
+                yield return Tap(GamepadButton.Start);
+                Assert.Zero(Time.timeScale);
+                Assert.AreSame(root.Q("pause-resume"), root.focusController.focusedElement);
+                yield return Tap(GamepadButton.RightShoulder);
+                Assert.IsNotNull(root.Q("inventory-tab-key"));
+                yield return Tap(GamepadButton.RightShoulder);
+                StringAssert.Contains("予備MP", root.Q<Label>("status-sister").text);
+                Submit(root, "status-topic-tactics");
+                Assert.IsNotNull(root.Q("status-mode"));
+                Assert.IsTrue(root.Q<Button>("status-edit").enabledInHierarchy);
+                Submit(root, "status-edit");
+                yield return null;
+                VisualElement editor = Find<UIDocument>("Expedition companion AI settings").rootVisualElement;
+                Assert.IsNotNull(editor.Q("back-button"));
+                Assert.Zero(Time.timeScale);
+                Submit(editor, "back-button");
+                yield return null;
+                yield return null;
+                Assert.AreSame(root.Q("status-edit"), root.focusController.focusedElement);
+                Submit(root, "status-topic-cooperation");
+                Submit(root, "status-edit");
+                yield return null;
+                yield return Tap(GamepadButton.East);
+                Assert.AreSame(root.Q("status-edit"), root.focusController.focusedElement);
+                Assert.IsNotNull(root.Q("status-cooperation"));
+                yield return Tap(GamepadButton.RightShoulder);
+                Assert.IsNotNull(root.Q("config-panel"));
+                yield return Tap(GamepadButton.East);
+                Assert.Zero(Time.timeScale);
+                Assert.IsNotNull(root.Q("status-cooperation"));
+                yield return Tap(GamepadButton.East);
+                Assert.IsNull(root.Q("pause-menu"));
+                Assert.AreEqual("Player", input.currentActionMap.name);
+                Assert.AreEqual(scale, Time.timeScale);
+            }
+            finally { Time.timeScale = scale; }
+
+            IEnumerator Tap(GamepadButton button)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+                yield return null;
+            }
+        }
+
         [UnityTest]
         public IEnumerator PreparationButtons_GamepadSelectsItemsAndCancelsThenMouseClosesAfterReopening()
         {

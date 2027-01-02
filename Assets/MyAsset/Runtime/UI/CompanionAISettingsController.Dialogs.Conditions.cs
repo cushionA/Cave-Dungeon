@@ -118,7 +118,7 @@ namespace Game.Runtime
         /// 例: "HP ratio ≤ 30%"、"距離 3.0 ≤ X ≤ 10.0"、"敵の種類 含む(OR) 弱点=Fire"
         /// TargetFilter が非空のときは末尾に [陣営=Enemy, 弱点=Fire] の形で追記する。
         /// </summary>
-        private string FormatConditionSummary(AICondition cond)
+        internal static string FormatConditionSummary(AICondition cond)
         {
             string typeLabel = ConditionTypeMetadata.GetLabel(cond.conditionType);
             if (cond.conditionType == AIConditionType.EventFired)
@@ -175,7 +175,7 @@ namespace Game.Runtime
         /// <summary>
         /// CompareOp を記号表記へ変換する。
         /// </summary>
-        private string FormatCompareOpSymbol(CompareOp op)
+        private static string FormatCompareOpSymbol(CompareOp op)
         {
             switch (op)
             {

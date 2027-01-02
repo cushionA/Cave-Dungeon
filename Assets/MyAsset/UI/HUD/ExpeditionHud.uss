@@ -1,13 +1,17 @@
 #expedition-hud { position: absolute; top: 14px; left: 16px; right: 16px; flex-direction: row; justify-content: space-between; align-items: flex-start; color: rgb(247, 244, 235); }
-.expedition-party, .expedition-boss { background-color: rgba(22, 30, 36, 0.87); padding: 8px 14px; border-radius: 5px; }
-.expedition-member { color: rgb(242, 207, 145); -unity-font-style: bold; }
-.expedition-detail { font-size: 15px; }
+.expedition-party, .expedition-boss { background-color: rgba(12, 16, 22, 0.92);
+    background-image: var(--expedition-hud-frame);
+    padding: 8px 14px;
+    border-top-width: 2px;
+    border-top-color: var(--expedition-selection-color); }
+.expedition-member { font-size: 20px; color: var(--expedition-selection-color); -unity-font-style: bold; }
+.expedition-detail { font-size: 16px; white-space: normal; }
 .expedition-boss { display: none; color: rgb(255, 219, 187); -unity-font-style: bold; font-size: 19px; }
 
-.expedition-vitals { flex-direction: row; padding-left: 4px; padding-right: 4px; }
+.expedition-vitals { flex-direction: row; flex-wrap: wrap; padding-left: 4px; padding-right: 4px; }
 .expedition-vitals > .unity-label { font-size: 16px; margin-left: 0; margin-right: 7px; padding-left: 0; padding-right: 0; }
-.expedition-hp-bar { height: 7px; }
-.expedition-resource-bar { height: 5px; }
+.expedition-hp-bar { height: 10px; }
+.expedition-resource-bar { height: 6px; }
 .expedition-resource-bar > .bar-fill { transform-origin: left center; transition-duration: 0s; }
 .expedition-party .hp-fill, .expedition-party .companion-hp-fill { background-color: rgb(232, 106, 88); }
 .expedition-party .mp-fill { background-color: rgb(99, 181, 239); }
@@ -359,3 +363,29 @@
 .hud-team-line--selected { color: rgb(251, 214, 148); -unity-font-style: bold; }
 .hud-team-line--danger { color: rgb(255, 154, 127); }
 #hud-team-hint { font-size: 12px; white-space: normal; color: rgb(185, 206, 221); }
+
+.expedition-party { width: 390px; }
+.expedition-party .bar-container, .expedition-boss .bar-container {
+    background-image: var(--expedition-hud-gauge);
+    background-color: rgb(59, 62, 67);
+    border-radius: 0;
+}
+#hud-knight, #hud-sister {
+    padding: 3px 8px;
+    border-left-width: 3px;
+    border-left-color: var(--expedition-selection-color);
+}
+#hud-sister { border-left-color: var(--expedition-focus-color); }
+#hud-sister .expedition-member { color: var(--expedition-focus-color); }
+#hud-sister .expedition-resource-bar { height: 8px; }
+.vital-danger {
+    display: none;
+    font-size: var(--expedition-small);
+    color: var(--expedition-danger);
+    -unity-font-style: bold;
+}
+#hud-knight.vital-critical, #hud-sister.vital-critical {
+    background-color: var(--expedition-warning-ground);
+    border-left-color: var(--expedition-danger);
+}
+.vital-critical .vital-danger { display: flex; }

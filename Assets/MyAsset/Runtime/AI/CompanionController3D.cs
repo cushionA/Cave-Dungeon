@@ -353,7 +353,7 @@ namespace Game.Runtime
             bool fire = effect.Kind == CooperationEffectKind.Fireball;
             if (fire && (!press.Point.HasValue || GameManager.Projectiles3D == null)) { return false; }
             int count = !fire && cooperationId >= 0 ? settings?.CooperationStepCount ?? 0 : 0;
-            int stepIndex = count > 0 && revision == _comboRevision && Time.fixedTime <= _comboUntil ? _nextComboStep : 0;
+            int stepIndex = CurrentCooperationStep(count, revision);
             var selected = SelectCooperationTarget(requester, effect, press, settings, count, stepIndex);
             if (!CanApplyCooperation(requester, selected, effect)) { return false; }
             ActorRef selectedRef = selected.Actor;
@@ -476,6 +476,22 @@ namespace Game.Runtime
         private bool IsCurrentCooperationSource(ActorRef source, GameActionRuntime actions)
             => _owner == source && _actor != null && _actor.Actor == source
                 && ReferenceEquals(_actions, actions) && ReferenceEquals(GameManager.Actions, actions);
+
+        private int CurrentCooperationStep(int count, ulong revision) =>
+            count > 0 && revision == _comboRevision && Time.fixedTime <= _comboUntil ? _nextComboStep : 0;
+
+        internal bool InCooperationRange => CanSupport(knight, out _);
+
+        internal int CooperationMpCost => cooperationMpCost;
+        internal int NextCooperationStep
+        {
+            get
+            {
+                PlayerCombatLoadoutSelection settings = GameManager.CombatLoadout;
+                return settings == null || UsesFireAim ? 0
+                    : CurrentCooperationStep(settings.CooperationStepCount, settings.CooperationSettingsRevision);
+            }
+        }
 
         private bool CanSupport(CharacterActor3D requester, out ActorRef target)
         {
