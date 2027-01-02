@@ -4690,7 +4690,7 @@
       ],
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "80e11fb13d854c262728745b0ddd64073398f1ea2a747bb9a24d1067a0439824",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
         "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs": "4ce51288ec1aed9c56768ce5504bce875875e9eba5a0dddaa73c745cdac46a4a",
         "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
         "Assets/MyAsset/Core/AI/Core/TargetSelector.cs": "a12d54dfc8f3a1c255d487fd62d5375b9161eb75c47b155cf3cafd7e0b03a132",
@@ -6585,14 +6585,14 @@
     "feature": "SoA_DataFlowAudit",
     "path": {
       "key": "native-armor-registration-lifecycle",
-      "title": "アーマーの回復量と遅延を個体の登録時に取り込み、再登録まで保持する",
+      "title": "3D個体の登録ごとにアーマー回復量と遅延を取り込む",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.OnEnable / Start / Register",
+          "symbol": "CharacterActor3D.OnEnable / Start / Register / OnDisable",
           "kind": "entry"
         },
         {
@@ -6611,6 +6611,21 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D / ResolveDamage3D / ResolveDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.SimulationTick / ISimulationTickWorld.CompleteSimulationTick",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
           "symbol": "CharacterActor3D.PrepareObservationTick",
           "kind": "call"
@@ -6618,12 +6633,12 @@
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
           "symbol": "DamageReceiver.TickRecovery",
-          "kind": "read"
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
           "symbol": "HitResolver.TickRecovery",
-          "kind": "output"
+          "kind": "write"
         }
       ],
       "tests": [
@@ -6631,7 +6646,7 @@
         "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ArmorRecovery_EquipmentDuringRegistration_UsesDerivedMaximumAfterStartAndPoolAcquire。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰1件。装備後のVitals.maxArmorと登録時rate/delayを維持。旧最大値重複のtest assertionも正本へ更新。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 12件成功。\n0deb7865、Linux、Unity 6000.7.0f1。ArmorRecovery3D_AuthoredValuesAreCapturedOncePerRegistration で初回登録後の設定変更が Start で反映されず、再登録で有効になることを確認。DamageReceiver3DPlayTests 23件、ArmorRecoveryAuthorityTests 3件、Integration_CharacterRegistrationTests 5件成功（PlayMode.5k00teJV、EditMode.0Jhf9dVH）。",
+      "notes": "Unity 6000.7.0f1 の PlayMode で ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues を確認。登録後に CharacterInfo を編集しても回復量は毎秒8、遅延は0.125秒のまま。再登録すると毎秒16、遅延0.25秒に切り替わり、被弾後は0.25秒で30を維持し次の0.125秒で32に回復する。 ArmorRecovery3D_AuthoredValuesAreCapturedOncePerRegistration では OnEnable 直後に設定を変更し、Start でも登録時の値を保持することと、GameObject の再有効化で登録世代と設定が変わることを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "10c5fe803b562330299fe11efc0dd9d2d8a66174f6ccf2eb77db2b157df12f01",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "13006e1c527c1df133c680bc7d2d30aab6cccdfd8e909a747653024f987ebc95",
@@ -6641,7 +6656,7 @@
         "Assets/MyAsset/Runtime/GameManager.cs": "ed2acd79f77e3fb0ee2ada98c11e84e6a9303dd4825a7841a558ffeb00e1b10a",
         "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs": "d986d8aa3befd3157dbde8edf93d53f1782e8f2d9aae91d3c4f4454e7bf6089f",
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "d2d2b607c2655804fe93a0ab73a520d11132bfacd2340cd83d8bf975a2abda2b",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "06ee39c4869428987999f19568e58b6edc0ad755c3c5b43099d522f86853a2dd"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "89471331e479fdf787e2fcc5fa3d22bae9ccf07473c389c377c35fa0c8be02ee"
       }
     }
   },
@@ -6723,7 +6738,7 @@
       ],
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。既存8＋新20件。readonly値snapshotを維持し、資源割合の旧演算順・非正上限・攻防・弱点mask・世代再利用を確認。CLR参考サイズ368→72B。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "80e11fb13d854c262728745b0ddd64073398f1ea2a747bb9a24d1067a0439824",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
         "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
         "Assets/MyAsset/Core/AI/Core/TargetSelector.cs": "a12d54dfc8f3a1c255d487fd62d5375b9161eb75c47b155cf3cafd7e0b03a132",
         "Assets/Tests/EditMode/AIObservationContextTests.cs": "397284181bde6f0845060b945b7b9d4878a017ef9eeefe18414aa3f732e100e1"
@@ -7447,7 +7462,7 @@
       ],
       "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetLastAttacker、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: #271（2D AI撤去）後のコミット 7c9c4e55 で全EditModeと全PlayModeが成功したため、撤去前の検証段階に戻し、ハッシュを同コミットの内容で更新した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件、PlayMode.IbQaouVV 39件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "80e11fb13d854c262728745b0ddd64073398f1ea2a747bb9a24d1067a0439824",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "3b7974270318c68a807d7ad82dd37558bd1e9d105b2d0194ee0a9ddf0eb6cbd7",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
