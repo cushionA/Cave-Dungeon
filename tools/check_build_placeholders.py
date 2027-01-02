@@ -24,6 +24,11 @@ PACKAGE_GUIDS = {
     b"4e90a8289da1f3943885176e4f83e35c",  # Mesh2D-Lit-Default shader
     b"650dd9526735d5b46b79224bc6e94025",  # Unlit
     b"e6e9a19c3678ded42a3bc431ebef7dbd",  # FallbackError
+    # 固定版 Dialogue System。Git だけの台帳検査に限り外部扱い。ビルド前は実体を検査する。
+    b"f40d1072f56eeb04f9c104b7c4a8811f",  # basic-standard-ui-quest-log-window
+    b"a5c98dfcec76e1847a0aa8d7c8a93459",  # basic-standard-ui-selector-elements
+    b"720348da784b8fa49a7c48365da6f1b1",  # basic-standard-quest-tracker-hud
+    b"bce5574197591314c953c9c745d8c670",  # basicuitoolkitdialogueui
 }
 # Placeholder objects use the [PLACEHOLDER] name prefix; placeholder files use PLACEHOLDER_.
 PLACEHOLDER = re.compile(

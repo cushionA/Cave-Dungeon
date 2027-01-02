@@ -138,6 +138,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ExpeditionWorld_HeavyModelsShareOneBundleOutsideTitlesAndIndividualStages()
+        {
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            AddressableAssetGroup world = settings.FindGroup("Shared_ExpeditionWorld");
+            Assert.IsNotNull(world);
+            Assert.IsTrue(world.IncludeInBuild);
+            Assert.AreEqual(BundledAssetGroupSchema.BundlePackingMode.PackTogether,
+                world.GetSchema<BundledAssetGroupSchema>().BundleMode);
+            const string field = "Assets/MyAsset/Data/FieldRoute/";
+            string[] models = { "EngineerHi3D/Model/Engineer.fbx", "EngineerHi3D/Model/EngineerPackFit.fbx",
+                "GhostKnightHi3D/Model/GhostKnight.fbx" };
+            foreach (string model in models)
+            {
+                string path = field + model;
+                Assert.AreSame(world, settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(path))?.parentGroup, path);
+            }
+            Assert.AreSame(settings.FindGroup("Shared_Rendering"),
+                settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(field + "Galleries.shader"))?.parentGroup);
+            Assert.IsFalse(world.entries.Any(entry => entry.IsScene || entry.labels.Count > 0));
+        }
+
+        [Test]
         public void LongExpedition_EnemyModelsAreShared_WhileReachesAndFloorsStayIndependent()
         {
             const string kit = "Assets/MyAsset/Data/FieldRoute/Galleries.minekit";

@@ -32963,5 +32963,44 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "ffb3781c31497f6c301cc62ff1596838680e19662b09f1599411b79113c5a031"
       }
     }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "share-expedition-world-dependencies",
+      "title": "通常遠征と暁鐘遠征の本編用モデルを一度だけ収録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/AddressableAssetsData/AddressableAssetSettings.asset",
+          "symbol": "m_GroupAssets",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Shared_ExpeditionWorld.asset",
+          "symbol": "m_SerializeEntries",
+          "kind": "read"
+        },
+        {
+          "file": "tools/ImportBuildCheck.cs",
+          "symbol": "ImportBuildCheck.Build / Analyze",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs"
+      ],
+      "notes": "Linux、Unity 6000.7.0f1。EditMode 32件と実カタログの AuthoredAddressables_ 11件が成功。重複 GUID と Analyze の警告は0。タイトルと個別区画から本編用の共有バンドルを参照しない。",
+      "verification_hashes": {
+        "Assets/AddressableAssetsData/AddressableAssetSettings.asset": "1dd2c813d2623592beaf23b8dcfc6349a8cedce6d6d2db3cab470771db9d0edd",
+        "Assets/AddressableAssetsData/AssetGroups/Shared_ExpeditionWorld.asset": "1a82481031ec6a8dbd39e6ca99b1e26a91666f45176131a1457912e6e040ce8d",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "3d9c88a40206c6f2a7797e904633656ea24221ca7b4eaa7d5e9ae210bd6338c3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "57d68fc085cdbf237634832d421aa8cfd762d36bc7f042e7d14a1c88243a7f00",
+        "tools/ImportBuildCheck.cs": "bc4172200b1a1e3bea4a169a5fa1f1ee1e00fec75a5e9779a34e88d42dcc4863"
+      }
+    }
   }
 ]

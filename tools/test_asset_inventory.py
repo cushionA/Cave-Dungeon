@@ -52,6 +52,18 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(code, status, data)
         return data
 
+    def test_private_dialogue_registration_is_external_only_for_git_inventory(self):
+        key = "720348da784b8fa49a7c48365da6f1b1"
+        self.group.write_text(self.group.read_text().replace("1"*32, key))
+        assets = {b"e"*32: self.group, b"2"*32: self.schema}
+        entries = inventory.build.included_catalog_entries
+        with self.assertRaisesRegex(ValueError, "Missing Addressable asset"):
+            list(entries(assets, root=self.root))
+        self.assertEqual([], list(entries(assets, root=self.root, allow_packages=True)))
+        self.group.write_text(self.group.read_text().replace(key, "f"*32))
+        with self.assertRaisesRegex(ValueError, "Missing Addressable asset"):
+            list(entries(assets, root=self.root, allow_packages=True))
+
     def test_preview_uses_scene_and_catalog_and_explicit_write_is_idempotent(self):
         report = self.run_check(code=1)
         self.assertEqual(4, len(report["added"]))
