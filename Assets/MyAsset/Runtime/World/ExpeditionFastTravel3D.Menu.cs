@@ -127,8 +127,11 @@ namespace Game.Runtime
             _close.text = "閉じる";
             SisterProgression growth = GameManager.SisterProgression;
             bool canAdvance = growth.PendingLevel > growth.Level;
-            string progress = growth.NextRequiredDefeats == 0 ? "最大" :
-                canAdvance ? $"→ Lv.{growth.PendingLevel}" : $"強敵 {growth.DefeatCount}/{growth.NextRequiredDefeats}";
+            string progress = ExpeditionItemDisplay.ShardProgress(growth);
+            _contents.Add(new Label($"加護 Lv.{growth.Level}　{ExpeditionItemDisplay.k_BlessingShardName} {progress}")
+            {
+                name = "altar-shards", pickingMode = PickingMode.Ignore,
+            });
             ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>()?.Squad;
             if (squad?.UsesSisterSummoning == true)
             {
@@ -137,7 +140,7 @@ namespace Game.Runtime
             }
             var pray = new Button(ReceiveForgiveness)
             {
-                name = "altar-forgiveness", text = $"許しを得る　加護 Lv.{growth.Level}　{progress}",
+                name = "altar-forgiveness", text = ExpeditionItemDisplay.Forgiveness(growth),
             };
             pray.AddToClassList("expedition-menu-button");
             pray.SetEnabled(!IsTraveling && canAdvance);

@@ -166,6 +166,9 @@ namespace Game.Runtime
         private GuardResult _guardResult;
         private double _guardUntil;
         private Label _guardLabel;
+        private Label _shardNotice;
+        private readonly List<Label> _shardDrops = new();
+        private (int count, int total) _shardNoticeState;
         private VisualElement _reactionLayer;
         // 混乱は持続する状態。短い撃破・被弾表示との合計がロック数を超えても、各世代に一つの表示を保つ。
         private EnemyReaction[] _reactions = new EnemyReaction[PartyManager.k_MaxConfusedEnemies];
@@ -226,6 +229,8 @@ namespace Game.Runtime
                     _guide = root.Q<Label>("hud-mine-guide");
                     _reactionLayer = root.Q("hud-reactions");
                     _guardLabel = root.Q<Label>("hud-guard-result");
+                    _shardNotice = root.Q<Label>("hud-blessing-shard");
+                    _shardNoticeState = default;
                     _boss = root.Q<Label>("hud-boss");
                     _bossPanel = root.Q("hud-boss-panel");
                     _bossHp = root.Q("hud-boss-hp");
@@ -242,6 +247,7 @@ namespace Game.Runtime
             if (root == null || _knight == null || player == null) { return; }
             ActorRef knight = _knight.Actor;
             RefreshCombatFeedback(knight);
+            RefreshShardPickup();
             ActorRef companion = sister != null && sister.isActiveAndEnabled ? sister.Caster : default;
             _knightRow.Refresh(knight);
             CompanionMpManager barrier = companion.IsValid ? sister.Mp : null;
@@ -295,6 +301,7 @@ namespace Game.Runtime
             BindDamageEvents(null);
             CleanupBattlefieldPresentation();
             if (_guardLabel != null) { Show(_guardLabel, false); }
+            if (_shardNotice != null) { Show(_shardNotice, false); }
         }
 
         private void BindDamageEvents(GameEvents events)
@@ -304,6 +311,8 @@ namespace Game.Runtime
             _factionChange?.Dispose();
             _factionChange = events?.OnCombatFactionChanged.Subscribe(TrackConfusion);
             BindOrderReceiptEvents(events);
+            foreach (Label drop in _shardDrops) { drop.RemoveFromHierarchy(); }
+            _shardDrops.Clear();
             _damageEvents = events;
             _guardOwner = default;
             for (int i = 0; i < _reactions.Length; i++)
@@ -431,6 +440,36 @@ namespace Game.Runtime
                 if (caption != null && reaction.label.text != caption) { reaction.label.text = caption; }
                 PositionFeedback(reaction.label, camera, world, live && caption != null);
             }
+        }
+
+        private void RefreshShardPickup()
+        {
+            if (_shardNotice == null || _reactionLayer == null) { return; }
+            GameManager world = GameManager.Instance;
+            IReadOnlyList<(double time, Vector3 feet)> drops = world != null ? world.RecentShardDrops : null;
+            int count = drops?.Count ?? 0;
+            Show(_shardNotice, count > 0);
+            if (count == 0 && _shardNoticeState.count == 0) { return; }
+            int total = count > 0 ? GameManager.SisterProgression.ShardCount : 0;
+            if (_shardNoticeState != (count, total))
+            {
+                _shardNoticeState = (count, total);
+                if (count > 0) { _shardNotice.text = $"{ExpeditionItemDisplay.k_BlessingShardName} ×{count}　計{total}個"; }
+            }
+
+            // 落下は演出だけ。画面外や撃破直後の退場でも取得は確定済み。
+            for (int i = 0; i < count; ++i)
+            {
+                if (i == _shardDrops.Count) { _shardDrops.Add(CreateCombatLabel($"hud-shard-drop-{i}", "shard-drop")); }
+                Label drop = _shardDrops[i];
+                float age = (float)(Time.timeAsDouble - drops[i].time);
+                if (age >= 1f) { Show(drop, false); continue; }
+                float fall = Mathf.Min(1f, age / .65f);
+                Vector3 point = drops[i].feet + Vector3.up * (1.25f - .95f * fall * fall);
+                drop.style.opacity = Mathf.Clamp01((1f - age) / .35f);
+                PositionFeedback(drop, player.GameplayCamera, point, true);
+            }
+            for (int i = count; i < _shardDrops.Count; ++i) { Show(_shardDrops[i], false); }
         }
 
         private void PositionFeedback(Label label, Camera camera, Vector3 world, bool visible)

@@ -121,6 +121,7 @@ namespace Game.Runtime
                 CurrentShots.Won = state == ChallengeState.Completed;
                 CurrentShots = null;
             }
+            Vector3 feet = state == ChallengeState.Completed ? boss.Motor.FeetPosition : default;
             GameManager.AI?.EndPhase(_attemptBoss);
             _attemptBoss = default;
             _actionCount = 0;
@@ -141,7 +142,7 @@ namespace Game.Runtime
                 if (state == ChallengeState.Completed)
                 {
                     string mapId = LevelStreamingController.GetFlagMapId(gameObject.scene);
-                    GameManager.SisterProgression.RecordDefeat($"boss/{mapId}/{bossId}");
+                    GameManager.Instance.CollectBlessingShard($"boss/{mapId}/{bossId}", feet);
                     controller.OnDefeated();
                 }
             }

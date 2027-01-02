@@ -18,9 +18,11 @@ namespace Game.Core
 
         public string SaveId => nameof(SisterProgression);
         public int Level { get; private set; } = SisterProgressionTable.k_InitialLevel;
-        public int DefeatCount => _defeatedIds.Count;
+        /// <summary>非消費の貴重品「加護の欠片」。旧セーブも初回撃破1件を1個として扱う。</summary>
+        public int ShardCount => _defeatedIds.Count;
+        public int DefeatCount => ShardCount;
         /// <summary>祭壇で今「許しを得る」を選んだ場合の到達レベル。</summary>
-        public int PendingLevel => SisterProgressionTable.LevelForDefeats(DefeatCount);
+        public int PendingLevel => SisterProgressionTable.LevelForDefeats(ShardCount);
         /// <summary>現在の加護を一段上げるために必要な累計撃破数。最大レベルでは0。</summary>
         public int NextRequiredDefeats => SisterProgressionTable.NextRequiredDefeats(Level);
         public int MaxMpBonus => SisterProgressionTable.MaxMpBonus(Level);
