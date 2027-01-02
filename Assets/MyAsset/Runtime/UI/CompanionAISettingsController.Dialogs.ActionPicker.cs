@@ -41,7 +41,7 @@ namespace Game.Runtime
         {
             PickerTabId.Attack => "近接攻撃と遠距離攻撃から、ルールで使う技を選びます。",
             PickerTabId.Cast => "魔法、スキル、支援、召喚から、ルールで使う技を選びます。",
-            PickerTabId.Instant => "回避や爆発物への射撃など、その場で一度行う行動を選びます。",
+            PickerTabId.Instant => "条件を満たしたときに一度だけ回避します。",
             PickerTabId.Sustained => "移動やガードなどを選び、その行動を続ける時間を指定します。",
             _ => string.Empty,
         };
