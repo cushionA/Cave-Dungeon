@@ -232,6 +232,26 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Profile_RejectsRootMotionVisualCollidersAndMisplacedShotAnchor()
+        {
+            var root = PrefabUtility.LoadPrefabContents(k_Source);
+            try
+            {
+                Assert.IsTrue((bool)VisualProfile.Inspect(root)["valid"]);
+                var visual = root.transform.Find("Visual");
+                visual.GetComponent<Animator>().applyRootMotion = true;
+                visual.gameObject.AddComponent<BoxCollider>();
+                visual.Find("ShotAnchor").localPosition = Vector3.back;
+                var report = VisualProfile.Inspect(root);
+                Assert.IsFalse((bool)report["valid"]);
+                var errors = report["issues"].Where(issue => (string)issue["severity"] == "runtime-invalid")
+                    .Select(issue => (string)issue["rule"]);
+                CollectionAssert.IsSubsetOf(new[] { "ROOT", "BODY", "SHOT" }, errors);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        [Test]
         public void Profile_MissingMotionAndExtraAnimatorKeepOriginal()
         {
             string path = Variant("Unchanged");

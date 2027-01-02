@@ -13,6 +13,66 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator PropVisuals_DuplicateChestsKeepSeparateRewardsAcrossSlots()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            const string prefabPath = "Assets/MyAsset/Data/LongExpedition/LongExpeditionCache.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            var placements = new GameObject("Chest placements");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(placements, _mock);
+            placements.SetActive(false);
+            placements.transform.position = knight.Motor.FeetPosition;
+            const string firstId = "mock.visual.left", secondId = "mock.visual.right";
+            // 同じ品目を別の個数で置き、品目だけをキーにした残数の混同も検出する。
+            var first = Place(firstId, Vector3.left, 2);
+            var second = Place(secondId, Vector3.right, 3);
+            placements.SetActive(true);
+            yield return null;
+            int initial = Count();
+            Assert.IsNotNull(GameManager.Saves.Save(1));
+            Assert.IsTrue(first.TryInteract(knight));
+            Assert.AreEqual(initial + 2, Count());
+            Assert.IsFalse(first.TryInteract(knight));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(second.TryInteract(knight));
+            Assert.AreEqual(initial + 5, Count());
+
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            yield return null;
+            Assert.AreEqual(initial, Count());
+            Assert.IsTrue(second.TryInteract(knight));
+            Assert.AreEqual(initial + 3, Count());
+            Assert.IsTrue(first.TryInteract(knight));
+            Assert.AreEqual(initial + 5, Count());
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            Assert.AreEqual(initial + 2, Count());
+            Assert.IsFalse(first.TryInteract(knight));
+            Assert.IsTrue(second.TryInteract(knight));
+            Assert.IsFalse(second.TryInteract(knight));
+            Assert.AreEqual(initial + 5, Count());
+
+            int Count() => GameManager.Inventory.GetCount(993, ItemCategory.Material);
+
+            NpcInteraction3D Place(string id, Vector3 offset, int count)
+            {
+                var instance = Object.Instantiate(prefab, placements.transform, false);
+                instance.transform.localPosition = offset;
+                using var data = new SerializedObject(instance.GetComponent<WorldItemPickup3D>());
+                data.FindProperty("placementId").stringValue = id;
+                var row = data.FindProperty("items").GetArrayElementAtIndex(0);
+                row.FindPropertyRelative("useConsumableDefinition").boolValue = false;
+                row.FindPropertyRelative("itemId").intValue = 993;
+                row.FindPropertyRelative("category").enumValueIndex = (int)ItemCategory.Material;
+                row.FindPropertyRelative("count").intValue = count;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                return instance.GetComponent<NpcInteraction3D>();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PropVisuals_PartialLootAndFlagFollowTheSaveSlot()
         {
             yield return LoadMock();
