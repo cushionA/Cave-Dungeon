@@ -324,6 +324,10 @@ namespace Game.Runtime
                     CaptureGroundAttack3D(owner, capture, area);
                 }
                 _combat.Add(current.instanceId, capture);
+                if (current.sourceInstanceId != 0 && owner.PlayerControls != null)
+                {
+                    capture.counterTarget = owner.PlayerControls.OnCounterStarted(this, current);
+                }
                 if (entry.variant != ActionVariant.Default && entry.attack3D.shape == AttackShape3D.Melee)
                 {
                     owner.Motor.BeginAerialAttack(this, current, entry.variant, entry.attackSettings);
@@ -430,11 +434,23 @@ namespace Game.Runtime
                 }
             }
 
+            _catalog.TryGet(current.definitionId, out ActionCatalog.Entry activeEntry);
+            if (consumable == null && activeEntry != null)
+            {
+                if (activeEntry.counterStrikeId != 0) { return; }
+                if (activeEntry.attackSettings.HeldSweep)
+                {
+                    // 通常の正面や毎 tick の再判定は使わず、移動した区間を SweepTravel で検査する。
+                    combat.repeat3D = new SpatialRepeat(context, owner.gameObject.scene.GetPhysicsScene(),
+                        default, int.MaxValue, false, current.phaseElapsed);
+                    return;
+                }
+            }
             AttackPresentationCue activation = default;
             Scene activationScene = default;
             Vector3 activationPosition = default;
             Quaternion activationRotation = default;
-            if (consumable == null && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry activeEntry)
+            if (consumable == null && activeEntry != null
                 && activeEntry.attackSettings.ActivationPresentation.IsConfigured
                 && Execution.CanApplyExecutionEffects(current.instanceId))
             {
@@ -703,7 +719,8 @@ namespace Game.Runtime
             Quaternion orientation = owner.transform.rotation;
             PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
             bool multiLock = combat.multiLockRange > 0f;
-            bool hitSurfaces = !multiLock && BreakableSurface3D.HasSurfaces;
+            bool canHitProps = !multiLock && !combat.counterTarget.IsValid;
+            bool hitSurfaces = canHitProps && BreakableSurface3D.HasSurfaces;
             // 地形は遮蔽レイヤーに置いたまま、破壊可能なものだけを直接攻撃の候補に加える。
             int layers = profile.targetLayers.value | (hitSurfaces ? profile.obstructionLayers.value : 0);
             int count;
@@ -727,7 +744,7 @@ namespace Game.Runtime
                 _spatialOverlaps[i] = null;
                 if (hit == null) { continue; }
                 bool targetLayer = (profile.targetLayers.value & (1 << hit.gameObject.layer)) != 0;
-                ExplosiveProp3D prop = !multiLock && targetLayer ? ExplosiveProp3D.FindLiveContact(hit) : null;
+                ExplosiveProp3D prop = canHitProps && targetLayer ? ExplosiveProp3D.FindLiveContact(hit) : null;
                 BreakableSurface3D surface = hitSurfaces && prop == null ? BreakableSurface3D.FindAttackTarget(hit, context) : null;
                 if (prop != null || surface != null)
                 {
@@ -752,6 +769,7 @@ namespace Game.Runtime
                 if (!targetLayer || !GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !GameManager.Actors.IsCurrent(targetRef)
                     || _data.GetManaged(targetRef.Hash) is not CharacterActor3D target
                     || !CanHit3D(target, world, profile.targetLayers, context)
+                    || (combat.counterTarget.IsValid && combat.counterTarget != targetRef)
                     || !CanRegisterSpatialHit(combat, targetRef, phaseTime)) { continue; }
                 if (multiLock)
                 {
@@ -848,13 +866,14 @@ namespace Game.Runtime
                 && CombatDataHelper.CanAffectTarget(context, target.Actor, _data, GameManager.Actors);
         }
 
-        private static void ApplyHit3D(CharacterActor3D target, in AttackMotionData attack, in AttackContext context, Vector3 origin)
+        private static void ApplyHit3D(CharacterActor3D target, in AttackMotionData attack, in AttackContext context, Vector3 origin,
+            bool melee = true)
         {
             DamageReceiver receiver = target.Damageable;
             if (receiver == null) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(context.Owner.Hash, target.Actor.Hash, attack, context.AttackStats);
             context.ApplyTo(ref damage, target.Actor);
-            receiver.ReceiveDamage3D(damage, origin, attack.hitPresentation3D);
+            receiver.ReceiveDamage3D(damage, origin, attack.hitPresentation3D, melee);
         }
     }
 }

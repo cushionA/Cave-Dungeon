@@ -301,6 +301,44 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ActionCatalog_InvalidCounter_RejectsEntireGraph()
+        {
+            AttackInfo stance = CreateCounterMove();
+            stance.counterStrike = stance;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(stance));
+            stance.counterStrike = CreateCounterMove();
+            stance.counterStrike.damageMultiplier = float.NaN;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(stance));
+        }
+
+        [Test]
+        public void ActionCatalog_CounterSharesOwnerLifetimeAndCapturesOriginalValues()
+        {
+            var owner = new ActorRef(17, 1);
+            AttackInfo stance = CreateCounterMove();
+            stance.counterStrike = CreateCounterMove();
+            int id = _catalog.Register(stance, owner);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+            stance.counterStrike.staminaCost = 80f;
+            stance.counterStrike = null;
+            Assert.IsTrue(_catalog.TryGet(entry.counterStrikeId, out ActionCatalog.Entry strike));
+            Assert.AreEqual(5f, strike.definition.staminaCost);
+            _catalog.ReleaseOwner(owner);
+            Assert.IsFalse(_catalog.TryGet(entry.counterStrikeId, out _));
+        }
+
+        private AttackInfo CreateCounterMove()
+        {
+            AttackInfo attack = CreateAttack();
+            attack.projectileInfo = default;
+            attack.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee, halfExtents = Vector3.one, targetLayers = 1 << 8,
+            };
+            return attack;
+        }
+
+        [Test]
         public void ActionCatalog_Registered3DAttack_PreservesTheAuthoredShape()
         {
             AttackInfo attack = CreateAttack();

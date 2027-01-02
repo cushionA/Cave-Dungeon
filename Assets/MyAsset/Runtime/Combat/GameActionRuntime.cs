@@ -21,6 +21,7 @@ namespace Game.Runtime
             public bool ringSelection;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
+            public ActorRef counterTarget;
             public Dictionary<ActorRef, (PhysicsScene world, Vector3 center)> fallenMarks;
             public bool avoidOverlappingShots;
             public GroundAttackWarning3D.Lease groundImpactWarning;

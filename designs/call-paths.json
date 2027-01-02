@@ -26478,6 +26478,125 @@
   {
     "feature": "PlayerCombat3D_WeaponActions",
     "path": {
+      "key": "mock-dagger-counter-and-follow-ups",
+      "title": "遠征モックで短剣の当身から攻撃者へ背後斬りを返し、連撃かすれ違い斬りを選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveTechnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.counterStrike",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.CaptureGraph",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Counter.cs",
+          "symbol": "PlayerCharacterInput3D.TryCounterMelee",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Counter.cs",
+          "symbol": "GameActionRuntime.TryCounterMelee",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "CoopWarpLanding3D.TryFind",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.Queue",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.PlaceKnight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Counter.cs",
+          "symbol": "PlayerCharacterInput3D.OnCounterStarted",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ResolveMelee3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.TryBufferTechniqueInput",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs",
+          "symbol": "GameActionRuntime.ApplySpatialHit",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Counter.cs",
+          "symbol": "PlayerCharacterInput3D.MoveSweep",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Counter.cs",
+          "symbol": "GameActionRuntime.SweepTravel",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Counter.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseSweep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Dagger.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
+      ],
+      "notes": "モックの初期所持 4206。直接近接、背後の安全確認、攻撃者の世代、追撃の MP と解放を検証。本編の入手先と試遊での数値採用は対象外。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "35692e57fafc3af657f25594728f230facd58f225a276289441250236426584c",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "ee6d8e33f90d2a1353b4f6e3dbcb0fc2cd01285748251fdff3c4f3713bf59ce6",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "29914324382036a1e85ed1e03819c597badf772d32b72112e268426f78bda43d",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "620a762625ec04047e57443b0baa82000b7b37812f01d58774485d8689c4716b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "b67fe96e691374ffe399180368967c550cabef11ffa520fdf7f522d154e39914",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Counter.cs": "6a323ad57ffe1e7297965cde91e2d9af3661e5725728bad0400c26e50c75badb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Counter.cs": "470496827ba87505c0ed92f0392ea543b7e2b84435df95eb86968917bd1934f1",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "0e6f5ba34306f41c678540bb449be4e2c76642d913b103fc14908d1402ae2568",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "06e1f5367c018e4c946f78d1291c1e65aaaaf73d933394ba04bebf9f979380e2",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "08239df306fb7c211143449b3032c05647c40a5ac33226df941520bf101fed24",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "b0188ab4912c8b415eba6748789a6dc57eb0180b45ba8d5780b6f5396800395c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7a2d55b5f857c294d4efcf4d2367800ebb2404c973da1ed9f82a2717bb133a0c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "c14c91d573be45e44d3e327e17c1453178e04dc836f97bf3249cc0ae66f8b2a9",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Dagger.cs": "08f927562af33a4db621231296777e40195490c66ff57512d780a71831de7baa",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "8ba8cf7c7d2fd93701041602c5bb2f2fbfda4a352ce4975108acd016235c9604"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
       "key": "player-dodge-interrupts-charge-and-cast",
       "title": "溜めと魔法発動前の回避で入力元の技だけを中断する",
       "implementation_status": "implemented",
