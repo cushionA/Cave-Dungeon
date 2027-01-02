@@ -19,7 +19,7 @@ namespace Game.Runtime
             StopInputTrace();
             if (_actor == null || !_actor.Actor.IsValid || GameManager.Actions == null || GameManager.Events == null)
                 throw new InvalidOperationException("プレイヤーの登録後に記録を開始してください。");
-            return _trace = new CombatInputTrace3D(_actor.Actor, scenario, capacity, series);
+            return _trace = new CombatInputTrace3D(_actor, scenario, capacity, series);
         }
 
         [ContextMenu("戦闘診断/直前の記録を保存")]
@@ -28,6 +28,7 @@ namespace Game.Runtime
         internal void SaveInputTrace(string note)
         {
             if (_trace == null) { return; }
+            if (!_trace.IsCurrent) { StopInputTrace(); return; }
             string path = Path.Combine(Application.persistentDataPath, $"combat-{Guid.NewGuid():N}.json");
             File.WriteAllText(path, _trace.Mark(note));
             Debug.Log($"戦闘診断を保存しました {path}", this);
@@ -76,6 +77,10 @@ namespace Game.Runtime
         private readonly int _capacity;
         private readonly Queue<Row> _rows = new();
         private readonly Dictionary<long, long> _requests = new();
+        private readonly CharacterActor3D _actor;
+        private readonly UnityEngine.SceneManagement.Scene _scene;
+        private readonly SaveManager _saves;
+        private readonly ulong _slotRevision, _loadRevision;
         private readonly ActorRef _owner;
         private readonly ActionExecutionSystem _execution;
         private readonly GameEvents _events;
@@ -83,10 +88,15 @@ namespace Game.Runtime
         internal int Dropped { get; private set; }
         internal IEnumerable<Row> Rows => _rows;
 
-        internal CombatInputTrace3D(ActorRef owner, string scenario, int capacity, string series)
+        internal CombatInputTrace3D(CharacterActor3D actor, string scenario, int capacity, string series)
         {
             if (!Debug.isDebugBuild) throw new InvalidOperationException("戦闘診断は開発環境専用です。");
-            _owner = owner;
+            _actor = actor;
+            _scene = actor.gameObject.scene;
+            _owner = actor.Actor;
+            _saves = GameManager.Saves;
+            _slotRevision = _saves.ActiveSlotRevision;
+            _loadRevision = _saves.LoadRevision;
             _scenario = scenario;
             _series = series;
             _capacity = Math.Clamp(capacity, 8, 16384);
@@ -104,14 +114,21 @@ namespace Game.Runtime
             _events.OnDamageDealtEvent -= Damage;
         }
 
-        internal bool Tick(ActorRef actor)
+        // ロード後も同じ騎士・実行系が残ることがある。固定更新を待たず、通知を記録する時点でも確認する。
+        internal bool IsCurrent => _saves == GameManager.Saves && !_saves.IsApplyingLoad
+            && _saves.ActiveSlotRevision == _slotRevision && _saves.LoadRevision == _loadRevision
+            && _actor != null && _actor.Actor == _owner && _actor.gameObject.scene == _scene
+            && GameManager.Actions?.Execution == _execution && GameManager.Events == _events;
+
+        internal bool Tick()
         {
             _tick++;
-            return actor == _owner && GameManager.Actions?.Execution == _execution && GameManager.Events == _events;
+            return IsCurrent;
         }
 
         private void Write(Row row)
         {
+            if (!IsCurrent) return;
             if (_rows.Count == _capacity)
             {
                 Row removed = _rows.Dequeue();

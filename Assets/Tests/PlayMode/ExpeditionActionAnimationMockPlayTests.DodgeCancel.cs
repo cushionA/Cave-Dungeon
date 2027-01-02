@@ -357,6 +357,39 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator InputTrace_ChangingSlotStopsBeforeAnotherFixedTick()
+        {
+            PlayerCharacterInput3D input = _knight.GetComponent<PlayerCharacterInput3D>();
+            CombatInputTrace3D trace = input.BeginInputTrace("switch-slot");
+            yield return Press(GamepadButton.RightShoulder);
+            long attack = AnticipatingInstance();
+            int count = trace.Rows.Count();
+            GameManager.Saves.SetActiveSlot(GameManager.Saves.ActiveSlotIndex == 0 ? 1 : 0);
+            GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                actionInstanceId = attack, hpLost = 1, attackerRef = _knight.Actor, defenderRef = _knight.Actor,
+            }, _knight.Actor.Hash, _knight.Actor.Hash);
+            Assert.AreEqual(count, trace.Rows.Count(), "切替直後の命中を前スロットの入力に結び付けない");
+            yield return Press(GamepadButton.RightShoulder);
+            Assert.AreEqual(count, trace.Rows.Count());
+        }
+
+        [UnityTest]
+        public IEnumerator InputTrace_ReloadingSameSlotEndsSessionEvenWithSameActor()
+        {
+            PlayerCharacterInput3D input = _knight.GetComponent<PlayerCharacterInput3D>();
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            GameManager.Saves.SetActiveSlot(0);
+            CombatInputTrace3D trace = input.BeginInputTrace("reload");
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return Press(GamepadButton.RightShoulder);
+            Assert.IsEmpty(trace.Rows);
+            CombatInputTrace3D restarted = input.BeginInputTrace("new-session");
+            yield return Press(GamepadButton.RightShoulder);
+            Assert.AreEqual(1, restarted.Rows.Single(r => r.kind == "Input").request);
+        }
+
+        [UnityTest]
         public IEnumerator InputTrace_DistinguishesResourceRejectionAndBoundedHistory()
         {
             var input = _knight.GetComponent<PlayerCharacterInput3D>();
@@ -439,22 +472,50 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator InputTrace_WeakAttackBurst_AccountsForEveryInputOnce()
+        public IEnumerator InputTrace_WeakAttackBurst_AccountsForEveryInputOnce() => WeakBurst(true);
+
+        [UnityTest]
+        public IEnumerator InputTrace_WeakAttackBurst_AlsoRunsWithRecordingDisabled() => WeakBurst(false);
+
+        private IEnumerator WeakBurst(bool record)
         {
-            var trace = _knight.GetComponent<PlayerCharacterInput3D>().BeginInputTrace("weak-burst", 4096, "scripted");
-            for (int i = 0; i < 120; i++)
+            PlayerCharacterInput3D input = _knight.GetComponent<PlayerCharacterInput3D>();
+            CombatInputTrace3D trace = record ? input.BeginInputTrace("weak-burst", 4096, "scripted") : null;
+            int starts = 0;
+            void OnAction(ActionExecutionEvent change)
             {
-                GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 100f;
-                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
-                SendPad(default);
-                yield return new WaitForFixedUpdate();
-                _execution.Tick(.1f);
+                if (change.kind == ActionSignalKind.Started && change.execution.ownerRef == _knight.Actor
+                    && !change.execution.definition.motionOnly && !change.execution.forced) starts++;
             }
-            for (int i = 0; i < 3; i++)
+
+            // 入力の送信と手動の行動更新だけを計時する。フレーム待ちや保存は含めない。
+            System.Diagnostics.Stopwatch work = new();
+            _execution.Changed += OnAction;
+            try
             {
-                _execution.Tick(1f);
-                yield return new WaitForFixedUpdate();
+                for (int i = 0; i < 120; i++)
+                {
+                    GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 100f;
+                    work.Start();
+                    SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+                    SendPad(default);
+                    work.Stop();
+                    yield return new WaitForFixedUpdate();
+                    work.Start();
+                    _execution.Tick(.1f);
+                    work.Stop();
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    _execution.Tick(1f);
+                    yield return new WaitForFixedUpdate();
+                }
             }
+            finally { _execution.Changed -= OnAction; }
+            Debug.Log($"InputTrace burst record={record} starts={starts} workMs={work.Elapsed.TotalMilliseconds:F3}");
+            Assert.Greater(starts, 0);
+            if (!record) yield break;
+            Assert.AreEqual(starts, trace.Rows.Count(r => r.kind == "Started"));
             var inputs = trace.Rows.Where(r => r.kind == "Input").Select(r => r.request).ToArray();
             var outcomes = trace.Rows.Where(r => r.kind == "Started" || r.kind == "Rejected" || r.kind == "Discarded").ToArray();
             SaveTraceIfRequested("weak-burst", trace.Mark("end"));

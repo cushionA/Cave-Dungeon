@@ -105,16 +105,23 @@ def routes(edges, change):
     return paths
 
 
-def select(index, changes, test_root, *, head_paths=None):
+def select(index, changes, test_root, *, head_paths=None, asset_id=None):
     root = index.root
     edges = dependencies(index)
     rows = files(root, "asset-manifest.json")
     features, direct, manifest = defaultdict(set), defaultdict(set), defaultdict(list)
     paths = {}
+    changed_files = {name.removesuffix(".meta") for name in changes}
     for row in rows:
         source = row.get("placeholder" if row.get("status") == "pending" else "path")
         if source:
             manifest[source].append(row)
+        elif row.get("status") == "pending":
+            # シーン内の目印には独立した素材ファイルがない。別素材から辿っただけの
+            # シーンはここに含めず、ID 指定時も同居する別の目印と区別する。
+            target = row.get("target", {}).get("file")
+            if target in changed_files and (asset_id is None or row["id"] == asset_id):
+                manifest[target].append(row)
     for entry in files(root, "call-paths.json"):
         path = entry["path"]
         key = entry["feature"] + "/" + path["key"]
@@ -249,7 +256,7 @@ def main():
             source = report(index, rows, row)["current"] or row.get("target", {}).get("file")
             if not source:
                 parser.error(f"{args.id} 素材・配置先不明。広い回帰を維持")
-            data = select(index, [source], ROOT)
+            data = select(index, [source], ROOT, asset_id=args.id)
             data.update(commit=git(ROOT, "rev-parse", "HEAD").strip(), source="worktree", id=args.id,
                         dirty=bool(git(ROOT, "status", "--porcelain", "--", "Assets", "designs", "ProjectSettings")))
             reports = [data]

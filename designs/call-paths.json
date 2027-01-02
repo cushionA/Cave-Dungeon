@@ -26803,6 +26803,11 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
           "symbol": "CombatInputTrace3D.Changed",
           "kind": "event"
         },
@@ -26825,15 +26830,15 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs"
       ],
-      "notes": "Unity 6000.7.0f1 の仮想パッドで弱攻撃120回、回避予約と期限切れ、装備変更、怯み、ガード後の実損失と世代の分離を確認。同じ弱攻撃後の回避で、後隙に入る場合と行動時計を止める場合の JSON を別に出力し、要求ごとに照合した。",
+      "notes": "Unity 6000.7.0f1 の仮想パッドで弱攻撃120回、回避予約と期限切れ、装備変更、怯み、ガード後の実損失と世代の分離を確認。同じ弱攻撃後の回避で、後隙に入る場合と行動時計を止める場合の JSON を別に出力し、要求ごとに照合した。記録の有無で120要求中24開始。スロット切替直後の通知と同じ枠の再ロード後の入力を旧記録から除外した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "35692e57fafc3af657f25594728f230facd58f225a276289441250236426584c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "c75ff0de9646106f1765cf4d93c242d1b4748b19cd54d92dac22b7d665d8a727",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "b8a921ea6383e624b4a3dab4a87bc61323ea281ef679baa7036b31000765e7c1",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7a2d55b5f857c294d4efcf4d2367800ebb2404c973da1ed9f82a2717bb133a0c",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "65ebd88110e8f8e6566767ce6e808e444ccaef68c5f0bbfe128d05cf7d1ea0a9",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "2e3b3c2853f8a08a91b1558c2a52c3ca6d8bf9ffc2d048a821f48dd5df8fa822",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "06e1f5367c018e4c946f78d1291c1e65aaaaf73d933394ba04bebf9f979380e2",
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "6edbdbe0e7f48013be883f67ca8b77299857e01e96174f86d8b48da2c2a9319d",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "2784175cf88ea5dbfeb74a3acd632c2c63317e0f554d2146d8284b3302bab51a"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "e717ba4e2399ffcf1c1aaea6d45adf5731be619b42b4782c24f9eec12e607f39"
       }
     }
   },
@@ -26894,6 +26899,11 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
+          "symbol": "CombatInputTrace3D.IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
           "symbol": "CombatInputTrace3D.Mark",
           "kind": "output"
         }
@@ -26901,12 +26911,12 @@
       "tests": [
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs"
       ],
-      "notes": "訓練場の的の1.2m手前で弱攻撃。セーブ前にシーンを解放し、資源・技・対象の初期状態と起爆を再確認。",
+      "notes": "訓練場の的の1.2m手前で弱攻撃。セーブ前にシーンを解放し、資源・技・対象の初期状態と起爆を再確認。記録対象の世代と所属シーンを通知時にも確認する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "c75ff0de9646106f1765cf4d93c242d1b4748b19cd54d92dac22b7d665d8a727",
         "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs": "c396b58eee5aeb4be6bc61899d8bc4984ded22c5e3e16aeabf590d2a1d7e544b",
         "Assets/MyAsset/Runtime/World/ExpeditionTutorialCourse3D.cs": "df1170bb45b73f57789de2109458947069bcf39cb9a24bf6fcb5bace6b1a1892",
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "f863ac9c43043ab406a96db2e4ccf0754e5b102cd94466b83935bb185a9029d1"
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "0992c211bdfebd4baa2dc0b190014adb8ce689462a748b47d1b1ebfd5b4520f2"
       }
     }
   },
@@ -30315,6 +30325,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs",
+          "symbol": "PlaceholderBinding.CheckAdditional",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
           "symbol": "PlaceholderBinding.Apply",
           "kind": "write"
@@ -30335,13 +30350,13 @@
         "Assets/Tests/EditMode/CaveAgentTests.cs",
         "tools/test_feature_db.py"
       ],
-      "notes": "EditMode で同一・別ファイルの共有、代表欄の競合、保存後照合を検証。Pipeline で騎士の素材を4欄確認し、追加欄をプレビュー。SQLite は一時 DB で復旧を検証。",
+      "notes": "EditMode で同一・別ファイルの共有、代表欄の競合、保存後照合を検証。Pipeline で騎士の素材を4欄確認し、追加欄をプレビュー。SQLite は一時 DB で復旧を検証。単独の追加欄でも別クリップの local ID では保存に進まない。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/CaveAgent.cs": "375fa156763ec38ecf45ba4250c7358d870fa57e7bba61dee482728212adb3bc",
-        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fa517e4ba3d4734d4b6df4b41ba7d009ccf2f2c706dfdf7d96faa310af011f85",
-        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "86d47b7885f3839819ab193d4230ba3db4f2784cf7b44935ec3ce71a2212bcab",
+        "Assets/MyAsset/Editor/CaveAgent.cs": "a2353b3e9b4e6d2b373379268d58042085f4ce8d0282542cb9a182ad4d107e51",
+        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fb1602dafe292f7355b8372632efed927a206a9425d2dc6b3c8dc1e222c7dea5",
+        "Assets/MyAsset/Editor/PlaceholderBinding.cs": "ca502957880de7c08942576031ac6b76da08bf5605e9d3668471486239d42b23",
         "Assets/Tests/EditMode/CaveAgentTests.cs": "d1f38addc35ee394f4bbbdc8254c81295495521f346f4d1bf9f4380fbd28c68e",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "1d01fdf016e919196381af6f1a3c36fd5a618ef1e91f285b2c1ec8b8402ad0f7",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "4df9652ed1ee1d9521a12f0a16f5e3bf1ecbbb5f2d802c9973fa29e214d176f5",
         "tools/feature-db.py": "b518c719c4b8acf7069fde7fcd19e813211a580722fc23eeac1361e8e2e58063",
         "tools/test_feature_db.py": "f3a3a8b0e9f35bf64fceb3906059deb3d63ca9a87c62dbd6ca588d31a5bb4116"
       }
@@ -30397,13 +30412,13 @@
         "Assets/Tests/EditMode/CaveAgentTests.cs",
         "tools/test_feature_db.py"
       ],
-      "notes": "Unity 6000.7.0f1 EditMode。2シーンと1 Prefab の全交換、一部交換、2件目の保存時の台帳競合、実行前の変更、同じファイル内の複数欄と目印を検証。Python で行別の同期と復元を確認。",
+      "notes": "Unity 6000.7.0f1 EditMode。2シーンと1 Prefab の全交換、一部交換、2件目の保存時の台帳競合、実行前の変更、同じファイル内の複数欄と目印を検証。Python で行別の同期と復元を確認。代表欄と追加欄の GUID・local ID を照合する。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "812310167e4f0ce72fc7f336108d3e740a8f5e6b71cf6b8eaf299edbea398080",
+        "Assets/MyAsset/Editor/PlaceholderBinding.Shared.cs": "fb1602dafe292f7355b8372632efed927a206a9425d2dc6b3c8dc1e222c7dea5",
         "Assets/MyAsset/Editor/PlaceholderBinding.cs": "ca502957880de7c08942576031ac6b76da08bf5605e9d3668471486239d42b23",
         "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs": "bc1ba03be459f1637fddef3d2fe4cd767c91ec49ef148ff0b27f5d3a33ebfefd",
         "Assets/Tests/EditMode/CaveAgentTests.cs": "d1f38addc35ee394f4bbbdc8254c81295495521f346f4d1bf9f4380fbd28c68e",
-        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "081842ba0ca3a081dd3c2181cb2ab952e0447fb59152a66b34442db6d6cb80cd",
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs": "4df9652ed1ee1d9521a12f0a16f5e3bf1ecbbb5f2d802c9973fa29e214d176f5",
         "tools/feature-db.py": "b518c719c4b8acf7069fde7fcd19e813211a580722fc23eeac1361e8e2e58063",
         "tools/test_feature_db.py": "f3a3a8b0e9f35bf64fceb3906059deb3d63ca9a87c62dbd6ca588d31a5bb4116"
       }
@@ -30453,13 +30468,13 @@
         "tools/test_asset_impact.py",
         "tools/test_cave.py"
       ],
-      "notes": "一時 Git の削除・改名、共有・循環、Importer、Addressables と NUnit XML の成否を Python で確認。実素材での候補数と限界は AssetBinding に記録。",
+      "notes": "一時 Git の削除・改名、共有・循環、Importer、Addressables と NUnit XML の成否を Python で確認。実素材での候補数と限界は AssetBinding に記録。シーン内の目印の ID と .meta、既知の失敗2件を含む PlayMode 結果との対応も確認。",
       "verification_hashes": {
-        "tools/asset_impact.py": "189b2dfc2ad5a1bf3eead45ee1c113685533c6139a6b1612fb78aefad3b88d6f",
-        "tools/asset_regression.py": "51a3450c0fafaf20132f4ef548e4e44d32a4ed8f97be216d877f70357eba2b90",
-        "tools/cave.py": "d21b0ddc829b99b3d33ff96fa48bc04f87f285ae2daf492c3b4d51e57f6c5e47",
-        "tools/test_asset_impact.py": "4055c41c94556b1e5132088ebd867dc5b18e14289bdff83c76873eefb1ec916f",
-        "tools/test_cave.py": "7f468cc8aed319da9dfea122beaac1cf27ba9e8717db5d88c67bdffd760eec17"
+        "tools/asset_impact.py": "e7e112db394edd6a5a3e760db740f60060f5b2fb5389d33bf277864c82fc0a8c",
+        "tools/asset_regression.py": "e6ebe02a1d801c5e0b9e94fe60d87d6e6cf610d72da8013cfdb8ec98bfd84964",
+        "tools/cave.py": "3f9829cd690401d70fd0a0a7e15c2e99c40650e5bf9a86040a3588dac813f079",
+        "tools/test_asset_impact.py": "6166d63c000f52761cd5ca640647c3c197029fc00f259fcbf8e3101e02f57826",
+        "tools/test_cave.py": "b24ed330c2c2a97473c87753f32ad67148fefb755f6602323dac5fe58dab5b97"
       }
     }
   },

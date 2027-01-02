@@ -740,7 +740,7 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
-            if (_trace != null && (_actor == null || !_trace.Tick(_actor.Actor))) StopInputTrace();
+            if (_trace != null && !_trace.Tick()) StopInputTrace();
             InputActionAsset actions = _playerInput.actions;
             if (_actions != actions) { BindActions(actions); }
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))

@@ -194,6 +194,30 @@ class AssetImpactTests(unittest.TestCase):
         self.assertIn("検証", str(result["review"]))
         self.assertIn("未登録", str(result["review"]))
 
+    def test_regression_uses_the_feature_of_a_scene_marker_without_a_source_file(self):
+        import asset_regression as regression
+        self.regression_data()
+        marker = dict(id="scene-sword", status="pending", feature="Sword",
+                      target=dict(file="Assets/Forest.unity", object="Knight"))
+        manifest = self.root / "designs/asset-manifest.json"
+        manifest.write_text(json.dumps([marker, dict(marker, id="scene-door", feature="Door")]))
+        paths = self.root / "designs/call-paths.json"
+        entries = json.loads(paths.read_text())
+        entries[0]["path"]["steps"] = [dict(file="Assets/Weapon.cs")]
+        entries[0]["path"]["verification_hashes"] = {}
+        paths.write_text(json.dumps(entries))
+        data = regression.select(self.index(), ["Assets/Forest.unity.meta"], self.root)
+        self.assertEqual({"PlayMode": "Game.Tests.Combat"}, data["directFilters"])
+        self.assertIn("scene-sword", str(data["reasons"]["Sword/attack"]))
+        self.assertIn("scene-door", str(data["review"]))
+        single = regression.select(self.index(), ["Assets/Forest.unity"], self.root, asset_id="scene-door")
+        self.assertFalse(single["candidates"])
+        self.assertIn("scene-door", str(single["review"]))
+        # 別素材の変更を経由しただけなら、シーン内の目印まで変更したとは限らない。
+        indirect = regression.select(self.index(), ["Assets/Move.asset"], self.root)
+        self.assertFalse(indirect["directFilters"])
+        self.assertNotIn("scene-sword", str(indirect["reasons"]))
+
     def test_regression_follows_moved_test_guid_even_when_old_name_is_reused(self):
         import subprocess
         import asset_regression as regression
