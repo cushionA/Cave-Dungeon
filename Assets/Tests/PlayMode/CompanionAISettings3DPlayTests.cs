@@ -196,7 +196,9 @@ namespace Game.Tests.PlayMode
             yield return null;
             Submit(Root.Q("mode-slots-container").Q<Button>());
             Submit(DialogButton("＋ 行動を追加"));
-            Submit(DialogButton("即時行動"));
+            Button instant = DialogButton("即時行動");
+            Assert.That(instant.tooltip, Does.Contain("回避").And.Not.Contain("爆発物").And.Not.Contain("レバー"));
+            Submit(instant);
             Assert.IsTrue(DialogButton("回避").enabledInHierarchy);
             var buttons = Root.Q("dialog-layer").Query<Button>().ToList();
             foreach (string name in new[] { "体当たり", "爆発物を撃つ", "レバーを引く", "ターゲットへワープ", "背後へワープ" })

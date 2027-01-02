@@ -18,7 +18,7 @@ Preset は同じ形の素材に向くが、既存の個別設定を含めて上�
 
 ## 直接登録と依存
 
-[登録先](../../Assets/AddressableAssetsData/AssetGroups) と取得・解放の呼び出しを照合する。Shared_Rendering は描画の共有資産、Shared_UI は各画面の共通素材、Shared_Expedition は遠征の共通素材を扱う。Combat_Presentation は戦闘で同期生成する前に所有者が先読みする。Stage_* は区画の読み込みと解放を一組にする。ステージをまたぐ共有材は最後の所有者が離れるまで保持する。親と同じ期間だけ使うものは、親の依存として検品する。登録の owner はレビュー用の記録で、ハンドル管理の実装は呼び出し側で確認する。
+[登録先](../../Assets/AddressableAssetsData/AssetGroups) と取得・解放の呼び出しを照合する。Shared_Rendering は描画の共有資産、Shared_UI は各画面の共通素材、Shared_Expedition は遠征の敵や技、Shared_ExpeditionWorld は[両遠征に共通のモデルや会話UI](#両遠征の依存を共有した結果)を扱う。Combat_Presentation は戦闘で同期生成する前に所有者が先読みする。Stage_* は区画の読み込みと解放を一組にする。ステージをまたぐ共有材は最後の所有者が離れるまで保持する。親と同じ期間だけ使うものは、親の依存として検品する。登録の owner はレビュー用の記録で、ハンドル管理の実装は呼び出し側で確認する。
 
 同じ GUID の移動・改名やラベル変更、同じキーの再割当を自動化しない。[試験交換](../../docs/wiki/素材交換のリハーサル.md) と [登録素材の交換](../../docs/wiki/登録素材の交換.md) で既存の参照と GUID を維持する。ビルドには [リリース検査](../../tools/check_build_placeholders.py) も必要で、以下の実測は開発版の検証に限る。
 

@@ -241,7 +241,7 @@ flowchart LR
 
 [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) の `sisterSightLimit` で、シスターが一度に目視して報告できる敵の数を指定する。既定は1体、遠征の東橋は3体。[EncounterObservation3D](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs) が視野と距離で候補を絞り、手前から射線を確認する。壁に隠れた相手は枠を使わない。視認しただけの敵は見失うと報告から外れる。接触や物音で追跡する敵の記録は従来どおり別に保持する。射撃時には各技の射程とロック上限も適用する。
 
-集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。シスターの戦術からの攻撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。レバー操作は遭遇側が扱い、予約済みのシスターが個別戦術に移ったら予約と経路を解放する。
+集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。シスターの戦術からの攻撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。[起爆レバーの操作](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs)は遭遇側が味方の行動として扱う。予約済みのシスターが個別戦術に移ったら予約と経路を解放する。[戦術画面](../ui/CompanionAISettings.md#シスターが選べる行動)からレバー操作や爆発物への射撃を指定することはできない。
 
 回避は接地中でスタミナが足りるときに候補にする。不足時は次の戦術を評価する。観測した敵から離れる方向を選び、方向を決められない場合は自身の後方へ動く。速度、スタミナ消費、持続時間、無敵は共通の回避処理に従う。回避中のシスターが集合対象なら、集合の完了を保留する。消失中と回避中にはスタミナを回復しない。回復の待ち時間と速度は個体の設定に従う。
 

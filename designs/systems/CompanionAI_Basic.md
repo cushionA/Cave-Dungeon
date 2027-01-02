@@ -2,31 +2,22 @@
 Section: 2 — AI・仲間・連携
 
 ## 責務
-常駐仲間AIの基本行動。プレイヤー追従、スタンス切替（4種）、連携ボタンによる支援魔法発動。AICore基盤の3層判定の上で動作する。
-仲間MPシステム（バリア・消滅/復帰・二重MPプール・MP回復行動）を管理する。
 
-## 依存
-- 入力: AICore（AIBrain基盤・3層判定）、PlayerMovement（追従対象）、InputSystem（連携ボタン）、DamageSystem（バリア計算）
-- 出力: 仲間の行動実行、支援魔法発動、消滅/復帰イベント
-
-## アーキテクチャ準拠
-- AICore の3層判定ループ上で動作
-- スタンスはAIModeのactionRules重みを動的調整する形で実現
-- 将来のCompanionAIBrain拡張（CommandQueue）の土台を用意
+3D遠征でのシスターの追従、戦術の切り替え、連携とMP管理を扱う。召喚魔物の編成と指揮は[召喚システム](SummonSystem.md)を参照。
 
 ## コンポーネント構成
-| コンポーネント | 責務 | MonoBehaviour? |
-|--------------|------|---------------|
-| CompanionController | 仲間AI固有のロジック統括（消滅/復帰を含む） | No |
-| FollowBehavior | プレイヤー追従・リーシュ距離管理 | No |
-| StanceManager | 4スタンス切替・AIModeパラメータ変更 | No |
-| CompanionMpManager | 二重MPプール管理・バリア・消滅/復帰・MP回復行動 | No |
+
+| 担当 | 実装 |
+|---|---|
+| 固定更新、追従、連携、消滅と復帰 | [CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) |
+| 観測、モード変更、標的・行動の選択と実行 | [CompanionTactics3D](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[戦術のルール](AIRuleBuilder.md) |
+| 予備MPからの補充、バリアの消費、消滅と復帰の判定 | [CompanionMpManager](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs)・[加護の補正](SisterProgression.md) |
 
 ## 仲間MPシステム
 
 ### 実装の共有データ契約（2026-10-26 / DF-00）
 
-現在MPは全キャラ共通の `CharacterVitals.currentMp`、最大MPは `CharacterVitals.maxMp` が正本。`CompanionMpManager` は現在値・最大値を複製せず、共通行動エンジンと同じ `IExecutionWorld` を読む。Runtimeの `CompanionController` は `SoAExecutionWorld` を注入する。
+現在MPは全キャラ共通の `CharacterVitals.currentMp`、最大MPは `CharacterVitals.maxMp` が正本。`CompanionMpManager` は現在値・最大値を複製せず、共通行動エンジンと同じ `IExecutionWorld` を読む。Runtimeの `CompanionController3D` は `SoAExecutionWorld` を注入する。
 
 現在MPと予備MPの参照値には float、予備MPの計算と[遠征スロットへの保存](SaveSystem.md)には double を使う。最大MP・予備MP上限と技やアイテムの設定値は整数を使う。自然回復は速度×経過時間・予備残量・現在MPの不足量の最小値を同量加減する。小数のバリアコスト後も、最大値を超えずMP総量を保存する。
 
@@ -36,7 +27,7 @@ Section: 2 — AI・仲間・連携
 
 ### 概要
 
-仲間はHPを持たない。被ダメージはバリア（盾判定 = ダメージ計算式準拠）でMP消費して防ぐ。
+シスターはバリアで攻撃を受け、HPを減らさずMPを消費して防ぐ。
 MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った時間が経つと復帰する。シスターは通常毎秒2、撤退中は1.2倍の毎秒2.4。最大MP50なら約20.8秒待つ。総MP（予備MP）が途中で尽きても、最初から空でも待ち時間は同じ。連携や行動による消費で0になった場合も同じ扱いとする。
 
 [加護](SisterProgression.md)のLv1で現在MP上限50、予備MP上限175。最大MP50を3回と半分補充できる。固定更新ごとに現在MPが実際に増えた量を総MPから差し引き、4回目の復帰でMP25に端数が残らないようにする。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
@@ -49,7 +40,7 @@ MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った
                           消滅中（×1.2倍、設定可変）
 ```
 
-### CompanionMpSettings（ScriptableObjectまたはstruct）
+### [CompanionMpSettings](../../Assets/MyAsset/Core/AI/Companion/CompanionMpSettings.cs)
 
 ```csharp
 [Serializable]
@@ -82,9 +73,9 @@ public class CompanionMpManager
 
     // バリアダメージ処理（盾判定後のMP消費量を受け取る）
     // MP 0になったら消滅トリガー
-    public void ApplyBarrierDamage(float mpCost);
+    public float ApplyBarrierDamage(float mpCost);
 
-    // 自然回復Tick（毎フレーム呼び出し）
+    // 自然回復Tick（固定更新ごとに呼び出し）
     // reserveMP → currentMP 補充 + 消滅中の倍率適用
     public void Tick(float deltaTime);
 
@@ -135,21 +126,12 @@ public class CompanionMpManager
 3Dのシスターが毒などで受ける周期ダメージも、状態異常が算出した量を同じMPバリアへ渡す。消滅中は残り時間が進み、周期ダメージによるMP消費・被弾通知は発生しない。復帰の時点で効果が残っていれば、次の周期から再びMPを消費する。通常の3D個体は周期ダメージをHPに受ける。被弾通知の `DamageResult.totalDamage` はバリアへの要求量を整数で表す（端数は切り上げ）。残量不足でも要求量を通知する。ガードで実際に削った量は `guardDamage`、精算用の要求量は `HitResolution.barrierDamage` に小数のまま保持する。 [状態異常の周期処理](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs)・[3Dシスターの受け側](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 
 ## 追従ロジック
-```
-distance = |companion.position - player.position|
 
-if distance < followDistance(2.0):
-    → 待機、3層判定で戦闘行動を選択
-elif distance < maxLeashDistance(15.0):
-    → プレイヤー方向へ移動
-else:
-    → テレポート（プレイヤー近くにワープ）
-```
+[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)と[暁鐘遠征](../../Assets/Scenes/LongExpedition3D.unity)のシスターは `followDistance` が1.35 m。探索中に戦術からの移動指定がない場合、[FollowKnight](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs) が騎士との水平距離を調べる。両者の体が重ならない距離と設定値の大きい方まで近づく。騎士が折り返して接近したら、壁や足場の切れ目を避けて横へよける。集合中は号令の距離を使い、集団戦では[遭遇側](AIDataFlow3D.md)が移動を担当する。
 
-追従はAIModeのデフォルト行動（defaultActionIndex）として設定。
-戦闘中でもactionRulesが全不マッチなら追従に戻る（棒立ち防止）。
+[暁鐘遠征の合流](LevelStreaming.md#暁鐘遠征の連続試験)は歩行での追従とは別に判定する。騎士から36 mを超えて離れるか、足場を失って騎士の足元より3 mを超えて落ちると、安全に合流できる床を探す。
 
-### 追従パラメータ（CompanionBehaviorSetting: ScriptableObject）
+### 履歴｜距離で転送する初期案
 ```csharp
 followDistance = 2.0f       // この距離以内なら追従停止
 maxLeashDistance = 15.0f    // これ以上離れたらテレポート
@@ -157,6 +139,8 @@ supportHpThreshold = 0.5f  // プレイヤーHP50%以下で回復優先
 ```
 
 ## スタンス切替
+
+3D遠征では[戦術に保存したモード](AIRuleBuilder.md#モード切替)を切り替える。以下の4スタンスと確率補正は初期案。
 
 | スタンス | 効果 | actionRules重み調整 |
 |---------|------|-------------------|
@@ -169,12 +153,7 @@ supportHpThreshold = 0.5f  // プレイヤーHP50%以下で回復優先
 
 ## 連携ボタンシステム
 
-連携ボタンの詳細は **CoopAction.md** を参照。CompanionAI_Basicは連携の「受け側」として以下を担当:
-
-- 連携発動時の行動割り込み（InterruptForCoop）
-- 連携終了後の行動再開（ResumeFromCoop）
-- 怯み中の連携拒否判定
-- **消滅中は連携拒否**
+[連携の入力](CoopAction.md#3d遠征の連携スロット)を受けた `CompanionController3D.TryCooperate` は、操作中の騎士、受け手、装備と発動条件を確認する。消滅中やすでに連携を実行している間は新たに発動できない。祈り中に連携が始まれば祈りを中断する。
 
 ## MP回復行動
 
@@ -210,7 +189,11 @@ AIMode "通常":
   defaultActionIndex: 4 → actions[4] = ActionSlot(Sustained, paramId=Follow, paramValue=0)
 ```
 
-## インタフェース
+## 履歴｜初期のインタフェースと機能分解
+
+以下は `StanceManager` などを使う当初の構成。3D遠征での接続先は[コンポーネント構成](#コンポーネント構成)を参照。
+
+### インタフェース
 - `InputSystem.cooperationPressed` → CoopActionManager.TryActivate()（CoopAction.md参照）
 - `CoopActionManager` → CompanionController.InterruptForCoop() / ResumeFromCoop()
 - `GameManager.Events.OnCompanionStanceChanged` → StanceManager が重み調整
@@ -219,7 +202,7 @@ AIMode "通常":
 - CompanionBehaviorSetting（ScriptableObject）: 追従距離、スタンス倍率テーブル
 - CompanionMpSettings: MP回復速度、消滅倍率等
 
-## 機能分解
+### 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | Companion_FollowBehavior | 距離ベースの追従・テレポート判定 | EditMode | High |
@@ -231,7 +214,7 @@ AIMode "通常":
 | Companion_MpRecoveryAction | MP回復行動（Sustained）・怯み中断 | EditMode | Medium |
 | Companion_HpMonitoring | プレイヤーHP監視 → 回復優先ターゲット切替 | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - AICore基盤の上で動作。CompanionControllerはAIBrainのロジックを統合
 - スタンスはAIModeのprobability倍率調整で実現（モード丸ごと切替ではない）
 - 連携ボタンの発動・コンボ・クールタイムはCoopActionシステムが管理

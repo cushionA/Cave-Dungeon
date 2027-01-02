@@ -12518,15 +12518,30 @@
     "path": {
       "key": "list-companion-instant-actions",
       "previous_key": "pull-lever-from-companion-tactic",
-      "title": "遠征と試験用のシスターの即時行動に回避だけを表示する",
+      "title": "遠征用・試験用のシスターの即時行動で、候補とタブの説明に回避だけを表示する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
-          "symbol": "CompanionAISettingsController.BuildInstantPickerContent",
+          "symbol": "CompanionAISettingsController.ShowActionPickerDialog",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.GetPickerTabTooltip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.BuildActionPickerContent",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.BuildInstantPickerContent",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Common/Enums.cs",
@@ -12563,16 +12578,16 @@
         "Assets/Tests/EditMode/ActionCommandTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。遠征用と試験用のシスターで「回避」を選択可能。体当たり、爆発物への射撃、レバー操作、単独のワープは候補に出ない。",
+      "notes": "Unity 6000.7.0f1、Linux。遠征用と試験用のシスターで「回避」を選択可能。体当たり、爆発物への射撃、レバー操作、単独のワープは候補に出ない。即時行動の説明でも回避を案内する。RetiredInstantActions_PickerOmitsGimmicksAndStandaloneWarps の両設定で修正前に失敗し、修正後に成功。\na4b065de、Linux、Unity 6000.7.0f1。ActionCommandTests 13件、CompanionAISettings3DPlayTests 36件成功（PlayMode.Gmekrf8A、EditMode.DAU1EGNM）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "e2508145988110ed612a470aebfdfe1a68b4469cec42eb57a359765a3434a029",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "b375410a53d34f5743e17d72632ed1ea75103b945985d07e706899018322484d",
         "Assets/MyAsset/Core/Common/Enums.cs": "1463c7011ed54f9336af121983089b378214dec5bf467b2d70d351bcebdd791b",
         "Assets/MyAsset/Core/AI/RuleBuilder/ActionSlotLabelTable.cs": "d73b2f9d9a0b1c56f20104565244993e6aa6f45c39c6dc97719fd8afa13db693",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e5fbaa90772a11803fbbbda6eca516740802f5528caf2773d7758122e13f35d9",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a7875b3de120680d634409ff491c66a07b4e5fa3d1e28b96940359099dcea5ab",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "d0b35d2358a77733fa59b58d448701aa54ca535af428efcf275dccfd0367aa45",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "67a3a835b15546a3069092caaff1bea2a7d42aab6da9d4289dc7d0fa739edc1b",
         "Assets/Tests/EditMode/ActionCommandTests.cs": "b5f6081fc702e7711c9d85af815080c003f50e24a0dc69157d7068415070bc53",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "47b2b0b35d5d6a371a987c2d9aa48b3a81107ad2400b219f639e806434337be0"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "185f301729d162c18ee77f13ba8a4e81f6835d0d39e219d56e9dc51dd3ff12f9"
       }
     }
   },
@@ -12636,17 +12651,17 @@
         "Assets/Tests/EditMode/ActionCommandTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。旧番号6・7を先頭に置いた戦術をそれぞれ保存・再読込。番号は保持し、既定行動を未指定にしても次のルールでガードする。",
+      "notes": "Unity 6000.7.0f1、Linux。旧番号6・7を先頭に置いた戦術をそれぞれ保存・再読込。番号は保持し、既定行動を未指定にしても次のルールでガードする。\na4b065de、Linux、Unity 6000.7.0f1。ActionCommandTests 13件、CompanionAISettings3DPlayTests 36件成功（PlayMode.Gmekrf8A、EditMode.DAU1EGNM）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "96f31cdf9208ed1bb8f8ba349c8a18fab3aa0dc12609a603ea87f7d782ffb61a",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e5fbaa90772a11803fbbbda6eca516740802f5528caf2773d7758122e13f35d9",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a7875b3de120680d634409ff491c66a07b4e5fa3d1e28b96940359099dcea5ab",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "548db324d03cfd18d91902b078c3164b47f6fc178537587651db5405eb8e5351",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "e1b0ed82143d0df77275cdca76f607da0b51e559ef367f2bb34d90f95110e20f",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "67a3a835b15546a3069092caaff1bea2a7d42aab6da9d4289dc7d0fa739edc1b",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "d0b35d2358a77733fa59b58d448701aa54ca535af428efcf275dccfd0367aa45",
         "Assets/Tests/EditMode/ActionCommandTests.cs": "b5f6081fc702e7711c9d85af815080c003f50e24a0dc69157d7068415070bc53",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "47b2b0b35d5d6a371a987c2d9aa48b3a81107ad2400b219f639e806434337be0"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "185f301729d162c18ee77f13ba8a4e81f6835d0d39e219d56e9dc51dd3ff12f9"
       }
     }
   },
@@ -19611,7 +19626,7 @@
     "feature": "QuestSystem_Journal",
     "path": {
       "key": "resolve-expedition-journal-without-scene-scan-on-open",
-      "title": "戦闘準備は同じシーンの有効な依頼元を登録から選び、依頼タブを開いたときに一覧を読む",
+      "title": "同じシーンの有効な依頼元を登録から選び、「装備」内の「依頼」を開いたときに一覧を読む",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -23363,6 +23378,11 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.GetPickerTabTooltip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
           "symbol": "CompanionAISettingsController.BuildSustainedPickerContent",
           "kind": "call"
         },
@@ -23381,16 +23401,16 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs"
       ],
-      "notes": "戦術・ルール・条件比較欄・行動候補の説明をフォーカスまたはホバーで表示し、条件の種類の変更にも追従する。ダイアログ再描画や画面を閉じた後に前の項目の表示を残さない。利用できない行動の説明を読む操作と、その行動を選ぶ操作を区別する。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。 戦術卓で「騎士がロックオン中の敵」と逆向きの「騎士を狙っている相手」の説明を読み分け、個別に保存・復元できることを追加確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 22件成功。",
+      "notes": "戦術・ルール・条件比較欄・行動候補の説明をフォーカスまたはホバーで表示し、条件の種類の変更にも追従する。ダイアログ再描画や画面を閉じた後に前の項目の表示を残さない。利用できない行動の説明を読む操作と、その行動を選ぶ操作を区別する。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。 戦術卓で「騎士がロックオン中の敵」と逆向きの「騎士を狙っている相手」の説明を読み分け、個別に保存・復元できることを追加確認した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 22件成功。\na4b065de、Linux、Unity 6000.7.0f1。CompanionAISettings3DPlayTests 36件、AuthoredTacticsPost_PlayerLockedEnemyFilter 1件成功（PlayMode.Gmekrf8A）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs": "f97e58a586d7694883afcfcf90f28e82b5fde052a2ff8ca8783a69e5c7e2d4c1",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "6a8dacd78feae3b13f12e2628b610ae8892b83dd1bf1cc69f1ab3f47a9000e2d",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "06cf10f9aa2a3a79a9e8c0f7264aaeb2eef2bcfdd585e8a875d39cd44defb84c",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
-        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "d1528cc1ee1dd9316a1aa91fcf77f0d5646eb3b949bbe029abb8966dfc2a97fe",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7fd8dbabcc216d43864c1617e64c81cb907e467ae3d0371619487fa45922277b",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f"
+        "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs": "1205612db89a2482a08ad11ec22ee84b7e07bedd1df3e13d64d5bec4eae71afd",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "b375410a53d34f5743e17d72632ed1ea75103b945985d07e706899018322484d",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "da17709c07345e6243e4eb59e7ae6b16abb0b70a18f26f0f93d57e344fab47ce",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "83474f341be0d854df78124c27a471aaaefd89ef7eac666a8f800bb7d5748cf4",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "49d894b78094915dbb49dc8824459af249a2164eb1fb3bafe3966acfa3e0fdca",
+        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "7de4c315c1d47354c5f8476daf9f5f439be7d93642cbbb8f8cb10b6df6bef380",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "185f301729d162c18ee77f13ba8a4e81f6835d0d39e219d56e9dc51dd3ff12f9",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "3e78f01ac7da25021211a98ceb85e6081f8e67ace010baacce64fb294f1d1956"
       }
     }
   },
@@ -23883,7 +23903,7 @@
     "feature": "UISystem_HUD",
     "path": {
       "key": "pause-expedition-from-menu-button",
-      "title": "Esc／Startで時間を止めたポーズ画面を開き、消耗品ベルトと設定へ進んで戻る",
+      "title": "戦闘準備パネルのない試験シーンでEsc／Startから時間を止め、消耗品ベルトと設定へ進んで戻る",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -30143,17 +30163,17 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "#550 予備切れ、満タン、時間切れでも終了する。戦術編集で旧アイテム使用を候補から外し、保存済みの行動番号は読み飛ばす。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、戦術でのMP回復専念の設定、予備からの回復と中断、旧アイテム使用の無効化を確認する試験（EditMode 3件、PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR と EditMode.vAy3DPI1 で専念中の停止、回復・中断・復帰と判定間隔の経過を確認した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。\nUnity 6000.7.0f1、Linux。同じ待機行動が初回の加護回復で「祈る」へ変わる。旧専念も同一枠として扱う。予備MP移動は通常毎秒2、祈り中6。",
+      "notes": "#550 予備切れ、満タン、時間切れでも終了する。戦術編集で旧アイテム使用を候補から外し、保存済みの行動番号は読み飛ばす。 RoslynでGame.Core、GameCode、PlayMode試験、関連EditMode試験のコンパイルを確認。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、戦術でのMP回復専念の設定、予備からの回復と中断、旧アイテム使用の無効化を確認する試験（EditMode 3件、PlayMode 4件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR と EditMode.vAy3DPI1 で専念中の停止、回復・中断・復帰と判定間隔の経過を確認した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。\nUnity 6000.7.0f1、Linux。同じ待機行動が初回の加護回復で「祈る」へ変わる。旧専念も同一枠として扱う。予備MP移動は通常毎秒2、祈り中6。\na4b065de、Linux、Unity 6000.7.0f1。CompanionAI_MpManagerTests 38件、CompanionController3DPlayTests 62件、CompanionAISettings3DPlayTests 36件成功（PlayMode.Gmekrf8A、EditMode.DAU1EGNM）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "5758c952b4599082f165bdd371d21bf35514cf65e78a3b1b7dd4560f43211c48",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "548db324d03cfd18d91902b078c3164b47f6fc178537587651db5405eb8e5351",
-        "Assets/MyAsset/Core/Actions/ActionCommand.cs": "c2d0c07b96bc1e843165f558eaf31f204a56594b7af2f5a7c2167ee7ff9589e6",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e40d6f54dac557aad98816438360d3ee53d0e9cef10214647e925f2619813b12",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "fc969e7230da5680c7b7bec14f43672250450f5a29d6b46600ae4dc7fdb6f07a",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "3d1c0a3973f70acf0692267e0579dc7a02a1296a2640060917872250ad857a8f",
+        "Assets/MyAsset/Core/Actions/ActionCommand.cs": "d0b35d2358a77733fa59b58d448701aa54ca535af428efcf275dccfd0367aa45",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a7875b3de120680d634409ff491c66a07b4e5fa3d1e28b96940359099dcea5ab",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "67a3a835b15546a3069092caaff1bea2a7d42aab6da9d4289dc7d0fa739edc1b",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "b375410a53d34f5743e17d72632ed1ea75103b945985d07e706899018322484d",
         "Assets/Tests/EditMode/CompanionAI_MpManagerTests.cs": "8f635c91471f665cf06497631229999c12faa6fe8c44cbbea4fe85ab7dd52d79",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "d3b5688d205b237b8a311452406500de328ce3ce408b4e26bd45d900d916f986",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "4bf014cbd060f4e55afdbc77c8abf1be189ffee7b2998a3789de249f78a1e34d"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "185f301729d162c18ee77f13ba8a4e81f6835d0d39e219d56e9dc51dd3ff12f9",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
       }
     }
   },

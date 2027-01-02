@@ -53,7 +53,7 @@ Editor の[遠征デバッグ](../../docs/wiki/遠征デバッグ.md)では、Pl
 
 タイトルは先に設定ボタンを表示し、最大3枠のファイル検証をワーカーに渡す。新しい遠征セーブは周回番号・保存日時・行き先を同じJSONの先頭に記録する。一覧では固定長バッファで本文との整合性を確かめ、所持品や物語のオブジェクトを生成せずに各枠を表示する。要約のない旧形式や外部編集で要約と本文が食い違うファイルは、従来の検証で内容を調べる。同じタイトルで再表示するときは、内容が同じファイルの判定を再利用する。[スロット一覧](../../Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs) 要約の指紋はファイル内容の変化を検出するために使う。選択した枠は本文から復元して検証する。
 
-各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。戦闘準備中は世界の固定更新を継続し、画面を閉じるか無効化するまでプレイ時間の加算だけを止める。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
+各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。[遠征メニュー](UISystem_Basic.md#遠征メニュー)を Tab／View 長押しで開いた場合は世界の固定更新を続け、閉じるか無効化するまでプレイ時間の加算だけを止める。Esc／Start から開いた場合は世界の時間も停止する。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
 
 本体を読めない場合は同じ枠のバックアップを確認し、両方とも存在しない場合にだけ空き枠を表示する。本体が欠損・空・途中で切断されていた場合、復帰後の最初の手動保存とオートセーブでは、読めた `.bak` とその画像を残して本体だけを置き換える。その次の保存からは正常な本体と画像を前世代へ送る。選択時はその枠の本文を読み、シーン切替中の差し替えは確定前の本文比較で検出する。再挑戦も同じ枠とチェックポイントを再検証する。[起動判定](../../Assets/MyAsset/Core/Save/ExpeditionLaunch.cs)・[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs)
 
@@ -109,17 +109,19 @@ Editor の[遠征デバッグ](../../docs/wiki/遠征デバッグ.md)では、Pl
 
 次周の保存が確定した時点で旧シーンの騎士を無効にし、操作・接触や旧地点の探索記録を止める。開始シーンを開けなかった場合も旧シーンでは探索を再開せず、周回パネルの「開始シーンを開く」で再試行する。開始シーンで新しい騎士が有効になると、操作と探索記録が再開する。[場面切り替えと再開の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.CycleIsolation.cs)
 
-試作では、解放済みの召喚種、通常編成、デッキを引き継ぐ。工兵を引き継いでも、通常遠征の店で[重弩を買う条件](ShopSystem.md)となる測量報告は周ごとにやり直す。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
+試作では、解放済みの召喚種、隊番号を含む通常編成とデッキ、確定した加護レベルと撃破済み配置ID、倉庫の中身を引き継ぐ。工兵を引き継いでも、通常遠征の店で[重弩を買う条件](ShopSystem.md)となる測量報告は周ごとにやり直す。Quest Machine の進捗と Dialogue System の変数は、同じ依頼や会話を次周でやり直せるよう両方とも初期化する。周回をまたぐ物語の条件は、作者が `carryGlobalFlags` に指定したゲーム側のグローバルフラグに記録する。マップローカルフラグも初期化する。周回ごとに初期化する保存項目は `IResetOnNextPlaythrough` を実装する。[保存処理](../../Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs)・[物語データの連携](../../Assets/Integration/PixelCrushersSaveSlotBridge.cs)
 
 「坑道の番人」の試作シーンは、撃破後に同じ部屋を次の周回の開始地点として開き直す。本編ではエンディングのクリア通知と開始シーンを指定する。[試作シーン](../../Assets/Scenes/BossArena3DTestScene.unity)
 
 ## 現在地での保存と祭壇
 
-遠征メニューの「セーブ」で騎士の区画、位置、向きと残りのHP・MP・スタミナ・アーマーを保存する。休息や転移地点の解放は発生しない。戦闘中、足場のない場所、はしご、区画切り替え中、出発前の稽古では保存できない。
+[遠征メニューの「セーブ」](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs)は、騎士の足元の床が属する区画、位置、向きと残りのHP・MP・スタミナ・アーマーを保存する。休息や転移地点の解放は発生しない。足場がない、跳躍の予約中、はしごの使用中、区画の有効化待ち・解放中、訓練場にいる場合は保存できない。
 
-通常ロードは保存した位置から再開する。保存先の区画や床が失われた場合と、死亡時の「再挑戦」は拠点から再開する。
+ポーズ中も保存を押した時点で[戦闘中かどうか](../../Assets/MyAsset/Runtime/World/ExpeditionSaveSafety3D.cs)を判定する。遭遇が進行中のほか、騎士が撃った攻撃弾が飛行中でも拒否する。回復弾だけなら妨げない。条件を満たさない場合と書き込みに失敗した場合は案内を分け、成功したときだけ「現在地でセーブしました。」と表示する。
 
-転移地点の祭壇では「許しを得る」、[倉庫](InventorySystem.md#祭壇の倉庫)、ファストトラベルを利用できる。[シスターの加護](SisterProgression.md)は「許しを得る」を選んだ時だけ上がる。確定したレベルと強敵の撃破記録は次周にも引き継ぐ。
+通常ロードでは[保存した区画の床](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.FieldSave.cs)を確かめてから騎士を配置する。保存先の区画や床が失われた場合と、死亡時の「再挑戦」は拠点から再開する。後のオートセーブには以前の手動保存位置を残さない。[現在地・向き・残量と再挑戦の試験](../../Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.FieldSave.cs)・[区画の読込順](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.FieldSave.cs)
+
+転移地点の祭壇では「許しを得る」、[倉庫](InventorySystem.md#祭壇の倉庫)、ファストトラベルを利用できる。[シスターの加護](SisterProgression.md)は「許しを得る」を選んだ時だけ上がる。「許しを得る」と倉庫での移動だけではファイルに書き込まない。例えば加護Lv.1で欠片1個のまま保存し、祭壇でLv.2に上げても、次の保存前に読み直すとLv.1・欠片1個に戻る。再び許しを得て保存に成功すればLv.2・欠片1個で再開する。[祭壇での操作](../../Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs)・[加護の復元](../../Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs)
 
 ## セーブポイント機能
 

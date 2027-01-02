@@ -46,20 +46,22 @@ Section: 1 — MVP
 
 発見地点に固有のIDと経験値を設定する。騎士と同じシーン、または同じ遠征で利用可能な区画で最初に通過したときに加算し、受け取り済みのIDを保存する。管理外の加算シーン、先読み中、解放中の接触では経験値と発見フラグを変更しない。[区画と発見地点の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Survey.cs)
 
-敵の経験値は倒された個体の登録世代ごとに一度、騎士または指定した同行者・召喚の撃破に付与する。必要経験値に達したらレベルが上がり、1レベルにつき3ポイントを獲得する。経験値と配分を次周へ持ち越し、発見地点の受け取りは次周で再開する。[探索報酬](../../Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs)・[撃破報酬](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)
+敵の経験値は倒された個体の登録世代ごとに一度、騎士または指定した同行者・召喚の撃破に付与する。必要経験値に達したらレベルが上がり、配分の合計上限に達するまで、1レベルにつき最大3ポイントを獲得する。経験値と配分を次周へ持ち越し、発見地点の受け取りは次周で再開する。[探索報酬](../../Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs)・[撃破報酬](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)
 
 ## 能力値振り分け
-3Dのプレイヤー操作中に Tab／View長押し で「戦闘準備」を開き、「能力値」で残りポイントを確認する。表示中の探索や味方の撃破で経験値を得ると、レベル、経験値、残りポイントと配分ボタンがその場で更新される。配分ボタンを押すたびに1ポイントを使用し、騎士の有効能力値を再計算する。[成長画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
+
+騎士の配分は[遠征メニュー](UISystem_Basic.md#遠征メニュー)の「装備」→「能力値」、または「ステータス」→「二人の能力」→「能力を振り分ける」から開く。シスターは[祭壇で加護を確定](SisterProgression.md#成長)し、騎士のポイントは使わない。Tab／View 長押しで開いている間に探索や味方の撃破で経験値を得ると、レベル、経験値、残りポイントと配分ボタンがその場で更新される。配分ボタンを押すたびに1ポイントを使用し、騎士の有効能力値を再計算する。[成長画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
 
 ボタンの有効状態と配分の実行は `LevelUpLogic.CanAllocatePoint` の判定を共有する。各能力の上限は追加配分だけに適用する。装備で表示値が上限を超えても配分に空きがあれば押せる。残り0なら全ボタンを無効にする。最大レベルでも余りポイントを上限未満の能力へ配分できる。[設定別の試験](../../Assets/Tests/EditMode/LevelUpRefundAndCapTests.cs)・[成長画面の試験](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs)
 
-### 能力値→ステータス影響（Common_Section1 §6準拠）
-- STR → 物理攻撃力, 光攻撃力(部分), 最大重量上限
-- DEX → 物理攻撃力(部分), 闇攻撃力(部分)
-- INT → 火攻撃力, 雷攻撃力, 光(部分), 闇(部分), 最大MP
-- VIT → 最大HP, 物理防御
-- MND → 最大MP(部分), 魔法防御, 状態異常耐性
-- END → 最大スタミナ, スタミナ回復速度, 最大重量上限(部分)
+### 3D遠征の能力値と補正
+
+| 能力 | [再計算](../../Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs)で反映する値 |
+|---|---|
+| STR・DEX・INT | 装備ごとの係数による攻撃補正。STRは重量上限の補正にも使う。INTの配分で最大MPは増えない。 |
+| VIT | 最大HP（配分1点あたり10）、物理防御 |
+| MND | 最大MP（配分1点あたり5）、魔法防御、状態異常耐性 |
+| END | 最大スタミナ、スタミナ回復速度、重量上限。補正量は素体の設定に従う。 |
 
 3Dの騎士が配分したSTRは、装備に設定したSTR係数でその装備の攻撃加算を再計算し、近接の命中に反映する。スロット切替時も読み込んだ配分と装備から再計算する。[装備の導出式](EquipmentSystem.md#実装済みの補正入力と再計算2026-10-26)
 
@@ -82,5 +84,4 @@ Section: 1 — MVP
 | ステータス再計算 | 能力値変更→全ステータス更新 | EditMode | Medium |
 
 ## 設計メモ
-- リスペック（振り直し）は対象外（Section3以降で検討）
-- 仲間AIの成長同期は別途設計する。
+[LevelUpLogic](../../Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs) は能力別の払い戻しと全配分のリセットに対応する。3D遠征の能力値画面で行える操作は追加配分のみ。払い戻しの計算は[EditMode](../../Assets/Tests/EditMode/LevelUpRefundAndCapTests.cs)で検査する。
