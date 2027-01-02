@@ -324,6 +324,15 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(GameManager.Actions.IsDodging(owner));
         }
 
+        private static void SaveTraceIfRequested(string scenario, string recording)
+        {
+            string directory = System.Environment.GetEnvironmentVariable("CAVE_COMBAT_TRACE_DIR");
+            if (string.IsNullOrEmpty(directory)) { return; }
+            System.IO.Directory.CreateDirectory(directory);
+            string file = System.IO.Path.Combine(directory, $"{scenario}-{System.Guid.NewGuid():N}.json");
+            System.IO.File.WriteAllText(file, recording);
+        }
+
         [UnityTest]
         public IEnumerator InputTrace_BufferFollowsOneDodgeAndRecordsInterruption()
         {
@@ -341,7 +350,9 @@ namespace Game.Tests.PlayMode
             Assert.AreNotEqual(attack, accepted.instance);
             Assert.IsTrue(trace.Rows.Any(r => r.kind == "Interrupted" && r.instance == attack
                 && r.request != buffered.request && r.generation == _knight.Actor.Generation));
-            StringAssert.Contains("cancel", trace.Mark("cancel"));
+            string marker = trace.Mark("cancel");
+            StringAssert.Contains("cancel", marker);
+            SaveTraceIfRequested("late-dodge", marker);
             Assert.AreEqual(2, trace.Rows.Count(r => r.kind == "Input"));
         }
 
@@ -389,6 +400,7 @@ namespace Game.Tests.PlayMode
             for (int i = 0; i < 12; i++) yield return new WaitForFixedUpdate();
             Assert.IsTrue(trace.Rows.Any(r => r.request == buffered.request && r.reason == "Expired"));
             Assert.IsFalse(trace.Rows.Any(r => r.request == buffered.request && r.kind == "Started"));
+            SaveTraceIfRequested("expired", trace.Mark("end"));
         }
 
         [UnityTest]
@@ -445,13 +457,7 @@ namespace Game.Tests.PlayMode
             }
             var inputs = trace.Rows.Where(r => r.kind == "Input").Select(r => r.request).ToArray();
             var outcomes = trace.Rows.Where(r => r.kind == "Started" || r.kind == "Rejected" || r.kind == "Discarded").ToArray();
-            string directory = System.Environment.GetEnvironmentVariable("CAVE_COMBAT_TRACE_DIR");
-            if (!string.IsNullOrEmpty(directory))
-            {
-                System.IO.Directory.CreateDirectory(directory);
-                string file = System.IO.Path.Combine(directory, $"weak-burst-{System.Guid.NewGuid():N}.json");
-                System.IO.File.WriteAllText(file, trace.Mark("end"));
-            }
+            SaveTraceIfRequested("weak-burst", trace.Mark("end"));
             Assert.AreEqual(120, inputs.Length);
             Assert.AreEqual(0, trace.Dropped);
             CollectionAssert.AreEquivalent(inputs, outcomes.Select(r => r.request));
