@@ -161,6 +161,24 @@ namespace Game.Core
             }
         }
 
+        /// <summary>設定アセットに登録された種別定義を解放有無によらず取得する。</summary>
+        public bool TryGetSpecies(string speciesId, out Species species)
+        {
+            if (!string.IsNullOrEmpty(speciesId))
+            {
+                for (int i = 0; i < _species.Length; i++)
+                {
+                    if (string.Equals(_species[i].SpeciesId, speciesId, StringComparison.Ordinal))
+                    {
+                        species = _species[i];
+                        return true;
+                    }
+                }
+            }
+            species = default;
+            return false;
+        }
+
         /// <summary>候補の合計を計算する。上限を超える編成も、確定前の表示用に計算できる。</summary>
         public bool TryMeasure(IReadOnlyList<Selection> selections, out int totalCount, out int totalCost)
         {

@@ -242,7 +242,7 @@ namespace Game.Core
         public const float k_RecoveredMinHpRatio = 0.40f;
         public const float k_SisterCriticalHpRatio = 0.30f;
 
-        private const int k_HistoryCapacity = 8;
+        private const int k_HistoryCapacity = 9;
         private const double k_HistorySampleInterval = 0.5;
         private const double k_AudioCueCooldownSeconds = 2.5;
         private const string k_DefaultAdjutantSpeaker = "シスター";
@@ -260,6 +260,7 @@ namespace Game.Core
             public int historyHead;
             public double lastSampleTime = double.NegativeInfinity;
             public int peakTotalCount;
+            public int casualtyCount;
             public FrontlineState state;
             public double recoveredUntil = double.NegativeInfinity;
             public double collapsedAt = double.NegativeInfinity;
@@ -273,6 +274,7 @@ namespace Game.Core
                 historyHead = 0;
                 lastSampleTime = double.NegativeInfinity;
                 peakTotalCount = 0;
+                casualtyCount = 0;
                 state = FrontlineState.Stable;
                 recoveredUntil = double.NegativeInfinity;
                 collapsedAt = double.NegativeInfinity;
@@ -286,7 +288,7 @@ namespace Game.Core
                 if (historyCount > 0 && now - lastSampleTime < k_HistorySampleInterval)
                 {
                     int latestIndex = (historyHead + historyCount - 1) % k_HistoryCapacity;
-                    if (averageRatio < history[latestIndex].ratio)
+                    if (averageRatio > history[latestIndex].ratio)
                     {
                         history[latestIndex].ratio = averageRatio;
                     }
@@ -331,6 +333,8 @@ namespace Game.Core
         private readonly List<EdgeCrisisSignal> _edgeSignals = new List<EdgeCrisisSignal>(k_MaxEdgeCrisisSignals);
         private readonly List<BattlefieldAudioRequest> _audioRequests = new List<BattlefieldAudioRequest>(4);
         private readonly List<BattlefieldAudioRequest> _deferredAudioRequests = new List<BattlefieldAudioRequest>(4);
+        private readonly Dictionary<ActorRef, SquadTaskGroup> _previousLiveGroup = new Dictionary<ActorRef, SquadTaskGroup>(16);
+        private readonly Dictionary<ActorRef, SquadTaskGroup> _currentLiveGroup = new Dictionary<ActorRef, SquadTaskGroup>(16);
         private readonly double[] _reportCooldownUntil = new double[4 * k_MaxTaskGroupCards * 5];
         private readonly double[] _audioCueCooldownUntil = new double[6];
 
@@ -349,6 +353,7 @@ namespace Game.Core
         private int _totalTrackedCount;
         private int _criticalGroupCount;
         private bool _sisterWasCritical;
+        private bool _sisterWasVanished;
 
         public BattlefieldHudMode HudMode { get; private set; } = BattlefieldHudMode.Individual;
         public int TotalAliveCount => _totalAliveCount;
@@ -464,10 +469,13 @@ namespace Game.Core
             _edgeSignals.Clear();
             _audioRequests.Clear();
             _deferredAudioRequests.Clear();
+            _previousLiveGroup.Clear();
+            _currentLiveGroup.Clear();
             _totalAliveCount = 0;
             _totalTrackedCount = 0;
             _criticalGroupCount = 0;
             _sisterWasCritical = false;
+            _sisterWasVanished = false;
             _hasActiveReport = false;
             _activeReport = default;
             _hasOrderNotice = false;
@@ -480,12 +488,19 @@ namespace Game.Core
             ResetCooldowns();
         }
 
-        /// <summary>号令応答を記録する。騎士発令分のみ集計し、敵指揮官の号令は無視する。</summary>
+        /// <summary>号令応答を記録する。騎士発令分のみ集計し、敵指揮官の号令・旧号令IDは無視する。</summary>
         public void RecordFieldOrderReceipt(in FieldOrderReceipt receipt, double now)
         {
             if (receipt.Issuer != FieldOrderIssuer.Player) { return; }
+            if (receipt.Status != FieldOrderReceiptStatus.Accepted
+                && receipt.Status != FieldOrderReceiptStatus.Completed
+                && receipt.Status != FieldOrderReceiptStatus.Failed)
+            {
+                return;
+            }
+            if (receipt.OrderId < _trackedOrderId) { return; }
 
-            if (receipt.OrderId != _trackedOrderId)
+            if (receipt.OrderId > _trackedOrderId)
             {
                 _trackedOrderId = receipt.OrderId;
                 _orderAcceptedCuePlayed = false;
@@ -573,23 +588,68 @@ namespace Game.Core
 
             int unitCount = units != null ? units.Count : 0;
             int liveCount = 0;
+            _currentLiveGroup.Clear();
             for (int i = 0; i < unitCount; i++)
             {
-                if (units[i].IsAlive) { liveCount++; }
+                if (units[i].IsAlive)
+                {
+                    liveCount++;
+                    if (units[i].Actor.IsValid)
+                    {
+                        _currentLiveGroup[units[i].Actor] = units[i].TaskGroup;
+                    }
+                }
             }
 
-            // 総力戦（5体以上）に入ったら戦闘終了までレイアウトを固定し、視線迷子を防ぐ。
+            // 総力戦（5体以上）に入ったら戦闘終了までレイアウトを固定し、戦闘終了後は通常探索へ戻す。
             if (liveCount >= k_TotalWarUnitThreshold || unitCount >= k_TotalWarUnitThreshold)
             {
                 HudMode = BattlefieldHudMode.TotalWar;
             }
-            else if (!inBattle && liveCount == 0)
+            else if (!inBattle)
             {
-                HudMode = BattlefieldHudMode.Individual;
-                for (int g = 0; g < k_MaxTaskGroupCards; g++)
+                if (HudMode == BattlefieldHudMode.TotalWar)
                 {
-                    _groups[g].Reset();
+                    HudMode = BattlefieldHudMode.Individual;
+                    for (int g = 0; g < k_MaxTaskGroupCards; g++)
+                    {
+                        _groups[g].Reset();
+                    }
+                    _previousLiveGroup.Clear();
                 }
+                else if (liveCount == 0)
+                {
+                    for (int g = 0; g < k_MaxTaskGroupCards; g++)
+                    {
+                        _groups[g].Reset();
+                    }
+                    _previousLiveGroup.Clear();
+                }
+            }
+
+            // 前フレームの生存個体が別任務へ移った場合は再割当、消えた場合は損耗として扱う。
+            foreach (KeyValuePair<ActorRef, SquadTaskGroup> previous in _previousLiveGroup)
+            {
+                int prevGroupIndex = (int)previous.Value;
+                if (prevGroupIndex < 0 || prevGroupIndex >= k_MaxTaskGroupCards) { continue; }
+                GroupRuntimeState prevRuntime = _groups[prevGroupIndex];
+                if (_currentLiveGroup.TryGetValue(previous.Key, out SquadTaskGroup currentGroup))
+                {
+                    if (currentGroup != previous.Value && prevRuntime.peakTotalCount > 0)
+                    {
+                        prevRuntime.peakTotalCount--;
+                    }
+                }
+                else
+                {
+                    prevRuntime.casualtyCount++;
+                }
+            }
+
+            _previousLiveGroup.Clear();
+            foreach (KeyValuePair<ActorRef, SquadTaskGroup> current in _currentLiveGroup)
+            {
+                _previousLiveGroup[current.Key] = current.Value;
             }
 
             _totalAliveCount = liveCount;
@@ -599,15 +659,30 @@ namespace Game.Core
             bool sisterAvailable = hasSister && !sisterVanished;
             string speaker = ResolveSpeaker(sisterAvailable, adjutantSpeakerOverride);
 
-            // 最優先：シスター自身の危機
-            bool sisterInCrisis = hasSister && (sisterVanished || sisterHpRatio <= k_SisterCriticalHpRatio);
-            if (sisterInCrisis && !_sisterWasCritical)
+            // 最優先：シスター自身の撤退と体力低下（別々のエッジ・クールタイムで確実に通知する）
+            if (hasSister && sisterVanished && !_sisterWasVanished)
             {
-                string sisterMessage = sisterVanished ? "シスターが撤退しました！" : "シスターの体力が危険です！";
-                TryEmitReport(AdjutantReportPriority.SisterCritical, SquadTaskGroup.Follow, FrontlineState.Critical,
-                    ResolveSpeaker(!sisterVanished, adjutantSpeakerOverride), sisterMessage, now);
+                TryEmitReport(
+                    AdjutantReportPriority.SisterCritical,
+                    SquadTaskGroup.Follow,
+                    FrontlineState.Collapsed,
+                    ResolveSpeaker(false, adjutantSpeakerOverride),
+                    "シスターが撤退しました！",
+                    now);
             }
-            _sisterWasCritical = sisterInCrisis;
+            bool sisterLowHp = hasSister && !sisterVanished && sisterHpRatio <= k_SisterCriticalHpRatio;
+            if (sisterLowHp && !_sisterWasCritical)
+            {
+                TryEmitReport(
+                    AdjutantReportPriority.SisterCritical,
+                    SquadTaskGroup.Follow,
+                    FrontlineState.Critical,
+                    ResolveSpeaker(true, adjutantSpeakerOverride),
+                    "シスターの体力が危険です！",
+                    now);
+            }
+            _sisterWasVanished = hasSister && sisterVanished;
+            _sisterWasCritical = sisterLowHp;
 
             if (HudMode == BattlefieldHudMode.Individual)
             {
@@ -637,6 +712,7 @@ namespace Game.Core
                 GroupRuntimeState runtime = _groups[g];
                 int groupAlive = 0;
                 int groupSubmitted = 0;
+                int explicitDeadInGroup = 0;
                 float hpSum = 0f;
                 float minHp = 1f;
                 bool anySisterSupport = false;
@@ -650,7 +726,11 @@ namespace Game.Core
                     SquadUnitSample unit = units[i];
                     if (unit.TaskGroup != groupId) { continue; }
                     groupSubmitted++;
-                    if (!unit.IsAlive) { continue; }
+                    if (!unit.IsAlive)
+                    {
+                        explicitDeadInGroup++;
+                        continue;
+                    }
 
                     groupAlive++;
                     float ratio = unit.HpRatio;
@@ -666,20 +746,32 @@ namespace Game.Core
                     if (unit.HasEnemyBreakthrough) { anyBreakthrough = true; }
                 }
 
+                // 全員が他任務へ再割当され、実損耗も無いグループは「崩壊」ではなく空に戻す。
+                if (groupAlive == 0 && explicitDeadInGroup == 0 && runtime.casualtyCount == 0)
+                {
+                    if (runtime.hadLiveUnits)
+                    {
+                        runtime.Reset();
+                    }
+                    continue;
+                }
+
                 if (groupAlive > 0)
                 {
                     runtime.hadLiveUnits = true;
+                    int currentTotal = groupAlive + Mathf.Max(runtime.casualtyCount, explicitDeadInGroup);
                     if (groupSubmitted > runtime.peakTotalCount) { runtime.peakTotalCount = groupSubmitted; }
-                    if (groupAlive > runtime.peakTotalCount) { runtime.peakTotalCount = groupAlive; }
+                    if (currentTotal > runtime.peakTotalCount) { runtime.peakTotalCount = currentTotal; }
                     runtime.lastKnownPosition = hasLowestUnitPosition ? lowestUnitPosition : (positionSum / groupAlive);
                     runtime.hasLastKnownPosition = true;
                 }
-                else if (groupSubmitted > runtime.peakTotalCount)
+                else
                 {
-                    runtime.peakTotalCount = groupSubmitted;
+                    int collapsedTotal = Mathf.Max(runtime.peakTotalCount, Mathf.Max(groupSubmitted, runtime.casualtyCount));
+                    if (collapsedTotal > runtime.peakTotalCount) { runtime.peakTotalCount = collapsedTotal; }
                 }
 
-                if (!runtime.hadLiveUnits && groupSubmitted == 0) { continue; }
+                if (!runtime.hadLiveUnits && groupSubmitted == 0 && runtime.casualtyCount == 0) { continue; }
 
                 int displayTotal = runtime.peakTotalCount > 0 ? runtime.peakTotalCount : groupSubmitted;
                 if (displayTotal < groupAlive) { displayTotal = groupAlive; }

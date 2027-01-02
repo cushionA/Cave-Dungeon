@@ -103,9 +103,75 @@ namespace Game.Tests.EditMode
             tracker.Evaluate(survivors, 3.0, inBattle: true);
             Assert.That(tracker.HudMode, Is.EqualTo(BattlefieldHudMode.TotalWar));
 
-            // 戦闘終了＋全解除で通常探索レイアウトへ復帰する
-            tracker.Evaluate(new List<SquadUnitSample>(), 4.0, inBattle: false);
+            // 戦闘終了後は生存する通常召喚（2体）が残っていても通常探索レイアウトへ復帰する
+            tracker.Evaluate(survivors, 4.0, inBattle: false);
             Assert.That(tracker.HudMode, Is.EqualTo(BattlefieldHudMode.Individual));
+            Assert.That(tracker.IndividualUnits.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Evaluate_ReassigningUnitsBetweenGroupsDoesNotTriggerFalseCollapseOrDoubleCount()
+        {
+            BattlefieldSituationTracker tracker = new BattlefieldSituationTracker();
+            List<SquadUnitSample> units = new List<SquadUnitSample>
+            {
+                MakeUnit(1, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Defend, new Vector3(-4f, 0f, 0f)),
+                MakeUnit(2, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Defend, new Vector3(-3f, 0f, 0f)),
+                MakeUnit(3, "archer", SummonRole.Marksman, 100, 100, SquadTaskGroup.Attack, new Vector3(4f, 0f, 0f)),
+                MakeUnit(4, "archer", SummonRole.Marksman, 100, 100, SquadTaskGroup.Attack, new Vector3(5f, 0f, 0f)),
+                MakeUnit(5, "eng", SummonRole.Exploration, 100, 100, SquadTaskGroup.SupportAndUtility, Vector3.zero)
+            };
+
+            tracker.Evaluate(units, 1.0, inBattle: true, hasSister: true);
+            Assert.That(tracker.TotalTrackedCount, Is.EqualTo(5));
+
+            // 防衛組の2体が生存したまま攻撃組へ再割当されても「崩壊」にならず総数も5のまま
+            units[0] = MakeUnit(1, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Attack, new Vector3(2f, 0f, 0f));
+            units[1] = MakeUnit(2, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Attack, new Vector3(3f, 0f, 0f));
+            tracker.Evaluate(units, 1.5, inBattle: true, hasSister: true);
+
+            Assert.That(tracker.GetGroupState(SquadTaskGroup.Defend), Is.EqualTo(FrontlineState.Stable));
+            Assert.That(tracker.HasActiveReport, Is.False);
+            Assert.That(ContainsCue(tracker.AudioRequests, BattlefieldAudioCue.FrontlineCollapsed), Is.False);
+            Assert.That(tracker.TotalAliveCount, Is.EqualTo(5));
+            Assert.That(tracker.TotalTrackedCount, Is.EqualTo(5));
+            Assert.That(tracker.GroupCards.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Evaluate_DetectsRapidBurstDamageWithinHalfSecondBucket()
+        {
+            BattlefieldSituationTracker tracker = new BattlefieldSituationTracker();
+            List<SquadUnitSample> units = new List<SquadUnitSample>
+            {
+                MakeUnit(1, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Defend, Vector3.zero)
+            };
+
+            tracker.Evaluate(units, 1.0, inBattle: true);
+            Assert.That(tracker.GetGroupState(SquadTaskGroup.Defend), Is.EqualTo(FrontlineState.Stable));
+
+            // 0.2秒後（同一0.5秒バケット内）に一気に20%削られても劣勢を検知する
+            units[0] = MakeUnit(1, "shield", SummonRole.Vanguard, 80, 100, SquadTaskGroup.Defend, Vector3.zero);
+            tracker.Evaluate(units, 1.2, inBattle: true);
+            Assert.That(tracker.GetGroupState(SquadTaskGroup.Defend), Is.EqualTo(FrontlineState.Strained));
+        }
+
+        [Test]
+        public void Evaluate_EmitsSisterRetreatReportEvenAfterLowHpWarning()
+        {
+            BattlefieldSituationTracker tracker = new BattlefieldSituationTracker(reportCooldownSeconds: 10.0);
+            List<SquadUnitSample> units = new List<SquadUnitSample>();
+
+            tracker.Evaluate(units, 1.0, inBattle: true, hasSister: true, sisterHpRatio: 0.25f, sisterVanished: false);
+            Assert.That(tracker.HasActiveReport, Is.True);
+            Assert.That(tracker.ActiveReport.Text, Is.EqualTo("シスターの体力が危険です！"));
+            Assert.That(tracker.ActiveReport.Speaker, Is.EqualTo("シスター"));
+
+            // 直後に撤退した場合も別クールタイムキーで確実に撤退通知へ切り替わる
+            tracker.Evaluate(units, 2.0, inBattle: true, hasSister: true, sisterHpRatio: 0f, sisterVanished: true);
+            Assert.That(tracker.HasActiveReport, Is.True);
+            Assert.That(tracker.ActiveReport.Text, Is.EqualTo("シスターが撤退しました！"));
+            Assert.That(tracker.ActiveReport.Speaker, Is.Empty);
         }
 
         [Test]
@@ -123,7 +189,7 @@ namespace Game.Tests.EditMode
             Assert.That(tracker.HudMode, Is.EqualTo(BattlefieldHudMode.Individual));
             Assert.That(tracker.EdgeSignals, Is.Empty);
 
-            // 総力戦（6体・4グループすべて危機/崩壊）では最大2件に制限され、崩壊フラッシュが最優先される
+            // 総力戦（5体・4グループすべて危機/崩壊）では最大2件に制限され、崩壊フラッシュが最優先される
             List<SquadUnitSample> large = new List<SquadUnitSample>
             {
                 MakeUnit(1, "shield", SummonRole.Vanguard, 100, 100, SquadTaskGroup.Defend, new Vector3(-10f, 0f, 0f)),
@@ -185,7 +251,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void RecordFieldOrderReceipt_AggregatesPlayerOrdersIgnoresEnemyAndPreservesAudioCue()
+        public void RecordFieldOrderReceipt_AggregatesPlayerOrdersIgnoresEnemyStaleIdsAndPreservesAudioCue()
         {
             BattlefieldSituationTracker tracker = new BattlefieldSituationTracker();
             ActorRef knight = new ActorRef(10, 1);
@@ -204,6 +270,13 @@ namespace Game.Tests.EditMode
             tracker.RecordFieldOrderReceipt(new FieldOrderReceipt(2, 1, BroadcastAction.DefendPoint,
                 FieldOrderIssuer.Player, knight, allyB, FieldOrderReceiptStatus.Accepted), 1.1);
             Assert.That(tracker.HasOrderNotice, Is.True);
+            Assert.That(tracker.OrderNotice.Text, Is.EqualTo("ここを守れを受理 2体"));
+
+            // 古い号令IDやCancelled応答は現在の集計を壊さない
+            tracker.RecordFieldOrderReceipt(new FieldOrderReceipt(1, 1, BroadcastAction.Rally,
+                FieldOrderIssuer.Player, knight, allyA, FieldOrderReceiptStatus.Failed), 1.15);
+            tracker.RecordFieldOrderReceipt(new FieldOrderReceipt(2, 1, BroadcastAction.DefendPoint,
+                FieldOrderIssuer.Player, knight, allyA, FieldOrderReceiptStatus.Cancelled), 1.16);
             Assert.That(tracker.OrderNotice.Text, Is.EqualTo("ここを守れを受理 2体"));
 
             tracker.Evaluate(new List<SquadUnitSample>(), 1.2, inBattle: true);

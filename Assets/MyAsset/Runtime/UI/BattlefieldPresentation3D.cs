@@ -11,7 +11,7 @@ namespace Game.Runtime
     /// <summary>
     /// 非レーダー戦況通知の3D・画面端・3D音響プレゼンテーションを管理する。
     /// 敵攻撃予告（赤・鋭角アーク・収束）と分離した琥珀色丸型エッジシグナル、
-    /// 防衛地点の3D旗、ミキサー接続済みの3D空間SEを提供する。
+    /// 防衛地点の3D旗、ミキサー接続済みの2D/3D分離オーディオを提供する。
     /// </summary>
     internal sealed class BattlefieldPresentation3D : IDisposable
     {
@@ -20,6 +20,7 @@ namespace Game.Runtime
         private const int k_AudioSampleRate = 22050;
         private const float k_AudioMinDistance = 4f;
         private const float k_AudioMaxDistance = 36f;
+        private const int k_SpatialAudioPoolSize = 3;
 
         private static readonly Color s_FlagStableColor = new Color(0.31f, 0.76f, 0.97f, 0.92f);
         private static readonly Color s_FlagStrainedColor = new Color(0.98f, 0.75f, 0.24f, 0.95f);
@@ -37,7 +38,9 @@ namespace Game.Runtime
         private Material _bannerMaterial;
         private FrontlineState _lastFlagState = (FrontlineState)255;
 
-        private AudioSource _audioSource;
+        private AudioSource _audio2DSource;
+        private readonly AudioSource[] _spatialAudioPool = new AudioSource[k_SpatialAudioPoolSize];
+        private int _nextSpatialVoice;
         private readonly AudioClip[] _fallbackClips = new AudioClip[6];
         private bool _disposed;
 
@@ -134,6 +137,11 @@ namespace Game.Runtime
             EnsureDefenseFlag(targetScene);
             if (_defenseFlagRoot == null) { return; }
 
+            if (targetScene.IsValid() && targetScene.isLoaded && _defenseFlagRoot.scene != targetScene)
+            {
+                TryMoveToScene(_defenseFlagRoot, targetScene);
+            }
+
             if (!_defenseFlagRoot.activeSelf) { _defenseFlagRoot.SetActive(true); }
             _defenseFlagRoot.transform.position = worldPosition;
 
@@ -176,34 +184,58 @@ namespace Game.Runtime
         private void PlayAudioRequest(in BattlefieldAudioRequest request)
         {
             if (request.Cue == BattlefieldAudioCue.None) { return; }
-            EnsureAudioSource();
-            if (_audioSource == null) { return; }
-
             AudioClip clip = GetOrCreateFallbackClip(request.Cue);
             if (clip == null) { return; }
 
-            _audioSource.spatialBlend = request.IsSpatial ? 1f : 0f;
             if (request.IsSpatial)
             {
-                _audioSource.transform.position = request.WorldPosition;
+                AudioSource spatial = AcquireSpatialAudioSource();
+                if (spatial == null) { return; }
+                spatial.transform.position = request.WorldPosition;
+                spatial.PlayOneShot(clip);
             }
-            _audioSource.PlayOneShot(clip);
+            else
+            {
+                AudioSource flat = Ensure2DAudioSource();
+                if (flat == null) { return; }
+                flat.PlayOneShot(clip);
+            }
         }
 
-        private void EnsureAudioSource()
+        private AudioSource Ensure2DAudioSource()
         {
-            if (_audioSource != null) { return; }
-            GameObject host = new GameObject("[Battlefield Situation Audio 3D]");
+            if (_audio2DSource != null) { return _audio2DSource; }
+            _audio2DSource = CreateChannelAudioSource("[Battlefield Situation Audio 2D]", spatialBlend: 0f);
+            return _audio2DSource;
+        }
+
+        private AudioSource AcquireSpatialAudioSource()
+        {
+            int voiceIndex = _nextSpatialVoice;
+            _nextSpatialVoice = (_nextSpatialVoice + 1) % k_SpatialAudioPoolSize;
+            if (_spatialAudioPool[voiceIndex] == null)
+            {
+                _spatialAudioPool[voiceIndex] = CreateChannelAudioSource(
+                    $"[Battlefield Situation Audio 3D #{voiceIndex}]", spatialBlend: 1f);
+            }
+            return _spatialAudioPool[voiceIndex];
+        }
+
+        private static AudioSource CreateChannelAudioSource(string name, float spatialBlend)
+        {
+            GameObject host = new GameObject(name);
             if (GameManager.Instance != null)
             {
                 host.transform.SetParent(GameManager.Instance.transform, false);
             }
-            _audioSource = host.AddComponent<AudioSource>();
-            _audioSource.playOnAwake = false;
-            _audioSource.minDistance = k_AudioMinDistance;
-            _audioSource.maxDistance = k_AudioMaxDistance;
-            _audioSource.rolloffMode = AudioRolloffMode.Linear;
-            ExpeditionAudioChannelSource.Bind(_audioSource, ExpeditionAudioChannel.SoundEffects);
+            AudioSource source = host.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = spatialBlend;
+            source.minDistance = k_AudioMinDistance;
+            source.maxDistance = k_AudioMaxDistance;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            ExpeditionAudioChannelSource.Bind(source, ExpeditionAudioChannel.SoundEffects);
+            return source;
         }
 
         private AudioClip GetOrCreateFallbackClip(BattlefieldAudioCue cue)
@@ -277,27 +309,14 @@ namespace Game.Runtime
             _defenseFlagRoot = new GameObject("[Battlefield Defense Flag 3D]");
             if (targetScene.IsValid() && targetScene.isLoaded)
             {
-                try
-                {
-                    SceneManager.MoveGameObjectToScene(_defenseFlagRoot, targetScene);
-                }
-                catch (ArgumentException)
-                {
-                    // アンロード中シーンへの移動失敗時は既定シーンに留める。
-                }
+                TryMoveToScene(_defenseFlagRoot, targetScene);
             }
 
             GameObject pivotObj = new GameObject("Pivot");
             pivotObj.transform.SetParent(_defenseFlagRoot.transform, false);
             _defenseFlagPivot = pivotObj.transform;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) { shader = Shader.Find("Sprites/Default"); }
-            if (shader != null)
-            {
-                _poleMaterial = new Material(shader) { color = s_FlagPoleColor };
-                _bannerMaterial = new Material(shader) { color = s_FlagStableColor };
-            }
+            EnsureFlagMaterials();
 
             GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pole.name = "Pole";
@@ -323,6 +342,28 @@ namespace Game.Runtime
             _lastFlagState = (FrontlineState)255;
         }
 
+        private void EnsureFlagMaterials()
+        {
+            if (_poleMaterial != null && _bannerMaterial != null) { return; }
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) { shader = Shader.Find("Sprites/Default"); }
+            if (shader == null) { return; }
+            if (_poleMaterial == null) { _poleMaterial = new Material(shader) { color = s_FlagPoleColor }; }
+            if (_bannerMaterial == null) { _bannerMaterial = new Material(shader) { color = s_FlagStableColor }; }
+        }
+
+        private static void TryMoveToScene(GameObject obj, Scene targetScene)
+        {
+            try
+            {
+                SceneManager.MoveGameObjectToScene(obj, targetScene);
+            }
+            catch (ArgumentException)
+            {
+                // アンロード中シーンへの移動失敗時は既定シーンに留める。
+            }
+        }
+
         private static void RemoveCollider(GameObject obj)
         {
             if (obj != null && obj.TryGetComponent(out Collider collider))
@@ -335,7 +376,7 @@ namespace Game.Runtime
         {
             for (int i = 0; i < _edgeBadges.Length; i++)
             {
-                _edgeBadges[i]?.RemoveFromHierarchy();
+                if (_edgeBadges[i] != null) { _edgeBadges[i].RemoveFromHierarchy(); }
                 _edgeBadges[i] = null;
                 _edgeGlyphs[i] = null;
             }
@@ -355,10 +396,18 @@ namespace Game.Runtime
             }
             if (_poleMaterial != null) { Object.Destroy(_poleMaterial); _poleMaterial = null; }
             if (_bannerMaterial != null) { Object.Destroy(_bannerMaterial); _bannerMaterial = null; }
-            if (_audioSource != null)
+            if (_audio2DSource != null)
             {
-                Object.Destroy(_audioSource.gameObject);
-                _audioSource = null;
+                Object.Destroy(_audio2DSource.gameObject);
+                _audio2DSource = null;
+            }
+            for (int i = 0; i < _spatialAudioPool.Length; i++)
+            {
+                if (_spatialAudioPool[i] != null)
+                {
+                    Object.Destroy(_spatialAudioPool[i].gameObject);
+                    _spatialAudioPool[i] = null;
+                }
             }
             for (int i = 0; i < _fallbackClips.Length; i++)
             {

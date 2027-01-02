@@ -256,7 +256,7 @@ namespace Game.Runtime
             hasDefendPoint = false;
             CharacterActor3D current = CurrentKnight;
             if (current == null || !IsParticipant(current)) { return false; }
-            if (!_orders.TryGetValue(Faction(current), out Order order)) { return false; }
+            if (!_orders.TryGetValue(Faction(current), out Order order) || order.issuer != FieldOrderIssuer.Player) { return false; }
             action = order.action;
             if (order.action == BroadcastAction.DefendPoint && order.surface != null)
             {
@@ -270,7 +270,8 @@ namespace Game.Runtime
         {
             CharacterActor3D current = CurrentKnight;
             if (current == null || !IsParticipant(current)) { return false; }
-            if (!_orders.TryGetValue(Faction(current), out Order order) || order.recipientReceipts == null) { return false; }
+            if (!_orders.TryGetValue(Faction(current), out Order order) || order.issuer != FieldOrderIssuer.Player
+                || order.recipientReceipts == null) { return false; }
             return order.recipientReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus status)
                 && status == FieldOrderReceiptStatus.Accepted;
         }
@@ -287,7 +288,9 @@ namespace Game.Runtime
             {
                 ActorRef participant = _participants[i];
                 if (!MultiLockTargeting3D.TryGetActor(participant, out CharacterActor3D actor)
-                    || !IsParticipant(actor) || Faction(actor) == playerFaction) { continue; }
+                    || !IsParticipant(actor)) { continue; }
+                CharacterBelong otherFaction = Faction(actor);
+                if (otherFaction == CharacterBelong.None || otherFaction == playerFaction) { continue; }
                 if (spatial.TryGetSampled(participant, out ActorPose3D pose, out _, out _)
                     && (pose.feet - worldPoint).sqrMagnitude <= radiusSq)
                 {

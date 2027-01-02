@@ -193,6 +193,10 @@ namespace Game.Runtime
         private void Awake()
         {
             _document = GetComponent<UIDocument>();
+            if (sister != null)
+            {
+                _summonDeployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
+            }
             if (player == null) { return; }
             _knight = player.GetComponent<CharacterActor3D>();
             _loadout = player.GetComponent<PlayerCombatLoadout3D>();
@@ -206,7 +210,11 @@ namespace Game.Runtime
             {
                 BindDamageEvents(null);
                 _root = root;
-                if (root != null)
+                if (root == null)
+                {
+                    CleanupBattlefieldPresentation();
+                }
+                else
                 {
                     _knightRow = new PartyMember(root, "knight");
                     _sisterRow = new PartyMember(root, "sister");

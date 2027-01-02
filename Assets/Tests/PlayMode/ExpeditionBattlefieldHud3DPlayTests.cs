@@ -22,6 +22,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator SetUp()
         {
             TestSceneHelper.Cleanup();
+            yield return null;
             _world = new GameObject("BattlefieldHudTestWorld");
             _world.AddComponent<GameManager>();
             GameManager.Instance.enabled = false;

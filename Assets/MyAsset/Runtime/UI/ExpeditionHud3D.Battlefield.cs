@@ -18,6 +18,10 @@ namespace Game.Runtime
             public Label nameLabel;
             public Label hpLabel;
             public VisualElement hpFill;
+            public string shownName;
+            public bool shownReinforcement;
+            public int shownHp = -1;
+            public int shownMaxHp = -1;
         }
 
         private sealed class GroupCardView
@@ -26,19 +30,31 @@ namespace Game.Runtime
             public Label label;
             public Label count;
             public Label state;
+            public SquadTaskGroup shownGroup = (SquadTaskGroup)255;
+            public int shownAlive = -1;
+            public int shownTotal = -1;
+            public FrontlineState shownState = (FrontlineState)255;
+        }
+
+        private sealed class DetailLineView
+        {
+            public Label label;
+            public SquadTaskGroup shownGroup = (SquadTaskGroup)255;
+            public string shownName;
+            public SummonRole shownRole = (SummonRole)255;
+            public int shownHp = -1;
+            public int shownMaxHp = -1;
         }
 
         private readonly BattlefieldSituationTracker _battlefieldTracker = new BattlefieldSituationTracker();
         private readonly BattlefieldPresentation3D _battlefieldPresentation = new BattlefieldPresentation3D();
         private readonly List<ExpeditionSummonDeployment3D.DeployedSummon> _deployedSummons = new List<ExpeditionSummonDeployment3D.DeployedSummon>(16);
         private readonly List<SquadUnitSample> _unitSamples = new List<SquadUnitSample>(16);
-        private readonly Dictionary<string, ExpeditionSquad.Species> _speciesLookup = new Dictionary<string, ExpeditionSquad.Species>(StringComparer.Ordinal);
         private readonly IndividualRowView[] _individualViews = new IndividualRowView[BattlefieldSituationTracker.k_MaxIndividualUnits];
         private readonly GroupCardView[] _groupCardViews = new GroupCardView[BattlefieldSituationTracker.k_MaxTaskGroupCards];
-        private readonly List<Label> _detailLabels = new List<Label>(16);
+        private readonly List<DetailLineView> _detailViews = new List<DetailLineView>(16);
 
         private ExpeditionSummonDeployment3D _summonDeployment;
-        private ExpeditionSquad _cachedSquadCatalog;
         private IDisposable _orderReceiptSubscription;
 
         private VisualElement _apexSlot;
@@ -51,7 +67,10 @@ namespace Game.Runtime
         private Label _orderReceiptLabel;
         private Label _adjutantReportLabel;
         private VisualElement _crisisEdgesLayer;
+
         private BattlefieldHudMode _renderedSquadMode = (BattlefieldHudMode)255;
+        private (BattlefieldHudMode mode, int alive, int tracked, int critical)? _shownSummaryKey;
+        private (double timestamp, string speaker, string text)? _shownReportKey;
 
         internal BattlefieldSituationTracker BattlefieldTracker => _battlefieldTracker;
 
@@ -71,6 +90,8 @@ namespace Game.Runtime
             _battlefieldPresentation.BindEdgeLayer(_crisisEdgesLayer);
             BuildSquadViewPools();
             _renderedSquadMode = (BattlefieldHudMode)255;
+            _shownSummaryKey = null;
+            _shownReportKey = null;
             if (_squadPanel != null) { Show(_squadPanel, false); }
             if (_apexSlot != null) { Show(_apexSlot, false); }
             if (_orderReceiptLabel != null) { Show(_orderReceiptLabel, false); }
@@ -80,9 +101,16 @@ namespace Game.Runtime
 
         private void BindOrderReceiptEvents(GameEvents events)
         {
-            _orderReceiptSubscription?.Dispose();
-            _orderReceiptSubscription = events?.OnFieldOrderReceipt.Subscribe(OnFieldOrderReceiptReceived);
-            if (events == null)
+            if (_orderReceiptSubscription != null)
+            {
+                _orderReceiptSubscription.Dispose();
+                _orderReceiptSubscription = null;
+            }
+            if (events != null)
+            {
+                _orderReceiptSubscription = events.OnFieldOrderReceipt.Subscribe(OnFieldOrderReceiptReceived);
+            }
+            else
             {
                 _battlefieldTracker.ResetBattle();
             }
@@ -90,12 +118,20 @@ namespace Game.Runtime
 
         private void CleanupBattlefieldPresentation()
         {
-            _orderReceiptSubscription?.Dispose();
-            _orderReceiptSubscription = null;
+            if (_orderReceiptSubscription != null)
+            {
+                _orderReceiptSubscription.Dispose();
+                _orderReceiptSubscription = null;
+            }
             _battlefieldPresentation.UpdateDefenseFlag(false, Vector3.zero, FrontlineState.Stable, default);
             _battlefieldPresentation.UpdateEdgeSignals(null, null, 0f);
+            if (_squadPanel != null) { Show(_squadPanel, false); }
+            if (_apexSlot != null) { Show(_apexSlot, false); }
+            if (_squadDetails != null) { Show(_squadDetails, false); }
             if (_orderReceiptLabel != null) { Show(_orderReceiptLabel, false); }
             if (_adjutantReportLabel != null) { Show(_adjutantReportLabel, false); }
+            _shownSummaryKey = null;
+            _shownReportKey = null;
         }
 
         private void OnDestroy()
@@ -112,8 +148,8 @@ namespace Game.Runtime
         {
             if (_squadPanel == null) { return; }
 
-            ResolveSummonDeployment();
-            RefreshSpeciesLookup();
+            ExpeditionSquadManager squadManager = GameManager.GetSubManager<ExpeditionSquadManager>();
+            ExpeditionSquad squadCatalog = squadManager != null ? squadManager.Squad : null;
 
             EncounterCombat3D activeEncounter = EncounterCombat3D.FindActiveForKnight(_knight);
             BroadcastAction? activeOrder = null;
@@ -167,7 +203,7 @@ namespace Game.Runtime
 
                 string displayName = deployed.SpeciesId;
                 SummonRole role = SummonRole.Unspecified;
-                if (_speciesLookup.TryGetValue(deployed.SpeciesId, out ExpeditionSquad.Species metadata))
+                if (squadCatalog != null && squadCatalog.TryGetSpecies(deployed.SpeciesId, out ExpeditionSquad.Species metadata))
                 {
                     displayName = metadata.DisplayName;
                     role = metadata.Role;
@@ -200,7 +236,9 @@ namespace Game.Runtime
                     breakthrough));
             }
 
-            bool inBattle = activeEncounter != null || EncounterSession3D.IsRunningIn(gameObject.scene);
+            bool inBattle = activeEncounter != null
+                || EncounterSession3D.IsRunningIn(gameObject.scene)
+                || EncounterSession3D.TryGetStreamedBoss(_knight, out _, out _);
             double now = Time.timeAsDouble;
             _battlefieldTracker.Evaluate(_unitSamples, now, inBattle, hasSister, sisterHpRatio, sisterVanished);
 
@@ -238,14 +276,18 @@ namespace Game.Runtime
             if (_adjutantReportLabel == null) { return; }
             bool visible = _battlefieldTracker.HasActiveReport && !string.IsNullOrEmpty(_battlefieldTracker.ActiveReport.Text);
             Show(_adjutantReportLabel, visible);
-            if (!visible) { return; }
+            if (!visible)
+            {
+                _shownReportKey = null;
+                return;
+            }
 
             AdjutantReport report = _battlefieldTracker.ActiveReport;
-            string line = string.IsNullOrEmpty(report.Speaker) ? report.Text : $"{report.Speaker}：{report.Text}";
-            if (_adjutantReportLabel.text != line)
-            {
-                _adjutantReportLabel.text = line;
-            }
+            (double timestamp, string speaker, string text) key = (report.Timestamp, report.Speaker, report.Text);
+            if (_shownReportKey == key) { return; }
+            _shownReportKey = key;
+
+            _adjutantReportLabel.text = string.IsNullOrEmpty(report.Speaker) ? report.Text : $"{report.Speaker}：{report.Text}";
             _adjutantReportLabel.EnableInClassList("hud-adjutant-report--collapsed", report.Priority == AdjutantReportPriority.FrontlineCollapsed);
             _adjutantReportLabel.EnableInClassList("hud-adjutant-report--sister", report.Priority == AdjutantReportPriority.SisterCritical);
         }
@@ -278,20 +320,26 @@ namespace Game.Runtime
             Show(_squadPanel, hasSquadContent);
             if (!hasSquadContent)
             {
+                _shownSummaryKey = null;
                 if (_squadDetails != null) { Show(_squadDetails, false); }
                 return;
             }
 
             if (_squadSummary != null)
             {
-                string summary = mode == BattlefieldHudMode.TotalWar
-                    ? (_battlefieldTracker.CriticalGroupCount > 0
-                        ? $"総力戦　召喚 {_battlefieldTracker.TotalAliveCount}/{_battlefieldTracker.TotalTrackedCount}　危機 {_battlefieldTracker.CriticalGroupCount}"
-                        : $"総力戦　召喚 {_battlefieldTracker.TotalAliveCount}/{_battlefieldTracker.TotalTrackedCount}")
-                    : $"召喚部隊　{_battlefieldTracker.TotalAliveCount}体";
-                if (_squadSummary.text != summary)
+                (BattlefieldHudMode mode, int alive, int tracked, int critical) summaryKey = (
+                    mode,
+                    _battlefieldTracker.TotalAliveCount,
+                    _battlefieldTracker.TotalTrackedCount,
+                    _battlefieldTracker.CriticalGroupCount);
+                if (_shownSummaryKey != summaryKey)
                 {
-                    _squadSummary.text = summary;
+                    _shownSummaryKey = summaryKey;
+                    _squadSummary.text = mode == BattlefieldHudMode.TotalWar
+                        ? (summaryKey.critical > 0
+                            ? $"総力戦　召喚 {summaryKey.alive}/{summaryKey.tracked}　危機 {summaryKey.critical}"
+                            : $"総力戦　召喚 {summaryKey.alive}/{summaryKey.tracked}")
+                        : $"召喚部隊　{summaryKey.alive}体";
                 }
             }
 
@@ -326,14 +374,22 @@ namespace Game.Runtime
                     if (!active) { continue; }
 
                     SquadUnitSample unit = units[i];
-                    string name = unit.IsReinforcement ? $"{unit.DisplayName}[増]" : unit.DisplayName;
-                    if (view.nameLabel.text != name) { view.nameLabel.text = name; }
-                    string hpText = $"{unit.CurrentHp}/{unit.MaxHp}";
-                    if (view.hpLabel.text != hpText) { view.hpLabel.text = hpText; }
-                    SetVitalFill(view.hpFill, unit.CurrentHp, unit.MaxHp);
-                    bool critical = unit.HpRatio <= BattlefieldSituationTracker.k_CriticalHpRatio;
-                    view.root.EnableInClassList("hud-squad-row--critical", critical);
-                    view.hpFill.EnableInClassList("hud-squad-hp-fill--critical", critical);
+                    if (view.shownName != unit.DisplayName || view.shownReinforcement != unit.IsReinforcement)
+                    {
+                        view.shownName = unit.DisplayName;
+                        view.shownReinforcement = unit.IsReinforcement;
+                        view.nameLabel.text = unit.IsReinforcement ? $"{unit.DisplayName}[増]" : unit.DisplayName;
+                    }
+                    if (view.shownHp != unit.CurrentHp || view.shownMaxHp != unit.MaxHp)
+                    {
+                        view.shownHp = unit.CurrentHp;
+                        view.shownMaxHp = unit.MaxHp;
+                        view.hpLabel.text = $"{unit.CurrentHp}/{unit.MaxHp}";
+                        SetVitalFill(view.hpFill, unit.CurrentHp, unit.MaxHp);
+                        bool critical = unit.HpRatio <= BattlefieldSituationTracker.k_CriticalHpRatio;
+                        view.root.EnableInClassList("hud-squad-row--critical", critical);
+                        view.hpFill.EnableInClassList("hud-squad-hp-fill--critical", critical);
+                    }
                 }
             }
             else
@@ -347,16 +403,26 @@ namespace Game.Runtime
                     if (!active) { continue; }
 
                     SquadGroupCard card = cards[i];
-                    if (view.label.text != card.Label) { view.label.text = card.Label; }
-                    string countText = $"{card.AliveCount}/{card.TotalCount}";
-                    if (view.count.text != countText) { view.count.text = countText; }
-                    string stateText = BattlefieldSituationTracker.FormatFrontlineState(card.State);
-                    if (view.state.text != stateText) { view.state.text = stateText; }
-
-                    view.root.EnableInClassList("hud-squad-card--strained", card.State == FrontlineState.Strained);
-                    view.root.EnableInClassList("hud-squad-card--critical", card.State == FrontlineState.Critical);
-                    view.root.EnableInClassList("hud-squad-card--collapsed", card.State == FrontlineState.Collapsed);
-                    view.root.EnableInClassList("hud-squad-card--recovered", card.State == FrontlineState.Recovered);
+                    if (view.shownGroup != card.Group)
+                    {
+                        view.shownGroup = card.Group;
+                        view.label.text = card.Label;
+                    }
+                    if (view.shownAlive != card.AliveCount || view.shownTotal != card.TotalCount)
+                    {
+                        view.shownAlive = card.AliveCount;
+                        view.shownTotal = card.TotalCount;
+                        view.count.text = $"{card.AliveCount}/{card.TotalCount}";
+                    }
+                    if (view.shownState != card.State)
+                    {
+                        view.shownState = card.State;
+                        view.state.text = BattlefieldSituationTracker.FormatFrontlineState(card.State);
+                        view.root.EnableInClassList("hud-squad-card--strained", card.State == FrontlineState.Strained);
+                        view.root.EnableInClassList("hud-squad-card--critical", card.State == FrontlineState.Critical);
+                        view.root.EnableInClassList("hud-squad-card--collapsed", card.State == FrontlineState.Collapsed);
+                        view.root.EnableInClassList("hud-squad-card--recovered", card.State == FrontlineState.Recovered);
+                    }
                 }
             }
 
@@ -370,28 +436,42 @@ namespace Game.Runtime
             Show(_squadDetails, visible);
             if (!visible) { return; }
 
-            while (_detailLabels.Count < _unitSamples.Count)
+            while (_detailViews.Count < _unitSamples.Count)
             {
                 Label line = new Label { pickingMode = PickingMode.Ignore };
                 line.AddToClassList("hud-squad-detail-line");
-                _detailLabels.Add(line);
+                _detailViews.Add(new DetailLineView { label = line });
                 _squadDetails.Add(line);
             }
 
-            for (int i = 0; i < _detailLabels.Count; i++)
+            for (int i = 0; i < _detailViews.Count; i++)
             {
-                Label line = _detailLabels[i];
+                DetailLineView view = _detailViews[i];
                 bool active = i < _unitSamples.Count;
-                Show(line, active);
+                Show(view.label, active);
                 if (!active) { continue; }
 
                 SquadUnitSample unit = _unitSamples[i];
+                if (view.shownGroup == unit.TaskGroup
+                    && view.shownName == unit.DisplayName
+                    && view.shownRole == unit.Role
+                    && view.shownHp == unit.CurrentHp
+                    && view.shownMaxHp == unit.MaxHp)
+                {
+                    continue;
+                }
+
+                view.shownGroup = unit.TaskGroup;
+                view.shownName = unit.DisplayName;
+                view.shownRole = unit.Role;
+                view.shownHp = unit.CurrentHp;
+                view.shownMaxHp = unit.MaxHp;
+
                 string roleLabel = ExpeditionSquad.FormatRole(unit.Role);
                 string groupLabel = BattlefieldSituationTracker.FormatTaskGroup(unit.TaskGroup);
-                string text = string.IsNullOrEmpty(roleLabel)
+                view.label.text = string.IsNullOrEmpty(roleLabel)
                     ? $"{groupLabel}｜{unit.DisplayName} HP {unit.CurrentHp}/{unit.MaxHp}"
                     : $"{groupLabel}｜{unit.DisplayName}（{roleLabel}）HP {unit.CurrentHp}/{unit.MaxHp}";
-                if (line.text != text) { line.text = text; }
             }
         }
 
@@ -457,30 +537,10 @@ namespace Game.Runtime
                 };
             }
 
-            _detailLabels.Clear();
-            _squadDetails?.Clear();
-        }
-
-        private void ResolveSummonDeployment()
-        {
-            if (_summonDeployment != null) { return; }
-            if (sister != null)
+            _detailViews.Clear();
+            if (_squadDetails != null)
             {
-                _summonDeployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
-            }
-        }
-
-        private void RefreshSpeciesLookup()
-        {
-            ExpeditionSquadManager manager = GameManager.GetSubManager<ExpeditionSquadManager>();
-            ExpeditionSquad squad = manager != null ? manager.Squad : null;
-            if (ReferenceEquals(squad, _cachedSquadCatalog)) { return; }
-            _cachedSquadCatalog = squad;
-            _speciesLookup.Clear();
-            if (squad == null) { return; }
-            foreach (ExpeditionSquad.Species entry in squad.GetUnlockedSpecies())
-            {
-                _speciesLookup[entry.SpeciesId] = entry;
+                _squadDetails.Clear();
             }
         }
 
