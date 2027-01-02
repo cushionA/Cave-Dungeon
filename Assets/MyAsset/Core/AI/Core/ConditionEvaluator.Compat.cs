@@ -231,13 +231,5 @@ namespace Game.Core
         {
             return filter.includeSelf ? ownerHash : targetHash;
         }
-
-        /// <summary>
-        /// Reserved: damage score evaluation is now handled by DamageScoreTracker + DecayingScoreContainer.
-        /// </summary>
-        private static float GetMaxDamageScore(float currentTime)
-        {
-            return 0f;
-        }
     }
 }

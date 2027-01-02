@@ -806,7 +806,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs"
       ],
-      "notes": "遠征モックの坑道の番人を実際の剣技で倒し、設定された既存の回復薬1個を足元から拾う。各敵の Item Drops で選択された品を一時配置にまとめる。騎士、同行者、登録済みの遠征召喚による撃破は登録世代ごとに一度だけ確定する。抽選外れで品目が増えず、容量不足では入った分だけ移す。撃破中のスロット変更で未取得品を破棄し、取得した品目・経験値・通貨を同じスロットから復元する。Unity 6000.6.8f1 で PlayMode 37件（PlayMode.zmIRJCWj）と EditMode 45件（EditMode.TNXC0hEk）が通過。 上記は各対象ブランチでの実行記録。現在の統合版では同じ経路を再検証する。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件、PlayMode.IbQaouVV 70件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 36件、PlayMode.T8YUI0Re 70件成功。\n#463 進行の所有者が、被弾通知前に敵世代ごとの撃破を裁定する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 40件、PlayMode.nelrd7iZ 196件）。",
+      "notes": "遠征モックの坑道の番人を実際の剣技で倒し、設定された既存の回復薬1個を足元から拾う。各敵の Item Drops で選択された品を一時配置にまとめる。騎士、同行者、登録済みの遠征召喚による撃破は登録世代ごとに一度だけ確定する。抽選外れで品目が増えず、容量不足では入った分だけ移す。撃破中のスロット変更で未取得品を破棄し、取得した品目・経験値・通貨を同じスロットから復元する。Unity 6000.6.8f1 で PlayMode 37件（PlayMode.zmIRJCWj）と EditMode 45件（EditMode.TNXC0hEk）が通過。 上記は各対象ブランチでの実行記録。現在の統合版では同じ経路を再検証する。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 36件、PlayMode.IbQaouVV 70件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 36件、PlayMode.T8YUI0Re 70件成功。\n#463 進行の所有者が、被弾通知前に敵世代ごとの撃破を裁定する。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 40件、PlayMode.nelrd7iZ 196件）。\n#677 旧 LootRewardDistributor の専用試験を除き、ドロップの抽選・通知と 3D の撃破世代・回収先を検証。Linux、Unity 6000.7.0f1 で関連 EditMode 38件、撃破報酬の PlayMode 10件が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "a367ea2a254ff3f8a8ad76d15dcd11ad11d5edcb8441b5638171edc834d9a94e",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
@@ -821,7 +821,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "2acb8e40503a6f1fb6d9026b3257f755e67b6f423f4ae5fdfbbbca11ce26a9fc",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "3d05d1b65e2f4da57a06950c80b408e108f7121d9e131d418131e04511c847b2",
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
-        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs": "dd6bc4915556a34d592001e1ca360427cac100702e3df83a02a51b1fd950877b",
+        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs": "6c14415d81b5e613fedd518f2895a7258ce6c1b0adaf153245a3711731a6f9ce",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "2643db8c317c7443f93c75b1197e273fbc2120e13ed5c9d99888b6777b3ffc30",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "6037af11cc449be96aa96a26bae24721caf0c057d1a8785effe53148595adc89",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "cc8bf5cf2a9d327f4464673653bed78406c7e77055c4cea55ba5e8991d71600d"

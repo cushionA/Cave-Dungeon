@@ -1,16 +1,16 @@
 # 遠征の3D経路と、テストで使う25クラス
 
-調査対象の版 は main の `14f5a3e7`。25クラスすべてに EditMode の参照がある。本編で直接呼ぶクラスは0件だった。下表の「現行」は同じ目的で実際に使う処理、「保留」は採用条件が未確定の機能、「廃止候補」は現行処理と重なるクラスを指す。今回はクラスを削除していない。
+調査対象の版 は main の `14f5a3e7`。25クラスすべてに EditMode の参照がある。本編で直接呼ぶクラスは0件だった。下表の「現行」は同じ目的で実際に使う処理、「保留」は採用条件が未確定の機能、「廃止候補」は現行処理と重なるクラスを指す。調査後に撤去したものは「削除済み」として、当時の役割と移行先を併記する。
 
 ## ボス、敵、報酬
 
 | 対象 | 扱い | 現行経路と判断の根拠 |
 |---|---|---|
 | [`BossArenaLogic`](../../Assets/MyAsset/Core/AI/Boss/BossArenaLogic.cs) | 保留 | `BossEncounter3D` は挑戦ごとにボスの世代を確認する。戦闘開始時の封鎖と勝利時の永久開放を採用するなら、敗北・離脱時に閉じ込めない条件を決める。 |
-| [`BossRewardLogic`](../../Assets/MyAsset/Core/AI/Boss/BossRewardLogic.cs) | 廃止候補 | 経験値と通貨を固定値で渡す。現行の撃破報酬は下記の共通経路。周回ごとの援軍解放は `ExpeditionAid.ObserveBossDefeats` が担当する。 |
-| [`EnemyPool`](../../Assets/MyAsset/Core/AI/Enemy/EnemyPool.cs) | 廃止候補 | 整数IDを貸し出す。現行の `OrdinaryEnemySpawner3D.Rent/Return` はプレハブ別に実体を保持し、有効化後の `ActorRef` を出現地点に結び直す。 |
-| [`LootRewardDistributor`](../../Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs) | 廃止候補 | 抽選結果を個別のイベントに流す。現行は `PlayerProgression3D` が撃破者を照合し、通貨・経験値と実際のドロップを扱う。併用すると二重報酬になりうる。 |
-| [`CooldownRewardFeedback`](../../Assets/MyAsset/Core/AI/Cooldown/CooldownRewardFeedback.cs) | 廃止候補 | 無料発動と再使用可の通知を生成する。現行の `ExpeditionHud3D` はシスターの `CooperationCooldownRemaining` を読む。通知演出を追加するなら技の切替と再登録で誤通知しないことを試す。 |
+| `BossRewardLogic` | 削除済み | 経験値と通貨を固定値で渡す。現行の撃破報酬は下記の共通経路。周回ごとの援軍解放は `ExpeditionAid.ObserveBossDefeats` が担当する。 |
+| `EnemyPool` | 削除済み | 整数IDを貸し出す。現行の `OrdinaryEnemySpawner3D.Rent/Return` はプレハブ別に実体を保持し、有効化後の `ActorRef` を出現地点に結び直す。 |
+| `LootRewardDistributor` | 削除済み | 抽選結果を個別のイベントに流す。現行は `PlayerProgression3D` が撃破者を照合し、通貨・経験値と実際のドロップを扱う。併用すると二重報酬になりうる。 |
+| `CooldownRewardFeedback` | 削除済み | 無料発動と再使用可の通知を生成する。現行の `ExpeditionHud3D` はシスターの `CooperationCooldownRemaining` を読む。通知演出を追加するなら技の切替と再登録で誤通知しないことを試す。 |
 | [`GuardFeedbackLogic`](../../Assets/MyAsset/Core/Guard/GuardFeedbackData.cs) | 保留 | `DamageReceiver` はガード結果を通知する。揺れやヒットストップの強度を採用するときに、通常・ジャスト・崩れと実際の演出を突き合わせる。 |
 
 [撃破報酬の処理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs) は `DefeatExperience3D.TryClaim` で同じ個体の再配布を防ぐ。[召喚者側の撃破試験](../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs)、[ボスの世代・周回試験](../../Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs)、[再利用の試験](../../Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs) が比較の基準になる。
