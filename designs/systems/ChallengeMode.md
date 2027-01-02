@@ -20,7 +20,7 @@ Section: 4 — エンドコンテンツ
 - 入力:
   - `GameEvents.OnCharacterDeath` — プレイヤー死亡検知（死亡回数カウント）
   - `GameEvents.OnDamageDealt` — ダメージ集計（スコア計算用）
-  - `GameEvents.OnEnemyDefeated` — 敵撃破検知（Wave進行、ボス撃破判定）
+  - 将来案では撃破数を `SurvivalLogic.OnEnemyDefeated()` へ渡す。現行の 3D 遠征には接続していない。
   - `BossControllerLogic.OnBossDefeated` — ボスラッシュ用ボス撃破コールバック
   - `BossControllerLogic.StartEncounter()` — ボスラッシュ用ボス戦開始
   - `SaveManager.Register(ISaveable)` — クリア記録永続化
@@ -246,7 +246,7 @@ public class ChallengeManager : ISaveable
 |--------|------|------|
 | GameEvents.OnCharacterDeath | R3 Observable購読 | プレイヤー死亡→ChallengeRunner.OnPlayerDeath() |
 | GameEvents.OnDamageDealt | R3 Observable購読 | ダメージ集計→ChallengeRunner.OnDamageDealt() |
-| GameEvents.OnEnemyDefeated | R3 Observable購読 | 敵撃破→SurvivalLogic.OnEnemyDefeated() |
+| SurvivalLogic.OnEnemyDefeated() | Core 試験のみ | 将来案のウェーブ進行 |
 | BossControllerLogic.OnBossDefeated | C# event購読 | ボス撃破→BossRushLogic.MarkDefeated() |
 | BossControllerLogic.StartEncounter() | メソッド呼び出し | ボスラッシュで次のボス戦を開始 |
 | SaveManager.Register() | メソッド呼び出し | ChallengeManager永続化 |

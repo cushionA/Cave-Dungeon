@@ -100,11 +100,8 @@ public struct DropEntry
 `DropTableEvaluator.Evaluate` は先頭の乱数を通貨に使い、残りを品目行に順に対応させる。各品目行は、対応する `[0, 1)` の乱数がその行の当選率を下回ったときに当選する。行ごとに当落を判定するため、1回の撃破で複数行が当選することがある。当選範囲を指定個数の数だけ等分し、最小・最大の両方を含む個数に変換する。乱数がない品目行は抽選を省略し、通貨の乱数がない場合は設定された下限を使う。 [抽選処理](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)
 
 ## インタフェース
-- `GameManager.Events.OnCharacterDeath` → 撃破処理トリガー
-- `GameManager.Events.OnExpGained` → LevelUpSystem が受信
-- `GameManager.Events.OnCurrencyChanged` → CurrencySystem が受信
-- `GameManager.Events.OnItemAcquired` → InventorySystem が受信
-- `SaveSystem.OnRest` → EnemySpawner がリスポーン実行
+
+[騎士の成長処理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)は `GameEvents.BindProgression` で `OnDeathResolved` を登録し、死亡者と撃破者の世代を照合して報酬を確定する。経験値表示は `OnExpGained`、店の残高表示は `OnCurrencyChanged` を購読する。撃破報酬とクエスト通知の関係は[イベント一覧](../../docs/wiki/イベントシステム.md)を参照。
 
 ## 3Dの討伐クエスト
 

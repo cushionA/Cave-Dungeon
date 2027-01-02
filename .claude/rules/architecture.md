@@ -263,7 +263,7 @@ paths:
 - 既存 CompanionAIConfig（Section 2）をそのまま内包する AITemplateData で管理
 - AITemplateManager は PresetManager を内部活用（重複構造を作らない）
 - ImportExport は YAGNI で除外。将来のオンライン共有時に別途設計
-- テンプレート適用後は GameEvents.FireCustomRulesChanged() で既存AI更新フローに乗せる
+- テンプレート適用は将来案。現行の戦術変更は CompanionController3D.ConfirmAIConfig に渡す。
 - Revert は直前1回分のみ保持（スタックにしない）
 
 ### リーダーボード

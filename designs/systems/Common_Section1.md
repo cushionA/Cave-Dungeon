@@ -328,7 +328,7 @@ public struct StatusEffectInfo
 
 ## 4. 共通イベント定義
 
-GameManager経由のC#イベントで疎結合通信を行う。
+以下は旧設計の引数を示す擬似コード。現行の R3 と C# イベントの使い分けは[イベント一覧](../../docs/wiki/イベントシステム.md)を参照。
 
 ### 戦闘イベント
 ```csharp
@@ -373,10 +373,9 @@ public event Action<string fromAreaId, string toAreaId> OnAreaTransition;
 
 // セーブポイント使用時
 public event Action<string savePointId> OnSavePointUsed;
-
-// アイテム取得時
-public event Action<int characterHash, string itemId, int count> OnItemAcquired;
 ```
+
+現在の撃破報酬は `BindProgression` で登録した処理が確定する。
 
 ---
 
