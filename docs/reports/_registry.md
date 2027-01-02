@@ -65,7 +65,7 @@
 - *エントリなし*
 
 ### experiments/
-- [2027-01-02 暁鐘の隊長を迂回・撃破・祭壇で確定した3経路で加護と番人戦を比較](experiments/2027-01-02_route-progression.md)
+- [2027-01-02 暁鐘遠征で隊長の迂回・撃破と祭壇の利用が加護と番人戦に与える影響を比較](experiments/2027-01-02_route-progression.md)
 
 - [2027-01-02 短剣の回避、拳の手数、剣と魔法の得意距離を比較](experiments/2027-01-02_combat-roles.md)
 
