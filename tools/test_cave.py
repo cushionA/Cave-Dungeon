@@ -69,6 +69,34 @@ class CommandTests(unittest.TestCase):
 
 
 class TraceSummaryTests(unittest.TestCase):
+    def test_marker_traces_one_input_with_its_derived_hits_only_up_to_the_marker(self):
+        data = dict(session="a", scenario="training", dropped=0, rows=[
+            dict(kind="Input", request=1, reason="Attack", generation=1),
+            dict(kind="Started", request=1, instance=17),
+            dict(kind="Input", request=2, reason="Dodge", generation=1),
+            dict(kind="Rejected", request=2, reason="Stamina"),
+            dict(kind="Derived", request=1, instance=18, parent=17),
+            dict(kind="Damage", request=1, instance=18, target=8, targetGeneration=3, hpLost=2),
+            dict(kind="Marker", request=0, reason="回避できない"),
+            dict(kind="Damage", request=1, instance=18, target=8, targetGeneration=4, hpLost=1)])
+        r = summarize(data, marker=6)
+        self.assertEqual(2, r["detail"]["request"])
+        self.assertEqual([2, 3], [row["index"] for row in r["detail"]["rows"]])
+        self.assertEqual("Stamina", r["detail"]["rows"][-1]["reason"])
+        r = summarize(data, marker=6, request=1)
+        self.assertEqual([0, 1, 4, 5], [row["index"] for row in r["detail"]["rows"]])
+        self.assertEqual(3, r["detail"]["rows"][-1]["targetGeneration"])
+        self.assertEqual(1, r["detail"]["rows"][-2]["request"])
+        self.assertNotIn("index", data["rows"][0])
+
+    def test_marker_cannot_guess_an_input_from_a_dropped_prefix(self):
+        data = dict(session="a", scenario="training", dropped=2, rows=[
+            dict(kind="Started", request=7, instance=1), dict(kind="Marker", reason="遅い")])
+        for args in (dict(marker=1), dict(marker=0), dict(marker=-1), dict(request=7),
+                     dict(request=100), dict(marker=2)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                summarize(data, **args)
+
     def test_observed_requests_and_attack_outcomes_have_separate_denominators(self):
         data = dict(session="test", scenario="drill", dropped=0, rows=[])
         def event(request, kind, **fields):

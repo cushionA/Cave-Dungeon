@@ -6,7 +6,7 @@
 
 1. Unity Editor の Play Mode で遠征を開始し、登録済み騎士の PlayerCharacterInput3D のコンテキストメニューで「戦闘診断/記録開始」を選ぶ。既定はオフ。製品版では開始できない。
 2. 弱攻撃を出し、攻撃後半に回避を短押しする。「戦闘診断/直前の記録を保存」でマーカーを付け、コンソールに出る persistentDataPath 内の JSON を確認する。自動送信はない。コードから短いメモを付ける場合は SaveInputTrace に渡す。記録開始前と上限を超えた古い行は復元できない。既定上限は1024行。停止・無効化・操作個体や実行系の交代で購読を終える。
-3. `python3 -B tools/cave.py trace <記録.json> --json` を実行する。マーカーの index から同じ session の rows を戻り、request、generation、instance、group、parent を照合する。inputTime は Input System の時刻、simulationTime は Unity の固定時刻、tick は記録中の入力コンポーネントの固定更新数、frame は描画フレーム。テストが手動で進める行動時間は phaseElapsed でも確認する。
+3. `python3 -B tools/cave.py trace <記録.json> --json` を実行する。`--marker 42` で index 42 の印より前の最後の入力を、`--marker 42 --request 7` で同じ範囲の要求 7 を表示できる。マーカーの index から同じ session の rows を戻り、request、generation、instance、group、parent を照合する。inputTime は Input System の時刻、simulationTime は Unity の固定時刻、tick は記録中の入力コンポーネントの固定更新数、frame は描画フレーム。テストが手動で進める行動時間は phaseElapsed でも確認する。
 4. 回避の Buffered / Recovery は攻撃の後隙まで待つ要求。Expired は期限超過、SourceLost は待っていた攻撃の消失、EquipmentChanged は装備変更による攻撃予約の破棄。Stamina はスタミナ不足、ResourceConflict は既存行動との身体資源の競合。Interrupted に Flinch が付けば怯みによる置換。NoExecution は開始イベントがなく、詳細な理由を確定できなかったケース。
 5. `UNITY_TEST_FILTER='InputTrace_;TrainingTrace_' CAVE_COMBAT_TRACE_DIR=/tmp/cave-traces bash scripts/run-unity-tests.sh PlayMode` で境界試験・連打試験・訓練場での一撃を実行できる。指定フォルダーへ連打と訓練場2回分の JSON を保存する。入力担当者の異なる記録は分けて集計する。[分母と実測](ExpeditionCombatMeasurements.md#弱攻撃と回避の診断定義1) を参照。
 
