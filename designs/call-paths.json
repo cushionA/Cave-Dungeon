@@ -26715,7 +26715,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Dagger.cs",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
       ],
-      "notes": "モックの初期所持 4206。直接近接、背後の安全確認、攻撃者の世代、追撃の MP と解放を検証。本編の入手先と試遊での数値採用は対象外。",
+      "notes": "モックの初期所持 4206。直接近接、背後の安全確認、攻撃者の世代、追撃の MP と解放を検証。本編の入手先と試遊での数値採用は対象外。\n#704 Unity 6000.7.0f1、Linux。短剣21件成功。R2の出始めの無敵と被弾を比較して無敵なしを維持。複数攻撃者と別ロック、横移動と後退、崖と狭路、保持時間、パッド・X・Shift＋左クリックの解放、両追撃のMP不足を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "35692e57fafc3af657f25594728f230facd58f225a276289441250236426584c",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "ee6d8e33f90d2a1353b4f6e3dbcb0fc2cd01285748251fdff3c4f3713bf59ce6",
@@ -26730,7 +26730,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "b0188ab4912c8b415eba6748789a6dc57eb0180b45ba8d5780b6f5396800395c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7a2d55b5f857c294d4efcf4d2367800ebb2404c973da1ed9f82a2717bb133a0c",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "c14c91d573be45e44d3e327e17c1453178e04dc836f97bf3249cc0ae66f8b2a9",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Dagger.cs": "08f927562af33a4db621231296777e40195490c66ff57512d780a71831de7baa",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Dagger.cs": "b39174b727ddaa405437cca511a6ee41cbc8befd7e21eb08ba7bfaf9f2b6064a",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "8ba8cf7c7d2fd93701041602c5bb2f2fbfda4a352ce4975108acd016235c9604"
       }
     }

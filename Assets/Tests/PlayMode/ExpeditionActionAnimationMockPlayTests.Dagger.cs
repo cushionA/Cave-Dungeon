@@ -112,7 +112,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Dagger_ReleasedBeforeFollowUp_NoDashOrExpense() => RefuseFollowUp(true);
 
-        private IEnumerator RefuseFollowUp(bool released)
+        [UnityTest]
+        public IEnumerator Dagger_NoLightFollowUpMp_NoFlurryOrExpense() => RefuseFollowUp(false, light: true);
+
+        private IEnumerator RefuseFollowUp(bool released, bool light = false)
         {
             CharacterActor3D enemy = DaggerAttacker();
             yield return ReadyDagger();
@@ -130,7 +133,8 @@ namespace Game.Tests.PlayMode
             int afterSlash = Hp(enemy);
             if (!released) { GameManager.Data.GetResources(hash).currentMp = 1f; }
             float before = GameManager.Data.GetVitals(hash).currentMp;
-            SendPad(new GamepadState { rightTrigger = 1f });
+            SendPad(light ? new GamepadState().WithButton(GamepadButton.RightShoulder)
+                : new GamepadState { rightTrigger = 1f });
             if (released) { SendPad(new GamepadState()); }
             _execution.Tick(1f);
             _execution.Tick(.12f);
@@ -193,7 +197,121 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Dagger_KeyboardHeavy_HoldsUntilRelease()
+        public IEnumerator Dagger_ShortPress_StopsInFirstMetre() => CheckSweepRoute(3);
+
+        [UnityTest]
+        public IEnumerator Dagger_Held_LimitsRangeWithoutRelease() => CheckSweepRoute(25);
+
+        [UnityTest]
+        public IEnumerator Dagger_Ledge_CancelsBeforeUnsupportedStep() => CheckSweepRoute(14, ledge: true);
+
+        [UnityTest]
+        public IEnumerator Dagger_NarrowPassage_DoesNotStrikeThroughWall() => CheckSweepRoute(9, wall: true);
+
+        private GameObject DaggerBlock(Vector3 center, Vector3 size, Quaternion rotation)
+        {
+            var block = new GameObject("Dagger route");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(block, _mock);
+            block.transform.SetPositionAndRotation(center, rotation);
+            block.AddComponent<BoxCollider>().size = size;
+            return block;
+        }
+
+        private IEnumerator CheckSweepRoute(int steps, bool ledge = false, bool wall = false)
+        {
+            Vector3 platform = _knight.transform.position + Vector3.up * 12f;
+            GameObject ground = DaggerBlock(platform - Vector3.up * .25f, new Vector3(20, .5f, 20), Quaternion.identity);
+            ExpeditionSavePoint3D.PlaceKnight(_knight, platform, Quaternion.identity);
+            yield return SettleAfterCounter();
+            CharacterActor3D enemy = DaggerAttacker();
+            yield return ReadyDagger();
+            _execution.Tick(.10f);
+            HitKnight(enemy);
+            _execution.Tick(0f);
+            _execution.Tick(.09f);
+            yield return SettleAfterCounter();
+            Vector3 from = _knight.transform.position;
+            Vector3 direction = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.right, _knight.PlayerControls.GameplayCamera).normalized;
+            Quaternion along = Quaternion.LookRotation(direction);
+            if (ledge)
+            {
+                ground.transform.SetPositionAndRotation(from - direction * 8.9f - Vector3.up * .25f, along);
+            }
+            CharacterActor3D shielded = null;
+            Game.Core.CharacterInfo firstInfo = _targetInfo;
+            if (wall)
+            {
+                Vector3 side = along * Vector3.right;
+                foreach (float sign in new[] { 1f, -1f })
+                {
+                    DaggerBlock(from + Vector3.up + direction * 1.4f + sign * side * .62f,
+                        new Vector3(.08f, 2f, 3f), along);
+                }
+                shielded = CreateTarget(from + direction + side * .95f, 1000, default, 500f);
+            }
+            try
+            {
+                Physics.SyncTransforms();
+                SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.right });
+                _execution.Tick(1f);
+                _execution.Tick(0f);
+                Assert.IsTrue(_execution.GetPrimary(_knight.Actor.Hash, out ActionExecution dash));
+                _execution.Tick(.045f);
+                for (int i = 0; i < steps; ++i)
+                {
+                    yield return new WaitForFixedUpdate();
+                    _execution.Tick(Time.fixedDeltaTime);
+                    if (!_execution.TryGetInstance(dash.instanceId, out _)) { break; }
+                }
+                Vector3 travel = _knight.transform.position - from;
+                float distance = Vector3.Dot(travel, direction);
+                if (ledge)
+                {
+                    Assert.That(distance, Is.InRange(.75f, 1.11f));
+                    Assert.IsTrue(_knight.Motor.IsGrounded);
+                    Assert.IsFalse(_execution.TryGetInstance(dash.instanceId, out _));
+                }
+                else if (wall)
+                {
+                    Assert.Greater(distance, 1.4f);
+                    Assert.AreEqual(1000, Hp(shielded));
+                }
+                else if (steps == 3) { Assert.That(distance, Is.InRange(.48f, .71f)); }
+                else { Assert.That(distance, Is.InRange(3.85f, 4.21f)); }
+                SendPad(new GamepadState());
+                _execution.Tick(1f);
+                Assert.IsFalse(_execution.TryGetInstance(dash.instanceId, out _));
+                Assert.IsFalse(_execution.EvaluateEffects(_knight.Actor.Hash).isInvincible);
+            }
+            finally { if (wall) { Object.Destroy(firstInfo); } }
+        }
+
+        [UnityTest]
+        public IEnumerator Dagger_SweepStartup_RemainsVulnerable()
+        {
+            CharacterActor3D enemy = DaggerAttacker();
+            yield return ReadyDagger();
+            _execution.Tick(.10f);
+            HitKnight(enemy);
+            _execution.Tick(0f);
+            _execution.Tick(.09f);
+            yield return SettleAfterCounter();
+            SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.right });
+            _execution.Tick(1f);
+            _execution.Tick(0f);
+            _execution.Tick(.045f);
+            Assert.IsTrue(_execution.GetPrimary(_knight.Actor.Hash, out ActionExecution dash));
+            Assert.AreEqual(AnimationPhase.Active, dash.phase);
+            Assert.Greater(HitKnight(enemy).totalDamage, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator Dagger_KeyboardHeavy_HoldsUntilRelease() => CheckHeavyButton(false);
+
+        [UnityTest]
+        public IEnumerator Dagger_ShiftAndMouse_StopsOnMouseRelease() => CheckHeavyButton(true);
+
+        private IEnumerator CheckHeavyButton(bool useMouse)
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var mouse = InputSystem.AddDevice<Mouse>();
@@ -215,7 +333,13 @@ namespace Game.Tests.PlayMode
                 _execution.Tick(0f);
                 _execution.Tick(.09f);
                 yield return SettleAfterCounter();
-                Send(Key.X, Key.D);
+                if (useMouse)
+                {
+                    Send(Key.LeftShift, Key.D);
+                    InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                    InputSystem.Update();
+                }
+                else { Send(Key.X, Key.D); }
                 _execution.Tick(1f);
                 _execution.Tick(0f);
                 _execution.Tick(.045f);
@@ -228,7 +352,12 @@ namespace Game.Tests.PlayMode
                 }
                 Assert.IsTrue(_execution.TryGetInstance(dash.instanceId, out _));
                 Assert.Greater(Vector3.Distance(start, _knight.transform.position), .8f);
-                Send(Key.D);
+                if (useMouse)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState());
+                    InputSystem.Update();
+                }
+                else { Send(Key.D); }
                 Assert.IsFalse(_execution.TryGetInstance(dash.instanceId, out _));
             }
             finally
@@ -272,6 +401,7 @@ namespace Game.Tests.PlayMode
                 yield return ReadyDagger();
                 _execution.Tick(.1f);
                 HitKnight(attacker);
+                HitKnight(locked);
                 _execution.Tick(0f);
                 Assert.IsTrue(_execution.GetPrimary(_knight.Actor.Hash, out ActionExecution slash));
                 Assert.AreEqual(attacker.Actor, slash.targetRef);
@@ -281,6 +411,23 @@ namespace Game.Tests.PlayMode
                 _execution.Tick(.09f);
                 Assert.Less(Hp(attacker), 1000);
                 Assert.AreEqual(100, Hp(locked));
+
+                yield return SettleAfterCounter();
+                Vector3 start = _knight.transform.position;
+                Vector3 away = PlayerCharacterInput3D.CameraRelativeDirection(Vector2.down, _knight.PlayerControls.GameplayCamera);
+                SendPad(new GamepadState { rightTrigger = 1f, leftStick = Vector2.down });
+                _execution.Tick(1f);
+                _execution.Tick(0f);
+                _execution.Tick(.045f);
+                for (int i = 0; i < 4; ++i)
+                {
+                    yield return new WaitForFixedUpdate();
+                    _execution.Tick(Time.fixedDeltaTime);
+                }
+                Assert.AreEqual(locked.Actor, _knight.PlayerControls.CameraLockTarget);
+                Assert.Greater(Vector3.Dot(_knight.transform.position - start, away), .6f);
+                SendPad(new GamepadState { leftStick = Vector2.down });
+                Assert.IsFalse(_execution.GetPrimary(_knight.Actor.Hash, out _));
             }
             finally { Object.Destroy(lockedInfo); }
         }
@@ -333,7 +480,7 @@ namespace Game.Tests.PlayMode
             _execution.Tick(attack.definition.anticipationDuration + 0.005f);
             Vector3 from = _knight.transform.position;
             int first = Hp(enemy);
-            for (int frame = 0; frame < 8; frame++)
+            for (int frame = 0; frame < (followUp == 1 ? 12 : 8); frame++)
             {
                 yield return new WaitForFixedUpdate();
                 _execution.Tick(Time.fixedDeltaTime);
@@ -344,6 +491,7 @@ namespace Game.Tests.PlayMode
                 Assert.Less(first, afterSlash);
                 Assert.Less(Hp(enemy), first);
                 Assert.Less(Vector3.Distance(_knight.transform.position, from), 0.12f);
+                Assert.Greater(HitKnight(enemy).totalDamage, 0);
             }
             else
             {
