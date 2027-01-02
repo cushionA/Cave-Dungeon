@@ -60,6 +60,11 @@ namespace Game.Runtime
                 return false;
             }
 
+            return Overlaps(closedCollider, body);
+        }
+
+        internal static bool Overlaps(BoxCollider closedCollider, CharacterController body)
+        {
             // 開いた箱の bounds は空になるので、作者が配置した箱をワールド寸法のローカル軸で扱う。
             Transform frame = closedCollider.transform;
             Quaternion toBox = Quaternion.Inverse(frame.rotation);

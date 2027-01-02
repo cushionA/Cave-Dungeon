@@ -176,6 +176,7 @@ namespace Game.Runtime
 
             if (this != null)
             {
+                BreakableSurface3D.ApplyBlast(gameObject.scene, center, radiusSquared);
                 try { onDetonated?.Invoke(); }
                 catch (Exception exception) { Debug.LogException(exception, this); }
             }

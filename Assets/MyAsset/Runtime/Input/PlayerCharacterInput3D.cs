@@ -48,6 +48,8 @@ namespace Game.Runtime
         private long _chargeInstance;
         private bool _chargeReleasePending;
         private Vector2 _moveInput;
+        private Vector2 _fallDirection;
+        private double _resumeMovement;
         private const float k_WindupMinStick = .3f;
         private ActionExecutionSystem _inputAttackExecution;
         private long _inputAttackInstance;
@@ -141,6 +143,7 @@ namespace Game.Runtime
             StopInputTrace();
             if (_motor != null)
             {
+                if (_motor.Ladder != null) { _motor.Ladder.Cancel(); }
                 _motor.CancelAerialAttack();
                 _motor.FinishPlayerJump();
             }
@@ -259,15 +262,23 @@ namespace Game.Runtime
         private void CaptureMove(InputAction.CallbackContext context)
         {
             // Read the composite while the Input System is processing its input update.
-            _moveInput = context.ReadValue<Vector2>();
+            Vector2 move = context.ReadValue<Vector2>();
+            if (Vector2.Dot(move.normalized, _fallDirection) > .9f) { return; }
+            _fallDirection = default;
+            _moveInput = move;
         }
 
-        private void CancelMove(InputAction.CallbackContext context) => _moveInput = Vector2.zero;
+        private void CancelMove(InputAction.CallbackContext context)
+        {
+            _fallDirection = default;
+            _moveInput = Vector2.zero;
+        }
 
         private void QueueJump(InputAction.CallbackContext context)
         {
             if (_playerInput.currentActionMap != context.action.actionMap
                 || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive))) { return; }
+            if (_motor.Ladder != null) { _motor.Ladder.Cancel(); return; }
             if (_actor == null || !IsSprintHeld() || !_motor.HasRunUp(_actor.Actor)) { return; }
             _jumpPending = true;
             _jumpOwner = _actor != null ? _actor.Actor : default;
@@ -550,8 +561,18 @@ namespace Game.Runtime
             }
         }
 
+        internal void RegroupAfterTraversal(bool fell = false)
+        {
+            ClearInput();
+            // 落水した方向を押し続けても同じ縁を踏み越えない。離すか方向を変えると再開する。
+            if (fell && _move != null && _move.enabled) { _fallDirection = _move.ReadValue<Vector2>().normalized; }
+            _resumeMovement = fell ? 0d : Time.fixedTimeAsDouble + .2d;
+            if (explorationOrders != null) { explorationOrders.RequestRegroup(_actor); }
+        }
+
         private void ClearInput()
         {
+            _fallDirection = default;
             _moveInput = Vector2.zero;
             _canTurnWindup = false;
             ClearCameraLock();
@@ -734,6 +755,13 @@ namespace Game.Runtime
                 return;
             }
 
+            if (_motor.Ladder != null)
+            {
+                if (_playerInput.currentActionMap != _gameplayMap) { _motor.Ladder.Cancel(); }
+                ClearInput();
+                return;
+            }
+
             if (ConsumeInteraction())
             {
                 _heldGripOwner = _pendingGripSwitchOwner = default;
@@ -810,7 +838,15 @@ namespace Game.Runtime
             if (_move != null && _move.enabled && _playerInput.currentActionMap == _gameplayMap)
             {
                 if (movementBlocked) { TurnAttackWindup(actionsRuntime, previousWindup); }
-                else { moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera); }
+                else if (Time.fixedTimeAsDouble >= _resumeMovement)
+                {
+                    if (_resumeMovement > 0d)
+                    {
+                        _resumeMovement = 0d;
+                        _moveInput = _move.ReadValue<Vector2>();
+                    }
+                    moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera);
+                }
             }
 
             if (_jumpPending && (_jump == null || !_jump.enabled || _playerInput.currentActionMap != _gameplayMap

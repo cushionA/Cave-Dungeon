@@ -44,9 +44,10 @@ namespace Game.Runtime
         private bool NeedsKey => interactionType == InteractionType.Door && requiredKeyId > 0
             && GameManager.Inventory.GetCount(requiredKeyId, ItemCategory.KeyItem) == 0;
 
+        internal Ladder3D Ladder { get; set; }
         internal CharacterActor3D InteractingPlayer { get; private set; }
         public InteractionType InteractionType => interactionType;
-        public string InteractionPrompt => interactionType == InteractionType.Switch
+        public string InteractionPrompt => Ladder != null ? Ladder.Prompt(this) : interactionType == InteractionType.Switch
             && (string.IsNullOrWhiteSpace(interactionPrompt) || interactionPrompt == "話す") ? "調べる" : interactionPrompt;
 
         internal void BindPickup(WorldItemPickup3D pickup, bool chest)
@@ -67,8 +68,8 @@ namespace Game.Runtime
             nearest = null;
             foreach (NpcInteraction3D candidate in s_active)
             {
-                if (candidate == null || candidate.gameObject.scene == player.gameObject.scene
-                    || (candidate.interactionType != InteractionType.NpcDialog && candidate.interactionType != InteractionType.Shop)
+                if (candidate == null || (candidate.Ladder == null && (candidate.gameObject.scene == player.gameObject.scene
+                    || (candidate.interactionType != InteractionType.NpcDialog && candidate.interactionType != InteractionType.Shop)))
                     || !candidate.TryGetDistanceSquared(player, out float distance) || distance >= maxDistance) { continue; }
                 nearest = candidate;
                 maxDistance = distance;
@@ -98,7 +99,8 @@ namespace Game.Runtime
                 || !float.IsFinite(interactionRadius)
                 || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0
                 // 会話中も時間は止まらないため、同じ部屋で戦闘が進行中は会話を始めない。
-                || (interactionType == InteractionType.NpcDialog && EncounterSession3D.IsRunningIn(gameObject.scene)))
+                || (Ladder != null && !Ladder.CanUse(this, player))
+                || (Ladder == null && interactionType == InteractionType.NpcDialog && EncounterSession3D.IsRunningIn(gameObject.scene)))
             {
                 return false;
             }
@@ -125,6 +127,7 @@ namespace Game.Runtime
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
+            if (Ladder != null) { return Ladder.TryUse(this, player); }
             if (NeedsKey) { return false; }
             if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
             {

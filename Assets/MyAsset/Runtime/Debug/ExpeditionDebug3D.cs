@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using Game.Core;
 using Unity.Scripting.LifecycleManagement;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -46,6 +47,7 @@ namespace Game.Runtime
         private Elevator3D[] _elevators = Array.Empty<Elevator3D>();
         private readonly Collider[] _overlaps = new Collider[16];
         private readonly List<ExpeditionSummonDeployment3D.DeployedSummon> _summons = new();
+        private DockMechanismSample3D _dock;
         private Scene _world;
         private CharacterActor3D _knight;
         private CharacterActor3D _sister;
@@ -92,6 +94,12 @@ namespace Game.Runtime
 
             // 次周の Single ロードでも、保存地点の Start より前に同じ保存先を渡す。
             Instance = this;
+            Array.Resize(ref stations, stations.Length + 1);
+            stations[^1] = new Station
+            {
+                id = "dock", label = "船着場", feet = new Vector3(130f, 5f, -80f),
+                hint = "正面の桟橋は射線に注意。西の渡り板か、東の水門も調べよう。"
+            };
             DontDestroyOnLoad(gameObject);
             Store = NewStore();
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -184,10 +192,45 @@ namespace Game.Runtime
             foreach (Station station in stations)
             {
                 if (station.id != id) { continue; }
+                if (id == "dock" && _dock == null) { BuildDock(station.feet); }
+                if (id == "dock") { _dock.gameObject.SetActive(true); }
                 StartCoroutine(Jump(station));
                 return true;
             }
             return false;
+        }
+
+        [MenuItem("Cave-Dungeon/遠征デバッグ/船着場へ")]
+        private static void VisitDock()
+        {
+            if (Instance != null) { Instance.TryRun("dock"); }
+        }
+
+        [MenuItem("Cave-Dungeon/遠征デバッグ/船着場へ", true)]
+        private static bool CanVisitDock() => Instance != null && Instance.IsReady;
+
+        private void BuildDock(Vector3 origin)
+        {
+            GameObject dock = new("Dock rehearsal");
+            dock.SetActive(false);
+            dock.transform.position = origin;
+            _dock = dock.AddComponent<DockMechanismSample3D>();
+            AudioClip cue = null;
+            foreach (GameObject root in _world.GetRootGameObjects())
+            {
+                foreach (EncounterCues3D cues in root.GetComponentsInChildren<EncounterCues3D>(true))
+                {
+                    using SerializedObject settings = new(cues);
+                    SerializedProperty item = settings.GetIterator();
+                    while (item.Next(true))
+                    {
+                        if (item.name == "sound" && item.objectReferenceValue is AudioClip clip) { cue = clip; break; }
+                    }
+                    if (cue != null) { break; }
+                }
+                if (cue != null) { break; }
+            }
+            _dock.Build(FindIn<CharacterActor3D>(_world, "Enemy marksman 1"), cue);
         }
 
         private IEnumerator Jump(Station station)
@@ -259,6 +302,7 @@ namespace Game.Runtime
                     Status = "移動先の接地を確認できませんでした。";
                     yield break;
                 }
+                if (station.id != "dock" && _dock != null) { _dock.gameObject.SetActive(false); }
                 LastLanding = station.id;
                 Status = station.hint;
             }

@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class OrdinaryEnemySpawner3DPlayTests
+    public sealed partial class OrdinaryEnemySpawner3DPlayTests
     {
         private const string k_Origin = "Assets/Scenes/StreamingAreaA3DTestScene.unity";
         private const string k_Area = "Assets/Scenes/StreamingAreaB3DTestScene.unity";
@@ -286,6 +286,10 @@ namespace Game.Tests.PlayMode
 
         private OrdinaryEnemySpawner3D CreateSpawner(Scene scene, int maxAlive,
             params (string id, Vector3 offset, EnemyRespawnPolicy respawn)[] points)
+            => CreateSpawner(scene, maxAlive, null, points);
+
+        private OrdinaryEnemySpawner3D CreateSpawner(Scene scene, int maxAlive, AreaEntry3D firstEntry,
+            params (string id, Vector3 offset, EnemyRespawnPolicy respawn)[] points)
         {
             GameObject root = NewInactiveRoot(scene, "Ordinary enemy spawner");
             OrdinaryEnemySpawner3D spawner = root.AddComponent<OrdinaryEnemySpawner3D>();
@@ -306,6 +310,10 @@ namespace Game.Tests.PlayMode
                 point.FindPropertyRelative("prefab").objectReferenceValue = _prototype;
                 point.FindPropertyRelative("activateRange").floatValue = 2f;
                 point.FindPropertyRelative("respawn").enumValueIndex = (int)points[i].respawn;
+                if (i == 0 && firstEntry != null)
+                {
+                    point.FindPropertyRelative("entry").objectReferenceValue = firstEntry;
+                }
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(true);
