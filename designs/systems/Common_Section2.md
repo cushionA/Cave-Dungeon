@@ -226,7 +226,6 @@ Game.AI (Assets/MyAsset/AI/)
     ├── Enemy/          EnemyController, EnemySpawner, DropTable, LootDropper
     ├── RuleBuilder/    RuleEditorLogic, ActionUnlockRegistry, PresetManager
     ├── Coop/           CoopActionManager, CoopActionBase, CoopComboState（+ 継承先）
-    ├── Cooldown/       CooldownRewardFeedback
     └── Data/           AIInfo, CompanionBehaviorSetting, CompanionAIPreset（ScriptableObject）
 
 Game.Combat (Assets/MyAsset/Combat/) — ProjectileSystem追加

@@ -5,7 +5,7 @@ description: 騎士のレベルアップとシスターの加護の間隔、店�
 
 # 次の成長や購入までを測る
 
-1. 目標を区画と選択で表す。例は「最初の番人までに補給を買うと、武器更新がどこまで遅れるか」。[原文の比較方法](references/sources.md) を区画単位に直し、店・[通貨](../../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)・[成長](../../../Assets/MyAsset/Core/DataContainer/CharacterGrowth.cs)・[撃破報酬](../../../Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs) の現行値と入手条件を確認する。
+1. 目標を区画と選択で表す。例は「最初の番人までに補給を買うと、武器更新がどこまで遅れるか」。[原文の比較方法](references/sources.md) を区画単位に直し、店・[通貨](../../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)・[成長](../../../Assets/MyAsset/Core/DataContainer/CharacterGrowth.cs)・[撃破報酬](../../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs) の現行値と入手条件を確認する。
 2. [攻略方針の比較](references/sources.md#プレイ方針を変えて比較)では同じ開始セーブと現行設定で直行・寄り道・反復稼ぎを試す。移動・補給・再挑戦を含むゲーム内時間で、[区画表](../level-design/references/progression.md)に「経路／目標の区画と時刻／実際に届いた区画と時刻／未達の理由」を残す。初回限定と再取得可能な報酬を分ける。
 3. 各区画の開始残高、入手、売却、購入、喪失、終了残高と残り消耗品を記録する。抽選は試行数と分布を示す。品揃え・購入条件・残高が初めて揃う地点、実際に買った地点、次に欲しい品までの不足額を比べる。成長が絡むときは[下の手順](#成長の間隔と選択肢の偏り)を使う。
 4. [売買](../../../Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs)、[成長](../../../Assets/Tests/EditMode/LevelUpSystemCoreTests.cs)、[抽選](../../../Assets/Tests/EditMode/EnemySystem_DropTableTests.cs) を照合する。満杯時の買い戻し、残高不足、保存失敗と再開で品物と残高の片方だけ増えないか調べる。反復で増えた分を正規の報酬と重複取得に分ける。

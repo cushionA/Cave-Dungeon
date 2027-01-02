@@ -24,7 +24,7 @@ Section: 2 — AI・仲間・連携
 | EnemySpawner | スポーンポイント管理・リスポーン | Yes |
 | DropTable | 撃破時のドロップアイテム定義 | No (ScriptableObject) |
 | LootDropper | ドロップアイテムのワールド生成 | Yes |
-| EnemyPool | 敵オブジェクトのプーリング | No |
+| OrdinaryEnemySpawner3D | プレハブ別に敵実体を再利用し、出現ごとに世代を更新 | Yes |
 
 ### スポーンシステム
 ```
@@ -71,7 +71,7 @@ AIMode "通常":
 2. 通貨ドロップ → OnCurrencyChanged(amount)
 3. アイテムドロップ → DropTableEvaluator.RollItem() → WorldItemPickup3D.Spawn()
 4. 死亡演出（フィードバック）
-5. EnemyPool に返却 or Destroy
+5. 一般敵は生成元の OrdinaryEnemySpawner3D に戻す。区画解放時はプールも破棄する。
 6. SoAコンテナから Remove(hash)
 ```
 
@@ -122,10 +122,10 @@ Quest Machineの条件ノードに `ExpeditionDefeatQuestCondition` を追加し
 | Enemy_DropSystem | ドロップテーブルに基づくアイテム・通貨・経験値生成 | EditMode | High |
 | Enemy_RewardDistribution | 撃破時のリワード配布（経験値・通貨・アイテム） | EditMode | Medium |
 | Enemy_PatrolBehavior | Patrol用の巡回ルート移動 | EditMode | Medium |
-| Enemy_Pooling | 敵オブジェクトのプーリングと再利用 | EditMode | Medium |
+| OrdinaryEnemySpawner3DPlayTests | 敵の世代とプールの解放 | PlayMode | Medium |
 
 ## 設計メモ
 - 雑魚敵数種のみ。ボスAIはSection3のBossSystem
 - 敵のAIMode定義はAIInfo（ScriptableObject）で設定
 - SavePoint休息でリスポーンするが、ボスは除外（Section3）
-- EnemyPoolはSection2時点でSimplePool実装、大量敵対応はSection3以降で拡張
+- 撃破者の照合・経験値・通貨・実際のドロップは PlayerProgression3D に集約する。旧整数プールと個別の報酬通知は #677 で撤去した。

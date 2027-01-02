@@ -82,26 +82,7 @@ namespace Game.Core
             _storage.GetCharacterResourcesByIndex(index), _storage.GetCharacterVitalLimitsByIndex(index),
             _storage.GetCharacterStaminaRecoveryByIndex(index));
 
-        /// <summary>現在値と設定を取得する。未登録のハッシュでは false を返す。</summary>
-        public bool TryGetVitals(int hash, out CharacterVitals vitals)
-        {
-            ThrowIfDisposed();
-            if (!_storage.TryGetIndexByHash(hash, out int idx))
-            {
-                vitals = default;
-                return false;
-            }
-            vitals = ReadVitals(idx);
-            return true;
-        }
-
         public CombatStats GetCombatStats(int hash) => ReadCombatStats(GetIndex(hash));
-
-        internal CombatStats GetCombatStatsByIndex(int index)
-        {
-            ValidateIndex(index);
-            return ReadCombatStats(index);
-        }
 
         private CombatStats ReadCombatStats(int index) => CombatStats.FromColumns(
             _storage.GetCombatValuesByIndex(index), _storage.GetStatusEffectDefenseProfileByIndex(index));

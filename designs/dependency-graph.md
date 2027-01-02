@@ -26,11 +26,13 @@
 | 判定 | 対象と根拠 |
 |---|---|
 | 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs)（および派生の [TotalWarPurificationEncounter3D](../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)）は ChallengeDefinition・ChallengeScoreCalculator・TotalWarPurificationLogic を使い、援軍訓練や総力戦の目標進行を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
-| 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は旧ツール・テスト向けの入口。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
-| 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion・Cooldown、MenuStackManager、WorldMapData、EnemyPool、LootRewardDistributor、BossArenaLogic、BossRewardLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
+| 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は [JudgmentLoop](../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) の観測未指定時と既存テストが使用する。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
+| 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion、MenuStackManager、WorldMapData、BossArenaLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
 | 削除済み | 旧 HUD.uxml と LoveHateBridge は、復元した非公開素材を含む Assets、Packages、ProjectSettings に GUID・型名・パスの利用がないことを確認して撤去。現行の [ExpeditionHud.uxml](../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml) は HUD.uss を参照する。派閥連携の [GoblinReputationTrial](../Assets/Integration/GoblinReputationTrial.cs) は維持した。 |
 
 `43fdef54` で #677 の Core 6ディレクトリと個別に挙げた6ファイル（計35ファイル）を再確認した。コメントを除いた C# の型名照合で、49型のうち Runtime に15型、Editor に2型、Integration に0型、Tests に49型が現れた。たとえば [援軍訓練](../Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs) は LeaderboardManager を使う。型名の一致だけでは実行時の利用も削除の可否も確定しない。[旧クラスと現行経路](systems/ExpeditionClassAudit.md) の廃止候補は上表では保留に含める。互換入口を外す前に既存テストの移行先と保存データの読込を確認する。
+
+`feddb1c5` で呼び出しとシリアライズ参照を再確認し、整数 ID だけの EnemyPool、LootRewardDistributor、BossRewardLogic と結果型、CooldownRewardFeedback を撤去した。これらには保存型の登録がない。代替経路は [敵の再利用と区画解放](../Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs)、[撃破報酬・世代・スロット](../Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs)、[召喚者への帰属](../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs) で確認する。連携の残り時間は ExpeditionHud3D が参照する。未使用だった TryGetVitals、GetCombatStatsByIndex、常に0を返す GetMaxDamageScore を除去し、空間参照・登録・保存復元の既存入口を維持した。混乱の旧処理は現行の上書き・解除条件と異なるため、比較用の試験とともに保留する。
 
 AddressableInitializer、ExpeditionTitle3D、ExpeditionLoadoutPanel3D の Start と ExpeditionWorldMap3D の地図表示は、非同期処理を UniTask で返し入口で Forget する。地図では読込前の入力切替から例外を捕捉し、自分が開いた画面だけを閉じて入力を戻す。各テンプレートは読込に失敗しても個別に扱う。[非同期入口の検査](../Assets/Tests/EditMode/ExpeditionAsyncTests.cs)と地図・準備・タイトルの PlayMode 試験で確認する。
 

@@ -5,6 +5,7 @@ using Game.Runtime;
 using Newtonsoft.Json.Linq;
 using Unity.Pipeline.Commands;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -76,6 +77,28 @@ namespace Game.Editor
 
         [CliGroupCommand(k_Group, "素材とサブアセットの GUID・local ID・仕様を列挙", Name = "inspect", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode InspectCommand(CommandContext cmd, string path) => Run(cmd, () => Inspect(path));
+
+        [CliGroupCommand(k_Group, "用途別の取り込み設定と差分を確認", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode ImportPlan(CommandContext cmd, string path, string usage, string intent, string project) =>
+            Run(cmd, () => ImportProfiles.Plan(path, usage, intent, project));
+
+        [CliGroupCommand(k_Group, "確認した1素材を再インポートし識別子と参照を照合", Effect = CommandEffect.Destructive)]
+        internal static ExitCode ApplyImport(CommandContext cmd, string path, string usage, string intent, string project,
+            string revision, bool confirm = false) => Run(cmd, () => confirm
+                ? ImportProfiles.Apply(path, usage, intent, project, revision)
+                : throw new InvalidOperationException("import_plan の差分を確認後に --confirm true を指定してください。"));
+
+        [CliGroupCommand(k_Group, "既存グループへの新規登録予定を確認", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode AddressPlan(CommandContext cmd, string project, string path, string group, string address,
+            string owner, string labels = "") => Run(cmd, () => ImportAddress.Plan(
+                AddressableAssetSettingsDefaultObject.GetSettings(false), project, path, group, address, labels, owner));
+
+        [CliGroupCommand(k_Group, "確認したアドレスを追加。移動・改名は拒否", Effect = CommandEffect.Destructive)]
+        internal static ExitCode ApplyAddress(CommandContext cmd, string project, string path, string group, string address,
+            string owner, string revision, string labels = "", bool confirm = false) => Run(cmd, () => confirm
+                ? ImportAddress.Apply(AddressableAssetSettingsDefaultObject.GetSettings(false), project, path, group,
+                    address, labels, owner, revision)
+                : throw new InvalidOperationException("address_plan の内容を確認後に --confirm true を指定してください。"));
 
         [CliGroupCommand(k_Group, "台帳 ID から直接の参照欄を列挙（対象のシーンは保存して閉じる）", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Uses(CommandContext cmd, string id) => Run(cmd, () =>
