@@ -176,6 +176,42 @@ class AssetImpactTests(unittest.TestCase):
         self.assertIn("検証", str(result["review"]))
         self.assertIn("未登録", str(result["review"]))
 
+    def test_regression_follows_moved_test_guid_even_when_old_name_is_reused(self):
+        import subprocess
+        import asset_regression as regression
+        tests = self.regression_data()
+        meta = Path(str(tests) + ".meta")
+        meta.write_text("guid: " + "9" * 32 + "\n")
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                            *args], cwd=self.root, check=True)
+
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "before")
+        self.clip.unlink()
+        moved = self.root / "Assets/Tests/EditMode/New.cs"
+        moved.parent.mkdir()
+        meta.rename(str(moved) + ".meta")
+        moved.write_text("namespace Game.Tests { class Moved { [Test] public void Hit() {} } }")
+        tests.write_text("class Other { [Test] public void Unrelated() {} }")
+        meta.write_text("guid: " + "8" * 32 + "\n")
+        git("add", "-A")
+        git("commit", "-qm", "after")
+        before, _ = regression.compare(self.root, "HEAD~", "HEAD")
+        self.assertEqual({"EditMode": "Game.Tests.Moved"}, before["filters"])
+        self.assertIn("Swings.Failure.cs", str(before["review"]))
+        self.assertIn("EditMode/New.cs", str(before["review"]))
+
+        moved.unlink()
+        Path(str(moved) + ".meta").unlink()
+        git("add", "-A")
+        git("commit", "-qm", "remove")
+        before, _ = regression.compare(self.root, "HEAD~2", "HEAD")
+        self.assertFalse(before["filters"])
+        self.assertIn("GUID", str(before["review"]))
+
     def test_regression_old_reference_and_deleted_test_do_not_become_pass(self):
         import subprocess
         tests = self.regression_data()
