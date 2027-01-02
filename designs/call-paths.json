@@ -31152,6 +31152,55 @@
     }
   },
   {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "measure-expedition-player-stage-ownership",
+      "title": "Linux モックで遠征区画の初回読込、素材解放、再入場とメモリを計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "tools/build_player.py",
+          "symbol": "def build(args)",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/run_expedition_probe.py",
+          "symbol": "def run(player)",
+          "kind": "call"
+        },
+        {
+          "file": "tools/ExpeditionPlayerProbe.cs",
+          "symbol": "ExpeditionPlayerProbe.Initialize",
+          "kind": "call"
+        },
+        {
+          "file": "tools/ExpeditionPlayerProbe.cs",
+          "symbol": "ExpeditionPlayerProbe.Start",
+          "kind": "call"
+        },
+        {
+          "file": "tools/ExpeditionPlayerProbe.cs",
+          "symbol": "ExpeditionPlayerProbe.Report",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "tools/test_build_player.py",
+        "tools/test_run_expedition_probe.py"
+      ],
+      "notes": "明示指定した Linux モックの一時プロジェクトだけにスクリプトを置く。起動ごとに XDG の設定・データ・キャッシュを分離し、タイトルから空き枠を選ぶ。",
+      "verification_hashes": {
+        "tools/ExpeditionPlayerProbe.cs": "a31b3a0d365df25d4e234600da1ca5073a5e40240db44f8f61768a9bf3c13c10",
+        "tools/build_player.py": "6ce8dc105afc7a837f6de5e772af538d362ce8969ec5eb776b8fa20d5d95092d",
+        "tools/run_expedition_probe.py": "de815e6aec8f1577a7a305ceb350d87e9b117a56b1bd0ad4973c786c3c3a3cd9",
+        "tools/test_build_player.py": "d29c6828e8d344d4bf23035b4871d5b1b5a197c2e5659e0b27147a85f05e0657",
+        "tools/test_run_expedition_probe.py": "3df478255e6584caf9b2d83d84607fff0c78206f37e4291ea27647b9ba18ec01"
+      }
+    }
+  },
+  {
     "feature": "Authoring3D",
     "path": {
       "key": "verify-ui-button-actions",

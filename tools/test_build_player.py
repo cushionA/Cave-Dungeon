@@ -204,6 +204,58 @@ class PlayerBuildTests(unittest.TestCase):
                         patch.object(subprocess, "run", side_effect=check):
                     build_player.build(args)
 
+    def test_expedition_probe_is_opt_in_and_only_written_to_the_build_copy(self):
+        source = Path("Assets/MyAsset/ExpeditionPlayerProbe.cs")
+        (self.project / source.parent).mkdir(parents=True, exist_ok=True)
+        for scene in build_player.EXPEDITION:
+            (self.project / scene).write_text("scene")
+        for enabled in (False, True):
+            stages = []
+            def check(command, **options):
+                if command[0] == "unity":
+                    stage = Path(command[2])
+                    stages.append(stage)
+                    self.assertEqual((stage / source).exists(), enabled)
+                    if enabled:
+                        self.assertIn(b"CAVE_PLAYER_PROBE", (stage / source).read_bytes())
+                    self.assertFalse((self.project / source).exists())
+
+            args = ["build_player.py", "--mode", "mock", "--target", "StandaloneLinux64",
+                    "--scenes", "expedition", "--output", str(self.tmp / "Test.x86_64")]
+            if enabled:
+                args.append("--expedition-probe")
+            with self.subTest(enabled=enabled), patch.object(build_player, "ROOT", self.project), \
+                    patch("sys.argv", args), patch.object(subprocess, "run", side_effect=check):
+                build_player.main()
+                self.assertEqual(len(stages), 1)
+                self.assertFalse(stages[0].exists())
+                self.assertFalse((self.project / source).exists())
+
+    def test_expedition_probe_rejects_other_builds_before_running_commands(self):
+        for change in (dict(mode="release"), dict(mode="development"), dict(scenes="enabled"),
+                       dict(scenes="long-expedition"), dict(target="WebGL"), dict(scene=[self.scene])):
+            args = argparse.Namespace(target="StandaloneLinux64", mode="mock", scenes="expedition",
+                                      scene=None, expedition_probe=True, output=self.tmp / "out", report=None)
+            vars(args).update(change)
+            with self.subTest(change=change), patch.object(subprocess, "run") as run:
+                with self.assertRaisesRegex(ValueError, "--expedition-probe"):
+                    build_player.build(args)
+                run.assert_not_called()
+
+    def test_expedition_probe_refuses_to_replace_an_existing_script(self):
+        source = self.project / "Assets/MyAsset/ExpeditionPlayerProbe.cs"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("existing")
+        for scene in build_player.EXPEDITION:
+            (self.project / scene).write_text("scene")
+        args = argparse.Namespace(target="StandaloneLinux64", mode="mock", scenes="expedition",
+                                  scene=None, expedition_probe=True, output=self.tmp / "out", report=None)
+        with patch.object(build_player, "ROOT", self.project), patch.object(subprocess, "run") as run:
+            with self.assertRaises(FileExistsError):
+                build_player.build(args)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(source.read_text(), "existing")
+
     def test_cli_only_long_expedition_selects_the_long_title_with_the_shared_bootstrap(self):
         bootstrap = "Assets/Scenes/ExpeditionBootstrap.unity"
         (self.project / bootstrap).write_text("scene")
