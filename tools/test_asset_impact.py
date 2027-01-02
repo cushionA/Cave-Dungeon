@@ -75,6 +75,24 @@ class AssetImpactTests(unittest.TestCase):
         self.row["binding"]["guid"] = "0" * 32
         self.assertIn("GUID", str(audit(self.index(), [self.row])[0]))
 
+    def test_shared_bindings_cannot_reuse_one_saved_reference_for_two_slots(self):
+        live = self.put("Assets/Swing.anim", "f", "clip")
+        first = self.ref("f")
+        other = first.replace("-8041038728435681692", "23")
+        self.motion.write_text("%YAML 1.1\n" + first + other)
+        binding = dict(guid="f" * 32, localId=-8041038728435681692,
+                       assetHash=asset_impact.fingerprint(live), targetHash=asset_impact.fingerprint(self.motion))
+        row = dict(self.row, status="placed", path="Assets/Swing.anim", binding=binding)
+        child = dict(row, id="swing-ref-1", target=dict(row["target"], property="info.recoveryClip"))
+        errors, _ = audit(self.index(), [row, child])
+        self.assertIn("swing-ref-1", str(errors))
+        self.assertIn("1/2", str(errors))
+        child["binding"] = dict(binding, localId=23)
+        self.assertEqual(([], []), audit(self.index(), [row, child]))
+        self.motion.write_text("%YAML 1.1\n" + first + first)
+        child["binding"] = binding
+        self.assertFalse(audit(self.index(), [row, child])[0])
+
     def test_candidate_filter_and_advice_skip_placed_and_unregistered_files(self):
         manifest = self.root / "designs/asset-manifest.json"
         manifest.parent.mkdir()

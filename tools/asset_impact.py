@@ -193,6 +193,7 @@ def audit(index, rows):
     """同一欄の証明は Unity で行う。ハッシュ差分は別欄の編集でも発生する。"""
     errors, review = [], []
     hashes = {}
+    shared = defaultdict(list)
     for row in rows:
         if row["status"] != "placed":
             continue
@@ -210,11 +211,21 @@ def audit(index, rows):
             review.append(f"{key} Unity で参照を確認 {target}")
         elif not any(r["localId"] == str(saved["localId"]) for r in refs):
             errors.append(f"{key} 保存時の GUID / localId の組がない {target}")
+        else:
+            shared[path, target, str(saved["localId"])].append(key)
         for field, name in (("assetHash", path), ("targetHash", target)):
             if name not in hashes:
                 hashes[name] = fingerprint(index.root / name)
             if saved[field] != hashes[name]:
                 review.append(f"{key} {field} 変更 {name}")
+    # 同一ファイルの別欄を一件の参照で重複して確認済みにしない。
+    for (path, target, local_id), keys in shared.items():
+        if len(keys) < 2:
+            continue
+        found = sum(ref["file"] == target and ref["localId"] == local_id for ref in index.refs[path])
+        if found < len(keys):
+            errors.append(f"{', '.join(keys)} 共有参照不足 {found}/{len(keys)} "
+                          f"{path} (localId {local_id}) → {target}")
     return errors, review
 
 
