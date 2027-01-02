@@ -53,15 +53,9 @@ tags: [<tag1>, <tag2>]
 
 ## 運用
 
-### 当面は手動運用（Phase 8 手動版）
-- PR マージ直後 or 大きな学びを得た時点で手動で新規エントリを作成
-- 月に 1-3 エントリを目安
-- CLAUDE.md の「Compound 運用」節も参照
+### 手動で記録する
 
-### 将来の自動化（Phase 24）
-- Stop hook で session 終了時に自動抽出
-- `/compound-learn` スキルが learning を YAML frontmatter 付きで起草
-- 月次 review 会で CLAUDE.md / `Architect/` / GitHub Issues への昇格を判定
+再現条件と根拠を確認できたら [compound-learn](../../.claude/skills/compound-learn/SKILL.md) で起草・レビューする。共有設定の Stop で会話は抽出しない。下書きと会話ログはローカルにとどめ、公開可能な要約だけを人が選ぶ。
 
 ## 昇格ルール（月次 review）
 
@@ -73,4 +67,4 @@ tags: [<tag1>, <tag2>]
 ## 参考
 
 - [Every Inc: Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin)
-- [plan file Phase 8 / Phase 24](../../../.claude/plans/humming-dancing-conway.md) — Compound 恒常化の設計
+- [知見を規約や設計に反映する条件](../../.claude/rules/compound-promotion.md)

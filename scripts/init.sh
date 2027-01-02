@@ -114,9 +114,9 @@ if [ -d "$HANDOFFS_DIR" ]; then
         # frontmatter からトピックと status を抽出
         awk '/^---$/{c++; if(c==2)exit} c==1 && /^(date|session_topic|status|branch|related_pr):/' "$LATEST" \
             | sed 's/^/  /'
-        echo "  詳細復元: /resume-handoff"
+        echo "  詳細復元: /handoff resume"
     else
-        echo "  (no handoff entries — /handoff-note でセッション末に作成)"
+        echo "  (no handoff entries — /handoff write でセッション末に作成)"
     fi
     echo ""
 fi

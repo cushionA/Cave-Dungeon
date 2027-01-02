@@ -45,8 +45,6 @@ refactor/入力システム刷新
 [種類](範囲): 日本語タイトル
 
 - 変更内容の箇条書き（任意）
-
-Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ```
 
 ### コミットタイプ
@@ -91,8 +89,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 ## プッシュルール
 
-- **コミット後は必ずプッシュする**（バックアップ + 進捗共有）
-- パイプライン実行中: 各機能実装完了時にプッシュ
+- 明示的に依頼されたプッシュは対象ブランチと差分を確認して行う。
 - force-push は原則禁止（`--force-with-lease` のみ許可、rebase後に限る）
 
 ## Unity固有のGitルール
@@ -119,12 +116,10 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - ビルド出力 (`Build/`, `Builds/`) は除外
 - IDE設定 (`.vs/`, `.idea/`) は除外
 
-## AI（Claude）のGit操作ルール
+## AI の Git 操作ルール
 
 - コミットメッセージは**必ず日本語タイトル**
-- `Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>` を付与
 - ユーザーの明示的な指示なしにコミット・プッシュしない
-- `/build-pipeline` 実行中は、各機能完了時にコミット+プッシュを提案する
 - destructive操作（reset --hard, push --force, branch -D）は必ずユーザー確認
 
 ## プルリクエストルール
@@ -135,7 +130,7 @@ PR作成時は以下の手順で進める:
 2. **PR作成**: `gh pr create` でPRを作成する
    - タイトル: 日本語、70文字以内
    - 本文: Summary（変更概要）+ Test plan（テスト計画）を記載
-3. **コードレビュー実行**: PR作成後にPRの差分を分析し、`gh pr review` でレビューコメントを付ける
+3. **コードレビュー実行**　[差分のレビュー](../skills/adversarial-review/SKILL.md) と [PR入力の検査](../skills/security-review-local/SKILL.md) を参照する。レビュー投稿は明示された場合に限る。
    - Code Reuse: 重複パターン、既存ユーティリティ未使用
    - Code Quality: バグ、命名規約違反、イベントリーク、リソースリーク
    - Efficiency: ホットパスアロケーション、キャッシュ漏れ、不要なsqrt

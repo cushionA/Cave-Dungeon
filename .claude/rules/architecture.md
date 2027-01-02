@@ -1,5 +1,5 @@
 ---
-description: Current game architecture rules for SisterGame. Updated by /design-systems.
+description: Current game architecture rules for SisterGame.
 paths:
   - "Assets/MyAsset/**/*.cs"
   - "Assets/Tests/**/*.cs"
@@ -59,7 +59,7 @@ paths:
 - 「このコンポーネントは何をするか」を1文で説明できること
 - 説明に「〜と〜」が含まれる場合は分割を検討
 
-## Section 1 固有ルール（/design-systems section-1 で追記）
+## Section 1 固有ルール
 
 ### 装備システム
 - 装備スロット: 武器(右手) / 盾(左手) / コア(1スロット)
@@ -108,7 +108,7 @@ paths:
 - GameScene（永続） + エリアシーン（Additive）構成
 - プレイヤー・仲間・UIは永続シーンに属する
 
-## Section 2 固有ルール（/design-systems section-2 で追記）
+## Section 2 固有ルール
 
 ### 統一行動システム（ActionSlot）
 - **全行動をActionSlotで統一**。旧ActionData（ActState+param）は廃止
@@ -206,7 +206,7 @@ paths:
 - 永続ゲート（ボスクリア等）はグローバルフラグ、一時ゲートはマップローカルフラグ
 - ISaveable実装でSaveSystemと連携
 
-## Section 3 固有ルール（/design-systems section-3 で追記）
+## Section 3 固有ルール
 
 ### ボスシステム
 - BossControllerはAIBrainをコンポジションで保持（継承ではない）
@@ -250,7 +250,7 @@ paths:
 - 最大パーティ: 4人（プレイヤー1 + 常駐仲間1 + 召喚最大2）
 - 混乱敵はパーティ枠外（別カウント、最大3体）
 
-## Section 4 固有ルール（/design-systems section-4 で追記）
+## Section 4 固有ルール
 
 ### チャレンジモード
 - ChallengeRunner は純ロジック（MonoBehaviour非依存）。状態管理・タイマー・勝敗判定
@@ -287,7 +287,7 @@ paths:
 
 SisterGame の方針:
 - 敵 / アイテム / ステージ設定は **ScriptableObject 第一候補**
-- バランスシート由来の bulk データは `/create-balance-sheet` で CSV/Excel → ScriptableObject 変換
+- 対応するマスタの一括調整は [CSV の出力と変更予定の確認](../../docs/wiki/マスタデータ管理.md) を使う。
 - 動的 / オンラインデータは Easy Save 3 経由
 
 ## ScriptableObject 設計: 継承 vs 構成

@@ -52,6 +52,10 @@ class AssetProductionTests(unittest.TestCase):
                      target_go=fields[0], target_comp=fields[1], target_prop=fields[2])
         return self.root / expected
 
+    def test_default_request_matches_kaggle_notebook_model(self):
+        self.register_image()
+        self.assertEqual("flux.2-klein-4b", images.prepare()["model"])
+
     def listing(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             db.list_assets("pending")

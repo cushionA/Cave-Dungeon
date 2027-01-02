@@ -416,7 +416,7 @@ void FixedUpdate()
 プレイモードで SO の値を変更しても、**プレイヤービルドではディスクに永続化できない**（read-only として扱われる）。エディタプレイ時はディスクに反映されるため、デバッグ時の値変更が誤って保存される。プレイ時はランタイム copy を持つ運用にする。
 
 ### Coroutine vs Awaitable の選択基準
-詳細トレードオフ表は `unity-async-patterns` skill（`.claude/skills/external/nice-wolf-studio/unity-async-patterns/`）を参照。
+[非同期処理の確認項目](../refs/external/nice-wolf-studio/unity-async-patterns/README.md) を参照する。
 
 | 観点 | Coroutine | Awaitable |
 |---|---|---|
@@ -434,5 +434,5 @@ void FixedUpdate()
 ## 関連ドキュメント
 
 - 詳細リファレンス（明示参照時）: `.claude/refs/external/nice-wolf-studio/`
-- auto-trigger skill: `.claude/skills/external/nice-wolf-studio/unity-input-correctness/`、`unity-async-patterns/`
+- 入力と非同期の旧資料は [補足](../refs/external/nice-wolf-studio/README.md) にある。対象 Editor の公式資料・導入パッケージ・実装を優先する。
 - ライセンス帰属: `.claude/rules/_attribution.md`

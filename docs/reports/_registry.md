@@ -1,7 +1,7 @@
 # Reports Registry
 
 **目的**: SisterGame プロジェクトで生成される各種レポート・引き継ぎノートの索引。
-セッション境界を超える知識転送を `pipeline-state.json`（進行状態）+ `docs/compound/`（学習）と並ぶ**第三の柱**として外在化する。
+[引き継ぎ](../../.claude/skills/handoff/SKILL.md) の確認と再開に使う。対象の作業ツリー、コミットと現状の差分を照合する。
 
 **運用ルール**:
 - 新規レポートを作成したら、本ファイルの該当カテゴリの**最上部**に 1 行追加（最新が上）
@@ -9,9 +9,9 @@
 - 6 ヶ月経過したエントリは `_archive/` 配下にアーカイブ（`docs/ARCHIVED_TASKS.md` と同様の運用）
 
 **アクセス手段**:
-- セッション開始時: `/registry-check` で本 registry と直近 3 件の handoff を一覧
-- セッション終了時: `/handoff-note` で `handoffs/` に新規 entry を生成
-- 過去セッション再開時: `/resume-handoff` で前回 handoff note を読み込み state 復元
+- セッション開始時: `/handoff list` で本 registry と直近 3 件の handoff を一覧
+- セッション終了時: `/handoff write` で `handoffs/` に新規 entry を生成
+- 過去セッション再開時: `/handoff resume` で前回の記録と現在の差分を確認
 
 ---
 
@@ -64,6 +64,17 @@
 - *エントリなし*
 
 ### experiments/
+- [2027-01-02 短剣の回避、拳の手数、剣と魔法の得意距離を比較](experiments/2027-01-02_combat-roles.md)
+
+- [2027-01-02 剣の静止弱攻撃の間合い、見た目と判定の差、回避の先行受付を測定](experiments/2027-01-02_action-feel.md)
+
+- [2027-01-01 部屋の個性と攻略目的を比較、72区画の照合と起爆・案内の試験](experiments/2027-01-01_room-identity.md)
+
+- [2027-01-01 制作用途からスキルの登録漏れを確認、マップ候補200案を比較](experiments/2027-01-01_skill-coverage.md)
+
+- [2027-01-01 外部ゲーム制作スキルと独自手順を6課題で比較](experiments/2027-01-01_external-skills.md)
+
+- [2027-01-01 坑道と防衛橋の攻略比較、工兵の試験交換とスキルの検証](experiments/2027-01-01_skill-workflow.md)
 
 - [2026-12-30 3D遠征の仕様と動作確認](experiments/2026-12-30_3d-spec-verification.md)
 

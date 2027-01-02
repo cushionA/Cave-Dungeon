@@ -2,7 +2,7 @@
 """
 Kaggle Image Asset Generator (Python API v2.0.0)
 feature-dbのpendingアセットからSprite/Texture系を抽出し、
-KaggleでSD 1.5バッチ生成→結果取り込みを行う。
+KaggleでFLUX.2 [klein] 4Bバッチ生成→結果取り込みを行う。
 
 Usage:
   python tools/generate-images.py prepare [--asset-ids A001 A002]  # 生成リクエスト作成
@@ -234,7 +234,7 @@ def prepare(asset_ids=None):
     request_data = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "generation_id": uuid.uuid4().hex,
-        "model": kaggle_config.get("model", "sd-1.5"),
+        "model": kaggle_config.get("model", "flux.2-klein-4b"),
         "lora": kaggle_config.get("lora"),
         "reusable": reuse_list,
         "total": len(requests),

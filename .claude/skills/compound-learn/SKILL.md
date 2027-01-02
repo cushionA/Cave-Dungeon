@@ -1,99 +1,13 @@
 ---
 name: compound-learn
-description: Manually review and promote auto-extracted compound entry drafts. Reads docs/compound/_drafts/, lets the user curate findings, and writes promoted entries to docs/compound/{date}_{slug}.md. Wave 5 Phase 24.
-user-invocable: true
-argument-hint: [optional draft filename]
+description: Claude Code で再利用したい知見を記録するとき、選んだ下書きを確認・整理し、人の確認を経て共有する。
+disable-model-invocation: true
+argument-hint: "下書き名（任意）"
 ---
 
-# Compound Learn: $ARGUMENTS
+# 再現できる知見を残す
 
-`tools/compound-extract.py` が Stop hook で抽出した draft を確認し、再利用可能な学びを
-`docs/compound/` に昇格させる skill。Wave 5 Phase 24 で導入。
-
-## Layer
-
-このスキルは Two-layer 構成（[詳細](../_two-layer-design.md)）。
-
-- **base.md** — 抽出 → 確認 → 昇格 → archive のワークフロー本体。`@base.md`
-- **本ファイル (SKILL.md)** — SisterGame 固有の overlay (artifact パス / rule 連携 / 命名規約)
-
-## いつ呼ぶか
-
-- Stop hook が `docs/compound/_drafts/` に新規 draft を置いた直後 (人間レビュー)
-- 月次 review (毎月 25 日) で `tools/consolidate-memory-extension.py` の結果を確認する時
-- 大きな学びを記録したい時 (auto-extract を待たず手動で書く)
-
-## 入力アーティファクト
-
-| 場所 | 役割 |
-|------|------|
-| `docs/compound/_drafts/{date}_{slug}.md` | auto-extract された候補。frontmatter + raw extract を含む |
-| `docs/compound/_template.md` | 昇格時の最終フォーマット (frontmatter スキーマ) |
-| `docs/compound/*.md` | 既存エントリ (重複検査の対象) |
-
-## 出力アーティファクト
-
-| 場所 | 役割 |
-|------|------|
-| `docs/compound/{YYYY-MM-DD}_{slug}.md` | 昇格後のエントリ (frontmatter 完備) |
-| `docs/compound/_drafts/` から削除 | 昇格後は draft を消す (archive ではなく削除) |
-
-## SisterGame 固有の昇格判定
-
-base.md の手順に加え、以下の SisterGame ローカル判定:
-
-1. **rules 化候補か** — `.claude/rules/compound-promotion.md` の経路 1 基準
-   - 同抽象パターンが 3 件以上 → `.claude/rules/<新>.md` を別 PR で作成
-2. **Architect 化候補か** — 経路 2 基準
-   - アーキテクチャ・状態機械・データ構造に関する → `Architect/` 既存章への追記 or 新章
-3. **future-task 化候補か** — 経路 3 基準
-   - 実装タスクの示唆 → GitHub Issues に🟡または🟢タグで起票（`.claude/rules/issue-workflow.md`）
-
-判定後、昇格しないものは `docs/compound/` 単独エントリとして保存。
-
-## frontmatter 必須フィールド (SisterGame 規約)
-
-```yaml
----
-topic: <1 行要約>
-date: YYYY-MM-DD
-outcome: <パターン名 or 結論>
-related_pr: <PR 番号 or リンク or "-">
-files_affected:
-  - path/to/file1
-tags: [tag1, tag2]
----
-```
-
-`auto-extract` タグが auto-draft 時に自動付与されているので、レビュー後に削除する。
-
-## 実行例
-
-### 自動 draft の確認
-```bash
-ls docs/compound/_drafts/
-cat docs/compound/_drafts/2026-04-25_sessionXXX.md
-```
-
-### 昇格 (人間が確認後)
-1. draft の Pattern セクションを書き直す (auto-extract は raw な抜粋のみ)
-2. outcome を 1 行で表現
-3. `docs/compound/{date}_{slug}.md` として保存
-4. `docs/compound/_drafts/<原ファイル>` を `rm` で削除
-5. `git add` + `git commit -m "compound: <topic>"`
-
-### 重複・stale チェック
-```bash
-python tools/consolidate-memory-extension.py
-# 必要なら --apply で archive 実施
-python tools/consolidate-memory-extension.py --apply
-```
-
-## 関連
-
-- `tools/compound-extract.py` (auto draft 生成)
-- `tools/consolidate-memory-extension.py` (archive / 重複検出)
-- `.claude/rules/compound-promotion.md` (昇格判定基準)
-- `docs/compound/_template.md` (frontmatter テンプレート)
-- WAVE_PLAN.md L921-930 (Phase 24 P24)
-- ~/.claude/skills/dream/SKILL.md (memory consolidation との棲み分け)
+1. [既存の知見](../../../docs/compound/README.md) と照合し、再現条件、原因と対策、反例を短くまとめる。下書きがなくても [テンプレート](../../../docs/compound/_template.md) から作れる。
+2. 共有設定では会話を収集しない。指定された手元の会話を処理する許可があるときだけ `python3 -B tools/compound-extract.py --transcript "$TRANSCRIPT"` を使う。`docs/compound/_drafts/` 内の指定候補か、未指定ならファイル名の一覧から読む対象を選ぶ。抽出条件未達ならその旨を伝える。
+3. 既存項目と重なるものを統合し、機密、個人名、会話の原文、ローカルパスを省く。人が選んだ項目だけを `docs/compound/YYYY-MM-DD_<slug>.md` に要約し、同名ファイルや未採用の下書きを保護する。
+4. [昇格基準](../../rules/compound-promotion.md) に照らし、対象規約・設計書・Issue 候補と根拠を示す。下書きの整理、コミットや投稿は明示依頼時のみ。

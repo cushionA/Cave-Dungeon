@@ -18,8 +18,8 @@ description: Test-driven development workflow rules for Unity game features
 - 例: `HealthSystem_WhenDamageTaken_ShouldReduceHealth`
 
 ## テストファイル配置
-- Edit Mode: `Tests/EditMode/[機能名]Tests.cs`
-- Play Mode: `Tests/PlayMode/[機能名]PlayTests.cs`
+- Edit Mode: `Assets/Tests/EditMode/[機能名]Tests.cs`
+- Play Mode: `Assets/Tests/PlayMode/[機能名]PlayTests.cs`
 
 ## Edit Mode vs Play Mode
 - Edit Mode: ロジック単体テスト、データ変換、計算処理
@@ -28,7 +28,7 @@ description: Test-driven development workflow rules for Unity game features
 ## 結合テスト（Cross-System Testing）
 
 単体テストに加え、以下の観点で結合テストを作成する。
-配置先: `Tests/EditMode/Integration_{テスト名}Tests.cs`
+配置先: `Assets/Tests/EditMode/Integration_{テスト名}Tests.cs`
 
 ### 必須観点
 
@@ -264,7 +264,7 @@ public API 経由で動作を確認する。private は実装詳細。
 `Debug.LogError` は自動失敗扱い。期待されるならば `LogAssert.Expect` を明示。
 
 ### ❌ プロダクションコードと同じ asmdef にテスト配置
-テスト用 asmdef を分離（`Tests/EditMode/*.asmdef`、`Tests/PlayMode/*.asmdef`）。
+テスト用 asmdef を分離（`Assets/Tests/EditMode/*.asmdef`、`Assets/Tests/PlayMode/*.asmdef`）。
 
 ## 詳細リファレンス
 

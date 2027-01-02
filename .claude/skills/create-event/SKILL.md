@@ -1,13 +1,13 @@
 ---
 name: create-event
-description: 3Dイベントの設計、Timeline の JSON 指示・作成・照合、専用シーンの接続項目を整理する。
+description: 3Dイベントの設計、Timeline の JSON 指示・作成・照合、専用シーンの接続項目を整理する。戦闘中の台詞、登場演出と効果音は EncounterCues3D に接続する。
 user-invocable: true
 argument-hint: <event_id or description>
 ---
 
-# Create Event: $ARGUMENTS
+# イベントと戦闘中の演出を作る
 
-台詞と演出のメモから、3Dのイベント（ムービー）の設計書を書く。設計書には、専用シーンと Timeline の接続項目を添える。制作を依頼されたときは、指示を照合して新しい Timeline を作る。専用シーンの自動配置はしない。
+戦闘中の依頼は [遭遇演出](references/encounter-cues.md) へ進む。戦闘外では台詞と演出のメモから、3Dのイベント（ムービー）の設計書を書く。設計書には、専用シーンと Timeline の接続項目を添える。制作を依頼されたときは、指示を照合して新しい Timeline を作る。専用シーンの自動配置はしない。
 
 ## 前提
 - 書式は `instruction-formats/event-scene.md` に従う。現行の仕組み・規約・未実装の部品もそこにまとめてある。
@@ -22,7 +22,7 @@ argument-hint: <event_id or description>
    - 足りないものは推測で埋めず、ユーザーに聞く
 
 2. **戦闘の途中の場面でないか確かめる**
-   - 遭遇の進行中はムービーを流さない（2026-12-07 決定）。戦闘の途中の場面なら、操作を止めない台詞と演出（遭遇に付ける `EncounterCues3D`。[イベント設計書のフォーマット](../../../instruction-formats/event-scene.md) に説明がある）を勧め、このスキルでは扱わない。
+   - 専用シーンへの遷移は遭遇が終了してから行う。戦闘中はプレイヤーの操作を維持する。
 
 3. **現行の部品と照らし合わせる**
    - 入口・再生の仕組み: `Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs` と `ExpeditionEventPlayback3D.cs`

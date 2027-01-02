@@ -1,10 +1,13 @@
 ---
 name: run-tests
-description: "Cave-Dungeon の機能別テストを選択し、Unity の実測結果と未検証範囲を記録する。"
+description: "機能別のUnityテスト、素材変更の回帰試験選定、性能ベンチマークの実行と結果確認に使う。"
 argument-hint: "[EditMode|PlayMode|All] [--feature FeatureName] [--watch]"
 ---
 
 # 変更した経路の検証
+
+- 素材単体は `python3 -B tools/cave.py regression <素材ID> --json`、コミット間は `python3 -B tools/cave.py regression --base HEAD~1 --head HEAD --json`。[選定理由と要確認項目](../../../docs/wiki/アセット管理.md#素材交換後の回帰テスト) を読み、動的参照・候補ゼロは範囲を広げる。結果 XML を `--results` で照合し、候補を実行済みに数えない。
+- 性能は [T5 の比較条件](../playtest/references/test-types/t5-performance.md) を揃え、Editor を閉じて `bash scripts/run-unity-performance.sh All`。集計と元の標本を残す。初回ロードや区画往復は操作順、初回と再訪、Player と Editor を分けて計測する。
 
 1. [操作手順](../../rules/unity-hooks.md) から対象を確定する。機能指定時は `python3 tools/feature-db.py get "機能名"`、designs/call-paths.json、実在するフィクスチャを照合する。設計とシーンの再現には [playtest](../playtest/SKILL.md) を使う。
 2. Linux で Editor が閉じていれば `bash scripts/setup-codex-unity.sh --check`。純粋な計算は `bash scripts/run-unity-tests.sh EditMode`、入力・衝突・遷移は PlayMode、全件はフィルターを解除して All を使う。部分実行の例は `UNITY_TEST_FILTER=PlayerCharacterInput3DPlayTests bash scripts/run-unity-tests.sh PlayMode`。その他の環境は公式の unity-cli に従う。

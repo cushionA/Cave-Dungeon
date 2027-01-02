@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-skill-usage.py — Claude Code skill 使用頻度集計ツール (Wave 3 Phase 5 P5-T2)
+skill-usage.py — スキル名に言及した Git コミットの集計
 
 直近 N 日の git log から skill 名（`/skill-name` 形式）の出現回数を集計し、
-各 skill の最終更新日と合わせて判定する。
+各 skill の最終更新日と合わせて棚卸しの参考にする。実行履歴は読まない。
 
 出力: docs/reports/analysis/YYYY-MM-DD_skill-usage.md
 
@@ -40,7 +40,7 @@ def list_skills(skills_dir: Path) -> list[str]:
         if not child.is_dir():
             continue
         # archive と private (_) は除外
-        if child.name.startswith(("_archive", "_two-layer", "_")):
+        if child.name.startswith("_"):
             continue
         if (child / "SKILL.md").is_file():
             skills.append(child.name)
@@ -193,11 +193,11 @@ def collect(repo_root: Path, since: str) -> list[dict]:
 def render_markdown(rows: list[dict], since: str) -> str:
     today = datetime.date.today().isoformat()
     lines = [
-        f"# Skill 使用頻度レポート — {today}",
+        f"# Git コミットでのスキル名の言及 — {today}",
         "",
-        f"**集計期間**: 直近 `{since}` の git log 範囲",
-        f"**対象**: `.claude/skills/` 配下の SKILL.md を持つ skill",
-        f"**判定基準**: `docs/SKILL_LIFECYCLE.md` § Step 2",
+        f"対象は `git log --since=\"{since}\"` に含まれるコミット。",
+        "`.claude/skills/` 直下で SKILL.md を持つものを調べる。",
+        "コミットでの言及と更新日は、呼び出し回数や効果を示さない。判定は棚卸しの目安。",
         "",
         "## 結果",
         "",
@@ -221,12 +221,8 @@ def render_markdown(rows: list[dict], since: str) -> str:
         if verdict in counts:
             lines.append(f"| {verdict} | {counts[verdict]} |")
     lines.append("")
-    lines.append("## 次のアクション (`docs/SKILL_LIFECYCLE.md` § Step 3 参照)")
-    lines.append("")
-    lines.append("- **active**: 維持")
-    lines.append("- **stale**: ユーザーと合議。直近で意識的に使った記憶があれば維持、無ければ archive 候補")
-    lines.append("- **candidate-archive**: archive 推奨 (`git mv .claude/skills/<name> .claude/skills/_archive/<name>`)")
-    lines.append("- **deprecated**: 削除推奨 (`git rm -rf .claude/skills/<name>`)")
+    lines.append("参照元・利用者の記録・同条件での検証結果を併せて確認する。")
+    lines.append("統合と保管の判断は `docs/SKILL_LIFECYCLE.md` を参照。")
     return "\n".join(lines) + "\n"
 
 
