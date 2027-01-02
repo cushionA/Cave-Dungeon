@@ -105,7 +105,7 @@ def routes(edges, change):
     return paths
 
 
-def select(index, changes, test_root):
+def select(index, changes, test_root, *, head_paths=None):
     root = index.root
     edges = dependencies(index)
     rows = files(root, "asset-manifest.json")
@@ -170,6 +170,16 @@ def select(index, changes, test_root):
         if not path.get("tests"):
             review.add(f"{key} テスト未登録")
         for test in path.get("tests", []):
+            # 削除前の経路でも実行するのは head のテスト。旧パスが別の型に再利用される場合がある。
+            guid = index.guid.get(test)
+            if head_paths is not None and guid:
+                destination = head_paths.get(guid)
+                if not destination:
+                    review.add(f"{test} の GUID が head にないため移動・削除を確認。広い回帰を維持")
+                    continue
+                if destination != test:
+                    review.add(f"{key} テスト移動 {test} → {destination}。head のクラスを使用")
+                    test = destination
             if test not in names:
                 names[test] = list(fixtures(test_root, test))
             if not names[test]:
@@ -194,16 +204,19 @@ def compare(root, base, head):
     changes = git(root, "diff", "--no-renames", "--name-only", "-z", old, new, "--", "Assets").split("\0")[:-1]
     with snapshot(root, old) as before, snapshot(root, new) as after:
         reports = []
-        for commit, directory in ((old, before), (new, after)):
+        for commit, directory in ((new, after), (old, before)):
             index = AssetIndex(directory, [m.relative_to(directory) for m in (directory / "Assets").rglob("*.meta")])
+            if directory == after:
+                head_paths = index.paths
             selected = [name for name in changes if (directory / name).is_file()]
-            data = select(index, selected, after)
+            data = select(index, selected, after, head_paths=head_paths)
+            del index  # 大きな参照グラフは同時に保持しない。
             data.update(commit=commit, source="git archive", testCommit=new)
             for name in set(changes) - set(selected):
                 if not (before / name).is_file() and not (after / name).is_file():
                     data["review"].append(f"{name} 通常ファイル外")
             reports.append(data)
-        return reports
+        return reports[::-1]  # 表示順は base → head。
 
 
 def results(reports, xml_files):
