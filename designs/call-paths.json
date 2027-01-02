@@ -32306,12 +32306,12 @@
       ],
       "notes": "押した時点の標的を解放時にも確認する。集団戦で同じ集中攻撃を受けた味方同士だけが予約を共有し、解除後の自律攻撃は残った予約を待つ。通常敵と南門の核で検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bd579090121d7741aceb34c594420de67a47623739fca83d63ff11e73425cb66",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2763b276ec0758ec7df23e88b1b12b31ef1798e8d28edf0ba937779f0368a7f9",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "aa5b1cb7374ba7035a17cff0b12c4ed0ad0f0bf2eac1e12cef33b1473736ac53",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "8fd70fb948dd65d272314d216efa6acbb48a41046b2cbd275fe67a9c1c8dfa8c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs": "69c3f26fb9a5a775979214a35596348f901040a33c3636cd9193b1e9006206eb",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "a37c00e05f3c2470d0b9f07fe52f5fb3740c8734031fd7fa77d8b70b5bdab0b3",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "b6484a0d6430e2f78c1f62449a4d57bc87e74b7bd3f1bc66e272be0451607e4e",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "040ed897fe103a296a0324330528204fdbe506253c6b91a26be51be40c88e51d",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs": "ffb3781c31497f6c301cc62ff1596838680e19662b09f1599411b79113c5a031",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "272f146df122bc643cd90f312bf8676cf9baa20ca11f7d08b97bc62e3a555785",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "edf2449c8a15a4b57bf65c45da148c9835ff4c4c1c3e2e89eeab9540b0a710bd"
       }
