@@ -27,7 +27,11 @@
             <ui:VisualElement name="prep-loadout-sections" class="prep-sections" />
             <ui:VisualElement class="prep-columns">
                 <ui:ScrollView name="prep-loadout-body" class="prep-loadout-body" />
-                <ui:Label name="prep-comparison" class="prep-comparison" picking-mode="Ignore" />
+                <ui:ScrollView name="prep-preview" class="prep-comparison">
+                    <ui:VisualElement name="prep-preview-header" class="gear-heading" picking-mode="Ignore" />
+                    <ui:Label name="prep-comparison" picking-mode="Ignore" />
+                    <ui:VisualElement name="prep-preview-detail" picking-mode="Ignore" />
+                </ui:ScrollView>
             </ui:VisualElement>
             <ui:Label name="loadout-status" class="prep-status" picking-mode="Ignore" />
         </ui:VisualElement>

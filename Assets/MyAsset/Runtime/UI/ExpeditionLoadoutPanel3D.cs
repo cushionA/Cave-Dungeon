@@ -298,13 +298,13 @@ namespace Game.Runtime
             }
         }
 
-        private void Select(Section section)
+        private void Select(Section section, string focusName = null)
         {
             if (!CanEdit() || _page != PreparationPage.Loadout || !IsSectionAvailable(section)) { return; }
             if (section == Section.Belt && _section != section) { _beforeBelt = _section; }
             _section = section;
             ShowStatus(string.Empty);
-            RenderPage();
+            RenderPage(focusName);
         }
 
         private bool IsSectionAvailable(Section section) => section switch
@@ -321,22 +321,12 @@ namespace Game.Runtime
             for (int i = 0; i < _tabs.Length; i++) { MarkSelected(_tabs[i], (int)_section == i); }
             if (_belt != null) { _belt.DetachEditor(); }
             _body.Clear();
-            _comparison.style.display = DisplayStyle.None;
-            if (_section is Section.Weapons or Section.Cores or Section.Shields)
+            _preview.style.display = DisplayStyle.None;
+            _previewHeader.Clear();
+            _previewDetail.Clear();
+            if (_section is Section.Weapons or Section.Cores or Section.Shields or Section.Cooperation)
             {
-                var technique = new Label(ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor)))
-                {
-                    name = "loadout-active-technique", pickingMode = PickingMode.Ignore,
-                };
-                technique.style.whiteSpace = WhiteSpace.Normal;
-                _body.Add(technique);
-                GuardStats stats = GameManager.Data.GetCombatValues(_knight.Actor.Hash).guardStats;
-                Label guard = new Label(ExpeditionEquipmentDescription.DescribeActiveGuard(loadout, stats))
-                {
-                    name = "loadout-active-guard", pickingMode = PickingMode.Ignore,
-                };
-                guard.style.whiteSpace = WhiteSpace.Normal;
-                _body.Add(guard);
+                RenderEquipmentSlots();
             }
             switch (_section)
             {
@@ -351,7 +341,7 @@ namespace Game.Runtime
                     Button clearButton = NewButton(clear, "コアを外す",
                         () => Change(clear, () => loadout.TryEquipCore(PlayerCombatLoadoutSelection.k_EmptyItem)));
                     clearButton.SetEnabled(loadout.CurrentCoreId >= 0);
-                    _body.Add(clearButton);
+                    AddActions(clearButton);
                     AddChoices("core", ItemCategory.Core, loadout.Cores, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCore, loadout.CurrentCoreId, loadout.TryEquipCore);
                     break;
@@ -370,6 +360,22 @@ namespace Game.Runtime
                 case Section.FieldOrders:
                     RenderFieldOrders();
                     break;
+            }
+
+            if (_section is Section.Weapons or Section.Cores or Section.Shields)
+            {
+                var technique = new Label(ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor)))
+                {
+                    name = "loadout-active-technique", pickingMode = PickingMode.Ignore,
+                };
+                technique.AddToClassList("gear-technique");
+                _body.Add(technique);
+                GuardStats stats = GameManager.Data.GetCombatValues(_knight.Actor.Hash).guardStats;
+                Label guard = new Label(ExpeditionEquipmentDescription.DescribeActiveGuard(loadout, stats))
+                {
+                    name = "loadout-active-guard", pickingMode = PickingMode.Ignore,
+                };
+                _body.Add(guard);
             }
 
             if (focusName != null)
@@ -436,29 +442,66 @@ namespace Game.Runtime
             }
         }
 
-        private void RenderWeapons()
+        private void RenderEquipmentSlots()
         {
+            var slots = new VisualElement { name = "loadout-slots" };
+            slots.AddToClassList("gear-grid");
+            _body.Add(slots);
             for (int i = 0; i < loadout.WeaponSlotCount; i++)
             {
-                int slot = i;
-                string name = $"loadout-weapon-slot-{slot}";
-                string active = slot == loadout.ActiveWeaponSlot ? "（使用中）" : string.Empty;
-                Button button = NewButton(name, $"枠 {slot + 1}　{WeaponName(loadout.GetWeaponId(slot))}{active}",
-                    () => Change(name, () => { _weaponEditingSlot = slot; return true; }));
-                MarkSelected(button, slot == _weaponEditingSlot);
-                _body.Add(button);
+                int id = loadout.GetWeaponId(i);
+                string active = i == loadout.ActiveWeaponSlot ? "（使用中）" : string.Empty;
+                AddSlot(Section.Weapons, $"weapon-slot-{i}", $"武器 {i + 1}{active}", ItemCategory.Weapon, id, WeaponName(id), i);
             }
+            AddSlot(Section.Shields, "shield-slot", "盾", ItemCategory.Shield, loadout.CurrentShieldId,
+                loadout.FindShield(loadout.CurrentShieldId)?.DisplayName);
+            AddSlot(Section.Cores, "core-slot", "コア", ItemCategory.Core, loadout.CurrentCoreId,
+                loadout.FindCore(loadout.CurrentCoreId)?.DisplayName);
+            AddSlot(Section.Cooperation, "cooperation-slot", "連携", ItemCategory.CompanionMagic, loadout.CurrentCooperationId,
+                loadout.FindCooperation(loadout.CurrentCooperationId)?.DisplayName);
 
+            void AddSlot(Section section, string key, string label, ItemCategory category, int id, string title, int slot = -1)
+            {
+                if (!IsSectionAvailable(section)) { return; }
+                string name = "loadout-" + key;
+                Button button = NewButton(name, label, () =>
+                {
+                    if (!CanEdit() || _page != PreparationPage.Loadout || !IsSectionAvailable(section)) { return; }
+                    if (slot >= 0) { _weaponEditingSlot = slot; }
+                    Select(section, name);
+                });
+                button.AddToClassList("gear-slot");
+                string caption = id < 0 ? "空き" : title ?? "不明";
+                button.tooltip = $"{label}　{caption}";
+                button.Add(ExpeditionItemDisplay.Artwork(itemPresentation, category, id, id < 0 ? "＋" : null));
+                button.Add(new Label(caption) { pickingMode = PickingMode.Ignore });
+                MarkSelected(button, _section == section && (slot < 0 || slot == _weaponEditingSlot));
+                slots.Add(button);
+            }
+        }
+
+        private void AddActions(params Button[] actions)
+        {
+            var bar = new VisualElement();
+            bar.AddToClassList("gear-heading");
+            string section = _section == Section.Weapons ? $"武器 {_weaponEditingSlot + 1}" : s_Sections[(int)_section].title;
+            var heading = new Label($"交換候補　／　{section}") { pickingMode = PickingMode.Ignore };
+            bar.Add(heading);
+            foreach (Button action in actions) { bar.Add(action); }
+            _body.Add(bar);
+        }
+
+        private void RenderWeapons()
+        {
             int editedSlot = _weaponEditingSlot;
             int itemId = loadout.GetWeaponId(editedSlot);
             const string use = "loadout-weapon-activate";
             Button activate = NewButton(use, "この枠の武器を使う", () => Change(use, () => loadout.TrySelectWeaponSlot(editedSlot)));
             activate.SetEnabled(editedSlot != loadout.ActiveWeaponSlot && loadout.OwnsWeapon(itemId));
-            _body.Add(activate);
             const string clear = "loadout-weapon-clear";
             Button clearButton = NewButton(clear, "この枠を空にする", () => Change(clear, () => loadout.TryClearWeaponSlot(editedSlot)));
             clearButton.SetEnabled(itemId >= 0);
-            _body.Add(clearButton);
+            AddActions(activate, clearButton);
 
             AddChoices("weapon", ItemCategory.Weapon, loadout.Weapons, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsWeapon, itemId, id => loadout.TryAssignWeapon(editedSlot, id));
@@ -477,6 +520,7 @@ namespace Game.Runtime
         private void RenderCooperation()
         {
             int equipped = loadout.CurrentCooperationId;
+            AddActions();
             if (!loadout.OwnsCooperation(equipped))
             {
                 _body.Add(new Label("連携が未装備です") { name = "loadout-cooperation-empty", pickingMode = PickingMode.Ignore });
@@ -569,7 +613,7 @@ namespace Game.Runtime
             Button clearButton = NewButton(clear, "盾を外す",
                 () => Change(clear, () => loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem)));
             clearButton.SetEnabled(equipped >= 0);
-            _body.Add(clearButton);
+            AddActions(clearButton);
             AddChoices("shield", ItemCategory.Shield, loadout.Shields, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsShield, equipped, loadout.TryEquipShield);
         }
@@ -577,7 +621,9 @@ namespace Game.Runtime
         private void AddChoices<T>(string group, ItemCategory category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,
             Func<int, bool> owns, int equipped, Func<int, bool> change) where T : class
         {
-            bool hasChoices = false;
+            var choices = new VisualElement { name = "loadout-choices" };
+            choices.AddToClassList("gear-grid");
+            _body.Add(choices);
             foreach (T option in options)
             {
                 if (option == null) { continue; }
@@ -588,13 +634,14 @@ namespace Game.Runtime
                 string title = displayName(option);
                 Button button = NewButton(name, title, () => Change(name, () => selected || change(id)));
                 MarkSelected(button, selected);
-                BindComparison(button, category, id, equipped, title, selected || !hasChoices);
-                _body.Add(button);
-                _body.Add(new ExpeditionItemDisplay(itemPresentation, category, id, title,
-                    ExpeditionEquipmentDescription.Describe(option, loadout)));
-                hasChoices = true;
+                button.AddToClassList("gear-choice");
+                button.tooltip = title;
+                button.Add(ExpeditionItemDisplay.Artwork(itemPresentation, category, id));
+                BindComparison(button, category, id, equipped, title, ExpeditionEquipmentDescription.Describe(option, loadout),
+                    selected || choices.childCount == 0);
+                choices.Add(button);
             }
-            if (!hasChoices) { _body.Add(new Label("所持している品がありません") { pickingMode = PickingMode.Ignore }); }
+            if (choices.childCount == 0) { _body.Add(new Label("所持している品がありません") { pickingMode = PickingMode.Ignore }); }
         }
 
         private void RenderGrowth()

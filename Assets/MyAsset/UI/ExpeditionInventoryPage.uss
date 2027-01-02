@@ -39,28 +39,77 @@
     flex-shrink: 0;
 }
 
+/* 幅はテンプレート側、間隔はその内側。最終行と絞り込み時も列幅を保つ。 */
+.inventory-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+.inventory-cell {
+    width: 20%;
+    flex-shrink: 0;
+    padding: 0 8px 8px 0;
+}
 .expedition-inventory-row {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 6px 12px;
-    margin-bottom: 4px;
+    align-items: center;
+    height: 172px;
+    padding: 8px 2px 4px;
     flex-shrink: 0;
 }
-
-.expedition-inventory-heading {
-    flex-direction: row;
-    align-items: center;
+.expedition-inventory-row .item-art { margin: 4px 0; }
+.expedition-inventory-name, .expedition-inventory-assignment, #inventory-shard-progress {
+    position: absolute;
+    bottom: 5px;
+    left: 1px;
+    right: 1px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
 }
-
 .expedition-inventory-name {
-    flex-grow: 1;
-    flex-shrink: 1;
-    white-space: normal;
+    bottom: 32px;
+    font-size: var(--expedition-small);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     -unity-font-style: bold;
 }
-
 .expedition-inventory-assignment {
-    margin-right: 10px;
+    color: var(--expedition-selection-color);
+    font-size: 16px;
+}
+#inventory-count {
+    position: absolute;
+    right: 4px;
+    top: 70px;
+    padding: 0 5px;
+    font-size: 16px;
+    background-color: var(--expedition-inset);
+    color: var(--expedition-text-color);
+}
+.expedition-inventory-favorite {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    background-image: none;
+    background-color: var(--expedition-inset);
+    color: var(--expedition-selection-color);
+    border-color: var(--expedition-edge-color);
+}
+.expedition-inventory-favorite:focus, .expedition-inventory-favorite:hover {
+    border-color: var(--expedition-focus-color);
+    background-color: var(--expedition-hover-color);
+}
+.expedition-inventory-row.inventory-selected {
+    border-bottom-width: 4px;
+    border-bottom-color: var(--expedition-selection-color);
+    background-color: var(--expedition-selected-color);
 }
 
 .expedition-inventory-page .expedition-item-display {
@@ -79,19 +128,6 @@
 #inventory-details .expedition-item-display { flex-direction: column; align-items: flex-start; margin-top: 20px; }
 #inventory-details .expedition-item-icon { width: 96px; height: 96px; margin-bottom: 14px; }
 #inventory-detail-close { min-height: 48px; margin-top: 28px; }
-#inventory-content .expedition-inventory-row { flex-direction: row; align-items: center; min-height: 58px; }
-.expedition-inventory-heading { flex-grow: 1; flex-shrink: 1; }
-.expedition-inventory-favorite {
-    width: 46px;
-    height: 42px;
-    font-size: 24px;
-    margin-left: 12px;
-    background-image: none;
-    background-color: var(--expedition-inset);
-    color: var(--expedition-selection-color);
-}
-.expedition-inventory-row.inventory-selected { border-left-width: 6px; border-left-color: var(--expedition-selection-color); }
-.expedition-inventory-assignment { color: var(--expedition-selection-color); font-size: var(--expedition-small); }
 .expedition-inventory-toolbar { font-size: var(--expedition-small); margin: 6px 0; }
 .expedition-inventory-toolbar .unity-base-field__label { min-width: 64px; margin-left: 16px; }
 .expedition-inventory-toolbar .unity-base-field__input {
@@ -102,4 +138,11 @@
 }
 .expedition-inventory-toolbar .unity-base-popup-field__text { color: var(--expedition-text-color); }
 
-#inventory-shard-progress { font-size: var(--expedition-small); white-space: normal; color: var(--expedition-selection-color); max-width: 54%; }
+#inventory-shard-progress {
+    font-size: 16px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--expedition-selection-color);
+}

@@ -35,6 +35,7 @@ namespace Game.Runtime
             internal Label Count;
             internal Label Assignment;
             internal Label ShardProgress;
+            internal string ShardDetail;
             internal int ShardLevel;
             internal bool IsConsumable;
             internal Stock Value;
@@ -88,6 +89,7 @@ namespace Game.Runtime
             _page.AddToClassList("expedition-inventory-page-host");
             _empty = _page.Q<Label>("inventory-empty");
             _list = _page.Q<ScrollView>("prep-items-list");
+            _list.contentContainer.AddToClassList("inventory-grid");
             ExpeditionItemDisplay.BindModeButton(_page.Q<Button>("item-display-mode"));
             _details = _page.Q("inventory-details");
             _back = _page.Q<Button>("inventory-detail-close");
@@ -189,7 +191,10 @@ namespace Game.Runtime
                     hasChanges = true;
                     row.ShardLevel = growth.Level;
                     string next = growth.PendingLevel > growth.Level ? $"　{ExpeditionItemDisplay.Forgiveness(growth)}" : "";
-                    row.ShardProgress.text = $"加護 Lv.{growth.Level}　{ExpeditionItemDisplay.ShardProgress(growth)}{next}";
+                    string progress = ExpeditionItemDisplay.ShardProgress(growth);
+                    row.ShardDetail = $"加護 Lv.{growth.Level}　{progress}{next}";
+                    row.ShardProgress.text = growth.NextRequiredDefeats == 0 ? "加護最大"
+                        : next.Length == 0 ? progress : ExpeditionItemDisplay.Forgiveness(growth);
                 }
             }
             if (hasChanges) { ApplyOrdering(); }
@@ -254,8 +259,8 @@ namespace Game.Runtime
                 + (row.Value.Assigned ? row.Assignment.text : string.Empty)));
             if (row.ShardProgress != null)
             {
-                _details.Add(new Label(row.ShardProgress.text));
-                _details.Add(new Label(ExpeditionItemDisplay.k_ShardDescription));
+                _details.Add(new Label(row.ShardDetail));
+                _details.Add(new Label(ExpeditionItemDisplay.k_ShardDescription) { name = "item-display-flavor" });
             }
             else { AddDescription(row); }
             if (_reading)
@@ -390,8 +395,11 @@ namespace Game.Runtime
             if (string.IsNullOrWhiteSpace(name)) { name = $"{ExpeditionItemDisplay.CategoryName(category)} #{id}"; }
 
             TemplateContainer instance = _rowTemplate.Instantiate();
+            instance.AddToClassList("inventory-cell");
             VisualElement row = instance.Q("inventory-row");
             row.name = shards ? "inventory-blessing-shards" : $"inventory-{category}-{id}";
+            row.tooltip = name;
+            row.Insert(0, ExpeditionItemDisplay.Artwork(_catalog, category, id, shards ? "◆" : null));
             row.Q<Label>("inventory-name").text = name;
             Label assignment = row.Q<Label>("inventory-assignment");
             assignment.text = category == ItemCategory.Consumable ? "ベルト登録中" : "装備中";

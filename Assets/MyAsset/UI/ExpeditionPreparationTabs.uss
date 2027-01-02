@@ -103,6 +103,10 @@
 }
 .prep-comparison {
     width: 36%;
+    flex-shrink: 0;
+}
+#prep-comparison {
+    white-space: normal;
     color: var(--expedition-selection-color);
     font-size: 24px;
     -unity-text-align: upper-left;
@@ -139,3 +143,100 @@
 .prep-kicker { color: var(--expedition-muted); font-size: var(--expedition-small); margin-bottom: 16px; }
 
 #status-text Label:focus { border-left-width: 5px; border-left-color: var(--expedition-focus-color); background-color: var(--expedition-inset); }
+
+/* 装備枠の順序と交換候補の列を揃える。ラベルと絵を含めて一つの決定先。 */
+.gear-grid, .prep-belt .belt-stock {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+.gear-grid Button.expedition-menu-button {
+    width: 18.8%;
+    flex-shrink: 0;
+    margin: 0 1.2% 10px 0;
+    padding: 8px 3px;
+    align-items: center;
+    font-size: var(--expedition-small);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.gear-grid Button.gear-slot {
+    height: 188px;
+    justify-content: flex-end;
+    -unity-text-align: upper-center;
+}
+.gear-grid .gear-slot > Label {
+    max-width: 100%;
+    margin: 7px 0 0;
+    color: var(--expedition-text-color);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.gear-grid .gear-slot .item-art { width: 88px; height: 88px; }
+.gear-grid Button.gear-choice {
+    height: 146px;
+    justify-content: flex-start;
+    padding-top: 14px;
+    -unity-text-align: lower-center;
+}
+.gear-heading {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--expedition-edge-color);
+    padding-bottom: 12px;
+    margin: 12px 0 18px;
+}
+.gear-heading > Label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    color: var(--expedition-selection-color);
+    font-size: var(--expedition-body);
+    margin: 0;
+    white-space: normal;
+}
+.gear-heading Button.expedition-menu-button { font-size: var(--expedition-small); }
+.prep-loadout-body .gear-technique {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top-width: 1px;
+    border-top-color: var(--expedition-edge-color);
+}
+#prep-preview-header { margin-top: 0; padding-bottom: 20px; }
+#prep-preview-header .item-art { width: 112px; height: 112px; margin-right: 22px; }
+#prep-preview-header .prep-heading { font-size: var(--expedition-title); }
+#prep-preview-detail .gear-stat {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--expedition-button-color);
+    color: var(--expedition-muted);
+}
+#prep-preview-detail .gear-stat > Label { margin: 0; padding: 0; }
+#prep-preview-detail .gear-stat-changed { color: var(--expedition-focus-color); -unity-font-style: bold; }
+#prep-preview-detail .expedition-item-display {
+    margin-top: 18px;
+    border-top-width: 1px;
+    border-top-color: var(--expedition-edge-color);
+    padding: 16px 0 0;
+}
+#prep-preview-detail { margin-top: 12px; font-size: 20px; }
+.prep-belt .belt-slots Button, .prep-belt .belt-cell Button {
+    height: 160px;
+    padding: 14px 6px 8px;
+    justify-content: flex-start;
+    font-size: var(--expedition-small);
+    -unity-text-align: lower-center;
+}
+.prep-belt .belt-slots Button {
+    width: 216px;
+    margin: 0 16px 0 0;
+}
+.prep-belt .belt-cell { width: 216px; margin-right: 16px; }
+.prep-belt .belt-cell Label { margin-top: 8px; }

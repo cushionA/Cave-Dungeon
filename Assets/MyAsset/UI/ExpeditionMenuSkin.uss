@@ -130,4 +130,17 @@
     flex-wrap: wrap;
     margin-bottom: var(--expedition-space);
 }
-.prep-belt .belt-slots Button { flex-grow: 1; min-height: 64px; }
+#consumable-belt .item-art { display: none; }
+.item-art {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    align-self: center;
+}
+.item-art.item-symbol {
+    color: var(--expedition-selection-color);
+    background-color: var(--expedition-inset);
+    font-size: 21px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

@@ -24,7 +24,7 @@ namespace Game.Runtime
             ? $"許しを得る → Lv.{growth.PendingLevel}" : "許しを得る";
 
         public ExpeditionItemDisplay(ExpeditionItemPresentationCatalog3D catalog, ItemCategory category,
-            int itemId, string displayName, string details)
+            int itemId, string displayName, string details, bool showArtwork = true)
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("expedition-item-display");
@@ -36,11 +36,11 @@ namespace Game.Runtime
             fallback.AddToClassList("expedition-item-fallback");
             Add(fallback);
             Add(Caption("item-display-flavor"));
-            Bind(this, catalog, category, itemId, displayName, details);
+            Bind(this, catalog, category, itemId, displayName, details, showArtwork);
         }
 
         internal static void Bind(VisualElement card, ExpeditionItemPresentationCatalog3D catalog, ItemCategory category,
-            int itemId, string displayName, string details)
+            int itemId, string displayName, string details, bool showArtwork = true)
         {
             ExpeditionItemPresentationCatalog3D.Entry entry = null;
             if (catalog != null) { catalog.TryGet(category, itemId, out entry); }
@@ -63,10 +63,29 @@ namespace Game.Runtime
             {
                 bool showFlavor = mode == ExpeditionItemDisplayMode.IconAndFlavor;
                 numbers.style.display = showFlavor ? DisplayStyle.None : DisplayStyle.Flex;
-                icon.style.display = showFlavor && icon.sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
-                fallback.style.display = showFlavor && icon.sprite == null ? DisplayStyle.Flex : DisplayStyle.None;
+                icon.style.display = showFlavor && showArtwork && icon.sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
+                fallback.style.display = showFlavor && showArtwork && icon.sprite == null ? DisplayStyle.Flex : DisplayStyle.None;
                 flavor.style.display = showFlavor ? DisplayStyle.Flex : DisplayStyle.None;
             });
+        }
+
+        // 一覧と装備枠の絵は、詳細欄の表示設定を切り替えても残す。
+        internal static VisualElement Artwork(ExpeditionItemPresentationCatalog3D catalog, ItemCategory category,
+            int id, string fallback = null)
+        {
+            VisualElement art;
+            if (catalog != null && catalog.TryGet(category, id, out var entry) && entry.Icon != null)
+            {
+                art = new Image { sprite = entry.Icon, scaleMode = ScaleMode.ScaleToFit };
+            }
+            else
+            {
+                art = new Label(fallback ?? CategoryName(category));
+                art.AddToClassList("item-symbol");
+            }
+            art.pickingMode = PickingMode.Ignore;
+            art.AddToClassList("item-art");
+            return art;
         }
 
         internal static void BindModeButton(Button button)

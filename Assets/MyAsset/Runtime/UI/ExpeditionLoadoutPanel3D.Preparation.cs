@@ -114,7 +114,10 @@ namespace Game.Runtime
             _mapButton = _overlay.Q<Button>("pause-map");
             _mapButton.clicked += OpenMap;
             _mapButton.style.display = _belt != null && _belt.WorldMap != null ? DisplayStyle.Flex : DisplayStyle.None;
-            _comparison = _overlay.Q<Label>("prep-comparison");
+            _preview = _overlay.Q<ScrollView>("prep-preview");
+            _previewHeader = _preview.Q("prep-preview-header");
+            _previewDetail = _preview.Q("prep-preview-detail");
+            _comparison = _preview.Q<Label>("prep-comparison");
             _hint = _overlay.Q<Label>("prep-hint");
             _overlay.RegisterCallback<PointerUpEvent>(_ =>
             {
@@ -245,6 +248,9 @@ namespace Game.Runtime
         }
 
         private Button _mapButton;
+        private ScrollView _preview;
+        private VisualElement _previewHeader;
+        private VisualElement _previewDetail;
         private Label _comparison;
         private Label _hint;
         private bool _inMap;
@@ -280,6 +286,8 @@ namespace Game.Runtime
             _inTactics = false;
             _sounds = null;
             _mapButton = null;
+            _preview = null;
+            _previewHeader = _previewDetail = null;
             _comparison = _hint = null;
             ClearStatus();
         }
