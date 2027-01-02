@@ -1,6 +1,6 @@
 ---
 name: level-design
-description: 3Dダンジョンのマップ作成やレベルデザインで、ミニマップなしで辿れる動線、部屋ごとの個性・攻略目的・高低差・仕掛け・遭遇や集団戦の敵配置を設計し、隣の区画や既存シーンと比較するときに使う。
+description: 3Dダンジョンのマップ作成やレベルデザインで、ミニマップなしの動線、部屋の個性・攻略目的・高低差・仕掛け・遭遇や集団戦の敵配置を設計し、攻略経路ごとの成長・解放を前後の区画と照合するときに使う。
 argument-hint: "区画名またはシーンと、探索・遭遇で検討したいこと"
 ---
 
@@ -10,7 +10,7 @@ argument-hint: "区画名またはシーンと、探索・遭遇で検討した�
 
 ## 新しいマップを描く
 
-1. 前後の区画、到達時の仲間や使える移動、ここでプレイヤーに選んでほしい行動を決める。例は「荷揚げ場で敵に見つかる近道と、仲間を連れて回り込む岸沿いの道を選ぶ」。未確定の条件は仮定として図に添える。
+1. 前後の区画、到達時の仲間や使える移動、ここでプレイヤーに選んでほしい行動を決める。[経路ごとの成長と解放](references/progression.md)を区画表か旅程図に追記する。前の区画で確実に得たものと任意の持ち込みを分け、未確定の条件は仮定と書く。
 2. [隣の部屋との遊び分け](references/room-identity.md)を先に一文で決める。入口、最初に見える目印、分岐、合流、出口を線で結ぶ。戦闘、報酬、休息と撤退先を置き、初見と再訪で別の線を引く。分岐点に立ったとき、どの情報から危険や報酬を予測できるかを書く。
 3. 近い既存区画から床や通路の寸法を測り、仮の平面図に縮尺を入れる。高低差がある場所は断面と上下の接続も描く。計画値と実測値を区別し、守る手配置、変更箇所、案を退ける条件を図に添える。
 4. 人が選んだ案をブロックアウトに移すときは、下の手順で保存先と変更範囲を確認する。装飾の前に仮の目印を置き、騎士と同行者で往復する。
@@ -31,6 +31,7 @@ argument-hint: "区画名またはシーンと、探索・遭遇で検討した�
 
 - [企画](../../../designs/game-design.md)と[調整記録](../../../designs/stage-design-notes.md)で狙いを確かめる。`python3 -B tools/cave.py world 防衛橋` のように検索し、[区画・フラグ](../../../docs/wiki/区画とフラグ.md)、`layout <シーンのパス> --json`、保存済みシーンとPrefabから、入口、戻り先、報酬、仕掛け、イベントと成立条件を特定する。検索に出ない動的生成や上書きは Editor で確かめる。
 - 鍵や一方通行があるときは、図の分岐ごとに「現在地・持ち物・開放済みの扉」を書き、移動と取得で届く場所を追う。消費する鍵や再入手できない報酬は取得前後を分け、新規枠・途中再開・再訪で主経路、寄り道、帰路のどこが詰まるかを示す。扉越しの操作距離や別の入手先も調べる。
+- 必須能力を外して入手・確定場所までたどる。任意報酬を逃したまま次の遭遇を越せるか、戻って取るとどこで別の攻略を選べるかを確かめる。[暁鐘の3経路](references/progression.md#暁鐘遠征で番人の前まで追う)のように、同じ出口でも確定前後を分ける。
 - 宝箱とレバーは[既存の配置](../../../docs/wiki/配置検査.md)、[取得時の挙動](../../../designs/systems/InventorySystem.md#3dの床置きと宝箱)、[フラグ](../manage-flags/SKILL.md)を照合する。見た目だけ開いた場合、満杯・部分取得、操作後の再入場と別枠を試す。配置IDとフラグを区別し、[#649](https://github.com/cushionA/Cave-Dungeon/issues/649) の自動設定を前提にしない。
 - 新しい区画の登録は [ExpeditionWorldCatalog](../../../Assets/MyAsset/Core/Map/ExpeditionWorldCatalog.cs) の stageId、scenePath、area、転移ID、到達セーブ、minimapCorridors を使う。対象の worldCatalog の割当と、[先読み](../../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs)、[地図](../../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)、[転移](../../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)、[自動保存](../../../Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs) の既存配列をそれぞれ見る。配列が空のときだけ展開される欄がある。既存シーンの互換経路を消さない。
 - 暁鐘の道は [LongExpeditionRoute.ForEachRoad](../../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) と [生成側](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs) を照合する。区画数は対象データから読む。地図の矩形は床の高さや門の開閉を保証しない。
