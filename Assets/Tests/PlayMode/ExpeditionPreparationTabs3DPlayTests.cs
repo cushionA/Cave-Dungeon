@@ -14,6 +14,52 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator DawnMenu_IconsGroupEquipmentBySlotAndAlignInventoryByRow()
+        {
+            yield return LoadMock();
+            var panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+            panel.Open();
+            yield return null;
+            yield return null;
+
+            Button slot = root.Q<Button>("loadout-weapon-slot-0");
+            Button sword = root.Q<Button>("loadout-weapon-4201");
+            Image icon = sword.Q<Image>();
+            Assert.IsNotNull(icon?.sprite);
+            Assert.AreEqual(PickingMode.Ignore, icon.pickingMode);
+            Assert.AreEqual("＋", root.Q("loadout-weapon-slot-1").Q<Label>(className: "item-symbol").text);
+            Assert.AreSame(icon.sprite, slot.Q<Image>().sprite);
+            Assert.That(sword.worldBound.width, Is.InRange(sword.worldBound.height * 0.8f, sword.worldBound.height * 1.3f));
+            Button core = root.Q<Button>("loadout-core-slot");
+            Assert.Less(slot.worldBound.xMax, core.worldBound.xMin);
+            Assert.Less(root.Q<Button>("loadout-shield-slot").worldBound.xMax, core.worldBound.xMin);
+            Assert.Less(core.worldBound.xMax, root.Q<Button>("loadout-cooperation-slot").worldBound.xMin);
+            Assert.Less(slot.worldBound.yMax, sword.worldBound.yMin);
+            Submit(root, "loadout-core-slot");
+            Assert.IsNotNull(root.Q<Button>("loadout-core-clear"));
+
+            Submit(root, "prep-tab-items");
+            Submit(root, "inventory-tab-all");
+            yield return null;
+            yield return null;
+            VisualElement list = root.Q("prep-items-list");
+            Assert.AreSame(icon.sprite, list.Q("inventory-Weapon-4201").Q<Image>().sprite);
+            Assert.IsNotNull(list.Q("inventory-Weapon-4206").Q<Image>()?.sprite, "短剣の絵");
+            var items = list.Query(className: "expedition-inventory-row").ToList();
+            Assert.That(items.Count, Is.GreaterThan(2));
+            Assert.That(items[1].worldBound.y, Is.EqualTo(items[0].worldBound.y).Within(1f));
+            Assert.Greater(items[1].worldBound.xMin, items[0].worldBound.xMax);
+            // バッチ実行の縮小パネルでは実画面の 1 px がレイアウト上の約 3 px に相当する。
+            Assert.That(items[1].worldBound.width, Is.EqualTo(items[0].worldBound.width).Within(4f));
+            Assert.That(items[1].worldBound.height, Is.EqualTo(items[0].worldBound.height).Within(4f));
+            var weapon = list.Q("inventory-Weapon-4201");
+            Assert.Less(weapon.Q("inventory-assignment").worldBound.yMax, weapon.worldBound.yMax);
+            Assert.Less(weapon.Q("inventory-name").worldBound.yMax, weapon.Q("inventory-assignment").worldBound.yMin);
+            panel.Close();
+        }
+
+        [UnityTest]
         public IEnumerator DawnMenu_EscapeEditsBeltAndInspectsStockWithoutUsingIt()
         {
             using ModalTestInput routing = new();
@@ -37,6 +83,9 @@ namespace Game.Tests.PlayMode
                 Submit(root, "consumable-belt-slot-1");
                 Submit(root, "consumable-belt-item-4101");
                 Assert.AreEqual(4101, GameManager.ConsumableBelt.GetItemId(1));
+                Image potion = root.Q("consumable-belt-item-4101").Q<Image>();
+                Assert.IsNotNull(potion?.sprite);
+                Assert.AreSame(potion.sprite, root.Q("consumable-belt-slot-1").Q<Image>().sprite);
                 Submit(root, "prep-tab-items");
                 Submit(root, "inventory-tab-consumables");
                 VisualElement row = root.Q("inventory-Consumable-4101");
@@ -137,6 +186,8 @@ namespace Game.Tests.PlayMode
                 bow.Focus();
                 yield return null;
                 StringAssert.Contains("→", root.Q<Label>("prep-comparison").text);
+                Assert.IsNotNull(root.Q(className: "gear-stat-changed"));
+                Assert.AreSame(bow.Q<Image>().sprite, root.Q("prep-preview-header").Q<Image>().sprite);
                 yield return Click("loadout-weapon-4202");
                 PlayerCombatLoadout3D gear = input.GetComponent<PlayerCombatLoadout3D>();
                 Assert.AreEqual(4202, gear.CurrentWeaponId);
@@ -146,6 +197,7 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(DisplayStyle.Flex, weapon.Q("inventory-assignment").style.display.value);
                 yield return Click("inventory-tab-key");
                 VisualElement key = root.Q("inventory-KeyItem-" + keyId);
+                Assert.AreEqual("貴重品", key.Q<Label>(className: "item-symbol").text);
                 key.Focus();
                 yield return null;
                 Assert.AreSame(key, root.focusController.focusedElement);

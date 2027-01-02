@@ -29,6 +29,7 @@ namespace Game.Runtime
         {
             internal ConsumableDefinition Item;
             internal ExpeditionItemDisplay Display;
+            internal VisualElement Cell;
             internal Button Button;
             internal int Count = -1;
         }
@@ -285,7 +286,8 @@ namespace Game.Runtime
                     row.Button.text = mpCost > 0
                         ? $"{row.Item.DisplayName} ×{count}（MP {mpCost}）"
                         : $"{row.Item.DisplayName} ×{count}";
-                    row.Display.style.display = row.Button.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    row.Cell.style.display = row.Display.style.display = row.Button.style.display =
+                        count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
                 hasItems |= count > 0;
             }
@@ -309,6 +311,12 @@ namespace Game.Runtime
             int count = known ? item.Count : 0;
             if (row.ItemId != id || row.Count != count)
             {
+                if (row.ItemId != id)
+                {
+                    row.Button.Clear();
+                    row.Button.Add(ExpeditionItemDisplay.Artwork(itemPresentation, ItemCategory.Consumable, id,
+                        id < 0 ? "＋" : null));
+                }
                 row.ItemId = id;
                 row.Count = count;
                 string description = id < 0 ? "空き" : known ? item.Button.text : "不明なアイテム";
@@ -350,11 +358,15 @@ namespace Game.Runtime
                 if (item == null || item.ItemId < 0 || _items.ContainsKey(item.ItemId)) { continue; }
                 int id = item.ItemId;
                 Button button = ButtonFor($"consumable-belt-item-{id}", string.Empty, () => Assign(id));
-                _itemList.Add(button);
+                var cell = new VisualElement();
+                cell.AddToClassList("belt-cell");
+                button.Add(ExpeditionItemDisplay.Artwork(itemPresentation, ItemCategory.Consumable, id));
+                cell.Add(button);
                 ExpeditionItemDisplay display = new ExpeditionItemDisplay(itemPresentation, ItemCategory.Consumable,
                     id, item.DisplayName, ExpeditionItemDisplay.DescribeConsumable(item));
-                _itemList.Add(display);
-                _items.Add(id, new ItemRow { Item = item, Button = button, Display = display });
+                cell.Add(display);
+                _itemList.Add(cell);
+                _items.Add(id, new ItemRow { Item = item, Button = button, Display = display, Cell = cell });
             }
         }
 
@@ -412,6 +424,7 @@ namespace Game.Runtime
             _empty = new Label("所持している消耗品がありません") { pickingMode = PickingMode.Ignore };
             _editor.Add(_empty);
             _itemList = new ScrollView();
+            _itemList.contentContainer.AddToClassList("belt-stock");
             _itemList.style.maxHeight = 144f;
             _editor.Add(_itemList);
             _status = new Label { name = "consumable-belt-status", pickingMode = PickingMode.Ignore };

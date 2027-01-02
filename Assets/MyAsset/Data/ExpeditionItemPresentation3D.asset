@@ -37,12 +37,12 @@ MonoBehaviour:
     itemId: 4204
     displayName: "光波剣"
     flavorText: "刀身に魔力を通す剣。構えから弧月と満月を放ち、強攻撃を溜めると斬撃に月刃が加わる。"
-    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+    icon: {fileID: 21300020, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4205
     displayName: "炎の魔導書"
     flavorText: "頁をめくるたび、手元に炎が広がる。構えからは火球を放ち、溜めた強攻撃で爆炎を連ねる。"
-    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+    icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4202
     displayName: "坑道の弩"
@@ -53,6 +53,11 @@ MonoBehaviour:
     displayName: "坑道の重弩"
     flavorText: "太い矢が一体を貫き、その奥まで届く。両手で構えると腕力を生かせるが、重い台座が回避の足を鈍らせる。"
     icon: {fileID: 21300006, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
+    itemId: 4206
+    displayName: "短剣"
+    flavorText: "抜き身でも外套の陰に隠れる短い刃。狭い坑道でも、足を踏み出さずに振るえる。"
+    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 2
     itemId: 4211
     displayName: "探索のコア"
@@ -127,4 +132,4 @@ MonoBehaviour:
     itemId: 4245
     displayName: "連携火球"
     flavorText: "連携ボタンを押したまま狙い、離して着弾地点を決める。シスターの火球は壁や敵に触れると炸裂し、近くの火薬に引火する。"
-    icon: {fileID: 21300024, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+    icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}

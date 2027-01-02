@@ -1645,13 +1645,15 @@ namespace Game.Tests.PlayMode
                 Submit(preparation, "item-display-mode");
                 Assert.That(ExpeditionItemDisplaySettings.Mode, Is.EqualTo(ExpeditionItemDisplayMode.IconAndFlavor));
                 VisualElement shards = preparation.Q("inventory-blessing-shards");
-                Assert.AreEqual(DisplayStyle.Flex, shards.Q<Label>("item-display-flavor").style.display.value);
+                shards.Focus();
+                yield return null;
+                Assert.That(preparation.Q("inventory-details").Q<Label>("item-display-flavor").text, Does.Contain("祭壇"));
                 Assert.That(shards.Q<Label>("inventory-shard-progress").text, Does.Contain("許しを得る → Lv.2"));
                 Submit(preparation, "prep-tab-loadout");
                 yield return null;
-                sword = preparation.Q<Button>("loadout-weapon-4201").parent.Q("item-display-Weapon-4201");
+                sword = preparation.Q("prep-preview").Q("item-display-Weapon-4201");
                 Assert.That(sword.Q<Label>("item-display-flavor").style.display.value, Is.EqualTo(DisplayStyle.Flex));
-                Assert.IsNotNull(sword.Q<Image>("item-display-icon").sprite);
+                Assert.IsNotNull(preparation.Q("prep-preview-header").Q<Image>().sprite);
                 Submit(preparation, "loadout-close");
 
                 PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
