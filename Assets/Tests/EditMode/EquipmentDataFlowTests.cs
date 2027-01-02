@@ -43,7 +43,7 @@ namespace Game.Tests.EditMode
                     {
                         attack = new ElementalStatus { slash = 43 },
                         defense = new ElementalStatus { fire = 7 },
-                        guardStats = new GuardStats { guardStrength = 15f },
+                        guardStats = new GuardStats { guardStrength = 0.15f },
                     },
                 },
                 growth = new CharacterGrowth { level = 1 },

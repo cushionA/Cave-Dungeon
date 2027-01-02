@@ -12,16 +12,29 @@ namespace Game.Core
 
         public static ElementalStatus ScaleStats(in ElementalStatus stats, float multiplier)
         {
+            if (multiplier == 1f) { return stats; }
+            double units = ToUnits(multiplier);
             return new ElementalStatus
             {
-                slash = (int)(stats.slash * multiplier),
-                strike = (int)(stats.strike * multiplier),
-                pierce = (int)(stats.pierce * multiplier),
-                fire = (int)(stats.fire * multiplier),
-                thunder = (int)(stats.thunder * multiplier),
-                light = (int)(stats.light * multiplier),
-                dark = (int)(stats.dark * multiplier),
+                slash = ScaleByUnits(stats.slash, units),
+                strike = ScaleByUnits(stats.strike, units),
+                pierce = ScaleByUnits(stats.pierce, units),
+                fire = ScaleByUnits(stats.fire, units),
+                thunder = ScaleByUnits(stats.thunder, units),
+                light = ScaleByUnits(stats.light, units),
+                dark = ScaleByUnits(stats.dark, units),
             };
+        }
+
+        internal static int ScaleDamage(int damage, float multiplier)
+        {
+            return multiplier == 1f ? damage : System.Math.Max(0, ScaleByUnits(damage, ToUnits(multiplier)));
+        }
+
+        private static int ScaleByUnits(int value, double units)
+        {
+            if (value == 0) { return 0; }
+            return (int)System.Math.Clamp(value * units / k_UnitsPerPoint, int.MinValue, int.MaxValue);
         }
 
         /// <summary>
@@ -35,15 +48,18 @@ namespace Game.Core
                 return 0;
             }
 
-            int atk = attack;
-            int def = defense > 0 ? defense : 0;
-            double denominator = (double)atk + def;
-            if (denominator <= 0)
+            double motionUnits = ToUnits(motionValue);
+            double numerator = (double)attack * attack * motionUnits;
+            double denominator = ((double)attack + System.Math.Max(0, defense)) * k_UnitsPerPoint;
+            if (!(numerator > denominator)) { return k_MinDamage; }
+            if (numerator > int.MaxValue * denominator) { return int.MaxValue; }
+
+            // 巨大な強化で分子が double の整数精度を超えた場合だけ、切り捨て前の誤差を避ける。
+            if (numerator > (1L << 53))
             {
-                return k_MinDamage;
+                return (int)((decimal)attack * attack * (decimal)motionUnits / (decimal)denominator);
             }
-            int raw = (int)System.Math.Min(int.MaxValue, (double)atk * atk * motionValue / denominator);
-            return raw < k_MinDamage ? k_MinDamage : raw;
+            return (int)(numerator / denominator);
         }
 
         /// <summary>
@@ -55,15 +71,7 @@ namespace Game.Core
             float motionValue,
             in ElementalStatus defenseStats)
         {
-            int total = 0;
-            total += CalculateChannelDamage(attackStats.slash, motionValue, defenseStats.slash);
-            total += CalculateChannelDamage(attackStats.strike, motionValue, defenseStats.strike);
-            total += CalculateChannelDamage(attackStats.pierce, motionValue, defenseStats.pierce);
-            total += CalculateChannelDamage(attackStats.fire, motionValue, defenseStats.fire);
-            total += CalculateChannelDamage(attackStats.thunder, motionValue, defenseStats.thunder);
-            total += CalculateChannelDamage(attackStats.light, motionValue, defenseStats.light);
-            total += CalculateChannelDamage(attackStats.dark, motionValue, defenseStats.dark);
-            return total < k_MinDamage ? k_MinDamage : total;
+            return CalculateTotalDamageWithElementalCut(attackStats, motionValue, defenseStats, default, false);
         }
 
         /// <summary>
@@ -92,7 +100,7 @@ namespace Game.Core
             in GuardStats guardCuts,
             bool applyCuts)
         {
-            int total = 0;
+            long total = 0;
             total += ApplyChannelWithCut(attackStats.slash,   motionValue, defenseStats.slash,   applyCuts ? guardCuts.slashCut   : 0f);
             total += ApplyChannelWithCut(attackStats.strike,  motionValue, defenseStats.strike,  applyCuts ? guardCuts.strikeCut  : 0f);
             total += ApplyChannelWithCut(attackStats.pierce,  motionValue, defenseStats.pierce,  applyCuts ? guardCuts.pierceCut  : 0f);
@@ -100,7 +108,7 @@ namespace Game.Core
             total += ApplyChannelWithCut(attackStats.thunder, motionValue, defenseStats.thunder, applyCuts ? guardCuts.thunderCut : 0f);
             total += ApplyChannelWithCut(attackStats.light,   motionValue, defenseStats.light,   applyCuts ? guardCuts.lightCut   : 0f);
             total += ApplyChannelWithCut(attackStats.dark,    motionValue, defenseStats.dark,    applyCuts ? guardCuts.darkCut    : 0f);
-            return total < k_MinDamage ? k_MinDamage : total;
+            return (int)System.Math.Clamp(total, k_MinDamage, int.MaxValue);
         }
 
         /// <summary>

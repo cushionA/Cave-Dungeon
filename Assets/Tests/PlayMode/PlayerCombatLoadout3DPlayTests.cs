@@ -357,7 +357,7 @@ namespace Game.Tests.PlayMode
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
                 overridesGuard = true,
-                guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 15f },
+                guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 0.7f },
             });
             PlayerCombatLoadout3D.ShieldOption option = new();
             SetField(option, "itemId", shieldId);
@@ -385,7 +385,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryEquipShield(shieldId));
             (int hp, float stamina) shielded = GuardAndMeasure();
             Assert.That(shielded.hp, Is.EqualTo(unshielded.hp / 2));
-            Assert.That(shielded.stamina, Is.EqualTo(5f));
+            Assert.That(shielded.stamina, Is.EqualTo(6f));
 
             (int hp, float stamina) GuardAndMeasure()
             {
@@ -1057,12 +1057,12 @@ namespace Game.Tests.PlayMode
             SetField(sword, "_statModifiers", new EquipmentStatModifiers
             {
                 attackBonus = new ElementalStatus { slash = 20 }, overridesGuard = true,
-                guardStats = new GuardStats { guardStrength = 3, slashCut = 0.25f },
+                guardStats = new GuardStats { guardStrength = 0.3f, slashCut = 0.25f },
             });
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
                 attackBonus = new ElementalStatus { slash = 4 }, overridesGuard = true,
-                guardStats = new GuardStats { guardStrength = 9, slashCut = 0.75f },
+                guardStats = new GuardStats { guardStrength = 0.9f, slashCut = 0.75f },
             });
             PlayerCombatLoadout3D.ShieldOption left = new();
             SetField(left, "itemId", shieldId);
@@ -1174,7 +1174,7 @@ namespace Game.Tests.PlayMode
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
                 bonusHp = 30, bonusMp = 20, bonusStamina = 30f, overridesGuard = true,
-                guardStats = new GuardStats { guardStrength = 42f },
+                guardStats = new GuardStats { guardStrength = 0.42f },
             });
             PlayerCombatLoadout3D.ShieldOption left = new();
             SetField(left, "itemId", shieldId);
@@ -1210,7 +1210,7 @@ namespace Game.Tests.PlayMode
                 EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(owner.Hash);
                 isConsistent &= equipment.gripMode == GripMode.OneHanded && equipment.totalWeight == 11f
                     && equipment.activeFlags == AbilityFlag.GlideFloat
-                    && GameManager.Data.GetCombatStats(owner.Hash).guardStats.guardStrength == 42f
+                    && GameManager.Data.GetCombatStats(owner.Hash).guardStats.guardStrength == 0.42f
                     && ReferenceEquals(GameManager.Equipment.GetHolder(owner.Hash).Shield, shield)
                     && vitals.maxHp == 100 && vitals.currentHp == 100 && vitals.currentMp == 50f && vitals.currentStamina == 100f;
             }

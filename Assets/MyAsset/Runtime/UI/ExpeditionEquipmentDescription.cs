@@ -146,7 +146,7 @@ namespace Game.Runtime
             {
                 direction += $" {guard.horizontalGuardAngle3D:0.##}°";
             }
-            string detail = $"{direction}　受け値 {guard.guardStrength:0.##}　ガード時の軽減";
+            string detail = $"{direction}　受け値 {guard.guardStrength * 100f:0.##}%　ガード時の軽減";
             detail += guard.slashCut == guard.strikeCut && guard.slashCut == guard.pierceCut
                 ? $"　物理 {guard.slashCut * 100f:0.##}%"
                 : $"　斬 {guard.slashCut * 100f:0.##}%　打 {guard.strikeCut * 100f:0.##}%　突 {guard.pierceCut * 100f:0.##}%";

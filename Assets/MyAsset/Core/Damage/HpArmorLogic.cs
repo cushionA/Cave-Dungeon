@@ -52,7 +52,7 @@ namespace Game.Core
                 if (nowZero && !wasBrokenBefore)
                 {
                     armorBroken = true;
-                    actualDamage = (int)Math.Min(int.MaxValue, (double)MathF.Floor(rawDamage * k_ArmorBreakBonusMult));
+                    actualDamage = DamageCalculator.ScaleDamage(rawDamage, k_ArmorBreakBonusMult);
                 }
             }
 

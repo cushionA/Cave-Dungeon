@@ -28,7 +28,9 @@ namespace Game.Core
         [HorizontalGroup("MagicCuts", LabelWidth = 40)]
         [LabelText("闇"), Range(0f, 1f)] public float darkCut;
 
-        [MinValue(0)] public float guardStrength;
+        [LabelText("受け値"), Range(0f, 1f)]
+        [Tooltip("通常ガードのスタミナ消費、またはMPバリアの消費を軽減する割合。0.7で70%軽減。")]
+        public float guardStrength;
         [Tooltip("通常・ジャストガード成功時に、耐性適用後の状態異常の蓄積を軽減する。")]
         [Range(0f, 1f)] public float statusCut;
         [EnumToggleButtons] public GuardDirection guardDirection;

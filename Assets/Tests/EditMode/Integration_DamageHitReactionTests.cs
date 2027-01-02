@@ -124,7 +124,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 100f,
+                guardStrength: 1f,
                 guardDamage: 50f);
 
             HitReaction reaction = HitReactionLogic.Determine(
@@ -143,7 +143,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void GuardBreak_ThenHitReaction_ReturnsGuardBreak()
         {
-            // 新仕様: スタミナ不足でブレイク。削り=100-10=90、スタミナ5<90 → GuardBreak
+            // 新仕様: スタミナ不足でブレイク。削り=100×(1−0.1)=90、スタミナ5<90 → GuardBreak
             GuardResult guardResult = GuardJudgmentLogic.Judge(
                 isGuarding: true,
                 guardTimeSinceStart: 0.5f,
@@ -153,7 +153,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 5f,
-                guardStrength: 10f,
+                guardStrength: 0.1f,
                 guardDamage: 100f);
 
             HitReaction reaction = HitReactionLogic.Determine(
@@ -181,7 +181,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 30f,
+                guardStrength: 0.3f,
                 guardDamage: 50f);
 
             // ジャストガード回復
@@ -219,7 +219,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: false,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 100f,
+                guardStrength: 1f,
                 guardDamage: 50f);
 
             HitReaction reaction = HitReactionLogic.Determine(
@@ -247,7 +247,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: false,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 100f,
+                guardStrength: 1f,
                 guardDamage: 50f);
 
             HitReaction reaction = HitReactionLogic.Determine(
@@ -269,7 +269,7 @@ namespace Game.Tests.EditMode
         public void GuardAttackEffect_PreventsGuardBreak_ReturnsNone()
         {
             // 新仕様: スタミナ不足でもGuardAttack効果中はブレイクしない
-            // 削り=100-10=90、スタミナ5<90 だがGuardAttack → Guarded維持
+            // 削り=100×(1−0.1)=90、スタミナ5<90 だがGuardAttack → Guarded維持
             GuardResult guardResult = GuardJudgmentLogic.Judge(
                 isGuarding: true,
                 guardTimeSinceStart: 0.5f,
@@ -279,7 +279,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: true,
                 currentStamina: 5f,
-                guardStrength: 10f,
+                guardStrength: 0.1f,
                 guardDamage: 100f);
 
             HitReaction reaction = HitReactionLogic.Determine(
@@ -567,7 +567,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 100f,
+                guardStrength: 1f,
                 guardDamage: 50f);
 
             // DamageReceiverでの条件: NoGuard or GuardBreak 時のみボーナス適用

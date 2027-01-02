@@ -47,25 +47,32 @@ namespace Game.Core
             }
             _activeMask |= 1UL << (int)id;
             _activeCount++;
-            float increase = (float)Math.Pow(1f + modifier, stackCount);
             switch (id)
             {
                 case StatusEffectId.Slow:
                     _moveSpeedMultiplier *= (float)Math.Pow(1f - modifier, stackCount);
                     break;
                 case StatusEffectId.SpeedUp:
-                    _moveSpeedMultiplier *= increase;
+                    _moveSpeedMultiplier *= (float)Math.Pow(1f + modifier, stackCount);
                     break;
                 case StatusEffectId.AttackUp:
-                    _attackMultiplier *= increase;
+                    _attackMultiplier = StackMultiplier(_attackMultiplier, modifier, stackCount);
                     break;
                 case StatusEffectId.DefenseUp:
-                    _defenseMultiplier *= increase;
+                    _defenseMultiplier = StackMultiplier(_defenseMultiplier, modifier, stackCount);
                     break;
                 case StatusEffectId.Weakness:
-                    _damageTakenMultiplier *= increase;
+                    _damageTakenMultiplier = StackMultiplier(_damageTakenMultiplier, modifier, stackCount);
                     break;
             }
+        }
+
+        private static float StackMultiplier(float current, float modifier, int stackCount)
+        {
+            // 同じ付与元の重ねがけと別の付与元の乗算で、設定した割合を同じ精度で扱う。
+            const double unit = DamageCalculator.k_UnitsPerPoint;
+            double factor = 1d + DamageCalculator.ToUnits(modifier) / unit;
+            return (float)(DamageCalculator.ToUnits(current) / unit * Math.Pow(factor, stackCount));
         }
     }
 }

@@ -78,12 +78,12 @@ namespace Game.Tests.EditMode
             Set(sword, "_weaponActions", new WeaponActions { technique = slash });
             EquipmentStatModifiers left = new EquipmentStatModifiers
             {
-                overridesGuard = true, guardStats = new GuardStats { guardStrength = 12, slashCut = 0.75f },
+                overridesGuard = true, guardStats = new GuardStats { guardStrength = 0.12f, slashCut = 0.75f },
                 attackBonus = new ElementalStatus { slash = 7 },
             };
             EquipmentStatModifiers right = new EquipmentStatModifiers
             {
-                overridesGuard = true, guardStats = new GuardStats { guardStrength = 5, slashCut = 0.25f },
+                overridesGuard = true, guardStats = new GuardStats { guardStrength = 0.05f, slashCut = 0.25f },
                 attackBonus = new ElementalStatus { slash = 30 },
             };
             Set(shield, "_statModifiers", left);
@@ -96,7 +96,7 @@ namespace Game.Tests.EditMode
                 baseStats = new CharacterBaseStats
                 {
                     maxHp = 100,
-                    combat = new CombatStats { guardStats = new GuardStats { guardStrength = 2, slashCut = 0.1f } },
+                    combat = new CombatStats { guardStats = new GuardStats { guardStrength = 0.02f, slashCut = 0.1f } },
                 },
             });
             game.Equipment.Equip(owner, sword);

@@ -197,7 +197,7 @@ namespace Game.Tests.PlayMode
                 guardStats = new GuardStats
                 {
                     guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
-                    guardStrength = 2f, slashCut = 0.5f,
+                    guardStrength = 0.25f, slashCut = 0.5f,
                 },
             });
             GameManager.Equipment.Equip(hash, shield);
@@ -220,9 +220,9 @@ namespace Game.Tests.PlayMode
             DamageResult projectileHit = receiver.ReceiveProjectileDamage3D(projectile, boundary, world);
             DamageResult explosionHit = receiver.ReceiveExplosionDamage3D(melee, boundary, world);
             Assert.AreEqual(GuardResult.Guarded, projectileHit.guardResult);
-            Assert.AreEqual(10f, projectileHit.guardDamage);
+            Assert.AreEqual(9f, projectileHit.guardDamage);
             Assert.AreEqual(GuardResult.Guarded, explosionHit.guardResult);
-            Assert.AreEqual(10f, explosionHit.guardDamage);
+            Assert.AreEqual(9f, explosionHit.guardDamage);
 
             Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(Capture(source, defender), outside).guardResult);
             Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveProjectileDamage3D(projectile, outside, world).guardResult);
@@ -232,6 +232,44 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
             receiver.SetGuarding(true);
             Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(melee, outside).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_BuffsAndActionCut_ResolveAtReleaseAndImpact()
+        {
+            CharacterActor3D target = CreateActor(_room, CharacterBelong.Ally, Vector3.zero);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            int attacker = source.Actor.Hash;
+            int defender = target.Actor.Hash;
+            CombatStats offense = GameManager.Data.GetCombatStats(attacker);
+            offense.attack = new ElementalStatus { slash = 10 };
+            GameManager.Data.SetCombatStats(attacker, offense);
+            CombatStats defense = GameManager.Data.GetCombatStats(defender);
+            defense.defense = new ElementalStatus { slash = 10 };
+            GameManager.Data.SetCombatStats(defender, defense);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(attacker,
+                new StatusEffectInfo { effect = StatusEffectId.AttackUp, modifier = 1f, duration = 5f }, attacker));
+            DamageData attack = Capture(source, target);
+            Assert.IsTrue(GameManager.StatusEffects.Remove(attacker, StatusEffectId.AttackUp));
+            Assert.IsTrue(GameManager.StatusEffects.Apply(defender,
+                new StatusEffectInfo { effect = StatusEffectId.DefenseUp, modifier = 1f, duration = 5f }, defender));
+            AttackInfo windup = CreateWindupAttack(new ActionEffect
+            {
+                type = ActionEffectType.DamageReduction, duration = 0.5f, value = 0.6f,
+            });
+            Assert.IsTrue(GameManager.Actions.Execute3D(target, windup, out _));
+            GameManager.Actions.Execution.Tick(0.125f);
+            DamageReceiver receiver = target.GetComponent<DamageReceiver>();
+            receiver.SetBonusConfig(default);
+            int before = GameManager.Data.GetResources(defender).currentHp;
+            DamageResult result = receiver.ReceiveDamage3D(attack, source.transform.position);
+            // 発動時の攻撃20、命中時の防御20で10。構え中の60%軽減後は4。
+            Assert.AreEqual(GuardResult.NoGuard, result.guardResult);
+            Assert.AreEqual(4, result.totalDamage);
+            Assert.AreEqual(4, result.hpLost);
+            Assert.AreEqual(before - 4, GameManager.Data.GetResources(defender).currentHp);
         }
 
         [UnityTest]
@@ -248,7 +286,7 @@ namespace Game.Tests.PlayMode
             combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
-                guardStrength = 2f, slashCut = 0.5f,
+                guardStrength = 0.25f, slashCut = 0.5f,
             };
             GameManager.Data.SetCombatStats(hash, combat);
             AttackInfo guardPointAttack = CreateWindupAttack(
@@ -261,7 +299,7 @@ namespace Game.Tests.PlayMode
             incoming.guardDamage = 12f;
             DamageResult frontHit = receiver.ReceiveDamage3D(incoming, front.transform.position);
             Assert.AreEqual(GuardResult.Guarded, frontHit.guardResult);
-            Assert.AreEqual(10f, frontHit.guardDamage);
+            Assert.AreEqual(9f, frontHit.guardDamage);
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
 
             Vector3 outside = defender.Body.bounds.center + new Vector3(1f, 0f, 2f);

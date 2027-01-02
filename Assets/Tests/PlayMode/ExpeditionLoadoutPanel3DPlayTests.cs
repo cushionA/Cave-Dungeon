@@ -210,7 +210,7 @@ namespace Game.Tests.PlayMode
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
                 overridesGuard = true,
-                guardStats = new GuardStats { guardStrength = 45f, slashCut = 0.75f, guardDirection = GuardDirection.Front },
+                guardStats = new GuardStats { guardStrength = 0.455f, slashCut = 0.75f, guardDirection = GuardDirection.Front },
             });
             PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
                 out PlayerInput input, out PlayerProgression3D progression);
@@ -285,7 +285,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(shieldVisual.activeSelf);
             StringAssert.Contains("盾打撃", TechniqueText());
             StringAssert.Contains("左手", GuardText());
-            StringAssert.Contains("受け値 45", GuardText());
+            StringAssert.Contains($"受け値 {45.5f:0.##}%", GuardText());
             StringAssert.Contains("斬 75%", GuardText());
             Submit(root, "loadout-shield-clear");
             StringAssert.Contains("左手（素体）", GuardText());

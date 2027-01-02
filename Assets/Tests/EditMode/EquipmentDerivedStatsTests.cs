@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
             {
                 attack = new ElementalStatus { slash = 7, fire = 3 },
                 defense = new ElementalStatus { slash = 11, fire = 5 },
-                guardStats = new GuardStats { slashCut = 0.2f, guardStrength = 8f, guardDirection = GuardDirection.Front },
+                guardStats = new GuardStats { slashCut = 0.2f, guardStrength = 0.08f, guardDirection = GuardDirection.Front },
                 knockbackResistance = 0.35f,
             },
         };
@@ -287,7 +287,7 @@ namespace Game.Tests.EditMode
             EquipmentStatModifiers weapon = new EquipmentStatModifiers { overridesGuard = true, guardStats = new GuardStats { slashCut = 0.9f } };
             EquipmentStatModifiers shield = new EquipmentStatModifiers
             {
-                guardStats = new GuardStats { slashCut = 0.7f, guardStrength = 27f, guardDirection = GuardDirection.Both },
+                guardStats = new GuardStats { slashCut = 0.7f, guardStrength = 0.27f, guardDirection = GuardDirection.Both },
             };
             EquipmentStatModifiers core = new EquipmentStatModifiers { overridesGuard = true, guardStats = new GuardStats { slashCut = 1f } };
             EquipmentDerivedStats result = EquipmentStatCalculator.Calculate(basis, default, default, weapon, shield, core);
@@ -306,14 +306,14 @@ namespace Game.Tests.EditMode
             EquipmentStatModifiers shield = new EquipmentStatModifiers
             {
                 overridesGuard = true,
-                guardStats = new GuardStats { guardStrength = 27, slashCut = 0.7f, guardDirection = GuardDirection.Both },
+                guardStats = new GuardStats { guardStrength = 0.27f, slashCut = 0.7f, guardDirection = GuardDirection.Both },
                 bonusHp = 20, attributes = new StatModifier { dex = 4 },
             };
-            foreach (float strength in new[] { 3f, 5f })
+            foreach (float strength in new[] { 0.3f, 0.5f })
             {
                 weapon.guardStats = new GuardStats
                 {
-                    guardStrength = strength, slashCut = 0.1f * strength, fireCut = 0.4f, statusCut = 0.6f,
+                    guardStrength = strength, slashCut = 0.5f * strength, fireCut = 0.4f, statusCut = 0.6f,
                     guardDirection = GuardDirection.Back, horizontalGuardAngle3D = 60f,
                 };
                 EquipmentDerivedStats held = CharacterStatCalculator.CalculateDerived(basis, default, default, weapon, shield, default);

@@ -7,6 +7,16 @@ namespace Game.Tests.EditMode
     public class DamageHpArmorTests
     {
         [Test]
+        public void HpArmorLogic_ArmorBreak_DoesNotLoseWholePointOfBonus()
+        {
+            int hp = 200;
+            float armor = 1f;
+            float actionArmor = 0f;
+            HpArmorLogic.ApplyDamage(ref hp, ref armor, 90, 1f, ref actionArmor);
+            Assert.AreEqual(83, hp);
+        }
+
+        [Test]
         public void HpArmorLogic_ApplyDamage_ReducesHp()
         {
             // Arrange

@@ -22,8 +22,27 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(expected, damage);
         }
 
+        [TestCase(20, 10, 1.8f, 24)]
+        [TestCase(20, 10, 1.799999f, 23)]
+        [TestCase(10, 0, 0.7f, 7)]
+        public void DamageCalculator_AuthoredMultiplier_FloorsOnlyRealFractions(
+            int attack, int defense, float motion, int expected)
+        {
+            Assert.AreEqual(expected, DamageCalculator.CalculateBaseDamage(attack, motion, defense));
+        }
+
+        [Test]
+        public void DamageCalculator_MultipleLargeChannels_SaturateInsteadOfWrappingToOne()
+        {
+            ElementalStatus attack = new() { slash = 1500000000, fire = 1500000000 };
+            Assert.AreEqual(int.MaxValue, DamageCalculator.CalculateTotalDamage(attack, 1f, default));
+            Assert.AreEqual(int.MaxValue, DamageCalculator.CalculateTotalDamageWithElementalCut(
+                attack, 1f, default, new GuardStats { slashCut = 0.5f }, true));
+        }
+
         [TestCase(64000, 0, 64000)]
         [TestCase(100000, 100000, 50000)]
+        [TestCase(990000006, 990000006, 495000003)]
         public void DamageCalculator_StackedAttackBuff_DoesNotOverflowSquare(int attack, int defense, int expected)
         {
             Assert.AreEqual(expected, DamageCalculator.CalculateBaseDamage(attack, 1f, defense));

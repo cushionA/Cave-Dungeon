@@ -56,7 +56,7 @@ MonoBehaviour:
       thunderCut: 0.3
       lightCut: 0.3
       darkCut: 0.3
-      guardStrength: 2
+      guardStrength: 0.4
       statusCut: 0
       guardDirection: 0
     statusDefense:
