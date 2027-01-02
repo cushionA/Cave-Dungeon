@@ -31,10 +31,6 @@ namespace Game.Runtime
         }
         [SerializeField, Tooltip("この仲間の保存済み戦術だけで、旧技の固定IDを装備中の後継技に読み替える。")]
         private SavedAttackReplacement[] savedAttackReplacements = Array.Empty<SavedAttackReplacement>();
-        [SerializeField, Tooltip("戦術の「爆発物を撃つ」で使う直進の単発弾。")]
-        private AttackInfo explosiveShot;
-        [SerializeField, Tooltip("個別戦術で狙える同じシーンの爆発物。")]
-        private ExplosiveProp3D[] explosiveProps;
         [SerializeField, Min(0.1f)] private float followDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float sightRange = 15f;
         [SerializeField] private LayerMask obstructionLayers = 1;
@@ -118,7 +114,6 @@ namespace Game.Runtime
             }
         }
         public IReadOnlyList<AttackInfo> AvailableAttacks => attacks;
-        internal bool HasExplosiveTacticSetup => explosiveShot != null && explosiveProps is { Length: > 0 };
 
         private void Awake()
         {
@@ -508,7 +503,6 @@ namespace Game.Runtime
             if (!_mp.IsRecovering) { InterruptFocus(); }
             if (groupDriving && !_groupWasDriving)
             {
-                HandOffLeverJump(groupCombat);
                 _tactics.Stop();
             }
             _groupWasDriving = groupDriving;
@@ -516,12 +510,10 @@ namespace Game.Runtime
             {
                 // 行動は遭遇側に任せる。怯み・号令・連携で戦術評価が止まっても提案の期限は進める。
                 _tactics.AdvanceModeClock();
-                StopLever();
                 return;
             }
             if (_mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
-                StopLever();
                 _tactics.AdvanceModeClock();
                 return;
             }
@@ -530,20 +522,13 @@ namespace Game.Runtime
             bool movementBlocked = !canChangeMode || _actions.IsMovementBlocked(_owner.Hash);
             float rallyDistance = 0f;
             bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
-            if (rally) { InterruptFocus(); StopLever(); }
-            if (TryContinueLeverJump(movementBlocked, delta))
-            {
-                _tactics.AdvanceModeClock();
-                return;
-            }
+            if (rally) { InterruptFocus(); }
             int orderMode = 0;
             long modeAttempt = _deployment != null && _deployment.ActiveExplorationOrder == BroadcastAction.ModeSync
                 ? _deployment.GetSisterModeSync(_actor, out orderMode) : 0;
 
-            // レバーへ向かう間は、次の行動で上書きしないよう行動の評価を止める。
-            bool operatingLever = _tactics.CurrentLever != null;
             bool modeAccepted = _tactics.Evaluate(delta, modeAttempt, orderMode, canChangeMode,
-                evaluateActions: !movementBlocked && !rally && !operatingLever, evaluateAutonomous: !rally);
+                evaluateActions: !movementBlocked && !rally, evaluateAutonomous: !rally);
             if (modeAttempt != 0 && _deployment != null) { _deployment.ReportSisterModeSync(_actor, modeAttempt, modeAccepted); }
             if (TryContinueDodge(delta)) { return; }
             if (movementBlocked)
@@ -558,7 +543,6 @@ namespace Game.Runtime
                 return;
             }
 
-            if (TryDriveLever(delta)) { return; }
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
                 : CompanionTactics3D.FollowKnight(_actor, knight, followDistance, _actor.Motor.GroundLayers, obstructionLayers);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);
@@ -605,11 +589,8 @@ namespace Game.Runtime
             if (reserve != null) { _areaTransition = GameManager.Events.OnAreaTransition.Subscribe(OnAreaTransition); }
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
-            // 遠征の旧戦術に残る仕掛けの操作は実行せず、次のルールを判定する。専用試験シーンは #709 で整理する。
-            _tactics = IsExpeditionSister
-                ? new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers, followDistance, mp: _mp)
-                : new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
-                    followDistance, explosiveShot, explosiveProps, levers, _mp);
+            _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
+                followDistance, _mp);
             _tactics.SetDecisionTable(useDecisionTable);
             _tactics.SetConfig(tactics);
             _actions.Execution.Changed += FinishFireCast;
@@ -704,8 +685,6 @@ namespace Game.Runtime
                 _actions.UnregisterCooperationCast(_paidCast);
             }
             _actions = null;
-            _leverRoutes?.Release(_owner);
-            _leverRoutes = null;
             _owner = default;
             _groupWasDriving = false;
             _cooperationCooldowns.Clear();

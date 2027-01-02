@@ -78,7 +78,10 @@ namespace Game.Tests.EditMode
 
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(4)]
         [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
         public void RetiredInstantActions_HaveNoDefinitionAndNeverDispatch(int oldId)
         {
             Assert.IsFalse(Enum.IsDefined(typeof(InstantAction), (InstantAction)oldId));
@@ -87,22 +90,13 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ActionCommand_LegacyPullLever_MapsToPullLeverAndKeepsSavedNumber()
+        public void RetiredInstantActions_KeepSavedNumbersVacant()
         {
-            ActionCommand lever = ActionCommand.FromLegacySlot(new ActionSlot
-            {
-                execType = ActionExecType.Instant, paramId = (int)InstantAction.PullLever,
-            });
-
-            Assert.AreEqual(ActionCommandKind.PullLever, lever.kind);
-            // 保存済みの戦術の番号を変えないよう、既存の行動の後ろに足す。
-            Assert.AreEqual(ActionCommandKind.Unsupported, ActionCommand.FromLegacySlot(new ActionSlot
-            {
-                execType = ActionExecType.Instant, paramId = 4,
-            }).kind);
-            Assert.AreEqual(6, (int)InstantAction.ShootExplosive);
-            Assert.AreEqual(7, (int)InstantAction.PullLever);
-            Assert.AreEqual("レバーを引く", ActionSlotLabelTable.GetInstantActionLabel(InstantAction.PullLever));
+            Assert.AreEqual(0, (int)InstantAction.Dodge);
+            Assert.AreEqual(3, (int)InstantAction.UseItem);
+            Assert.AreEqual(12, (int)ActionCommandKind.MpRecover);
+            Assert.IsFalse(Enum.IsDefined(typeof(ActionCommandKind), (ActionCommandKind)10));
+            Assert.IsFalse(Enum.IsDefined(typeof(ActionCommandKind), (ActionCommandKind)11));
         }
 
         [Test]

@@ -26,8 +26,8 @@ namespace Game.Runtime
         private StartingExplosiveShot? _startingExplosiveShot;
 
         internal bool CanAimExplosiveShot3D(CharacterActor3D owner, AttackInfo attack,
-            in EncounterExplosiveAim3D.Selection selection, bool requireResources = false)
-            => TryGetExplosiveShot3D(owner, attack, selection, out _, requireResources);
+            in EncounterExplosiveAim3D.Selection selection)
+            => TryGetExplosiveShot3D(owner, attack, selection, out _);
 
         internal bool TryExecuteExplosiveShot3D(CharacterActor3D owner, AttackInfo attack,
             in EncounterExplosiveAim3D.Selection selection, out long instanceId)
@@ -56,7 +56,7 @@ namespace Game.Runtime
         }
 
         private bool TryGetExplosiveShot3D(CharacterActor3D owner, AttackInfo attack,
-            in EncounterExplosiveAim3D.Selection selection, out int definitionId, bool requireResources = false)
+            in EncounterExplosiveAim3D.Selection selection, out int definitionId)
         {
             definitionId = 0;
             if (owner == null || attack == null || !owner.IsAlive || owner.Body == null || !owner.Body.enabled
@@ -69,11 +69,6 @@ namespace Game.Runtime
             catch (ArgumentException) { return false; }
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape != AttackShape3D.Projectile || entry.multiLockRange > 0f) { return false; }
-            if (requireResources)
-            {
-                ref readonly CharacterResources vitals = ref _data.GetResources(actor.Hash);
-                if (vitals.currentStamina < entry.definition.staminaCost || vitals.currentMp < entry.definition.mpCost) { return false; }
-            }
             MagicDefinition magic = entry.CreateMagic();
             AttackTargetRelation relations = magic.targetPolicy.Resolve(magic.magicType);
             if (magic.magicType != MagicType.Attack || magic.bulletCount != 1

@@ -256,11 +256,8 @@ namespace Game.Core
     public enum InstantAction : byte
     {
         Dodge = 0,
-        // 保存済みの戦術用に旧番号 1・2・4・5 は欠番とする。
+        // 保存済みの戦術用に旧番号 1・2・4・5・6・7 は欠番とする。
         UseItem = 3, // 旧戦術の読込専用。消耗品を使えるのは騎士だけ。
-        ShootExplosive = 6,
-        /// <summary>シスターがつながったレバーの操作地点まで行って引く（#327）。</summary>
-        PullLever,
     }
 
     public enum SustainedAction : byte

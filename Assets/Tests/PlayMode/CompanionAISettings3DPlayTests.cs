@@ -145,7 +145,7 @@ namespace Game.Tests.PlayMode
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
             Submit(DialogButton("＋ 行動を追加"));
-            Submit(DialogButton("継続行動"));
+            Submit(DialogButton("即時行動"));
             VisualElement popup = Root.Q("tooltip-panel");
             Label help = popup.Q<Label>("tooltip-text");
             Button choice = Root.Q("dialog-layer").Query<Button>(className: "action-picker-item")
@@ -167,7 +167,7 @@ namespace Game.Tests.PlayMode
                 choice.SendEvent(leave);
             }
             Assert.AreEqual(choice.tooltip, help.text, "フォーカスが残れば説明も残る");
-            Submit(DialogButton("即時行動"));
+            Submit(DialogButton("継続行動"));
             Assert.IsFalse(popup.ClassListContains("tooltip-panel--visible"));
             Assert.IsEmpty(help.text);
             VisualElement next = Root.Q("dialog-layer").Q(className: "action-picker-unavailable");
@@ -182,10 +182,13 @@ namespace Game.Tests.PlayMode
             Assert.IsEmpty(help.text);
         }
 
+        private static readonly string[] s_SisterIds = { "expedition.sister", "test.sister" };
+
         [UnityTest]
-        public IEnumerator SisterBlessing_ExpeditionPickerOmitsGimmicksAndStandaloneWarps()
+        public IEnumerator RetiredInstantActions_PickerOmitsGimmicksAndStandaloneWarps(
+            [ValueSource(nameof(s_SisterIds))] string id)
         {
-            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "expedition.sister");
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, id);
             CompanionAISettingsController panel = CreatePanel();
             yield return null;
             sister.SetAIConfig(NewTactic("Support"));
@@ -202,43 +205,39 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        private static readonly int[] s_RetiredInstantIds = { 6, 7 };
+
         [UnityTest]
-        public IEnumerator ActionPicker_ShootExplosive_SavesTheExplosiveActionSlot()
+        public IEnumerator RetiredInstantActions_LoadedRuleFallsThroughToGuard(
+            [ValueSource(nameof(s_RetiredInstantIds))] int oldId)
         {
-            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
-            GameObject barrel = NewObject("Barrel", Vector3.forward * 4f);
-            BoxCollider collider = barrel.AddComponent<BoxCollider>();
-            ExplosiveProp3D prop = barrel.AddComponent<ExplosiveProp3D>();
-            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(ExplosiveProp3D).GetField("hitCollider", fields).SetValue(prop, collider);
-            barrel.SetActive(true);
-            AttackInfo shot = AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset");
-            Assert.IsNotNull(shot);
-            typeof(CompanionController3D).GetField("explosiveShot", fields).SetValue(sister, shot);
-            typeof(CompanionController3D).GetField("explosiveProps", fields).SetValue(sister, new[] { prop });
-            CompanionAISettingsController panel = CreatePanel();
+            const string id = "test.sister";
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, id);
             yield return null;
-            sister.SetAIConfig(NewTactic("Support"));
-            panel.OpenFor(sister);
-            yield return null;
-
-            Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("＋ 行動を追加"));
-            Submit(DialogButton("即時行動"));
-            Button explosive = DialogButton("爆発物を撃つ");
-            Assert.That(explosive.tooltip, Does.Contain("味方").And.Contain("次のルール"));
-            Submit(explosive);
-
-            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
-            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
-            Submit(DialogButton("保存"));
-            Submit(Root.Q<Button>("save-button"));
-
-            AIMode saved = sister.GetAIConfig().modes[0];
-            ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
-            Assert.AreEqual(ActionExecType.Instant, action.execType);
-            Assert.AreEqual((int)InstantAction.ShootExplosive, action.paramId);
-            Assert.AreEqual("爆発物を撃つ", action.displayName);
+            var config = NewTactic("Legacy");
+            config.modes[0].actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Instant, paramId = oldId },
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f },
+            };
+            config.modes[0].actionRules = new[]
+            {
+                new AIRule { actionIndex = 0, probability = 100 },
+                new AIRule { actionIndex = 1, probability = 100 },
+            };
+            config.modes[0].defaultActionIndex = -1;
+            GameManager.CompanionAISettings.SetConfirmed(id, config);
+            GameManager.Saves.Save(0);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            ActionSlot previous = sister.GetAIConfig().modes[0].actions[0];
+            Assert.AreEqual(oldId, previous.paramId);
+            Assert.IsFalse(CompanionController3D.SupportsAIAction(previous));
+            int owner = sister.GetComponent<CharacterActor3D>().Actor.Hash;
+            for (int i = 0; i < 60 && !GameManager.Data.GetDefenseState(owner).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
         }
 
         private static readonly string[] s_Intervals =
@@ -335,60 +334,6 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual((int)SustainedAction.Idle, action.paramId);
             Assert.AreEqual(2.5f, action.paramValue);
             Assert.AreEqual(original.modes[0].judgeInterval, saved.judgeInterval);
-        }
-
-        [UnityTest]
-        public IEnumerator ActionPicker_PullLever_IsNotListedForSisterWithoutLevers()
-        {
-            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
-            CompanionAISettingsController panel = CreatePanel();
-            yield return null;
-            sister.SetAIConfig(NewTactic("Support"));
-            panel.OpenFor(sister);
-            yield return null;
-
-            Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("＋ 行動を追加"));
-            Submit(DialogButton("即時行動"));
-            Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(button => button.text == "レバーを引く"),
-                "レバーがつながっていないシスターには出さない");
-            Button explosive = DialogButton("爆発物を撃つ");
-            Assert.IsFalse(explosive.enabledInHierarchy);
-            Assert.IsTrue(explosive.parent.focusable);
-            Assert.That(explosive.parent.tooltip, Does.Contain("射撃と爆発物"));
-        }
-
-        [UnityTest]
-        public IEnumerator ActionPicker_PullLever_SavesTheLeverActionSlotForSisterWithLevers()
-        {
-            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
-            GameObject lever = NewObject("Lever", Vector3.right * 2f);
-            Lever3D component = lever.AddComponent<Lever3D>();
-            lever.SetActive(true);
-            typeof(CompanionController3D).GetField("levers", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(sister, new[] { component });
-            CompanionAISettingsController panel = CreatePanel();
-            yield return null;
-            sister.SetAIConfig(NewTactic("Support"));
-            panel.OpenFor(sister);
-            yield return null;
-
-            Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("＋ 行動を追加"));
-            Submit(DialogButton("即時行動"));
-            Button pull = DialogButton("レバーを引く");
-            Assert.That(pull.tooltip, Does.Contain("味方").And.Contain("次のルール"));
-            Submit(pull);
-
-            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
-            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
-            Submit(DialogButton("保存"));
-            Submit(Root.Q<Button>("save-button"));
-
-            AIMode saved = sister.GetAIConfig().modes[0];
-            ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
-            Assert.AreEqual(ActionExecType.Instant, action.execType);
-            Assert.AreEqual((int)InstantAction.PullLever, action.paramId);
         }
 
         [UnityTest]

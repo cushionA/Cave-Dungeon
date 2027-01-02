@@ -47,7 +47,7 @@ flowchart LR
 - 戦術を指定しない通常敵は基本攻撃を使う。`ProximityAttack3D.tactics` と集団戦の作者指定役に `EnemyTactics3D` を設定すると、観測した状況から使用技を選べる。長距離遠征の隊長は水平距離1以内で足元攻撃を使い、離れた相手には通常の射撃を使う。相手を見失ったら直前の技の選択を解除する。
 - ボスは形態ごとに `BossPhaseData.modes` の先頭から始める。`modeTransitionRules` があるときは、行動の切れ目で `ModeController` がモードを更新してから、標的と攻撃を決める。第72区画の最終形態は直近3秒に2回以上被弾すると最後に攻撃した相手を優先し、最後の被弾から3秒を過ぎると被ダメージの大きい相手を優先する。
 - 攻撃スロットの永続IDを通常敵の `attacks` またはボスの `phaseAttacks` と照合し、技と射程を組で切り替える。未解決のIDや消費を払えない技は候補から外す。空のIDは基本攻撃を表す。
-- 敵は火薬を標的にせず、起爆レバーを予約・操作しない。近接や流れ弾が当たっても、混乱中を含め敵自身の攻撃では起爆しない。騎士の攻撃、味方への起爆指示、設定済みの味方戦術による起爆は[仕掛けの判断](AICore.md)に従う。
+- 敵は火薬を標的にせず、起爆レバーを予約・操作しない。近接や流れ弾が当たっても、混乱中を含め敵自身の攻撃では起爆しない。騎士の攻撃、味方への起爆指示、遭遇AIによる起爆は[仕掛けの判断](AICore.md)に従う。
 - イベント条件のある戦術だけが個体の `AIEventLog` を持つ。敵の記録には自身の攻防、撃破、状態異常を渡す。シスターの護衛対象や第三者の知覚は `CompanionTactics3D` が引き続き扱う。
 
 ## AIが判断に使う観測
@@ -239,7 +239,7 @@ flowchart LR
 
 [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) の `sisterSightLimit` で、シスターが一度に目視して報告できる敵の数を指定する。既定は1体、遠征の東橋は3体。[EncounterObservation3D](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs) が視野と距離で候補を絞り、手前から射線を確認する。壁に隠れた相手は枠を使わない。視認しただけの敵は見失うと報告から外れる。接触や物音で追跡する敵の記録は従来どおり別に保持する。射撃時には各技の射程とロック上限も適用する。
 
-集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。戦術からの攻撃や爆発物への射撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。レバー操作は遭遇側が扱い、予約済みのシスターが個別戦術に移ったら予約と経路を解放する。
+集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。シスターの戦術からの攻撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。レバー操作は遭遇側が扱い、予約済みのシスターが個別戦術に移ったら予約と経路を解放する。
 
 回避は接地中でスタミナが足りるときに候補にする。不足時は次の戦術を評価する。観測した敵から離れる方向を選び、方向を決められない場合は自身の後方へ動く。速度、スタミナ消費、持続時間、無敵は共通の回避処理に従う。回避中のシスターが集合対象なら、集合の完了を保留する。消失中と回避中にはスタミナを回復しない。回復の待ち時間と速度は個体の設定に従う。
 
@@ -293,8 +293,6 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 | 3 | `AICore_CommandCoordination3D` | `assign-groups-and-formation-slots` — 複数陣形、モード指定なしの役割、二・三人組、右回り、配置の競合と担当交代を確認する。 |
 | 3 | `AICore_CommandCoordination3D` | `apply-order-mode-and-release` — 受理後に行動境界でモードが切り替わる。死亡・期限・取消で解放し、古い通知で後続の任務を解除しない。 |
 | 4 | `AICore_CommandCoordination3D` | `synchronize-assigned-actions` — 指定した味方・技・対象の合図でだけ連携が起きる。担当不在・合図の不成立で期限内に解除できる。 |
-
-シスターがレバーの操作地点へ向かう途中で集合を受けたときや、集団戦の制御へ移ったときは操作を中止する。踏み切る前はすぐに移動の指示を切り替える。空中ではレバーを引かず、引き続き有効な着地先まで跳躍を完了する。集団戦に移る場合は移動処理を CharacterMotor3D に渡し、二重に移動させない。
 
 接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・DBへの取り込みは `python tools/feature-db.py import-call-paths --file designs/call-paths.json --create-missing-features`。Unity上の実行確認が残る経路は [#326](https://github.com/cushionA/Cave-Dungeon/issues/326)
 

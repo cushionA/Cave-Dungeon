@@ -167,12 +167,7 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem || IsRetiredInstantAction(action))
-                {
-                    continue;
-                }
-                // レバーは、シーンでこのシスターにレバーがつながっているときだけ選択肢に出す。
-                if (action == InstantAction.PullLever && (companion3D == null || !companion3D.HasLeverTacticSetup))
+                if (action == InstantAction.UseItem)
                 {
                     continue;
                 }
@@ -191,20 +186,9 @@ namespace Game.Runtime
                     onPicked?.Invoke(slot);
                 });
                 item.text = label;
-                item.tooltip = action switch
-                {
-                    InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
-                    InstantAction.ShootExplosive => "射線が通り、狙った敵に爆風が届く爆発物を撃ちます。味方を巻き込まずに撃てる爆発物がない場合は、次のルールへ進みます。",
-                    InstantAction.PullLever => "狙った敵に爆風が届き、味方を巻き込まないレバーの操作地点まで行って引きます。そのようなレバーがない場合は、次のルールへ進みます。",
-                    _ => string.Empty,
-                };
+                if (action == InstantAction.Dodge) { item.tooltip = "攻撃をかわすために回避行動を取ります。"; }
                 item.AddToClassList("action-picker-item");
-                if (action == InstantAction.ShootExplosive && (companion3D == null || !companion3D.HasExplosiveTacticSetup))
-                {
-                    item.SetEnabled(false);
-                    item.tooltip = "シーンで射撃と爆発物が設定されたシスターで使えます。";
-                }
-                else if (!IsRuntimeActionSupported(ActionExecType.Instant, paramId))
+                if (!IsRuntimeActionSupported(ActionExecType.Instant, paramId))
                 {
                     DisableUnsupportedAction(item);
                 }

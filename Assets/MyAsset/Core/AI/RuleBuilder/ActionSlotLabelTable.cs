@@ -18,8 +18,6 @@ namespace Game.Core
             {
                 case InstantAction.Dodge:           return "回避";
                 case InstantAction.UseItem:         return "アイテム使用";
-                case InstantAction.ShootExplosive:  return "爆発物を撃つ";
-                case InstantAction.PullLever:       return "レバーを引く";
                 default:                            return "不明(Instant)";
             }
         }

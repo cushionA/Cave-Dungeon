@@ -27,8 +27,9 @@ python3 tools/feature-db.py call-paths LongExpedition3D --changed-only
 | 会話からの出撃 | [遠征モック](../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)で試験用に支援解禁と編成確定を済ませ、シスターとの会話で出撃を決定し、設定時間後に追従へ復帰するか調べる | `AuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline` |
 | 戦術編集 | 試験で仲間、[戦術卓](../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)、戦術を生成してルールの順序を保存し、既定行の表示も確認する | `ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback` |
 
-### 試験で追加する仕掛け
+### 廃止した即時行動
 
-[戦術の選択画面](../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs) は、対象のシスターにレバーが設定されていないと「レバーを引く」を表示しない。射撃や爆発物の設定が足りないときは「爆発物を撃つ」を無効にし、フォーカスを合わせると理由を確認できる。[戦術卓の試験](../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) の `ActionPicker_PullLever_SavesTheLeverActionSlotForSisterWithLevers` と `ActionPicker_ShootExplosive_SavesTheExplosiveActionSlot` は、試験中に仕掛けを生成して設定し、行動の保存を調べる。`ActionPicker_PullLever_IsNotListedForSisterWithoutLevers` は設定がないときのレバー操作の非表示と、爆発物への射撃の無効表示・説明を調べる。
+[戦術の試験](../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)で次の2点を確認する。
 
-通常遠征と暁鐘遠征の初期配置では、シスターのレバー一覧と爆発物一覧は空で、爆発物用の射撃技も未設定。区画内に騎士が操作する仕掛けがあっても、それだけで仲間の戦術に追加されることはない。
+- `RetiredInstantActions_PickerOmitsGimmicksAndStandaloneWarps` で、遠征用・試験用のシスターとも「爆発物を撃つ」「レバーを引く」が候補に出ず、「回避」を選べる。
+- `RetiredInstantActions_LoadedRuleFallsThroughToGuard` で、旧番号6または7を先頭に置いた戦術を保存して読み込む。旧番号は変わらず、シスターは次のルールの「ガード」を実行する。

@@ -127,10 +127,8 @@ public enum ActionExecType : byte
 /// <summary>Instant行動の種別。paramIdにキャストして使用。</summary>
 public enum InstantAction : byte
 {
-    Dodge = 0,          // 回避。旧番号1・2・4・5は欠番
+    Dodge = 0,          // 回避。旧番号1・2・4・5・6・7は欠番
     UseItem = 3,        // 旧戦術の読込専用。判定では飛ばす
-    ShootExplosive = 6, // 専用試験のみ（#709）
-    PullLever = 7,      // 専用試験のみ（#709）
 }
 
 /// <summary>Sustained行動の種別。paramIdにキャストして使用。</summary>
@@ -383,7 +381,8 @@ paramIdでInstantAction enum値を引く。
 |---------------|------|
 | Dodge | 回避 |
 | UseItem | 旧データの読込専用。シスターの行動候補に出さず、実行しない |
-| ShootExplosive / PullLever | 専用試験のみ。遠征のシスターは旧戦術に残っていても実行しない（[#709](https://github.com/cushionA/Cave-Dungeon/issues/709)） |
+
+旧戦術の即時行動6（爆発物を撃つ）と7（レバーを引く）は無効。該当するルールを飛ばして次のルールを判定する。[旧戦術の読込試験](../CallPathVerification.md#廃止した即時行動)
 
 ### Sustained（開始→毎フレームTick→終了条件で終了）
 paramIdでSustainedAction enum値を引く。
@@ -587,15 +586,11 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 ### 3Dの爆発物を連動させる
 
-通常遠征・暁鐘遠征の初期配置と、シスターに仕掛けを設定する試験の違いは[機能経路の再確認](../CallPathVerification.md)を参照。
-
 `ExplosiveProp3D` の `Linked Props` に、同じシーンの連動先を起爆したい順に設定する。敵の近接や弾では起爆しない。混乱で敵の現在の陣営が変わっても、攻撃者の元の陣営を照合する。騎士や味方の近接または弾が指定コライダーを起爆すると、直接の連動先から順にたどる。分岐が合流したり循環したりしても各爆発物は一度だけ起爆する。無効な爆発物や別シーンの参照は通過しない。それぞれの爆風は設定された球範囲で、最初の攻撃者に対して敵対する個体へ火属性ダメージを与える。 [3D爆発物](../../Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs)
 
 遭遇の `Explosive Props` には味方が直撃弾で狙える起点を設定する。敵はここに登録した火薬も狙わない。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。発射時にも爆風が及ぶ連動先・敵・味方と、弾が最初に触れる物体が狙った装置かを確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
 
-遠征のシスターの個別戦術では爆発物を狙わない。専用試験に残る実装は [#709](https://github.com/cushionA/Cave-Dungeon/issues/709) で削除する。
-
-独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。敵射手は騎士を狙う。騎士がそのまま留まる場合も、発射後に移動する場合も、起点と連動先の火薬が残る。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・味方AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。敵射手は騎士を狙う。騎士がそのまま留まる場合も、発射後に移動する場合も、起点と連動先の火薬が残る。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・味方AIの射撃・同室の連動を受入範囲とする。3Dの接触板は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
 ### 3Dのレバー
 
@@ -610,8 +605,6 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 | Allow Ally AI | 既定はオフ。オンにすると遭遇中の味方AIが起爆レバーを操作できる |
 
 遭遇の `Levers` に置いたレバーは、操作を許可され、号令を受けていない味方が使う。敵は起爆レバーを予約せず、直接操作しても使用回数を消費しない。今すぐ攻撃できる相手がいないとき、陣営が知っている相手が爆風の範囲にいて、同じ陣営の個体（遭遇に参加していない個体を含む）が範囲にいないレバーを選ぶ。1つのレバーには1体だけが向かう。中継点とジャンプリンクを使って上下移動を含む経路で操作地点へ行き、引く直前にも範囲を確かめる。予約したレバーへ向かう間は選び直さない。経路がない、8秒で着かない、着いても引けない場合は通常の行動に戻り、1秒は同じ個体でレバーを探さない。爆発物をつながないレバー（扉だけなど）はAIは使わない。状態は保存せず、エリアシーンを読み直すと初期状態に戻る。 [レバー](../../Assets/MyAsset/Runtime/World/Lever3D.cs)・[遭遇のレバー操作](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs)・[操作地点への経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
-
-遠征のシスターの個別戦術ではレバーを操作しない。専用試験に残る実装は [#709](https://github.com/cushionA/Cave-Dungeon/issues/709) で削除する。
 
 
 ### 3Dの通常敵を区画に配置する
