@@ -120,9 +120,11 @@ namespace Game.Runtime
             FlagManager flags = GameManager.Flags;
             string visitKey = null;
             if (flags != null && TryGetComponent(out ExpeditionFastTravelPoint3D point)) { point.TryGetVisitKey(knight, out visitKey); }
-            CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, ScenePath, savePointId, vitals,
-                out ExpeditionCheckpoint.Resources recovered, flags, visitKey, ExpeditionScreenshot3D.Capture(gameObject.scene))) { return false; }
+            CharacterResources current = GameManager.Data.GetResources(actor.Hash);
+            CharacterVitalLimits limits = GameManager.Data.GetVitalLimits(actor.Hash);
+            if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, ScenePath, savePointId, current, limits,
+                out ExpeditionCheckpoint.Resources recovered, flags, visitKey,
+                ExpeditionScreenshot3D.Capture(gameObject.scene))) { return false; }
 
             if (ReferenceEquals(GameManager.Saves, saves))
             {
@@ -141,7 +143,7 @@ namespace Game.Runtime
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return false; }
             return ExpeditionCheckpoint.TryAutosaveCurrentSlot(GameManager.Saves, Store,
-                ScenePath, savePointId, GameManager.Data.GetVitals(actor.Hash), ExpeditionScreenshot3D.Capture(gameObject.scene));
+                ScenePath, savePointId, GameManager.Data.GetResources(actor.Hash), ExpeditionScreenshot3D.Capture(gameObject.scene));
         }
 
         internal ExpeditionCheckpoint.PendingWrite BeginAutosave(ActorRef expectedActor,
@@ -149,8 +151,8 @@ namespace Game.Runtime
             ExpeditionCheckpoint.PendingWrite predecessor = null)
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return null; }
-            CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            return ticket.BeginWithPreview(ScenePath, savePointId, vitals, canCommit,
+            CharacterResources current = GameManager.Data.GetResources(actor.Hash);
+            return ticket.BeginWithPreview(ScenePath, savePointId, current, canCommit,
                 capturePreview ? ExpeditionScreenshot3D.CaptureForAutosave(gameObject.scene, timing) : null, predecessor);
         }
 

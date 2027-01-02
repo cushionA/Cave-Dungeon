@@ -15,7 +15,7 @@ namespace Game.Runtime
         {
             if (!TryGetFieldLocation(out ActorRef actor, out string fieldScene, out Pose pose)) { return false; }
             return ExpeditionCheckpoint.TrySaveAtCurrentPosition(GameManager.Saves, Store, ScenePath, savePointId,
-                GameManager.Data.GetVitals(actor.Hash), fieldScene, pose, ExpeditionScreenshot3D.Capture(gameObject.scene));
+                GameManager.Data.GetResources(actor.Hash), fieldScene, pose, ExpeditionScreenshot3D.Capture(gameObject.scene));
         }
 
         private bool TryGetFieldLocation(out ActorRef actor, out string fieldScene, out Pose pose)

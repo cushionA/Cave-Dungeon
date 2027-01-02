@@ -13,7 +13,7 @@ namespace Game.Core
         /// <summary>
         /// Evaluates a single AICondition against the data container.
         /// </summary>
-        public static bool Evaluate(AICondition condition, int ownerHash, int targetHash,
+        internal static bool Evaluate(AICondition condition, int ownerHash, int targetHash,
             SoACharaDataDic data, float currentTime, DamageScoreTracker scoreTracker = null,
             List<int> allHashes = null, List<int> allyHashes = null)
         {
@@ -25,7 +25,7 @@ namespace Game.Core
         /// Evaluates all conditions with AND logic. Returns true if all pass.
         /// Null or empty array returns true (no conditions = always valid).
         /// </summary>
-        public static bool EvaluateAll(AICondition[] conditions, int ownerHash, int targetHash,
+        internal static bool EvaluateAll(AICondition[] conditions, int ownerHash, int targetHash,
             SoACharaDataDic data, float currentTime, DamageScoreTracker scoreTracker = null,
             List<int> allHashes = null, List<int> allyHashes = null)
         {
@@ -50,7 +50,7 @@ namespace Game.Core
         /// TargetFilter in the condition determines which characters to evaluate.
         /// allHashes/allyHashes: CharacterRegistryから渡されるキャラクターリスト（Count/NearbyFaction用）。
         /// </summary>
-        public static float GetConditionValue(AICondition condition, int ownerHash, int targetHash,
+        internal static float GetConditionValue(AICondition condition, int ownerHash, int targetHash,
             SoACharaDataDic data, float currentTime, DamageScoreTracker scoreTracker = null,
             List<int> allHashes = null, List<int> allyHashes = null)
         {

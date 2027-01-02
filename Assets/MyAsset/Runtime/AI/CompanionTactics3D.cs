@@ -88,7 +88,7 @@ namespace Game.Runtime
             _observation = GameManager.CreateActorObservation();
             ActionExecutor executor = new ActionExecutor();
             executor.SetExecutionBackend(this);
-            _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash, CanUseObservedAction);
+            _judgment = new JudgmentLoop(executor, _ownerRef.Hash, CanUseObservedAction);
             _modes = new ModeController(_judgment);
             _events.OnDamageDealtEvent += RecordIncomingHit;
             InitializeEvents();
@@ -315,7 +315,7 @@ namespace Game.Runtime
             }
             else if (evaluateActions && hasObservation && !waitForBoundary)
             {
-                _judgment.Tick(deltaTime, null, Time.fixedTime);
+                _judgment.TickObserved(deltaTime);
             }
             return accepted;
         }

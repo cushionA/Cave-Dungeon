@@ -19440,6 +19440,52 @@
     }
   },
   {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "retire-previous-slot-list-on-title-handoff",
+      "title": "再挑戦の受理時に以前の一覧を無効にし、引き継いだ保存先から読み直す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.TryEnterRetryTitle",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.BeginTransition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Update",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.BuildPanel",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "加算ロードしたタイトルの一覧取得が先に完了した場合にも、遠征を終了する途中で以前の保存先のボタンが有効なまま残らない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "f90e9ab91ff344d88fcb6619cbae2fd48174db54f5f08b765455c992378ab600",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "0abdd2b2cc4a03fe07c4174fef4fde279c57fce27498dd12e1533c890588c138",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "53f8527ded51ddcdfb45faa6be36e58a22270d2e46d0dddc8738da70ec5874e1"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "reduce-title-slot-list-full-save-reads",
@@ -31591,6 +31637,51 @@
     }
   },
   {
+    "feature": "AICore_ActorTactics3D",
+    "path": {
+      "key": "tick-companion-from-confirmed-observation",
+      "title": "仲間の観測を採用した後にだけ標的と行動を判定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.UseObservation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.TickObserved",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateObserved",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIJudgmentRuleTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "観測前と世代切り替え直後は標的を選ばず、旧 SoA 判定へのフォールバックを行わない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "db666f46779392bd382978836825cfbffece587c315cb057e70f03c77f7f6dc1",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5326725dc0a99c09de9da659c3f59fd7f2e372a01d16a8912ed5d39c153de93d",
+        "Assets/Tests/EditMode/AIJudgmentRuleTests.cs": "c879ec84f94f4fe6692ac2970ffee35d9e052ac8f7e89f13911a4421b140bd77",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "185f301729d162c18ee77f13ba8a4e81f6835d0d39e219d56e9dc51dd3ff12f9",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
+      }
+    }
+  },
+  {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "aim-3d-camera-point",
@@ -32569,6 +32660,44 @@
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.FieldSave.cs": "86211f08b098e531119eddd4dcd1057e160b708ad6868e778c83cd3ebf6fd75d",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.FieldSave.cs": "6d6ed981c71d1d27b12a221a62b8b05c44d00cde1123f5fcf3ccde4c4bbb2391",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "e245f2aac47013407d20d8255bd3992e6cb0e421c4054b59672037b118ce839d"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_SaveAndResume",
+    "path": {
+      "key": "save-recovered-expedition-resource-columns",
+      "title": "保存地点で現在のアーマーと回復後の各上限値を保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.TrySaveCurrentSlot",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TrySaveCurrentSlot",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TryWriteCheckpoint",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs"
+      ],
+      "notes": "画像取得前に現在値と上限値を確保する。現在地保存と自動保存は回復せず、上限値も取得しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "a31f2f5f77a645ac54e7449020868c9df45daafc30effbf8fe455ab7c475a37c",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "08abd07ce8e63b5fb9db4017a1f9aeba1ee70d7dfa8eb698e78622ea805af901",
+        "Assets/Tests/EditMode/ExpeditionCheckpointTests.cs": "72ba62a7fbcbd2ca5e42cbbb730a7aeeae24166df897b856b8c70cc465c88442",
+        "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "2c16ec9559e3534ba6f1484e83fe5f8dab04d317b260d208e2430cde8d55dad6"
       }
     }
   },

@@ -20,7 +20,7 @@ namespace Game.Core
         [AutoStaticsCleanup]
         private static readonly List<int> s_FilterBuffer = new List<int>(32);
 
-        public static int SelectTarget(AITargetSelect select, int ownerHash,
+        internal static int SelectTarget(AITargetSelect select, int ownerHash,
             List<int> candidateHashes, SoACharaDataDic data, float currentTime,
             DamageScoreTracker scoreTracker = null)
         {
@@ -46,7 +46,7 @@ namespace Game.Core
         /// <summary>
         /// Filters candidates into the provided output list (zero-alloc).
         /// </summary>
-        public static void FilterCandidates(TargetFilter filter, int ownerHash,
+        internal static void FilterCandidates(TargetFilter filter, int ownerHash,
             List<int> candidates, SoACharaDataDic data, List<int> output)
         {
             if (filter.RequiresObservedTargetFacts) { return; }
@@ -140,7 +140,7 @@ namespace Game.Core
         /// <summary>
         /// Filters candidates by TargetFilter criteria (allocating version for backward compat).
         /// </summary>
-        public static List<int> FilterCandidates(TargetFilter filter, int ownerHash,
+        internal static List<int> FilterCandidates(TargetFilter filter, int ownerHash,
             List<int> candidates, SoACharaDataDic data)
         {
             List<int> result = new List<int>();
@@ -152,7 +152,7 @@ namespace Game.Core
         /// Picks the best candidate by sorting on the specified key.
         /// isDescending=true selects the highest value, false selects the lowest.
         /// </summary>
-        public static int SortAndPick(TargetSortKey sortKey, bool isDescending,
+        internal static int SortAndPick(TargetSortKey sortKey, bool isDescending,
             int ownerHash, List<int> candidates, SoACharaDataDic data, float currentTime,
             DamageScoreTracker scoreTracker = null)
         {

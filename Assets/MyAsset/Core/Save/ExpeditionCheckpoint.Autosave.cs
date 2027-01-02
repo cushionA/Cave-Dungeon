@@ -10,15 +10,15 @@ namespace Game.Core
         public readonly partial struct AutosaveTicket
         {
             public PendingWrite Begin(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit = null, byte[] screenshot = null)
-                => BeginWithPreview(scenePath, savePointId, vitals, canCommit, screenshot == null ? null : Task.FromResult(screenshot));
+                => BeginWithPreview(scenePath, savePointId, vitals.Resources, canCommit, screenshot == null ? null : Task.FromResult(screenshot));
 
             /// <summary>保存内容はこの呼び出しで固定する。画像だけを後のフレームで受け取れる。</summary>
-            public PendingWrite BeginWithPreview(string scenePath, string savePointId, in CharacterVitals vitals,
+            public PendingWrite BeginWithPreview(string scenePath, string savePointId, CharacterResources resources,
                 Func<bool> canCommit, Task<byte[]> preview, PendingWrite predecessor = null)
             {
                 if (!CanCapture(predecessor) || canCommit?.Invoke() == false
-                    || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
-                    || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
+                    || !CanUse(_saves, _store, scenePath, savePointId) || resources.currentHp <= 0
+                    || !ValidResource(resources.currentMp) || !ValidResource(resources.currentStamina) || !ValidResource(resources.currentArmor))
                 {
                     return null;
                 }
@@ -30,8 +30,8 @@ namespace Game.Core
                     if (candidate == null || !CanCapture(predecessor) || canCommit?.Invoke() == false) { return null; }
                     candidate.entries[k_SaveId] = new Snapshot
                     {
-                        scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
-                        mp = vitals.currentMp, stamina = vitals.currentStamina, armor = vitals.currentArmor,
+                        scenePath = scenePath, savePointId = savePointId, hp = resources.currentHp,
+                        mp = resources.currentMp, stamina = resources.currentStamina, armor = resources.currentArmor,
                     };
                     PendingWrite pending = new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit, funds, preview, predecessor);
                     funds = null;

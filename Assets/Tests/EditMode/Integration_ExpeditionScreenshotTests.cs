@@ -183,7 +183,7 @@ namespace Game.Tests.EditMode
             try
             {
                 // 撃破の取得中に到着時のファイルだけが確定し、メインスレッドへの反映は後になる。
-                victory = next.BeginWithPreview(k_World, "victory", _vitals, () =>
+                victory = next.BeginWithPreview(k_World, "victory", _vitals.Resources, () =>
                 {
                     return SpinWait.SpinUntil(() =>
                     {
@@ -214,7 +214,7 @@ namespace Game.Tests.EditMode
         {
             var image = new TaskCompletionSource<byte[]>();
             _world.Flags.SetGlobalFlag("arrival", true);
-            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals, null, image.Task);
+            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals.Resources, null, image.Task);
             Assert.IsFalse(pending.Poll());
             Assert.IsFalse(File.Exists(_file));
             _world.Flags.SetGlobalFlag("later", true);
@@ -242,7 +242,7 @@ namespace Game.Tests.EditMode
         {
             Save("camp", Pixels(4));
             var image = new TaskCompletionSource<byte[]>();
-            var pending = Ticket().BeginWithPreview(k_World, "old", _vitals, null, image.Task);
+            var pending = Ticket().BeginWithPreview(k_World, "old", _vitals.Resources, null, image.Task);
             Assert.IsFalse(pending.Poll());
             if (reason == "abandon") { pending.Abandon(); }
             if (reason == "manual") { Save("manual", Pixels(8)); }
@@ -267,7 +267,7 @@ namespace Game.Tests.EditMode
         {
             Save("camp", Pixels(1));
             var image = new TaskCompletionSource<byte[]>();
-            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals, null, image.Task);
+            var pending = Ticket().BeginWithPreview(k_World, "arrival", _vitals.Resources, null, image.Task);
             Assert.IsFalse(pending.Poll());
             if (reason == "failed") { image.SetException(new InvalidOperationException("readback")); }
             if (reason == "cancelled") { image.SetCanceled(); }

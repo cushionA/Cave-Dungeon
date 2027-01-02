@@ -416,6 +416,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_AcceptingReturnDisablesSlotsThatFinishedListingBeforeHandoff()
+        {
+            WriteCheckpoint(0, k_Point);
+            yield return LoadTitle();
+            Submit(Slot(0));
+            yield return WaitFor(WorldStarted, "The expedition must start.");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            GameManager world = GameManager.Instance;
+
+            // 敗北側の引き継ぎより先に、加算ロードしたタイトルの一覧表示を完了させる。
+            yield return LoadTitle(activate: false);
+            Assert.IsTrue(world.OriginScene.isLoaded);
+            Assert.AreSame(world, GameManager.Instance);
+            Assert.AreEqual(world.OriginScene, SceneManager.GetActiveScene());
+            Button oldSlot = Slot(1);
+            Button settings = TitleRoot().Q<Button>("title-config-open");
+            Assert.IsTrue(oldSlot.enabledInHierarchy);
+            Assert.AreEqual("はじめから", oldSlot.text);
+            WriteCheckpoint(1, k_Point);
+            ExpeditionTitle3D title = Find<ExpeditionTitle3D>(_title, "Expedition title");
+            Assert.IsTrue(title.TryAcceptRetry(null, _store, world, () => true));
+            Assert.IsFalse(oldSlot.enabledInHierarchy);
+            Assert.IsFalse(settings.enabledInHierarchy);
+            yield return WaitFor(() => GameManager.Instance == null && Slot(1)?.enabledInHierarchy == true,
+                "The refreshed slots must be selectable once the world has retired.");
+            Assert.AreNotSame(oldSlot, Slot(1));
+            Assert.AreEqual("つづきから", Slot(1).text);
+        }
+
+        [UnityTest]
         public IEnumerator Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection()
         {
             WriteCheckpoint(0, k_Point);
@@ -889,14 +919,14 @@ namespace Game.Tests.PlayMode
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(checkpoint));
         }
 
-        private IEnumerator LoadTitle(bool waitForSlots = true, string titlePath = k_Title)
+        private IEnumerator LoadTitle(bool waitForSlots = true, string titlePath = k_Title, bool activate = true)
         {
             void Configure(Scene scene, LoadSceneMode _)
             {
                 if (ExpeditionSceneLoading.CanonicalPath(scene.path) != titlePath) { return; }
                 _title = scene;
                 Find<ExpeditionTitle3D>(scene, "Expedition title").SetStoreForTest(_store);
-                Assert.That(SceneManager.SetActiveScene(scene), Is.True);
+                if (activate) { Assert.That(SceneManager.SetActiveScene(scene), Is.True); }
             }
 
             SceneManager.sceneLoaded += Configure;
