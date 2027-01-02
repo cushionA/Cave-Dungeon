@@ -1,0 +1,364 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Shared_ExpeditionWorld
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Shared_ExpeditionWorld
+  m_GUID: e0cd943a31c1a6bbb943a96d4f9f7dd8
+  m_SerializeEntries:
+  - m_GUID: 08c845a20cb4e5142828e088ecd8dceb
+    m_Address: Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Model/EngineerPackFit.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 0b97f90092d8ba5d296f34b4418aa40e
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 147281bcd9e1985cd8a8ec88e9178c8f
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 1d8e45627eaa3d10b97c65685a28d53b
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 255e13e90a0b7814bbc3ebd9e7cf5aab
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/EtchedSteel.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 257c2e92833049bb98f28d639e200105
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionFlame1.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 28cad1148dac5db59e21ab642d749180
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Cast.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 28d6eae606bf5fd43bdf612d6933fcd4
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/PassingMist.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 28d913c0c49c578b8123cffeb4c1f708
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_GuardBreak.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 32a97ed6607a2824598fc81e9a8e9e4f
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/PilgrimSteel.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 33ab44894ced4d35b20552f2099cf9e5
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionLightwaveSword.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 3755b28b76455dbda9bf9c3521792e4f
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_WakeUp.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 3862cb69c0c347dcb965dcee831b851f
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 38f06ce4429b68b1d91d692d79beedf6
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_MineForeman.controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 3d19a35a5495650699b0a38119453e99
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 413beadfdcfa4eb596e930313b6eeeea
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_MoonBlade.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 42a2d7ae5b4347d39fa3f96c76ad4f86
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_PracticeBlock.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 42b4ba9c1591644a38baa5733dc38e4a
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Focus.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 44962c569e9a5b54b29670bc5865c8db
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Knockback.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 455e8970314fca7d89249108fa70c77d
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 4d2bf9c9c50be0e71bf8b5a8b4ca555c
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCore.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 606d5bc4aea210ed6970dc162e39d6f2
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionScoutCore.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 62f7235460cd834c387d0b047df8f21e
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 6c0991992e543ba0bab4f3fc947fc627
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 6f1babd91a91456cba5c8d68277a1d84
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSisterBolt3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 720348da784b8fa49a7c48365da6f1b1
+    m_Address: dialogue/expedition/basic-standard-quest-tracker-hud
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7dde769a92e849eabecc81434be3de87
+    m_Address: Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 7f11b807393339581a228ee4ff91da2b
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 86861e91998492be19ccdd63ddd161b7
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 86ea6016b4a2581f9a1944c7dea65cfe
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Flinch.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 8db619d406ca29443829b020e1d790b5
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/Garnet.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9670b8498b698bb47bcb1e4da067a622
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Motion/GhostKnight.overrideController
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 96e1580345fe13c91983b00a6662ccd2
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 98032638a72c98f4c9fc0f1544570e0f
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Model/GhostKnight.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9f1dc380438c2ed459fba0c1a0480385
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/Cordovan.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 9fa560eb5e15713089129ae09abf4d5b
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Walk.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: a5c98dfcec76e1847a0aa8d7c8a93459
+    m_Address: dialogue/expedition/basic-standard-ui-selector-elements
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: a70e5044d03ac0743a089b0f16e421d6
+    m_Address: Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Materials/Leather.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: a7764a7eb012d26039d14d3c189f77e8
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b495bfaebb6b468cbcb41845a4ebcb40
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_Pages.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b58a437783d25e99b009a918830ae6d2
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Death.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b68c7bc73ecd8f449bf91616f249223c
+    m_Address: Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Materials/Engineer.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: b7310140adbfe15d9a319a91cdad22db
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_MineForemanInfo.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ba103d8f61af5e6efae6858fc7be13c7
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: bce5574197591314c953c9c745d8c670
+    m_Address: dialogue/expedition/basicuitoolkitdialogueui
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: c8ab1e5025a480241b30d66895951a7e
+    m_Address: Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Motion/FieldHumanoid.controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d03c045d44684054abc74de727846e56
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGrimoire.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: d72c02b48cf1c5445bc1adaa6780a741
+    m_Address: Assets/MyAsset/Data/CompanionInfo.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: e11772bd26a351ac68f0a746f0c26e58
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Blade.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ee150e3fad9d2d04cb00fd377b0380e8
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/WornGold.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: ee17ee5f80488f840b976fb0b60e1a97
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Materials/BoundLeather.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f40d1072f56eeb04f9c104b7c4a8811f
+    m_Address: dialogue/expedition/basic-standard-ui-quest-log-window
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f447e507db9d06282a5f443e1b1102fb
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDatabase3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f563fdde82d54ec5934262a56fa794c5
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_Leather.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f6f0dc4f8f2385942b5b7b7a28fab46a
+    m_Address: Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Model/Veil.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: f8f9ea8cc2efd56468b8329e7ab51281
+    m_Address: Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Model/Engineer.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 0630710ecca29f80b9b52aed8c72aca0, type: 2}
+    - {fileID: 11400000, guid: d74043c416d657edb8f49125f0b0b5e4, type: 2}
+    m_SchemaDisplayOrder:
+    - Shared_ExpeditionWorld_BundledAssetGroupSchema
+    - Shared_ExpeditionWorld_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

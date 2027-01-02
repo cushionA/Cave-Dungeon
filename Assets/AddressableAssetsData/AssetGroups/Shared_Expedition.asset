@@ -430,6 +430,96 @@ MonoBehaviour:
     - on-demand
     - prefab
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 083d8c53757547819d872013f5de9c59
+    m_Address: Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 38f7071a984e93d559c017a83a1b91fc
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45a74e618d5c4caf9a6459facdfefe38
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatSwing.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55c42d0178774c53b90e29868f7262d6
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatCharge.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6552d20739db76cbf9065aec99bb8e15
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleRecovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6d3f9b0d2602c50b59ca0ba6c4850442
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7360c13b8225185ac8d69ecc4b146953
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatDeflect.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 81b940dda13c433d8f2176ad0897c7b4
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatFlame.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 95815a980dadbda45b84d3b4617bf482
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 97c1f09a1d9e4a88b1afc35d69907541
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordTechnique.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a7a6fa4ef9f4af499ae3514b06a2d03
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatReady.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1670fd86c5d8462690d29cafbe20245
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleActive.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b75979f8ec2258929d74cfea684fbef1
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4ce277db9037b730996d212ed264111
+    m_Address: Assets/MyAsset/Data/LongExpedition/LongSentinelInfo.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d5be472e46fa4275a23f6848d3fd6840
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordChargedStrike.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dddefe1514984db48c32a6c6bd066527
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CombatImpact.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e35e01208ee74eed9753521217a7546a
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eecb3d4c771de160e8344d7d4baf85e7
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleAnticipation.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:

@@ -45,3 +45,17 @@ Preset は同じ形の素材に向くが、既存の個別設定を含めて上�
 640×640 のプレビューで同じカメラと照明の前後3組の描画がバイト単位で一致。外接箱、ツールの取付先、Idle と Walk、Root Motion 無効も維持した。工兵長は表示素材で、戦闘用の `cave profile` にそのまま渡すと変更前から戦闘パラメーター4件、ShotAnchor、姿勢の指摘がある。戦闘用の完成体として登録しない。[召喚用表示の試験](../../Assets/Tests/EditMode/VisualAssemblyTests.cs) で移植時の足元・身長・腕・発射点と制御を別に照合する。既存ビルドを使う PlayMode で実際のカタログ、区画往復、読み込み中の解放と所有者破棄を確認した。
 
 参考にした [Scenario](https://github.com/martjay/Scenario-Agent-Skills/blob/main/skills/game-engines/unity/scenario-unity-pipeline-automation/SKILL.md) と [Unity-Skills](https://github.com/Besty0728/Unity-Skills/tree/main/SkillsForUnity/unity-skills~/skills) はいずれも MIT。前者の検証版は Unity 6.3。後者の importer・addressables・addressables-design から用途判定、個別検証、寿命別の登録と再実行時の確認を参考にした。バージョン差は導入版の [Addressables](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/index.html) と Editor API で照合した。
+
+### 両遠征の依存を共有した結果
+
+#691 の適用後を基準に、同じ Linux Editor・ビルダーで再計測した。大きな工兵・騎士のモデル、材質や共通の会話 UI は [本編用グループ](../../Assets/AddressableAssetsData/AssetGroups/Shared_ExpeditionWorld.asset) のルートから参照する。画像、音声、クリップのすべてを直接登録する必要はない。登録済みのキー・ラベルは変えず、タイトル曲はシーンとは別に個別梱包し、区画をまたぐ描画と技はそれぞれ Shared_Rendering と Shared_Expedition に収める。
+
+| Build Layout と Analyze | 変更前 | 変更後 |
+|---|---:|---:|
+| バンドル数 | 165 | 167 |
+| 合計バイト数 | 217,851,776 | 119,348,864 |
+| 重複 GUID 数 / 警告行数 | 150 / 1,999 | 0 / 0 |
+| 依存込みの通常遠征（B） | 101,719,936 | 101,992,496 |
+| 依存込みの暁鐘遠征（B） | 101,683,168 | 101,958,000 |
+
+各シーンの Dependencies を再帰的にたどり、同じバンドルは一度だけ加算した。総量は 98,502,912 B 減り、各本編の読み込み対象は約 0.27 MB 増えた。これは圧縮後のファイル量で、実行時のメモリ使用量とは異なる。本編専用の 96,087,872 B のバンドルに依存するのは両本編のみ。タイトル、戦闘の先読み単体や個別区画からは引かない。ハンドルは従来のシーン所有者が解放する。素材交換時には再度、重複数と依存先の両方を確認する。

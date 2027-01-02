@@ -65,6 +65,56 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27996bb23f6d4824eaf9707dfe5751d3
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoLight.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33f46995bc78d6f43ac6b9dd0407b085
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Ward.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 41098c4e7ea3b6c4d851e5cc1911679d
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Raider.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f563f9d9f353684390e20d82b064d89
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoRim.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94b5221c500b6fc4b8d87afc65f0bcc5
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoBrass.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a002c9e14b5db6443b21aa231e9caeba
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Vault.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aa5c2e31bc4591848903ed11f7263a7f
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Bridge.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ca4d52ede1f0b12449a797d0f24af73d
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Oak.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db05a2d2d30947b6a70ea79473a04319
+    m_Address: Assets/MyAsset/Data/FieldRoute/Galleries.shader
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e43fc70a0adf71b478d1cd345d30ba87
+    m_Address: Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoSlate.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:
