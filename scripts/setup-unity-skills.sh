@@ -5,7 +5,11 @@ cd "$(dirname "$0")/.."
 source scripts/unity-session.sh
 official=(unity-cli unity-pipeline unity-package-management create-ui fix-3d-physics-collisions
           generate-editor-search-query light-scene urp-postprocessing project-auditor-fixes)
-project=(cave-session-start run-tests validate-scene playtest build-game bind-assets manage-flags create-event)
+project=(cave-session-start run-tests validate-scene playtest build-game bind-assets manage-flags create-event
+         game-design stress-testing-game-concepts level-design procedural-gen evaluate-gameplay action-feel
+         create-combat-action create-character create-equipment create-tactics game-economy create-vfx
+         edit-master-data create-feature consume-future-tasks writing-skills
+         adversarial-review security-review-local handoff generate-assets)
 names=$(IFS=,; echo "${official[*]}")
 case "${1:-}" in
     --check) check_only=1 ;;

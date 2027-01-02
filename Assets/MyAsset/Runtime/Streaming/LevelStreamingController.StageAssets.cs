@@ -243,16 +243,18 @@ namespace Game.Runtime
         {
             if (!_heldStageIds.TryGetValue(sceneName, out string stageId)) { return true; }
             if (_addressables == null || !_addressables.TryGetStageMaterial(stageId, out Material material)) { return false; }
-            return UpdateStageFloors(scene, material);
+            return UpdateStageFloors(scene, material, stageId);
         }
 
-        private static bool UpdateStageFloors(Scene scene, Material material)
+        private static bool UpdateStageFloors(Scene scene, Material material, string stageId = null)
         {
+            ExpeditionStageFloor3D.Wind wind = LongExpeditionRoute.TryGetIndex(stageId, out int index)
+                ? new ExpeditionStageFloor3D.Wind(index) : null;
             bool found = false;
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 if (!root.TryGetComponent(out ExpeditionStageFloor3D floor)) { continue; }
-                if (material != null) { floor.Apply(material); }
+                if (material != null) { floor.Apply(material, wind); }
                 else { floor.Retire(); }
                 found = true;
             }

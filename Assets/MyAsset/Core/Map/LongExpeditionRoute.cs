@@ -13,7 +13,7 @@ namespace Game.Core
         public readonly string Title;
         public readonly int A, B, C, D, First, Cache, Second;
 
-        // 仕掛けを調べた後、同じ道を戻るか、環状路で本路の先に出るか。
+        // 区画固有の環状路を本路に接続する位置。
         [Flags]
         private enum Loop { None = 0, First = 1, Second = 2, Both = First | Second }
         private readonly Loop _loop;
@@ -122,6 +122,9 @@ namespace Game.Core
         public static LongExpeditionRoute Get(int index) => s_Routes[index - 1];
         public static int Bend(int index) => index % 3 == 0 ? 6 : 5;
         public static bool EitherRelay(int index) => index % 4 == 1 || (index > ChapterLength && index % 4 == 3);
+        public int ProvisionBank => (A > 0 ? -1 : 1) * Math.Max(1, Math.Abs(Cache));
+        public static bool CaptainChoice(int index) => index % 4 == 3;
+
         public static string CompletionFlag(int index) => index switch
         {
             24 => "long-expedition.complete",
@@ -146,8 +149,9 @@ namespace Game.Core
             LongExpeditionRoute r = Get(index);
             int bend = Bend(index);
             int turn = index % 3 == 1 ? 12 : 13;
+            bool fork = index % 4 == 1;
             road(0, 1, 0, 2, 0);
-            road(0, 2, r.A, 2, 0);
+            road(0, 2, r.A, 2, fork ? 1 : 0);
             road(r.A, 2, r.A, bend, 0);
             road(r.A, bend, r.B, bend, 0);
             road(r.B, bend, r.B, 9, 0);
@@ -160,9 +164,39 @@ namespace Game.Core
             road(r.A, 4, r.First, 4, 1);
             road(r.B, 7, r.Cache, 7, 2);
             road(r.C, 11, r.Second, 11, 1);
+
+            // 各レバーのすぐ奥に専用の柵。先から戻っても、迂回できる本路は常に残す。
+            road(r.First, 4, r.First, 7, 0);
+            road(r.Second, 11, r.Second, 15, 0);
+            road(r.Second, 15, 0, 15, 0);
+            road(0, 15, 0, 16, 0);
+            switch (index % 4)
+            {
+                case 1: // 補給を先に取る外周と、堰を抜けて後半へ出る内周。
+                    int bank = r.ProvisionBank;
+                    road(0, 2, bank, 2, 2);
+                    road(bank, 2, bank, 7, 2);
+                    road(bank, 7, r.Cache, 7, 2);
+                    Rejoin(r.First, 7, 9, r.B, r.C);
+                    break;
+                case 2: // 二つの操作場を正面から結ぶ渡り廊下。
+                    road(r.First, 7, r.Second, 7, 1);
+                    road(r.Second, 7, r.Second, 11, 1);
+                    break;
+                case 3: // 最初の哨戒を抜け、隊長へ直行するか、後半の操作場で出口を開く。
+                    road(r.A, 3, 0, 3, 0);
+                    road(0, 3, 0, 15, 0);
+                    road(0, 9, r.C, 9, 0);
+                    road(0, 11, r.Second, 11, 1);
+                    road(r.First, 7, 0, 7, 0);
+                    break;
+                default: // 守護者の手前で宝箱へ合流し、補給を回収して二つ目へ。
+                    road(r.First, 7, r.Cache, 7, 2);
+                    Rejoin(r.Cache, 7, 9, r.B, r.C);
+                    break;
+            }
             if ((r._loop & Loop.First) != 0) { Rejoin(r.First, 4, bend, r.A, r.B); }
             if ((r._loop & Loop.Second) != 0) { Rejoin(r.Second, 11, turn, r.C, r.D); }
-            // 吹き抜けのある区画では、宝箱の脇からも次の曲がり角へ抜けられる。
             if (r.Cache >= Math.Min(r.B, r.C) && r.Cache <= Math.Max(r.B, r.C))
             {
                 road(r.Cache, 7, r.Cache, 9, 0);

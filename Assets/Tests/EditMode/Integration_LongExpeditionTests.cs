@@ -199,7 +199,8 @@ namespace Game.Tests.EditMode
                     Assert.IsTrue(scene.GetRootGameObjects().Any(root => root.GetComponent<ExpeditionStageFloor3D>() != null), path);
                     Assert.AreEqual(i % 4 == 0 ? 1 : 0, All<BossEncounter3D>(scene).Count(), path);
                     bool fuse = i is 38 or 46 or 58 or 70;
-                    Assert.AreEqual(i % 24 == 0 || fuse ? 3 : 2, All<Lever3D>(scene).Count(), path);
+                    Assert.AreEqual(i % 24 == 0 || fuse ? 3 : 2, All<Lever3D>(scene)
+                        .Count(item => item.GetComponentInParent<AreaMechanism3D>(true) == null), path);
                     Assert.AreEqual(fuse ? 1 : 0, All<Lever3D>(scene).Count(item => item.name == "Fuse"), path);
                     bool powder = fuse || i is 28 or 37 or 39 or 40 or 56 or 57 or 59 or 60 or 72;
                     Assert.AreEqual(powder ? 2 : 0, All<ExplosiveProp3D>(scene).Count(), path);

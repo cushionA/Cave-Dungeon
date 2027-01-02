@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>部屋の個性を比べる ｜ 潮灯諸島</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#7be5cb;--amber:#ffda86;--line:#385452;--dim:#b5cdca}
+body{margin:0;background:#091b1e;color:#f9f4e6;font:15px/1.75 system-ui,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:964px;margin:auto;padding:28px clamp(12px,4vw,40px)}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,34px);line-height:1.45}h2{font-size:18px}
+small{font-size:13px;letter-spacing:.11em;color:var(--mint)}b{color:var(--amber)}
+.intro,footer,.legend{color:var(--dim);font-size:14px}
+nav,.top,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+nav{margin:17px 0 13px}button,select{border:1px solid #456764;border-radius:7px;background:#173338;color:inherit;padding:8px 14px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102825;border-color:var(--mint);font-weight:bold}
+button:hover,select:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.pair,.experiment{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+article{min-width:0;border:1px solid var(--line);background:#10282b;border-radius:12px;overflow:hidden}
+.top{padding:12px 16px;justify-content:space-between}.top b{font-size:20px}
+svg{display:block;max-width:100%;width:100%;background:#0d2225}
+.plan{height:clamp(350px,48vh,500px);border-block:1px solid var(--line)}
+text{fill:#f0ece0;font:12px system-ui,sans-serif;text-anchor:middle}
+text.badge{font-size:12px;font-weight:bold;fill:#1b2523}
+article p{padding:12px 16px;line-height:1.7}
+.alt,#plans.other .main{display:none}#plans.other .alt{display:inline}
+.legend{gap:5px 17px;padding:12px 0 4px}
+section{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+td,th{border-bottom:1px solid var(--line);text-align:left;padding:7px 5px}
+th{color:var(--dim);font-size:13px}tr:last-child td{color:var(--mint)}
+.experiment{grid-template-columns:minmax(265px, .88fr) 1.2fr;align-items:center;gap:22px}
+#powder{border:1px solid var(--line);border-radius:10px;max-height:332px}
+label{display:block;color:var(--dim);font-size:13px}
+select{margin:4px 0 10px;width:100%;padding-left:8px}
+#verdict{color:var(--amber);font-size:19px;font-weight:650;margin:6px 0}
+footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px}
+@media(max-width:660px){.experiment{grid-template-columns:1fr;gap:10px}.pair{gap:7px}
+.top{padding:8px 10px;gap:0}.top h2{font-size:15px;width:100%}.top b{font-size:17px}
+article p{padding:9px 10px;font-size:13px}.plan{height:auto;aspect-ratio:280/423}
+button{font-size:13px;padding:6px 9px}td,th{font-size:12px;padding:6px 3px}.legend{gap:2px 9px;font-size:12px}}
+</style>
+<main>
+<small>暁鐘遠征　/　潮灯諸島</small>
+<h1>隊長を避ける二つの道</h1>
+<p class="intro">どちらもレバーが二つあり、枝道から本路に戻れる。隊長を避けるとき、必要な行動と距離はどう変わるか。</p>
+<nav aria-label="出口の開け方">
+  <button id="captain" aria-pressed="false">広場で隊長を倒す</button>
+  <button id="bypass" aria-pressed="true">隊長を避ける</button>
+</nav>
+<div class="pair other" id="plans" aria-live="polite">
+  <article>
+    <div class="top"><h2><small>33</small> 沈都の屋根道</h2><b id="metres33"></b></div>
+    <svg class="plan" viewBox="0 0 280 423" role="img" aria-label="沈都の屋根道　入口から中継門までの経路図">
+      <defs><pattern id="grid33" width="20" height="20" y="17" patternUnits="userSpaceOnUse"><path d="M0 0H20 M0 0V20" fill="none" stroke="#324747" stroke-width=".8"/></pattern></defs>
+      <rect x="8" y="8" width="264" height="407" rx="7" fill="url(#grid33)"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M140,397V377M140,377 140,357M140,357 100,357M100,357 100,277M100,277 200,277M200,277 200,217M200,217 100,217M100,217 100,137M100,137 220,137M220,137 220,77M220,77 140,77M140,77 140,37M100,317 160,317M200,257 140,257M100,177 40,177M160,317 160,277M40,177 40,137M40,137 100,137M140,257 140,217" stroke="#436264" stroke-width="9"/>
+        <path class="main" d="M140,397 140,377 140,357 120,357 100,357 100,337 100,317 120,317 140,317 160,317 160,297 160,277 180,277 200,277 200,257 180,257 160,257 140,257 140,237 140,217 120,217 100,217 100,197 100,177 100,157 100,137 120,137 140,137 160,137 180,137 200,137 220,137 220,117 220,97 220,77 200,77 180,77 160,77 140,77 140,57 140,37" stroke="#7be5cb" stroke-width="4"/>
+        <path class="alt" d="M140,397 140,377 140,357 120,357 100,357 100,337 100,317 120,317 140,317 160,317 160,297 160,277 180,277 200,277 200,257 180,257 160,257 140,257 140,237 140,217 120,217 100,217 100,197 100,177 80,177 60,177 40,177 40,157 40,137 60,137 80,137 100,137 120,137 140,137 160,137 180,137 200,137 220,137 220,117 220,97 220,77 200,77 180,77 160,77 140,77 140,57 140,37" stroke="#7be5cb" stroke-width="4"/>
+      </g>
+      <path d="M140 249l8 8-8 8-8-8z" fill="#f9ba64" stroke="#56390e"/>
+      <circle cx="160" cy="317" r="9" fill="#ffda86"/><text x="160" y="321" class="badge">1</text><circle cx="40" cy="177" r="9" fill="#ffda86"/><text x="40" y="181" class="badge">2</text><rect x="133" y="58" width="14" height="14" rx="2" fill="#cbb3ff"/><text x="168" y="69">日誌</text>
+      <circle cx="140" cy="397" r="5" fill="#fffaed"/><text x="140" y="416">入口</text>
+      <rect x="132" y="31" width="16" height="12" rx="2" fill="#fffaed"/><text x="140" y="21">中継門</text>
+      <path d="M31 25l5 14-5-3-5 3z" fill="#c3dad4"/><text x="31" y="52">+Z</text>
+    </svg>
+    <p id="story33"></p>
+  </article>
+  <article>
+    <div class="top"><h2><small>34</small> 魚市場の水路</h2><b id="metres34"></b></div>
+    <svg class="plan" viewBox="0 0 280 423" role="img" aria-label="魚市場の水路　入口から中継門までの経路図">
+      <defs><pattern id="grid34" width="20" height="20" y="17" patternUnits="userSpaceOnUse"><path d="M0 0H20 M0 0V20" fill="none" stroke="#324747" stroke-width=".8"/></pattern></defs>
+      <rect x="8" y="8" width="264" height="407" rx="7" fill="url(#grid34)"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M140,397V377M140,377 140,357M140,357 200,357M200,357 200,297M200,297 80,297M80,297 80,217M80,217 180,217M180,217 180,157M180,157 80,157M80,157 80,77M80,77 140,77M140,77 140,37M200,317 240,317M80,257 140,257M180,177 240,177M240,317 240,297M240,297 200,297M240,177 240,157M240,157 180,157M140,257 140,217" stroke="#436264" stroke-width="9"/>
+        <path class="main" d="M140,397 140,377 140,357 160,357 180,357 200,357 200,337 200,317 220,317 240,317 220,317 200,317 200,297 180,297 160,297 140,297 120,297 100,297 80,297 80,277 80,257 80,237 80,217 100,217 120,217 140,217 160,217 180,217 180,197 180,177 200,177 220,177 240,177 220,177 200,177 180,177 180,157 160,157 140,157 120,157 100,157 80,157 80,137 80,117 80,97 80,77 100,77 120,77 140,77 140,57 140,37" stroke="#7be5cb" stroke-width="4"/>
+        <path class="alt" d="M140,397 140,377 140,357 160,357 180,357 200,357 200,337 200,317 220,317 240,317 220,317 200,317 200,297 180,297 160,297 140,297 120,297 100,297 80,297 80,277 80,257 100,257 120,257 140,257 140,237 140,217 160,217 180,217 180,197 180,177 200,177 220,177 240,177 220,177 200,177 180,177 180,157 160,157 140,157 120,157 100,157 80,157 80,137 80,117 80,97 80,77 100,77 120,77 140,77 140,57 140,37" stroke="#7be5cb" stroke-width="4"/>
+      </g>
+      <path d="M140 249l8 8-8 8-8-8z" fill="#f9ba64" stroke="#56390e"/>
+      <circle cx="240" cy="317" r="9" fill="#ffda86"/><text x="240" y="321" class="badge">1</text><circle cx="240" cy="177" r="9" fill="#ffda86"/><text x="240" y="181" class="badge">2</text><circle cx="80" cy="257" r="8" fill="none" stroke="#fff9df" stroke-width="2"/><text x="57" y="261">分岐</text><circle cx="133" cy="255" r="5" fill="#ff846f" stroke="#331a17"/><text x="174" y="247">見張り</text>
+      <circle cx="140" cy="397" r="5" fill="#fffaed"/><text x="140" y="416">入口</text>
+      <rect x="132" y="31" width="16" height="12" rx="2" fill="#fffaed"/><text x="140" y="21">中継門</text>
+      <path d="M31 25l5 14-5-3-5 3z" fill="#c3dad4"/><text x="31" y="52">+Z</text>
+    </svg>
+    <p id="story34"></p>
+  </article>
+</div>
+<div class="legend"><span style="color:var(--mint)">━ 最短経路の一例</span><span>① ② レバー</span><span style="color:#f9ba64">◆ 宝箱</span><span style="color:#cbb3ff">■ 日誌</span><span style="color:#ff846f">● 見張り</span><span>1マス 20 m</span></div>
+<p class="intro">入口から中継門までの中心線。隊長と出口の柵は図の北側の範囲外。距離には戦闘中の移動や操作時間を含めていない。</p>
+<section>
+  <h2><small>34</small>　案内をいつ出すか</h2>
+  <p class="intro">入口の目標表示は全案で共通。白い丸が分岐。赤い点の見張りを倒すと、出口の柵が開く。</p>
+  <table>
+    <thead><tr><th>案内の配置</th><th>分岐の10 m手前</th><th>見張りを倒した直後</th></tr></thead>
+    <tbody>
+    <tr><td>現行</td><td>表示なし</td><td>開通を通知</td></tr>
+    <tr><td>分岐に移動</td><td>攻略方法を表示</td><td>表示なし</td></tr>
+    <tr><td>分岐に予告を追加</td><td>攻略方法を表示</td><td>開通を通知</td></tr>
+    </tbody>
+  </table>
+  <p class="intro">Unity の HUD で各案8地点・時点を確認。初見で気づけるかは未評価。</p>
+</section>
+<section>
+  <h2><small>38</small>　起爆レバーを手前に移すと何が起きるか</h2>
+  <p class="intro">起爆前に隊長が現れるかを比較した。初回と、隊長を一度出してから引き返した場合を切り替えられる。</p>
+  <div class="experiment" style="margin-top:14px">
+    <svg id="powder" viewBox="0 0 300 308" role="img" aria-label="隊長の出現範囲と起爆レバー、騎士の位置">
+      <path d="M64 296V50H236V296" stroke="#4f6a69" fill="none" stroke-width="2"/>
+      <circle cx="150" cy="84" r="152" fill="#21453e" fill-opacity=".8" stroke="#7be5cb" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <text x="150" y="21">北　＋Z</text>
+      <path d="M109 85h82 M150 58v54" stroke="#a4c5bc" stroke-dasharray="2 4"/>
+      <circle id="leader" cx="150" cy="84" r="7" stroke="#ff947b" stroke-width="2" fill="#ff947b"/>
+      <text x="150" y="45">隊長の出現点</text>
+      <rect x="129" y="111" width="10" height="10" fill="#f29b6c"/>
+      <rect x="161" y="63" width="10" height="10" fill="#f29b6c"/>
+      <text x="167" y="120">火薬</text><text x="199" y="72">火薬</text>
+      <text x="186" y="177" style="fill:#95efcd">出現範囲</text><text x="186" y="195" style="fill:#95efcd">半径 19 m</text>
+      <path d="M65 268H235" fill="none" stroke="#b1c2bd" stroke-dasharray="2 5"/>
+      <text x="185" y="282">案内 Z377</text>
+      <g id="handle"><circle cx="110" cy="0" r="20" stroke="#ffda86" fill="#ffda86" fill-opacity=".09"/><rect x="106" y="-4" width="8" height="8" fill="#ffda86"/></g>
+      <circle id="knight" cx="110" cy="0" r="4.2" fill="#fcfcf0" stroke="#0d2225" stroke-width="1.5"/>
+    </svg>
+    <div>
+      <label for="trial">PlayMode で試した条件</label>
+      <select id="trial">
+        <option value="0">現行 Z388　手前 0.75 m</option>
+        <option value="1">現行 Z388　手前 2.40 m</option>
+        <option value="2">移設 Z384　手前 0.75 m</option>
+        <option value="3" selected>移設 Z384　手前 2.40 m</option>
+        <option value="4">移設 Z377　手前 0.75 m</option>
+        <option value="5">移設 Z377　同じ位置へ戻る</option>
+      </select>
+      <p><b>□</b> レバーと操作半径　● 騎士</p>
+      <div aria-live="polite"><p id="distance"></p><p id="verdict"></p><p id="detail"></p></div>
+    </div>
+  </div>
+</section>
+<footer>2027-01-01　Cave-Dungeon　/　e262cda3　/　Unity 6000.7.0f1<br>
+案内・レバーの変更は試験中だけ。各起爆条件を3回測定した。図は区画内 XZ の平面図。起爆試験は騎士を所定の位置に置き、0.45 秒後に操作した。上の2枚と下の拡大図は縮尺が異なる。</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function plan(alt){
+  el('plans').className=alt?'pair other':'pair';
+  el('captain').setAttribute('aria-pressed',!alt);
+  el('bypass').setAttribute('aria-pressed',alt);
+  el('metres33').textContent=alt?'920 m　+120 m':'800 m';
+  el('metres34').textContent=alt?'1,000 m　+0 m':'1,000 m';
+  el('story33').textContent=alt?'両方のレバーを操作して日誌を読む。追加の探索で広場の戦闘を避ける。':'レバーを一つ操作して進み、広場で隊長を倒す。ここでは①を通る。';
+  el('story34').textContent=alt?'両方のレバーは必須。途中の見張りを倒す。宝箱の近くを経由しても距離は同じ。':'両方のレバーを操作し、見張りを避けて広場で隊長を倒す。';
+}
+const rows=[[388,.75,3],[388,2.4,3],[384,.75,3],[384,2.4,0],[377,.75,0],[377,.75,3]];
+function change(){
+  const i=Number(el('trial').value), [z,back,count]=rows[i];
+  const y=84+8*(400-z);
+  el('handle').setAttribute('transform','translate(0 '+y+')');
+  el('knight').setAttribute('cy',y+8*back);
+  el('leader').setAttribute('fill',count?'#ff947b':'none');
+  el('distance').textContent='出現点まで水平 '+Math.hypot(5,400-z+back).toFixed(2)+' m';
+  el('verdict').textContent='爆破で出口が開いた回数　'+count+' / 3';
+  el('detail').textContent=i===5?'Z388で隊長を出してから戻ると、消滅距離の28.5 m以内にいるため起爆が間に合った。':
+    count?'隊長の出現後、二つの火薬が連鎖して隊長を倒した。':'隊長が現れる前に火薬を使い切った。隊長を直接倒せば通行できた。';
+}
+el('captain').onclick=()=>plan(false);
+el('bypass').onclick=()=>plan(true);
+el('trial').onchange=change;
+plan(true);change();
+</script>
+</html>

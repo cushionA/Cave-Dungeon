@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,61 @@ class ReferenceLinkTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         return path
+
+    def test_project_skills_include_local_references_but_skip_archive_and_managed_links(self):
+        self.write(".claude/skills/README.md", "[索引](absent.md)\n")
+        self.write(".claude/skills/trial/SKILL.md", "[手順](references/design.md) [資料](lost.md)\n")
+        self.write(".claude/skills/trial/references/design.md", "[設計](../../../../AGENTS.md#古い見出し)\n")
+        self.write(".claude/skills/_archive/past/SKILL.md", "[旧手順](past.md)\n")
+        official = self.write(".agents/skills/managed/SKILL.md", "[公式](outside.md)\n")
+        try:
+            (self.root / ".claude/skills/managed").symlink_to(official.parent, target_is_directory=True)
+        except OSError as exc:
+            if sys.platform != "win32":
+                raise
+            self.skipTest(f"Directory links unavailable: {exc}")
+        self.assertCountEqual(["absent.md", "lost.md", "../../../../AGENTS.md#古い見出し"],
+                              [item.target for item in checker.link_diagnostics(self.root)])
+
+    def test_unity_and_3d_guides_check_links_moved_out_of_agents(self):
+        self.write(".claude/rules/unity-hooks.md", "[版](../../ProjectSettings/lost.txt)\n")
+        self.write("docs/wiki/3D制作.md", "[入力試験](../../Assets/Tests/lost.cs)\n")
+        self.assertCountEqual(["../../ProjectSettings/lost.txt", "../../Assets/Tests/lost.cs"],
+                              [item.target for item in checker.link_diagnostics(self.root)])
+
+    def test_repository_skill_index_covers_active_entries_and_archive_has_no_entry_points(self):
+        root = Path(__file__).resolve().parents[1] / ".claude/skills"
+        index = (root / "README.md").read_text(encoding="utf-8")
+        self.assertEqual([], list((root / "_archive").rglob("SKILL.md")))
+        for guide in root.glob("*/SKILL.md"):
+            if not guide.parent.is_symlink():
+                self.assertIn(f"]({guide.parent.name}/SKILL.md)", index)
+
+    def test_shared_skill_index_matches_setup_and_codex_links(self):
+        root = Path(__file__).resolve().parents[1]
+        index = (root / ".claude/skills/README.md").read_text(encoding="utf-8")
+        shared = index.split("## プロジェクト共通手順\n", 1)[1].split("\n## ", 1)[0]
+        listed = set(re.findall(r"\]\(([a-z0-9-]+)/SKILL\.md\)", shared))
+        agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertRegex(agents, r"\]\(\.claude/skills/README\.md(?:#[^)]+)?\)")
+        direct = set(re.findall(r"\]\(\.(?:agents|claude)/skills/([a-z0-9-]+)/SKILL\.md\)", agents))
+        self.assertFalse(direct - listed, f"共通スキルにない入口: {direct - listed}")
+        setup = (root / "scripts/setup-unity-skills.sh").read_text(encoding="utf-8")
+        project = re.search(r"^project=\(([^)]+)\)", setup, re.MULTILINE)
+        self.assertIsNotNone(project)
+        self.assertCountEqual(listed, project[1].split())
+        links = root / ".agents/skills"
+        # Unity CLI installs and any private local skills have their own directories.
+        linked = {p.name for p in links.iterdir()
+                  if p.is_symlink() and p.readlink().parent.as_posix() == "../../.claude/skills"}
+        self.assertEqual(listed, linked)
+        for name in listed:
+            with self.subTest(skill=name):
+                source = root / ".claude/skills" / name / "SKILL.md"
+                self.assertEqual(f"../../.claude/skills/{name}", (links / name).readlink().as_posix())
+                self.assertTrue((links / name / "SKILL.md").samefile(source))
+                frontmatter = source.read_text(encoding="utf-8").split("\n---", 1)[0]
+                self.assertIn(f"name: {name}", frontmatter.splitlines())
 
     def test_relative_links_accept_directories_and_japanese_headings(self):
         self.write(

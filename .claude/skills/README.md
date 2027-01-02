@@ -1,14 +1,14 @@
 # Cave-Dungeon の開発スキル
 
 Codex と Claude Code で共有する手順と Claude Code 固有のスキルをまとめる。
-公式の declarative skill dependency は未実装（[Issue #27113](https://github.com/anthropics/claude-code/issues/27113) で議論中）のため、**本ドキュメントが人間向けの依存宣言**として機能する。
+旧名の移行先は [棚卸し記録](../../docs/SKILL_LIFECYCLE.md) を参照。採否の根拠は [防衛橋と工兵の検証](../../docs/reports/experiments/2027-01-01_skill-workflow.md)、[外部スキルの比較](../../docs/reports/experiments/2027-01-01_external-skills.md)、[用途別の点検](../../docs/reports/experiments/2027-01-01_skill-coverage.md) にある。
 
 ## 共通ファイルの管理
 
 | 実体 | 相対リンクを置く場所 | 対象 |
 |---|---|---|
-| `.agents/skills/<name>` | `.claude/skills/<name>` | 下表の Unity 公式 9 件 |
-| `.claude/skills/<name>` | `.agents/skills/<name>` | [cave-session-start](cave-session-start/SKILL.md)、run-tests、validate-scene、playtest、build-game、bind-assets、manage-flags、create-event |
+| `.agents/skills/<name>` | `.claude/skills/<name>` | [Unity 公式](#公式スキルとプロジェクト手順) |
+| `.claude/skills/<name>` | `.agents/skills/<name>` | [プロジェクト共通手順](#プロジェクト共通手順) |
 
 公式ファイルとそのリンクは Git の管理対象から外す。新規環境では `bash scripts/setup-unity-skills.sh` を実行する。Cloud の通常のセットアップでも実行される。Unity CLI の管理記録は Codex 側だけにあるため、Claude Code 側は untracked と表示されることがある。リンク先の実体が同じことを検査する。
 
@@ -18,7 +18,7 @@ Git のシンボリックリンクが有効な環境でチェックアウトす�
 
 ## 公式スキルとプロジェクト手順
 
-プロジェクトルートで `bash scripts/setup-unity-skills.sh` を実行すると Unity CLI が Codex と Claude Code の両方に必要なスキルを導入する。更新は `unity skill install --list --local --format json` で状態を確認し、編集済みファイルは上書きしない。クラウド版では `using-unity` が公式手順の索引になる。
+更新前は `unity skill install --list --local --format json` で状態を確認し、編集済みファイルは上書きしない。クラウド版では `using-unity` が公式手順の索引になる。
 
 | 作業 | Unity 公式 | Cave-Dungeon で追加確認する内容 |
 |---|---|---|
@@ -30,144 +30,37 @@ Git のシンボリックリンクが有効な環境でチェックアウトす�
 
 操作とテストの接続条件は [Unity の運用](../rules/unity-hooks.md) に従う。公式ファイルは直接改変せず、ゲーム固有の判断はこのリポジトリの規約に記す。
 
-## 設計原則
+## プロジェクト共通手順
 
-1. **Primitive skill は他 skill を呼ばない**（依存ゼロを維持）
-2. **Composition skill（上位オーケストレータ）のみが他 skill を呼ぶ**
-3. **Skill 同士の直接呼び出しは最小化**。Claude（モデル）がオーケストレータとなり、各 skill の出力を読んで次の呼び出しを判断する
-4. **共通の入力/出力フォーマット**（feature-db、pipeline-state.json、designs/*.md）で skill 間の疎結合を保つ
+[セットアップ](../../scripts/setup-unity-skills.sh) の `project` と同じ範囲を両環境で使う。表の中から今回の目的に合うところを選ぶ。Claude Code の `disable-model-invocation: true` が付く `bind-assets`、`build-game`、`consume-future-tasks` は明示呼び出し用。
 
-## スキル分類
+| 目的 | 入口と使い分け |
+|---|---|
+| 開始 | [cave-session-start](cave-session-start/SKILL.md) で Unity 認証と作業版、依存を確認 |
+| 企画 | [game-design](game-design/SKILL.md) で既存の遊びを組み合わせて仮説と試作を比べる |
+| 企画の反証 | [stress-testing-game-concepts](stress-testing-game-concepts/SKILL.md) で提示済みの案に対し、単純な攻略や報酬の抜け道を試し、主張別に判定 |
+| マップ作成 | [level-design](level-design/SKILL.md) で平面図と階層を描き、[ミニマップなしで分かる分岐と帰路](level-design/SKILL.md#ミニマップなしで道を伝える)、仕掛け、[部屋ごとの個性と攻略目的](level-design/references/room-identity.md)、[遭遇](level-design/references/encounter.md) を設計 |
+| マップの候補生成 | [procedural-gen](procedural-gen/SKILL.md) でシードから複数案を作り、門・寄り道・帰路を比べる。Unity の本番シーンには書き込まない |
+| 技・装備の新規制作 | [create-combat-action](create-combat-action/SKILL.md) で入力から派生・命中までを接続。[create-equipment](create-equipment/SKILL.md) で武器、防具、コアの入手と着脱を確認 |
+| 登場人物と戦術 | [create-character](create-character/SKILL.md) で敵・味方・ボス・召喚を制作。[create-tactics](create-tactics/SKILL.md) で行動と標的の選択を比較 |
+| 成長・経済 | [game-economy](game-economy/SKILL.md) で経験値、戦利品、補給と装備更新の時期を比較 |
+| 戦闘演出 | [create-vfx](create-vfx/SKILL.md) で技に予告と命中演出を接続。遭遇の経過による台詞と登場は [create-event の戦闘中演出](create-event/references/encounter-cues.md) |
+| 技・装備・AI | [edit-master-data](edit-master-data/SKILL.md) で参照元、同名データ、設定値の変更予定を確認 |
+| 実装 | [create-feature](create-feature/SKILL.md) で承認済みの仕様をテストから実装。[consume-future-tasks](consume-future-tasks/SKILL.md) は複数 Issue の依存整理と進捗確認 |
+| 素材 | [generate-assets](generate-assets/SKILL.md) で画像と音声の候補を用意。[bind-assets](bind-assets/SKILL.md) で3Dの検品、試験交換と登録を確認 |
+| 進行 | [create-event](create-event/SKILL.md) でイベントを制作し、[manage-flags](manage-flags/SKILL.md) で条件を照合 |
+| 正しさ | [validate-scene](validate-scene/SKILL.md) で保存内容を照合。[run-tests](run-tests/SKILL.md) で素材の回帰選定と性能測定、[playtest](playtest/SKILL.md) で操作再現とセーブの復元確認 |
+| 攻略の違い | [evaluate-gameplay](evaluate-gameplay/SKILL.md) で同条件の比較と[混戦の視認性・音](evaluate-gameplay/references/presentation.md)を記録 |
+| アクションの手触り | [action-feel](action-feel/SKILL.md) で入力、刃と判定、[間合いと戦法](action-feel/references/combat-roles.md) を Unity で比較。[武器・魔法・敵・味方の釣り合い](action-feel/references/combat-balance.md) を評価 |
+| UI・音声 | 公式 create-ui と [UI 規約](../rules/game-ui.md)、[遠征の音量と出力先](evaluate-gameplay/references/presentation.md) を確認 |
+| スキル保守 | [writing-skills](writing-skills/SKILL.md) で用途と両クライアントの登録を棚卸し |
+| レビュー | [adversarial-review](adversarial-review/SKILL.md) で反例と複数観点を確認。[security-review-local](security-review-local/SKILL.md) は PR の入力検査 |
+| 引き継ぎ・配布 | [handoff](handoff/SKILL.md) の `list`・`resume`・`write` で索引とノートを扱う。[build-game](build-game/SKILL.md) でビルド |
 
-### Composition（オーケストレータ）
+## Claude Code 固有の任意の集計
 
-他 skill を呼び出して複雑ワークフローを回す。
-
-| スキル | 主な呼び出し先 |
-|--------|--------------|
-| `build-pipeline` | `design-game` → `design-systems` → `create-feature` |
-| `consume-future-tasks` | `create-feature`（Agent 並列）、`run-tests` |
-| `playtest` | Unity Test Framework と公式 unity-pipeline |
-
-### Design（設計・計画）
-
-| スキル | 入力 | 出力 |
-|--------|------|------|
-| `design-game` | コンセプト | `designs/game-design.md` |
-| `design-systems` | セクション | `designs/systems/*.md`, `feature-db` 登録、`designs/sprints/*.md`（旧 `plan-sprint` 統合） |
-
-### Implementation（実装）
-
-| スキル | 入力 | 出力 |
-|--------|------|------|
-| `create-feature` | 機能名 | テスト + 実装コード、feature-db 更新 |
-| `create-event` | 台詞と演出のメモ | イベントの設計書 + Unity での組み立て作業一覧 |
-| `create-ui` | UI仕様 | Unity 公式手順と既存画面に沿った UI |
-
-### Verification（検証）
-
-| スキル | 入力 | 出力 |
-|--------|------|------|
-| `run-tests` | テスト対象 | results.xml と editor.log、機能別の実測結果 |
-| `playtest` | 機能リスト | 総合レポート、バグ修正コミット |
-| `validate-scene` | シーン | 整合性レポート |
-| `simplify` | コード変更 | 改善コミット |
-
-### Assets（アセット）
-
-| スキル | 入力 | 出力 |
-|--------|------|------|
-| `generate-assets` | pending アセット | 画像生成（Kaggle）/ 音声マッチング、音声インデックス管理内包 |
-| `generate-char-designs` | キャラ設定 | キャラデザ案（Flanime + ComfyUI） |
-| `bind-assets` | 本番アセット | プレースホルダー差し替え |
-
-### Stage/Content
-
-| スキル | 用途 |
-|--------|------|
-| `manage-flags` | グローバル/マップローカルフラグ管理 |
-| `create-balance-sheet` | バランスデータ CSV/Excel |
-| `create-map-reference` | ステージ設計 HTML 視覚ガイド |
-
-### Auxiliary（補助・オプション）
-
-パイプラインフロー外。人間判断で呼ぶ。
-
-| スキル | 用途 |
-|--------|------|
-| `drawio` | draw.io 図生成 |
-| `build-game` | 最終ビルド実行 |
-
-## 依存グラフ（Mermaid）
-
-```mermaid
-graph TD
-  BP[build-pipeline]
-  CFT[consume-future-tasks]
-  DG[design-game]
-  DS[design-systems]
-  CF[create-feature]
-  RT[run-tests]
-  PT[playtest]
-  GA[generate-assets]
-  BA[bind-assets]
-  FDB[(feature-db)]
-  PSJ[(pipeline-state.json)]
-
-  BP --> DG
-  BP --> DS
-  BP --> CF
-  BP -.state.-> PSJ
-
-  CFT --> CF
-  CFT -.test via Unity CLI.-> RT
-
-  DG -.writes.-> FDB
-  DS --> FDB
-  CF --> FDB
-  CF --> RT
-
-  GA --> FDB
-  BA --> FDB
-  PT -.reads.-> FDB
-```
-
-## 循環依存の回避
-
-- Skill は runtime が循環依存を検出した場合に abort する（`currently loading` セットによる検知）
-- 新規 skill 追加時は**他 skill を呼ばない primitive から始め**、必要に応じて composition skill に昇格させる
-- 既存の composition skill（`build-pipeline` / `consume-future-tasks` / `playtest`）が肥大化した場合は、内部ステップを別 skill に抽出するより、**reference ドキュメント**（`references/*.md`）に切り出す（`playtest/references/test-types/t*.md` の方式を踏襲）
-
-## Two-layer skill definition（Wave 2 Phase 10 で導入）
-
-Overstory の base.md（HOW）/ overlay（WHAT）方式を試験導入している。
-- **base.md**: 状態機械・I/O・エラー処理・TDD サイクルなど**プロジェクト非依存**の手順論理
-- **SKILL.md (overlay)**: SisterGame 固有の呼び先 skill / 参照 rules / artifact / コミット規約のバインディング
-
-詳細設計と判定基準は [`_two-layer-design.md`](_two-layer-design.md) を参照。
-
-### 採用 skill
-
-| スキル | base.md | overlay (SKILL.md) | 試験導入日 |
-|--------|---------|---------------------|------------|
-| `build-pipeline` | [base.md](build-pipeline/base.md) — state machine、phase 遷移、整合ルール | [SKILL.md](build-pipeline/SKILL.md) — `/design-game`/`/design-systems`/`/create-feature` 呼び出し、SisterGame の phase 1-4 詳細 | 2026-04-25 |
-| `create-feature` | [base.md](create-feature/base.md) — TDD サイクル、git workflow、自己レビュー観点 | [SKILL.md](create-feature/SKILL.md) — Unity test 配置、feature-db 連携、イシュー連携、Unity 規約参照 | 2026-04-25 |
-
-新しい手順は既存のプロジェクト固有の役割に重複しないかを確認する。
-**全適用は不要** — 判定基準（規模、HOW/WHAT 比、再利用見込み）に従って個別判定する。
+[cost-report](cost-report/SKILL.md) と [compound-learn](compound-learn/SKILL.md) は手元で明示的に利用する。図の作成は [draw.io 資料](../refs/drawio/README.md)、キャラクター画は [画像制作の補足](generate-assets/references/character-design.md) を参照する。
 
 ## Archived
 
-`.claude/skills/_archive/` に移したスキル。`/<name>` では呼び出されない。戻すときは `git mv` で `.claude/skills/` に移す。
-
-| スキル | 日付 | 理由 |
-|--------|------|------|
-| `design-stage` | 2026-12-08 | 2D 横スクロールの書式（`stage-layout-2d`）が前提。3D の手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する |
-| `adjust-stage` | 2026-12-08 | `design-stage` の出力を調整するスキル。同上 |
-| `tdd-guard-setup` | 2026-12-08 | TDD-Guard の導入を見送った（[#343](https://github.com/cushionA/Cave-Dungeon/issues/343)） |
-
-## 参考
-
-- [Skill Collaboration Pattern](https://www.mindstudio.ai/blog/claude-code-skill-collaboration-pattern)
-- [Extend Claude with skills（公式）](https://code.claude.com/docs/en/skills)
-- [Declarative skill dependencies proposal (Issue #27113)](https://github.com/anthropics/claude-code/issues/27113)
+[保管場所と復元手順](_archive/README.md) に旧手順を残す。自動選択の対象になる `SKILL.md` と共有リンクは置かない。

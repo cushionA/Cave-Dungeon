@@ -7,7 +7,7 @@ description: Cave-Dungeon のクラウドセッション開始時に使用する
 
 対象は `/workspace/Cave-Dungeon`。前のセッションの作業コピー、Unity のインストール状況、ログインの成功だけで版を判断しない。
 
-1. まず `/workspace/.cave-dungeon/unity/official-cli/bin/unity auth status --format json` で認証を確認する。未認証なら同じ CLI の `auth login --format json --no-log-proxy` を開始し、発行された一時 URL を本人にすぐ伝える。認証情報は保存・出力しない。完了時に状態を確認する。認証待ちの間も Git の確認は進められる。
+1. まず `/workspace/.cave-dungeon/unity/official-cli/bin/unity auth status --format json` で認証を確認する。未認証なら同じ CLI の `auth login --format json --no-log-proxy` を開始し、プロセスを維持して一時 URL を本人にすぐ伝える。失敗時も直ちに知らせる。一時 URL はファイルやログに残さず、パスワードやトークンは要求・保存・出力しない。完了後は再度 `auth status` で確認する。認証待ちの間も Git の確認は進められる。
 2. 通常はプロジェクト直下で以下を一度実行する。セットアップ済みの環境では `/workspace/.agents/skills/cave-session-start/scripts/check-main.sh` を優先し、古いチェックアウトの手順を実行しない。ログインシェルの自動実行やセッション印だけで完了扱いにしない。ユーザーが別の版を明示した場合はその版を優先し、対象の実際のパスとコミットを照合する。
 
    ```bash
@@ -21,7 +21,7 @@ description: Cave-Dungeon のクラウドセッション開始時に使用する
    bash .claude/skills/cave-session-start/scripts/check-main.sh --github-main "$GITHUB_MAIN_SHA"
    ```
 
-5. 確認した版の AGENTS.md と該当するスキルを読み直す。認証と版の確認後、作業開始時に対象のプロジェクト直下で `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。失敗したら原因を伝え、旧版のまま Unity を起動しない。Unity を使うときは次の手順で検査する。ProjectSettings/ProjectVersion.txt の版と実際の Editor、Unity の接続先、作業パスを確認する。依存関係の検査は Git 同期の代わりにはならない。
+5. 確認した版の AGENTS.md と該当するスキルを読み直す。認証と版の確認後、新しい作業ツリーでは他の非公開アセットを先に復元する。作業開始時にプロジェクト直下で `python3 -B tools/ensure_pixel_crushers.py --download` を実行する。失敗したら原因を伝え、旧版のまま Unity を起動しない。Unity を使うときは次の手順で検査する。ProjectSettings/ProjectVersion.txt の版と実際の Editor、Unity の接続先、作業パスを確認する。別の作業ツリーの実行結果を流用しない。
 
    ```bash
    source scripts/unity-session.sh

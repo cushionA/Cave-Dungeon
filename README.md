@@ -13,7 +13,7 @@
 
 ### 長距離のテストシーン
 
-[暁鐘遠征のタイトル](Assets/Scenes/LongExpeditionTitle.unity) を Unity で開き、Play で開始する。空きスロットでは訓練場で操作を試せる。左手の金のレバーから省略でき、再開は野営地から。野営地から暁鐘遠征・潮灯諸島・星渡り高原の18地域72区画を歩いて巡る。第24区画で暁鐘を鳴らしたら、同じ周回のまま北へ進める。[通し試遊と調整の手引き](docs/reports/experiments/long-expedition-chapters.md)に各地域の経路、補給、番人、素材の差し替え方をまとめた。
+[暁鐘遠征のタイトル](Assets/Scenes/LongExpeditionTitle.unity) を Unity で開き、Play で開始する。空きスロットでは訓練場で操作を試せる。左手の金のレバーから省略でき、再開は野営地から。野営地から暁鐘遠征・潮灯諸島・星渡り高原の18地域72区画を歩いて巡る。最初の水車の左は補給、右は堰のレバー。ミニマップは初期オフで、設定から表示できる。第24区画で暁鐘を鳴らしたら、同じ周回のまま北へ進める。[通し試遊と調整の手引き](docs/reports/experiments/long-expedition-chapters.md)に各地域の経路、補給、番人、素材の差し替え方をまとめた。
 
 ### コアループ
 
@@ -110,16 +110,13 @@ SisterGame/
 テスト作成(Red) → テストFail確認 → 実装(Green) → feature-db記録
 ```
 
-### AI支援パイプライン
+### 3D遠征の設計と検証
 
-Claude Codeによる対話型開発パイプラインを採用。
+Codex と Claude Code で [制作手順](.claude/skills/README.md) を共有しています。企画の選択肢を `game-design` で比べ、既存案の抜け道を `stress-testing-game-concepts` で検討します。マップと遭遇は `level-design` で設計し、複数の地形案を生成する場合は `procedural-gen` で経路を比べます。技や装備の数値を変える前に `edit-master-data` で参照元を確認します。`python3 -B tools/cave.py check` と対象テストを通した候補を `evaluate-gameplay` で比較します。
 
-```bash
-/design-game        # GDD作成
-/design-systems     # システム設計 + 機能分解 + feature-db登録（旧 plan-sprint 統合）
-/create-feature     # 1機能ずつTDD実装
-/run-tests          # テスト実行
-```
+- [坑道と防衛橋の比較、工兵の試験交換](docs/reports/experiments/2027-01-01_skill-workflow.md)
+- [新旧スキル対応表](docs/SKILL_LIFECYCLE.md) と [3D制作ガイド](docs/wiki/3D制作.md)
+- 仕様変更は [既存機能の設計と実装](.claude/rules/sdd-workflow.md)、ビルドは [build-game](.claude/skills/build-game/SKILL.md) を参照してください。
 
 ### feature-db（機能管理）
 
@@ -140,7 +137,7 @@ python tools/feature-db.py get "名前"  # 個別確認
 ### 手順
 
 1. リポジトリをクローン
-2. Unity Hubで `SisterGame/` フォルダを開く
+2. Unity Hubで `Assets/` と `ProjectSettings/` のあるリポジトリ直下を開く
 3. パッケージの自動解決を待つ
 4. `Assets/Scenes/` から任意のシーンを開く
 

@@ -1,6 +1,14 @@
-# 船着場の配置と保存
+# 遠征の仕掛けの配置と保存
 
-[仕様](spec.md)の配置例は [DockMechanismSample3D](../../../Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs) にまとめた。遠征デバッグで船着場を選んだときだけ生成する。仮の床・目印はプリミティブ、効果音と射手は遠征モックの素材を使う。ゲーム本編に配置するときは [World](../../../Assets/MyAsset/Runtime/World) のコンポーネントを区画に置く。
+[仕様](spec.md)の配置例は [DockMechanismSample3D](../../../Assets/MyAsset/Runtime/Debug/DockMechanismSample3D.cs) にまとめた。遠征デバッグで船着場を選んだときだけ生成する。仮の床・目印はプリミティブ、効果音と射手は遠征モックの素材を使う。
+
+## 暁鐘遠征
+
+[区画別の一覧](../../../docs/reports/experiments/long-expedition-chapters.md#仕掛けのある道)の44区画では [AddCrossing](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs) が [World](../../../Assets/MyAsset/Runtime/World) のコンポーネントを持つ共有 Prefab を置く。区画シーンに保存されるため通常の遠征から利用できる。位置は第一レバーの北30 m、第二レバーの北70 m、または中央路の入口から89 m。中央路では既存の `patrol-03` 隊に進入条件を追加する。
+
+[水路の床と復帰](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Waterways.cs)では、可動床の真下に従来の地面を残さない。操作盤を開口の端から5.5 m離し、同行者が通り切れる距離をとる。取水堰では落水判定を両岸の柵（`secondFence`）に従属させる。満水時と水位が変わる途中に有効で、階段が使える間だけ無効になる。[倉庫と危険帯](../../../Assets/MyAsset/Editor/LongExpeditionBuilder.Obstacles.cs)では、箱と感圧床を一直線に並べ、初期位置へ戻す輪を移動範囲の外に置く。噴炎と沼の東端には幅4 mの無傷で通れる道を残す。
+
+既存の進行用フラグと独立して、区画ごとに `reach.drained`、`reach.bridged`、`reach.rope`、`reach.freight`、`reach.breached`、`reach.sentries` を使用する。以下の `dock.*` はデバッグ用の船着場で使うキー。
 
 ## 区画と個体
 

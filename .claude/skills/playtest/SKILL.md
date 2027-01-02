@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Run 3D playtest scenarios, inspect authored scenes, and diagnose runtime issues. Use when planning or verifying feature-db features in editor play or with Unity Test Framework. Trigger on "playtest", "play test", "editor test", "auto input test", or when verifying game mechanics in editor.
+description: 3D試遊（playtest）、遠征デバッグ、自動入力での不具合再現、セーブ・再開・再挑戦や区画往復の動作確認に使う。
 user-invocable: true
 argument-hint: "[full|fix] [--feature FeatureName] [--combat-only] [--movement-only]"
 ---
@@ -9,6 +9,13 @@ argument-hint: "[full|fix] [--feature FeatureName] [--combat-only] [--movement-o
 
 feature-dbに登録された機能をエディタ実行で検証するSkill Graphワークフロー。
 自動検証は Unity Test Framework、起動中のEditorを観察する操作は 公式 unity-pipeline を使う。
+
+攻略経路やバランスを比べる場合は [evaluate-gameplay](../evaluate-gameplay/SKILL.md) に条件と指標を引き継ぐ。
+入力の暴発、剣の空振り、届きすぎの再現には [action-feel の計測](../action-feel/SKILL.md) を使う。入力から解決された装備技とテストから直接指定した技を分けて記録する。
+
+## 再開・再訪を試す
+
+[遠征デバッグ](../../../docs/wiki/遠征デバッグ.md) の一時保存先かテスト専用の枠を使う。既存のプレイヤーデータを上書きしない。[保存仕様](../../../designs/systems/SaveSystem.md) に沿って、操作前・書込確定後・再開後の区画、座標、フラグ、配置ID、所持品、残金を記録する。区画往復、同じ枠の再読込、別枠、タイトルからの再開、敗北後の再挑戦、次周を区別する。旧版データやプロセス再起動が必要な依頼は実際に確認できた条件だけを報告する。
 
 ## このスキルの使い所
 

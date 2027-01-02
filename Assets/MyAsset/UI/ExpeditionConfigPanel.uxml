@@ -49,6 +49,8 @@
                 <ui:Toggle name="config-bloom" text="光のにじみ（ブルーム）" tooltip="明るい部分の光を周囲ににじませます。" class="config-render-toggle"/>
                 <ui:Toggle name="config-vignette" text="画面周辺の陰影（ビネット）" tooltip="画面の周辺を暗くし、中央を見やすくします。" class="config-render-toggle"/>
                 <ui:Button name="config-reset-effects" text="画面効果を既定に戻す" tooltip="光のにじみと画面周辺の陰影に、そのシーンで用意された設定を使います。" class="expedition-menu-button config-button"/>
+                <ui:Label text="探索" class="config-section-label" picking-mode="Ignore"/>
+                <ui:Toggle name="config-long-minimap" text="暁鐘遠征のミニマップ" tooltip="移動中に周囲の道を表示します。全体地図はいつでも開けます。" class="config-render-toggle"/>
             </ui:ScrollView>
             <ui:Button name="config-display-back" text="設定に戻る" tooltip="フレームレートと画面効果を保存して設定に戻ります。" class="expedition-menu-button config-button"/>
         </ui:VisualElement>

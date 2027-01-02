@@ -24,11 +24,18 @@ namespace Game.Tests.PlayMode
             yield return LoadReach(1);
             _knight.GetComponent<PlayerInput>().SwitchCurrentActionMap("Player");
             VisualElement root = Root<ExpeditionWorldMap3D>();
+            using var preferences = new DeviceSettingsTestScope();
+            Assert.IsFalse(ExpeditionDeviceSettings.LongExpeditionMinimap);
+            yield return null;
+            yield return null;
+            Assert.AreNotEqual(DisplayStyle.Flex, root.Q("expedition-minimap")?.resolvedStyle.display);
+            ExpeditionDeviceSettings.LongExpeditionMinimap = true;
             CharacterActor3D sister = All<CompanionController3D>(_entrance).Single().GetComponent<CharacterActor3D>();
             Assert.IsTrue(GameManager.MapPins.TryAdd(new Vector2(4, 40)));
             foreach ((int x, int z, Vector2 open, Vector2 closed) in new[]
             {
-                (0, 40, Vector2.right, Vector2.up), (20, 80, Vector2.right, Vector2.left),
+                (0, 40, Vector2.right, Vector2.up), (0, 40, Vector2.left, Vector2.up),
+                (20, 80, Vector2.right, Vector2.left),
                 (60, 80, Vector2.left, Vector2.right), (-20, 140, Vector2.left, Vector2.right),
                 (40, 220, Vector2.left, Vector2.right)
             })
@@ -168,7 +175,8 @@ namespace Game.Tests.PlayMode
             PlayerInput input = _knight.GetComponent<PlayerInput>();
             input.SwitchCurrentActionMap("Player");
             CharacterActor3D sister = All<CompanionController3D>(_entrance).Single().GetComponent<CharacterActor3D>();
-            Lever3D[] levers = All<Lever3D>(SceneManager.GetSceneByPath(Reach(2))).OrderBy(l => l.transform.position.z).ToArray();
+            Lever3D[] levers = All<Lever3D>(SceneManager.GetSceneByPath(Reach(2)))
+                .Where(l => l.name == "Handle").OrderBy(l => l.transform.position.z).ToArray();
             VisualElement hud = Root<ExpeditionHud3D>();
             Label guide = hud.Q<Label>("hud-mine-guide");
             Label prompt = hud.Q<Label>("hud-interaction");
@@ -220,6 +228,8 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator CheckBossHud(int number)
         {
+            using var preferences = new DeviceSettingsTestScope();
+            ExpeditionDeviceSettings.LongExpeditionMinimap = true;
             if (number > 24) { GameManager.NextPlaythrough.MarkCleared(); }
             yield return LoadReach(number);
             _knight.GetComponent<PlayerInput>().SwitchCurrentActionMap("Player");

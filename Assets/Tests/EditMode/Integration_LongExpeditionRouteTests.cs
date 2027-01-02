@@ -17,9 +17,57 @@ namespace Game.Tests.EditMode
         private static readonly Vector2Int[] s_Directions =
             { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
-        [TestCase(1, 22140, 24820)]
-        [TestCase(25, 22140, 24580)]
-        [TestCase(49, 23460, 25500)]
+        [Test]
+        public void ExpeditionWind_GalleryShaderCompiles()
+        {
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/MyAsset/Data/FieldRoute/Galleries.shader");
+            Assert.IsNotNull(shader);
+            Assert.IsFalse(ShaderUtil.ShaderHasError(shader), "床に風の道を描画できない");
+        }
+
+        [Test]
+        public void ExpeditionWind_SteeringFollowsTheBendsAndTheEndsFadeOut()
+        {
+            for (int index = 1; index <= LongExpeditionRoute.Count; ++index)
+            {
+                ExpeditionWindPath[] paths = ExpeditionWindPath.ForReach(index);
+                Assert.AreEqual(4, paths.Length, "Galleries の描画枠");
+                Assert.That(paths.Count(p => p.Length > 0f), Is.GreaterThanOrEqualTo(2), $"Reach{index:00}");
+                foreach (ExpeditionWindPath path in paths)
+                {
+                    if (path.Length == 0f) { continue; }
+                    Vector2 forward = path.Direction;
+                    Vector2 right = new(forward.y, -forward.x);
+                    float crest = Mathf.PI * .5f / path.RadiansPerMetre;
+                    Vector2 straight = path.Start + forward * crest;
+                    Vector2 centre = straight + right * path.Bend;
+                    Assert.That(path.Strength(centre, forward), Is.EqualTo(1f));
+                    Assert.That(path.Strength(straight, forward), Is.LessThan(.5f));
+                    Assert.Zero(path.Strength(centre, -forward));
+                    Assert.Zero(path.Strength(centre, right));
+                    Assert.Zero(path.Strength(centre, Vector2.zero));
+                    Assert.Zero(path.Strength(centre + right * 4, forward));
+                    Assert.Zero(path.Strength(path.Start, forward));
+                    Assert.Zero(path.Strength(path.Start + forward * path.Length, forward));
+                    Assert.That(path.Strength(path.Start + forward, forward), Is.InRange(.1f, .3f));
+                }
+            }
+        }
+
+        [Test]
+        public void ExpeditionChoices_FirstForkOffersTwoApproachesBeforeTheFirstPatrol()
+        {
+            var choices = new HashSet<int>();
+            LongExpeditionRoute.ForEachRoad(1, (x, z, endX, endZ, _) =>
+            {
+                if (z == 2 && endZ == 2 && x == 0 && endX != 0) { choices.Add(System.Math.Sign(endX)); }
+            });
+            CollectionAssert.AreEquivalent(new[] { -1, 1 }, choices);
+        }
+
+        [TestCase(1, 16180, 20260)]
+        [TestCase(25, 16580, 19460)]
+        [TestCase(49, 16380, 19860)]
         public void LongExpedition_AuthoredWallsAndRelays_AllowBothRequiredAndFullRoutes(
             int first, int expectedRequired, int expectedFull)
         {
@@ -36,8 +84,7 @@ namespace Game.Tests.EditMode
                 finally { EditorSceneManager.ClosePreviewScene(scene); }
             }
             // 各章の南端から章末の仕掛けまで。区画間の接続路を含む格子中心線の長さ。
-            Assert.AreEqual(expectedRequired, required);
-            Assert.AreEqual(expectedFull, full);
+            Assert.AreEqual((expectedRequired, expectedFull), (required, full));
         }
 
         private static (int, int) Measure(Scene scene, int index)
@@ -55,20 +102,36 @@ namespace Game.Tests.EditMode
                 .Where(box => box != null && box.enabled && !box.isTrigger && box.gameObject.activeSelf).ToArray();
             Bounds[] slabs = boxes.Where(box => box.GetComponent<ExpeditionStageFloor3D>() != null)
                 .Select(WorldBounds).OrderBy(bounds => bounds.min.z).ToArray();
-            float edge = origin.z;
-            foreach (Bounds slab in slabs)
+            // 橋と水路だけに実際の開口がある。床と開口が重なりも欠けもなく全域を覆うこと。
+            var span = new Bounds(origin + new Vector3(0, -.5f, 190), new Vector3(220, 1, 380));
+            var expected = new List<Bounds> { span,
+                new(origin + new Vector3(0, -.5f, 400), new Vector3(24, 1, 40)),
+                new(origin + new Vector3(0, -.5f, 434), new Vector3(20, 1, 28)) };
+            GameObject cut = roots.SingleOrDefault(root => root.GetComponent<TwoStopMechanism3D>() != null
+                || root.GetComponentInChildren<Ladder3D>(true) != null);
+            if (cut != null)
             {
-                Assert.That(slab.min.z, Is.EqualTo(edge).Within(.01f), scene.name);
-                Assert.That(slab.max.y, Is.EqualTo(0f).Within(.01f), scene.name);
-                Assert.IsTrue(slab.min.x < 0 && slab.max.x > 0, scene.name);
-                edge = slab.max.z;
+                expected.RemoveAt(0);
+                Vector3 at = cut.transform.position - origin;
+                void Slab(float left, float right, float near, float far)
+                {
+                    if (left == right) { return; }
+                    expected.Add(new Bounds(origin + new Vector3((left + right) / 2, -.5f, (near + far) / 2),
+                        new Vector3(right - left, 1, far - near)));
+                }
+                Slab(-110, 110, 0, at.z - 5);
+                Slab(-110, at.x - 10, at.z - 5, at.z + 5);
+                Slab(at.x + 10, 110, at.z - 5, at.z + 5);
+                Slab(-110, 110, at.z + 5, 380);
             }
-            Assert.That(edge, Is.EqualTo(origin.z + k_Length).Within(.01f), scene.name);
+            CollectionAssert.AreEquivalent(expected, slabs, scene.name);
+            ExpeditionWindPath[] wind = ExpeditionWindPath.ForReach(index);
+            VerifyWindClearance(index, wind, slabs, boxes);
 
             // 門・討伐柵・隣接床の待機柵は解放後の状態とし、騎士の幅を含む移動範囲に固定壁がないか調べる。
             Bounds[] walls = boxes.Where(box => box.GetComponent<ExpeditionStageFloor3D>() == null
                 && box.name != "Relay gate" && box.name != "Warden seal" && box.name != "Wait for floor"
-                && box.name != "Chapter gate")
+                && box.name != "Chapter gate" && box.name != "Sluice" && box.name != "Drawgate")
                 .Select(WorldBounds).ToArray();
             bool Clear(Vector2Int a, Vector2Int b)
             {
@@ -103,6 +166,7 @@ namespace Game.Tests.EditMode
 
             Vector2Int gate = Cell(boxes.Single(box => box.name == "Relay gate"));
             Lever3D[] levers = roots.SelectMany(root => root.GetComponentsInChildren<Lever3D>(true))
+                .Where(item => item.GetComponentInParent<AreaMechanism3D>(true) == null)
                 .OrderBy(item => item.transform.position.z).ToArray();
             Vector2Int exit = index % 24 == 0 ? Cell(levers[2]) : new Vector2Int(0, k_Length);
             Assert.IsTrue(Clear(gate, exit), scene.name);
@@ -124,9 +188,13 @@ namespace Game.Tests.EditMode
                 });
             Vector2Int first = Cell(levers[0]), second = Cell(levers[1]), chest = Cell(cache);
 
-            using SerializedObject seal = new(roots.Single(root => root.name == "Seal").GetComponent<ExpeditionFlagState3D>());
-            FlagConditionSet condition = (FlagConditionSet)seal.FindProperty("conditions").boxedValue;
             string[] keys = levers.Take(2).Select(LeverFlag).ToArray();
+            FlagConditionSet GateCondition(string key)
+            {
+                using SerializedObject obj = new(roots.Single(root => root.name == key).GetComponent<ExpeditionFlagState3D>());
+                return (FlagConditionSet)obj.FindProperty("conditions").boxedValue;
+            }
+            FlagConditionSet condition = GateCondition("Seal");
             bool Opens(int mask)
             {
                 FlagManager flags = new();
@@ -134,20 +202,55 @@ namespace Game.Tests.EditMode
                 flags.SetGlobalFlag(keys[1], (mask & 2) != 0);
                 return condition.IsMet(flags, scene.path);
             }
-            Assert.IsFalse(Opens(0), scene.name);
+            bool duel = index % 4 == 3;
+            Assert.AreEqual(duel, Opens(0), scene.name);
             Assert.IsTrue(Opens(3), scene.name);
-            bool either = index % 4 == 1 || (index > 24 && index % 4 == 3);
+            bool either = index % 4 == 1 || duel;
             Assert.AreEqual(either, Opens(1), scene.name);
             Assert.AreEqual(either, Opens(2), scene.name);
+            if (duel)
+            {
+                FlagConditionSet passage = GateCondition("Victory gate");
+                FlagManager flags = new();
+                flags.SetGlobalFlag(keys[0], true);
+                Assert.IsFalse(passage.IsMet(flags, scene.path), scene.name);
+                flags.SetGlobalFlag(keys[0], false);
+                flags.SetGlobalFlag(keys[1], true);
+                Assert.IsTrue(passage.IsMet(flags, scene.path), scene.name);
+                flags.SetGlobalFlag(keys[1], false);
+                flags.SetLocalFlag(scene.path, "expedition.enemy.defeated.captain", true);
+                Assert.IsTrue(passage.IsMet(flags, scene.path), scene.name);
+            }
 
+            // レバーから北へ進む時も、北から戻る時も、操作前の柵は通れない。
+            Vector2Int sluice = Cell(boxes.Single(box => box.name == "Sluice"));
+            Vector2Int drawgate = Cell(boxes.Single(box => box.name == "Drawgate"));
+            Assert.AreEqual(first + Vector2Int.up * 10, sluice, scene.name);
+            Assert.AreEqual(second + Vector2Int.up * 10, drawgate, scene.name);
+            ExpeditionFlagState3D[] shortcuts = roots.Where(root => root.name == "Passage")
+                .Select(root => root.GetComponent<ExpeditionFlagState3D>()).OrderBy(item => Cell(item).y).ToArray();
+            Assert.AreEqual(2, shortcuts.Length);
+            for (int i = 0; i < shortcuts.Length; ++i)
+            {
+                using SerializedObject state = new(shortcuts[i]);
+                GameObject bars = (GameObject)state.FindProperty("activeWhenUnmet").GetArrayElementAtIndex(0).objectReferenceValue;
+                Assert.AreEqual(i == 0 ? "Sluice" : "Drawgate", bars.name);
+                FlagConditionSet release = (FlagConditionSet)state.FindProperty("conditions").boxedValue;
+                FlagManager flags = new();
+                flags.SetGlobalFlag(keys[1 - i], true);
+                Assert.IsFalse(release.IsMet(flags, scene.path), scene.name);
+                flags.SetGlobalFlag(keys[1 - i], false);
+                flags.SetGlobalFlag(keys[i], true);
+                Assert.IsTrue(release.IsMet(flags, scene.path), scene.name);
+            }
             // 同じ交差点でも、訪問した台座・宝箱の組み合わせが違えば別の探索状態になる。
-            Queue<(Vector2Int cell, int visited, int distance)> queue = new();
+            Queue<(Vector2Int cell, int visited, int distance, bool foundWind)> queue = new();
             HashSet<(Vector2Int, int)> seen = new();
-            queue.Enqueue((Vector2Int.zero, 0, 0));
+            queue.Enqueue((Vector2Int.zero, 0, 0, false));
             int required = -1;
             while (queue.Count > 0)
             {
-                (Vector2Int cell, int mask, int distance) = queue.Dequeue();
+                (Vector2Int cell, int mask, int distance, bool foundWind) = queue.Dequeue();
                 if (cell == first) { mask |= 1; }
                 if (cell == second) { mask |= 2; }
                 if (cell == chest) { mask |= 4; }
@@ -155,18 +258,53 @@ namespace Game.Tests.EditMode
                 if (cell == gate)
                 {
                     int total = distance + exit.y - gate.y;
-                    if (required < 0 && Opens(mask)) { required = total; }
-                    if (mask == 7) { return (required, total); }
+                    // 風を探して遠回りしなくても、通常の最短路と全回収路の両方で乗れる。
+                    if (required < 0 && Opens(mask))
+                    {
+                        Assert.IsTrue(foundWind, scene.name + " の開門経路");
+                        required = total;
+                    }
+                    if (mask == 7)
+                    {
+                        Assert.IsTrue(foundWind, scene.name + " の全回収経路");
+                        return (required, total);
+                    }
                     continue;
                 }
                 foreach (Vector2Int direction in s_Directions)
                 {
                     Vector2Int next = cell + direction * k_Step;
-                    if (next.y <= 0 || next.y > gate.y || !slabs[0].Contains(Position(next) - Vector3.up * .1f)) { continue; }
-                    if (Clear(cell, next)) { queue.Enqueue((next, mask, distance + k_Step)); }
+                    if (next.y <= 0 || next.y > gate.y || !span.Contains(Position(next) - Vector3.up * .1f)) { continue; }
+                    Vector2Int mid = (cell + next) / 2;
+                    if (mid == sluice && (mask & 1) == 0 || mid == drawgate && (mask & 2) == 0) { continue; }
+                    if (!Clear(cell, next)) { continue; }
+                    Vector2 point = new(mid.x, origin.z + mid.y);
+                    bool onRoute = foundWind || wind.Any(path => path.Strength(point, direction) > 0f);
+                    queue.Enqueue((next, mask, distance + k_Step, onRoute));
                 }
             }
             throw new AssertionException($"{scene.name} の入口から両台座・宝箱を経由して門まで到達できません。");
+        }
+
+        // 閉じた柵、崩れ壁、船着場の開口を含め、風の芯に沿って騎士が通れること。
+        private static void VerifyWindClearance(int index, ExpeditionWindPath[] wind, Bounds[] slabs, BoxCollider[] boxes)
+        {
+            Bounds[] solids = boxes.Where(box => box.GetComponent<ExpeditionStageFloor3D>() == null)
+                .Select(WorldBounds).ToArray();
+            foreach (ExpeditionWindPath path in wind)
+            {
+                Vector2 right = new(path.Direction.y, -path.Direction.x);
+                for (float d = 0; d < path.Length; d += .5f)
+                {
+                    Vector2 point = path.Start + path.Direction * d + right * path.Offset(d);
+                    Vector3 feet = new(point.x, -.1f, point.y);
+                    Bounds body = new(new Vector3(point.x, .86f, point.y), new Vector3(.66f, 1.72f, .66f));
+                    if (!slabs.Any(slab => slab.Contains(feet)) || solids.Any(body.Intersects))
+                    {
+                        Assert.Fail($"Reach{index:00} 風の道に足場がないか障害物がある {feet}");
+                    }
+                }
+            }
         }
 
         // 保存された壁はすべて直角回転。プレビューシーンの物理同期に依存せず判定する。

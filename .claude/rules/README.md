@@ -9,7 +9,6 @@
 
 ### 1. `paths:` frontmatter（SisterGame 独自）
 ファイル冒頭の frontmatter に `paths:` を書くと、該当ディレクトリでの作業時に自動参照対象になる。
-（`/design-systems` スキルが `architecture.md` を更新する際にこの仕組みに依存）
 
 ```yaml
 ---
@@ -62,7 +61,14 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 | `issue-workflow.md` | 後回しタスクの GitHub Issues 運用（タイトルのタグ / ラベル / 本文 / 完了） | 未設定（全体に適用） | CLAUDE.md（ルート）から参照（2026-12-07 に FUTURE_TASKS.md から移行） |
 | `security-known.md` / `security-patterns.json` | セキュリティ既知リスクと検出パターン | - | `tools/pr-validate.py` が読み込む |
 | `security-patterns.schema.json` | security-patterns.json の JSON Schema (draft-07) | - | `tools/pr-validate.py` が読み込み時に同じ規則で検証 |
-| `ralph-overnight.md` | Wave 5 Phase 18 — Ralph 夜間バッチ運用ルール (起動前チェック / 推奨タスク / Sandbox 前提 / ロールバック) | 未設定（全体に適用） | CLAUDE.md（ルート）から参照（Wave 5 Phase 18） |
+| [sdd-workflow.md](sdd-workflow.md) | 既存の設計と受入条件、機能経路 | 全体 | AGENTS.md、CLAUDE.md |
+| [agent-separation.md](agent-separation.md) | 分担時の役割と引き継ぎ | 全体 | CLAUDE.md |
+| [effective-harnesses.md](effective-harnesses.md) | 進捗と旧状態ファイルの扱い | 全体 | CLAUDE-WORKFLOWS.md |
+| [unity-hooks.md](unity-hooks.md) | 接続、検証とビルド | 全体 | AGENTS.md、CLAUDE.md |
+| [game-ui.md](game-ui.md) | 3Dの画面と操作 | UI | AGENTS.md、CLAUDE.md |
+| [compound-promotion.md](compound-promotion.md) | 記録した知見の扱い | 手動 | compound-learn |
+| [mutation.md](mutation.md) | ミューテーションテストの計画 | 手動 | CLAUDE-WORKFLOWS.md |
+| [_attribution.md](_attribution.md) | 参考資料の出典とライセンス | 参照時 | unity-conventions |
 | `README.md` | 本ファイル | - | - |
 
 ## 運用ルール
@@ -90,9 +96,8 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 ### rules と CLAUDE.md 本体の役割分担
 | 内容 | 置き場所 |
 |------|---------|
-| 環境情報（Unity パス等） | CLAUDE.md 本体（短く） |
-| パイプライン主要フロー | CLAUDE.md 本体 |
-| 用語定義 | CLAUDE.md 本体 |
+| セッション開始、環境と依存 | [AGENTS.md](../../AGENTS.md) |
+| 企画から検証まで | [制作フロー](../../CLAUDE-WORKFLOWS.md) と [共通スキル](../skills/README.md) |
 | アーキテクチャ原則 | `rules/architecture.md` |
 | コード規約（詳細） | `rules/unity-conventions.md` |
 | TDD 手順（詳細） | `rules/test-driven.md` |
@@ -101,10 +106,4 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 
 CLAUDE.md 本体は **2.5k トークン（≈100-200 行）以下**を目標とする（[Boris Cherny 基準](https://www.humanlayer.dev/blog/writing-a-good-claude-md) 参照）。
 
-## 今後の拡張予定
-
-- `rules/lint-patterns.json` — 静的分析 hook 用パターン定義（Phase 11 で追加予定）
-- `rules/lint.md` — 静的分析の運用説明（Phase 11 で追加予定）
-- `rules/security-known.md` — 既知 CVE と対策（Phase 21 で追加予定）
-- `rules/anti-patterns.md` — 失敗パターン辞書（Phase 25 で追加予定）
-- `rules/sandbox.md` — Sandbox 運用ルール（Phase 20 で追加予定）
+今後の計画は [WAVE_PLAN](../../docs/WAVE_PLAN.md)、旧手順からの移行は [棚卸し記録](../../docs/SKILL_LIFECYCLE.md) を参照する。

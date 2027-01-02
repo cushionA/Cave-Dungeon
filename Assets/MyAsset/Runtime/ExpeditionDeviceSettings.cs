@@ -17,6 +17,7 @@ namespace Game.Runtime
             public float musicVolume = 1f;
             public float ambienceVolume = 1f;
             public int frameRate;
+            public bool longExpeditionMinimap;
             public bool hasBloom;
             public bool bloom;
             public bool hasVignette;
@@ -55,6 +56,18 @@ namespace Game.Runtime
             {
                 if (!IsSupportedFrameRate(value) || Current.frameRate == value) { return; }
                 Current.frameRate = value;
+                s_Dirty = true;
+                DisplayChanged?.Invoke();
+            }
+        }
+
+        public static bool LongExpeditionMinimap
+        {
+            get => Current.longExpeditionMinimap;
+            set
+            {
+                if (Current.longExpeditionMinimap == value) { return; }
+                Current.longExpeditionMinimap = value;
                 s_Dirty = true;
                 DisplayChanged?.Invoke();
             }
@@ -113,7 +126,8 @@ namespace Game.Runtime
             {
                 AudioChanged?.Invoke();
             }
-            if (before == null || before.frameRate != after.frameRate || before.hasBloom != after.hasBloom
+            if (before == null || before.longExpeditionMinimap != after.longExpeditionMinimap
+                || before.frameRate != after.frameRate || before.hasBloom != after.hasBloom
                 || before.bloom != after.bloom || before.hasVignette != after.hasVignette || before.vignette != after.vignette)
             {
                 DisplayChanged?.Invoke();

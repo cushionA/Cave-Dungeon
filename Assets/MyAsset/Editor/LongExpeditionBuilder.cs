@@ -173,6 +173,11 @@ namespace Game.Editor
                 case bool flag: field.boolValue = flag; break;
                 case float scalar: field.floatValue = scalar; break;
                 case Vector2 direction: field.vector2Value = direction; break;
+                case Vector3 angles: field.vector3Value = angles; break;
+                case Object[] items:
+                    field.arraySize = items.Length;
+                    for (int i = 0; i < items.Length; i++) { field.GetArrayElementAtIndex(i).objectReferenceValue = items[i]; }
+                    break;
                 case Rect bounds: field.rectValue = bounds; break;
                 case Object obj: field.objectReferenceValue = obj; break;
                 default: throw new ArgumentException(property);
@@ -229,7 +234,7 @@ namespace Game.Editor
             Set(controller, "persistentSceneName", "LongExpedition3D");
             ExpeditionHud3D hud = Find<ExpeditionHud3D>(scene);
             Set(hud, "landmarks.Array.size", 1);
-            Set(hud, "landmarks.Array.data[0].hint", "暁鐘遠征　北門へ　青緑の矢印は本路、金は仕掛け、赤は宝箱");
+            CampEntrance(scene);
             Set(hud, "landmarks.Array.data[0].radius", 14f);
             Block("Camp", new Vector3(0, -.5f, -12), new Vector3(20, 1, 24), Stone);
             Block("Rear", new Vector3(0, 3, -24), new Vector3(20, 6, 1), Stone);

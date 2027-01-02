@@ -6,6 +6,12 @@
 2. 未導入の場合は `bash scripts/setup-unity-skills.sh` で Codex 用の実体をプロジェクト内に導入し、Claude Code からリンクで参照する。既存の編集を強制上書きしない。クラウドの `using-unity` からも公式の手順を参照できる。
 3. CLI 全般は `unity-cli`、Editor 操作は `unity-pipeline`、パッケージの変更は `unity-package-management` に従う。`unity status --project-path "$PWD" --format json` で対象を確認し、別の作業ツリー、未保存シーン、起動中のテストに干渉しない。
 
+## API と設定の確認
+
+- [Editor 版](../../ProjectSettings/ProjectVersion.txt) と [解決済みパッケージ](../../Packages/packages-lock.json) を確認する。描画は [GraphicsSettings](../../ProjectSettings/GraphicsSettings.asset) と [QualitySettings](../../ProjectSettings/QualitySettings.asset) をともに読む。
+- API を使う直前にプロジェクト直下で `unity docs --content UnityEngine.Rigidbody.linearVelocity` や `unity docs --package com.unity.inputsystem --content` の対象を置き換えて公式資料を開く。同梱資料がない場合は `--content` を `--url` に替え、対象版の資料を参照する。
+- Editor が閉じている場合は [validate-scene](../skills/validate-scene/SKILL.md) で保存済みのシーンと参照を照合する。
+
 ## Editor を開いている場合
 
 - `unity command --project-path "$PWD" --query scene --format json` で接続先が提供する操作と引数を確認する。`unity command scene list_open --project-path "$PWD" --format json` で所属を照合する。
@@ -14,7 +20,7 @@
 
 ## プロジェクト固有の検証
 
-- [テスト](../skills/run-tests/SKILL.md) と [3D プレイテスト](../skills/playtest/SKILL.md) を使い分ける。性能測定は `bash scripts/run-unity-performance.sh All`。
+- [PR の参照検査](../../.github/workflows/reference-links.yml) は静的検査と補助ツールの試験を行う。EditMode・PlayMode は認証済みの Codex Cloud かローカルで対象版を固定し、[run-tests](../skills/run-tests/SKILL.md) を使う。操作再現は [playtest](../skills/playtest/SKILL.md)、性能測定は `bash scripts/run-unity-performance.sh All`。
 - [ビルド](../skills/build-game/SKILL.md) は tools/build_player.py が対象シーンと依存素材を検査して隔離コピーで行う。遠征モックと release の合格条件を分ける。
 - 手動フックの unity-console-check.sh は C# 変更後の状態確認用。UNITY_HOOK_PHASE=error のとき確認不能またはエラーで終了値 2。pre-build-validate.sh はシーンと参照素材を確認し、post-build-test.sh は Editor を閉じた状態で PlayMode を実行する。
 

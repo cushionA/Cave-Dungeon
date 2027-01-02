@@ -185,6 +185,15 @@ class AuthoringTests(unittest.TestCase):
         self.assert_found(self.mutate(STREAM, r"  characterInfo: .*", "  characterInfo: {fileID: 11400000, guid: " + "a"*32 + ", type: 2}"),
                           "reference", "characterInfo")
 
+    def test_ladder_requires_two_distinct_interaction_endpoints(self):
+        path = DATA / "ReachFerry.prefab"
+        scene = path.with_suffix(".unity")
+        text = path.read_text(encoding="utf-8-sig")
+        self.assertEqual(guard.inspect(self.catalog, scene, text), [])
+        for invalid in (re.sub(r"  bottom: .*", "  bottom: {fileID: 0}", text, count=1),
+                        re.sub(r"(  bottom: (.*)\n  top: ).*", r"\g<1>\g<2>", text, count=1)):
+            self.assert_found(guard.inspect(self.catalog, scene, invalid), "interaction", "onInteracted")
+
     def test_invalid_prefab_and_no_action(self):
         self.assert_found(self.mutate(REACH, r"  m_SourcePrefab: .*", "  m_SourcePrefab: {fileID: 100100000, guid: " + "b"*32 + ", type: 3}"),
                           "prefab", "m_SourcePrefab")

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game.Editor
 {
     // メッシュはインポート時に組み立て、シーンから通常のアセットとして共有する。
-    [ScriptedImporter(3, "minekit")]
+    [ScriptedImporter(4, "minekit")]
     public sealed partial class MineKitImporter : ScriptedImporter
     {
         [Serializable]
@@ -38,8 +38,11 @@ namespace Game.Editor
             Surface("Blue", 1, kit.teal);
             Surface("Inlay", 0, kit.gilt);
             Surface("Slate", 0, kit.rock);
+            Surface("Turning wheel", 6, Color.white);
+            Surface("Waymark", 7, Color.white);
             kit.Cast();
             kit.Halls();
+            kit.Journeys();
 
             Material Surface(string label, int treatment, Color color)
             {

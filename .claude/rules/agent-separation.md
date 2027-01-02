@@ -13,7 +13,7 @@
 | [`test-writer`](../agents/test-writer.md) | 既存機能の回帰テストと不足ケースを補う | 再現ケース、対象、実行結果 |
 | [`asset-manager`](../agents/asset-manager.md) | 3D モデルと素材の割当を管理する | 割当先、仮素材、未解決の参照 |
 | [`scene-builder`](../agents/scene-builder.md) | 人間が制作したシーンと Prefab の編集を補助する | 所属シーン、変更した階層、再読込結果 |
-| [`stage-builder`](../agents/stage-builder.md) | 3D 区画の通行、接地、境界と配置を検証する | 対象区画、通行結果、再現位置 |
+| [`stage-builder`](../agents/stage-builder.md) | 3D 区画の動線と遭遇の案を設計する | 実測図、手配置との境界、候補ごとに validate-scene で確認する位置と期待値 |
 | [`ui-builder`](../agents/ui-builder.md) | 遠征とタイトルの画面、入力、フォーカスを設計する | 画面、状態の参照先、操作と表示の確認項目 |
 | [`playtest-orchestrator`](../agents/playtest-orchestrator.md) | 3D の実行シナリオと障害調査を取りまとめる | 対象と実行数、再現条件、観測した証拠と未確認範囲 |
 | [`reviewer-optimizer`](../agents/reviewer-optimizer.md) | 再利用、割り当て、更新負荷と保守性をレビューする | 根拠と具体的な改善案、score |
@@ -31,4 +31,4 @@
 - init と coding は別の文脈で進める。探索中の仮説が要件として扱われないよう、承認済みの仕様・設計・タスクと要件 ID だけを引き継ぐ。未決事項は依頼元が解決する。
 - Red 担当には仕様と公開契約を渡し、実装を見せない。Green 担当には失敗テスト、再現手順、ログと対象コードを渡し、仕様を見せない。親の履歴を丸ごと共有しない。期待値に疑義があれば依頼元が仕様と照合する。
 - 要件が矛盾した場合、または同一機能の検証が 3 回連続で失敗した場合、担当は再現条件、試した対処、未決事項を返す。独自にコミットやプッシュを行わない。
-- パイプライン運用時は coding-agent が designs/pipeline-state.json の failedAttempts[機能名] に連続失敗数を記録する。停止時は phase を blocked にし、lastAction に機能名・停止理由・再現手順・次に必要な判断を記す。矛盾だけでも直ちに停止する。解決後の成功で該当機能の回数をリセットする。
+- 旧パイプラインの状態を明示的に引き継いだときだけ coding-agent が designs/pipeline-state.json の failedAttempts[機能名] に連続失敗数を記録する。停止時は phase を blocked にし、lastAction に機能名・停止理由・再現手順・次に必要な判断を記す。矛盾だけでも直ちに停止する。解決後の成功で該当機能の回数をリセットする。

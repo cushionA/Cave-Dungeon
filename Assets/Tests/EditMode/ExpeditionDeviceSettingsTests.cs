@@ -30,6 +30,19 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void LongExpeditionMinimap_OldPreferencesStartHiddenAndOptInSurvivesReload()
+        {
+            PlayerPrefs.SetString(k_Key, "{\"frameRate\":30}");
+            ExpeditionDeviceSettings.Reload();
+            Assert.IsFalse(ExpeditionDeviceSettings.LongExpeditionMinimap);
+            ExpeditionDeviceSettings.LongExpeditionMinimap = true;
+            ExpeditionDeviceSettings.SavePending();
+            ExpeditionDeviceSettings.Reload();
+            Assert.IsTrue(ExpeditionDeviceSettings.LongExpeditionMinimap);
+            Assert.AreEqual(30, ExpeditionDeviceSettings.FrameRate);
+        }
+
+        [Test]
         public void Sliders_NotifyImmediatelyAndCommitOnlyTheirLastValues()
         {
             int audioChanges = 0;

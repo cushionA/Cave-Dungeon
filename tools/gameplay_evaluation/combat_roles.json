@@ -1,0 +1,120 @@
+{
+  "source": "hypothesis",
+  "common": [
+    1,
+    2.6,
+    5,
+    9
+  ],
+  "encounterSeconds": 3.2,
+  "threatEvery": 1.6,
+  "threat": "PLACEHOLDER_GroupBattleEnemyMelee3D",
+  "counterDistance": 1,
+  "profiles": [
+    {
+      "id": "dagger",
+      "label": "短剣・すり抜け",
+      "actor": "knight",
+      "attack": "PLACEHOLDER_ExpeditionSwordLight1",
+      "intent": "密着して相手の一撃に技を合わせ、回避して返す。自動で距離は詰めない。",
+      "band": [
+        0.8,
+        1.1
+      ],
+      "outside": 1.6,
+      "hitMin": 0.8,
+      "overMax": 0.1,
+      "prototype": {
+        "front": 0.95,
+        "step": 0,
+        "evadeSeconds": 0.24,
+        "multiplier": 1,
+        "pre": 0.12,
+        "active": 0.1,
+        "recovery": 0.23
+      }
+    },
+    {
+      "id": "fist",
+      "label": "拳・連打",
+      "actor": "knight",
+      "attack": "PLACEHOLDER_ExpeditionSwordLight1",
+      "intent": "密着で手数を出す。リーチを補う踏み込みと技の無敵は付けない。",
+      "band": [
+        0.8,
+        1.1
+      ],
+      "outside": 1.6,
+      "hitMin": 0.8,
+      "overMax": 0.1,
+      "prototype": {
+        "front": 0.95,
+        "step": 0,
+        "evadeSeconds": 0,
+        "multiplier": 0.9,
+        "pre": 0.08,
+        "active": 0.1,
+        "recovery": 0.12
+      }
+    },
+    {
+      "id": "sword",
+      "label": "片手剣・弱初段",
+      "actor": "knight",
+      "attack": "PLACEHOLDER_ExpeditionSwordLight1",
+      "intent": "初段の前進で少し遠くから攻撃する。",
+      "band": [
+        1.6,
+        2.9
+      ],
+      "outside": 3.55,
+      "hitMin": 0.8,
+      "overMax": 0.1
+    },
+    {
+      "id": "circle",
+      "label": "火輪",
+      "actor": "knight",
+      "attack": "PLACEHOLDER_MineFlameCircle3D",
+      "intent": "近くの範囲を攻撃する。遠くの相手には届かない。",
+      "band": [
+        1.2,
+        2.3
+      ],
+      "outside": 3.3,
+      "hitMin": 0.8,
+      "overMax": 0.1
+    },
+    {
+      "id": "spark",
+      "label": "火球",
+      "actor": "knight",
+      "attack": "PLACEHOLDER_ExpeditionSpark",
+      "intent": "離れた相手を攻撃する。詠唱と弾の飛行、消費を負う。",
+      "band": [
+        4,
+        8
+      ],
+      "outside": 20,
+      "hitMin": 0.8,
+      "overMax": 0.1
+    },
+    {
+      "id": "bolt",
+      "label": "追尾弾",
+      "actor": "sister",
+      "attack": "PLACEHOLDER_ExpeditionSisterBolt3D",
+      "intent": "追尾する飛翔体で遠くから支援する。MPと着弾の遅れを確認する。",
+      "band": [
+        3,
+        7
+      ],
+      "outside": 16,
+      "hitMin": 0.8,
+      "overMax": 0.1
+    }
+  ],
+  "reaim": true,
+  "counterRush": true,
+  "threatSuperArmor": false
+}

@@ -7,7 +7,7 @@ set -e
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
-echo "[HOOK] 実装前に AGENTS.md の手順で最新 main と照合してください。現在の HEAD は $(git rev-parse --short HEAD) です。"
+echo "[HOOK] クラウドでは AGENTS.md に従い Unity 認証、最新 main との照合の順に進めてください。現在の HEAD は $(git rev-parse --short HEAD) です。"
 REGISTRY="docs/reports/_registry.md"
 HANDOFFS_DIR="docs/reports/handoffs"
 
@@ -28,7 +28,7 @@ if [ -z "$RECENT" ]; then
   echo ""
   echo "[HOOK] セッション開始: docs/reports/ registry が初期化されています（Phase 17）。"
   echo "       現在ブランチ: $CURRENT_BRANCH"
-  echo "       handoff note を作成するには:  /handoff-note"
+  echo "       handoff note を作成するには:  /handoff write"
   echo ""
   exit 0
 fi
@@ -37,8 +37,8 @@ fi
 echo ""
 echo "[HOOK] セッション開始: 直近の handoff note があります"
 echo "       現在ブランチ: $CURRENT_BRANCH"
-echo "       詳細表示は:  /registry-check"
-echo "       前回作業を再開:  /resume-handoff"
+echo "       詳細表示は:  /handoff list"
+echo "       前回作業を再開:  /handoff resume"
 echo ""
 
 # 最大 3 件、各 4 行のサマリ

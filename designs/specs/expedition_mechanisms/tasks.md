@@ -2,6 +2,10 @@
 
 [仕様の ID](spec.md#behavior) 順に記載。全10種の配置項目は [EditMode](../../../Assets/Tests/EditMode/Integration_ExpeditionMechanism3DTests.cs) で調べる。以下は [仕掛け単体の PlayMode](../../../Assets/Tests/PlayMode/ExpeditionMechanism3DPlayTests.cs) と [遠征デバッグの PlayMode](../../../Assets/Tests/PlayMode/ExpeditionDebug3DScenePlayTests.Dock.cs) を基本とする。現地での視認性、音の聞き分け、初見での経路選択は [試遊手順](../../../docs/wiki/遠征デバッグ.md#船着場の試遊) で別に確かめる。
 
+## 暁鐘遠征の通常区画
+
+[保存された配置](../../../Assets/Tests/EditMode/Integration_LongExpeditionMechanismsTests.cs)と[実際の操作](../../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Mechanisms.cs)は `ReachMechanisms_` で実行する。仕掛けの位置と操作先、出現点と開口の重なり、方向条件の対象を調べる。野営地から対象区画を読み込んで、排水と橋の往復操作、落水復帰、崩落からの脱出、荷箱と門、待ち伏せ、罠の迂回、壁の破壊、時限門の再試行を確認する。
+
 ## #693 落水からの復帰
 
 `Recovery_` と `Dock_FromStreamedPassage` で、下層への着地、消えた床、狭い縁、別のオブジェクトが制御する可動橋、閉じた近道、低い天井、区画移動後の復帰、速度と取得記録を調べる。`Dock_WaterRecovery` では落水前の入力を保持しても再落水せず、方向を変えれば動けることを確認する。

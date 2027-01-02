@@ -797,6 +797,36 @@
       "description": "潮灯諸島の大灯台で潮灯をともして、六隻の船を港に帰した"
     },
     {
+      "id": "reach.breached",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画でひびのある壁を壊した"
+    },
+    {
+      "id": "reach.bridged",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画で橋を南北に架けた"
+    },
+    {
+      "id": "reach.drained",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画で水門の排水を終えた"
+    },
+    {
+      "id": "reach.freight",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画で荷揚げ門を内側から固定した"
+    },
+    {
+      "id": "reach.rope",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画で北岸の縄ばしごを下ろした"
+    },
+    {
+      "id": "reach.sentries",
+      "scope": "local",
+      "description": "暁鐘遠征のこの区画で南から中央路に入り哨戒隊の出現条件を満たした"
+    },
+    {
       "id": "test.streaming.optional-chest-ready",
       "scope": "local",
       "description": "ストリーミング検証シーンの宝箱を出す条件（検証用）"

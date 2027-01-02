@@ -78,11 +78,11 @@ namespace Game.Runtime
                 target = _heldInteractionTarget;
             }
             else { target = FindInteractionTarget(); }
-            if (target == null) { return TrainingHint ?? ExpeditionFlagState3D.NearbyHint(_actor); }
+            if (target == null) { return TrainingHint ?? NearbyObjective(); }
             if (target.LockedHint is string reason) { return reason; }
             if (target.InteractionType == InteractionType.NpcDialog)
             {
-                objective = ExpeditionFlagState3D.NearbyHint(_actor);
+                objective = NearbyObjective();
             }
             string prompt = target.InteractionPrompt;
             if (target.TryGetComponent(out Lever3D lever))
@@ -109,6 +109,16 @@ namespace Game.Runtime
                 return _guideText;
             }
             return prompt;
+        }
+
+        // 同行者が追いついても会話と並べて読めるようにする。開門条件や操作の案内を優先する。
+        private string NearbyObjective()
+        {
+            string hint = ExpeditionFlagState3D.NearbyHint(_actor);
+            if (hint != null || _motor == null || !_motor.IsGrounded) { return hint; }
+            return _motor.Ground.Surface.TryGetComponent(out ExpeditionStageFloor3D floor)
+                && floor.Current?.NearIntroduction(_motor.FeetPosition) == true
+                ? "追い風　羽根の向きに進むと加速。帯の中央がいちばん速い" : null;
         }
 
         private NpcInteraction3D FindInteractionTarget()

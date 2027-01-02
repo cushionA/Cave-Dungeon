@@ -1,119 +1,22 @@
-# SDD (Spec-Driven Development) ワークフロー (Wave 5 Phase 23)
+# 既存の仕様から変更を設計する
 
-二相間の引き継ぎと停止時の記録は [役割と引き継ぎ](agent-separation.md) に従う。
+## 依頼から受入条件まで
 
-Pimzino/cc-sdd 等の SDD パターンを SisterGame の `design-game → design-systems → create-feature`
-フローに統合するための規約。FeatureBench 11% 対策 (人間計画注入) を兼ねる。
+- [着手手順](../../AGENTS.md)で作業先と基準版を確定する。Issue 本文・追記・関連PRと [GDD](../../designs/game-design.md)、対象のシステム別設計を読む。仕様が未決なら [game-design](../skills/game-design/SKILL.md) で現在の挙動、代案、試作、採否の判断を分ける。承認のない本編仕様や手配置の変更は提案まで。
+- [機能経路](../../designs/call-paths.json) の入口から実装、登録データ、テストをたどる。`python3 -B tools/feature-db.py get "機能名"` も照合する。ローカルDBが空でも新規開発とは限らない。登録済みの機能、共通のデータと保存ID、既存の asmdef と依存方向を確認する。過去のセクションを再生成しない。
+- 保存や取引に関わる案は、一つの具体例で「操作前 → 判定条件 → 確定した結果 → 画面で分かること」を追う。途中で保存が成功した場合と失敗した場合、再試行・再読込後で、所持品と残高など一緒に戻す値を受入条件にする。
+- 小さな変更は [機能仕様](../../instruction-formats/feature-spec.md) か既存の設計に差分をまとめる。複数システムにまたがる場合だけ `designs/specs/<system>/` で次の三つに分けてもよい。
 
-## 基本方針: 既存フローを破壊しない
+| 成果 | 記す内容 |
+|---|---|
+| 仕様 spec.md | 要件ID、利用者の目的、初期状態、入力、観測できる結果、失敗・取消時の挙動、範囲外 |
+| 設計 design.md | 既存経路との差、呼び出しと更新順、データ所有者、登録と解放、他システム・保存・素材への影響、互換性と戻し方 |
+| タスク tasks.md | 要件IDと対応する最小の縦の変更、前提と依存順、対象ファイル、最初に落ちるテスト、実シーンでの確認、完了条件 |
 
-SisterGame には既に以下のフローが存在し、SDD 互換に近い:
+設計時に [アーキテクチャ](architecture.md) と [役割境界](agent-separation.md) を照合する。共有型や asmdef を足す理由、循環参照の有無、どのテストが境界を通るかを確認する。分担時は確定した要件・判断と未決事項を区別し、仕様の矛盾や不可逆な判断だけを依頼元に戻す。Wave 計画は [WAVE_PLAN](../../docs/WAVE_PLAN.md)、後回しの作業は [Issue 運用](issue-workflow.md) に従う。
 
-```
-design-game (GDD)
-    ↓ section 単位で
-design-systems (システム設計 + asmdef + feature 分解)
-    ↓ feature 単位で
-create-feature (TDD 実装)
-```
+## 実装と記録
 
-Wave 5 Phase 23 では **既存 SKILL の挙動を変更せず**、以下を追加する:
+[create-feature](../skills/create-feature/SKILL.md) で条件ごとに検証する。設計、実装、接続、検証の各状態を区別する。承認済みの変更が実際に通る経路だけを設計と台帳に反映し、未確認事項には次に行うテストと期待値を残す。
 
-1. **3 層対応関係を明示** — `instruction-formats/feature-spec.md` 冒頭で表化
-2. **system 規模時の分離オプション** — `designs/specs/{system}/` ディレクトリ構造を許可
-3. **人間レビュー gate を共通モジュール化** — `.claude/skills/_human-review-gate.md`
-4. **verifiableRequirements への接続** — Spec の Behavior が `pipeline-state.json` の verifiableRequirements に対応
-
-## 3 層への分離判定
-
-| feature 数 / system | 分離する? | 推奨形式 |
-|---------------------|-----------|----------|
-| 1-4 feature | NO  | 1 feature = 1 feature-spec.md (既存) |
-| 5-9 feature | OPT | `designs/specs/{system}/spec.md`、`design.md`、`tasks.md` の 3 ファイル |
-| 10+ feature | YES | 上記 + `tasks.md` 内で feature 単位サブセクション化 |
-
-判定は `design-systems` skill が feature 数を見て自動 (オプション)。
-明示的に細分化したい場合のみ人間が指示する。
-
-## ディレクトリ構造 (system 単位で分離する場合)
-
-```
-designs/
-├── specs/
-│   └── {system_slug}/         例: player_movement
-│       ├── spec.md            Overview + Behavior + verifiableRequirements
-│       ├── design.md          Components + Required Assets + Dependencies
-│       └── tasks.md           Test Cases (1 task = 1 feature)
-├── pipeline-state.json
-└── claude-progress.txt
-```
-
-`spec.md` の Behavior 行 = `pipeline-state.json` の verifiableRequirements 1 件の対応関係を保つ。
-
-## 人間レビュー gate
-
-design 段階完了時に以下のいずれかで gate:
-
-1. `pipeline-state.json` の `awaitingHumanReview: true` を立てる
-2. ユーザーへ明示的に確認質問 (AskUserQuestion 推奨)
-3. 承認後に `awaitingHumanReview: false` に戻し、`phase: implement` へ遷移
-
-詳細手順は `.claude/skills/_human-review-gate.md` (共通モジュール)。
-
-## verifiableRequirements への接続
-
-Spec の Behavior 行を以下の規則で verifiableRequirements に変換:
-
-```yaml
-# spec.md
-## Behavior
-- 左右入力がある時 → キャラクターが入力方向に moveSpeed で移動する
-```
-
-↓
-
-```json
-// pipeline-state.json の verifiableRequirements
-{
-  "id": "PLM-001",
-  "description": "左右入力時、キャラクターが入力方向に moveSpeed で移動する",
-  "status": "pending",
-  "feature": "PlayerMovement",
-  "testFile": "Assets/Tests/PlayMode/PlayerMovementPlayTests.cs",
-  "specSource": "designs/specs/player_movement/spec.md#behavior"
-}
-```
-
-ID の prefix は system の頭文字 2-8 文字。連番は spec.md の Behavior 順。
-
-## FeatureBench 11% 対策 (人間計画注入)
-
-Anthropic の研究で feature-level 実装は精度が低い (11%)。
-SDD で人間計画を注入することで以下を強制:
-
-| gate | 何を確認するか |
-|------|--------------|
-| spec.md 完成時 | "本当にこの Behavior リストで仕様を網羅しているか" |
-| design.md 完成時 | "Architect/ 既存設計と整合するか、SoA / GameManager / Ability 規約準拠か" |
-| tasks.md 完成時 | "1 タスク 5 件以下のテストで完結するか" |
-
-各 gate を通過しないと create-feature に進まない。
-
-## 既存 SKILL との統合 (将来 Phase 19 で本格運用)
-
-現状 (Phase 23 PR):
-- `design-systems` SKILL の出力に `designs/specs/{system}/` オプションを追加するのは **未着手**（必要になったらイシューを起票する）
-- 当面は手動で `instruction-formats/feature-spec.md` 形式 + 大規模時のみ手動分離
-
-Phase 19 (Harness 二相分離) で:
-- init-agent が spec.md / design.md / tasks.md を出力
-- coding-agent が tasks.md の 1 タスクを順次消化
-- gate は `pipeline-state.json` の awaitingHumanReview で制御
-
-## 関連
-
-- WAVE_PLAN.md L910-919 (Phase 23 P23-T1〜T6)
-- `.claude/rules/effective-harnesses.md` (Phase 7 verifiableRequirements との接続)
-- `.claude/skills/_human-review-gate.md` (gate 共通モジュール)
-- `instruction-formats/feature-spec.md` (1 ファイル形式の既存テンプレート)
-- 外部参考: Pimzino/claude-code-spec-workflow、gotalab/cc-sdd
+既存の二相運用を引き継ぐ場合のみ [状態の読み方](effective-harnesses.md) を使う。通常の Issue 対応で pipeline-state.json、GDD、進捗やDBを初期化しない。

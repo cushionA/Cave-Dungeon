@@ -17,47 +17,12 @@ namespace Game.Editor
             Vector3 At(float x, float depth) => new Vector3(x, 0, z + depth);
             Vector3 Cell(int x, int row) => At(x * LongExpeditionRoute.Step, row * LongExpeditionRoute.Step);
             RegisterFloor(index, region);
-            Floor("Galleries", At(0, 190), 220, 380);
+            Collider gallery = Floor("Galleries", At(0, 190), 220, 380);
             Collider arena = Floor("Court", At(0, 400), 24, 40);
             Floor("Crossing", At(0, 434), 20, 28);
 
-            Dictionary<Vector2Int, HashSet<Vector2Int>> corridors = new();
-            void Link(Vector2Int from, Vector2Int to)
-            {
-                if (!corridors.TryGetValue(from, out HashSet<Vector2Int> exits))
-                {
-                    corridors.Add(from, exits = new HashSet<Vector2Int>());
-                }
-                exits.Add(to);
-            }
-            void Road(int x, int row, int endX, int endRow, int color)
-            {
-                Vector2Int direction = new Vector2Int(Math.Sign(endX - x), Math.Sign(endRow - row));
-                Vector3 heading = new Vector3(direction.x, 0, direction.y);
-                Vector2Int next = new Vector2Int(x, row);
-                while (next.x != endX || next.y != endRow)
-                {
-                    Vector2Int here = next;
-                    next += direction;
-                    Link(here, next);
-                    Link(next, here);
-                    Place(s_Arrows[color], Cell(here.x, here.y) + heading * 4, heading);
-                }
-            }
-
-            LongExpeditionRoute.ForEachRoad(index, Road);
-            Link(new Vector2Int(0, 1), new Vector2Int(0, 0));
-            Link(new Vector2Int(0, 18), new Vector2Int(0, 19));
-            foreach (KeyValuePair<Vector2Int, HashSet<Vector2Int>> pair in corridors)
-            {
-                Vector2Int p = pair.Key;
-                foreach (Vector2Int delta in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
-                {
-                    if (pair.Value.Contains(p + delta)) { continue; }
-                    Vector3 outwards = new Vector3(delta.x, 0, delta.y);
-                    PlaceReachWall(index, p, delta, Cell(p.x, p.y) + outwards * 10);
-                }
-            }
+            GalleryPaths(index, z);
+            PassageLandmarks(index, r, z);
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -82,6 +47,7 @@ namespace Game.Editor
                 Cell(r.D, 14), boss ? Cell(0, 17) : At(0, 400)
             };
             AddCombat(index, packs, At(0, 400), boss ? arena : null, seal);
+            AddCrossing(index, gallery);
             Waypoint(index, At(-5, 30));
             AddTrade(index, At(5, 28));
             AddErrand(index, At(0, 28), Cell(r.Cache, 7));
@@ -109,6 +75,53 @@ namespace Game.Editor
             else
             {
                 Place(s_Walls[region], At(0, k_Length), Vector3.back);
+            }
+        }
+
+        private static void GalleryPaths(int index, float z)
+        {
+            Vector3 Cell(int x, int row) => new Vector3(x * LongExpeditionRoute.Step, 0, z + row * LongExpeditionRoute.Step);
+            Dictionary<Vector2Int, HashSet<Vector2Int>> corridors = new();
+            void Link(Vector2Int from, Vector2Int to)
+            {
+                if (!corridors.TryGetValue(from, out HashSet<Vector2Int> exits))
+                {
+                    corridors.Add(from, exits = new HashSet<Vector2Int>());
+                }
+                exits.Add(to);
+            }
+            HashSet<(Vector2Int, Vector2Int)> marked = new();
+            void Road(int x, int row, int endX, int endRow, int color)
+            {
+                Vector2Int direction = new Vector2Int(Math.Sign(endX - x), Math.Sign(endRow - row));
+                Vector3 heading = new Vector3(direction.x, 0, direction.y);
+                Vector2Int next = new Vector2Int(x, row);
+                while (next.x != endX || next.y != endRow)
+                {
+                    Vector2Int here = next;
+                    next += direction;
+                    Link(here, next);
+                    Link(next, here);
+                    // 目印は角と分岐に絞る。同じ進行方向に色の異なる案内を重ねない。
+                    if ((here.x == x && here.y == row || color != 0) && marked.Add((here, direction)))
+                    {
+                        Place(s_Arrows[color], Cell(here.x, here.y) + heading * 4, heading);
+                    }
+                }
+            }
+
+            LongExpeditionRoute.ForEachRoad(index, Road);
+            Link(new Vector2Int(0, 1), new Vector2Int(0, 0));
+            Link(new Vector2Int(0, 18), new Vector2Int(0, 19));
+            foreach (KeyValuePair<Vector2Int, HashSet<Vector2Int>> pair in corridors)
+            {
+                Vector2Int p = pair.Key;
+                foreach (Vector2Int delta in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+                {
+                    if (pair.Value.Contains(p + delta)) { continue; }
+                    Vector3 outwards = new Vector3(delta.x, 0, delta.y);
+                    PlaceReachWall(index, p, delta, Cell(p.x, p.y) + outwards * 10);
+                }
             }
         }
 

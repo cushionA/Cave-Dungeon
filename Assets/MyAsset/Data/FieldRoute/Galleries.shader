@@ -4,6 +4,7 @@ Shader "SisterGame/Mine/Galleries"
     {
         _Pigment ("Palette (sRGB)", Vector) = (1,1,1,1)
         _Finish ("Finish", Float) = 0
+        [HideInInspector] _WindBand ("Wind", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -23,6 +24,9 @@ Shader "SisterGame/Mine/Galleries"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Pigment;
+                float4 _WindBand;
+                float4 _WindLines[4];
+                float4 _WindCurves[4];
                 float _Finish;
             CBUFFER_END
             struct Input
@@ -43,6 +47,14 @@ Shader "SisterGame/Mine/Galleries"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 Surface o;
+                if (_Finish == 6)
+                {
+                    float s, c;
+                    sincos(_Time.y * .29, s, c);
+                    float2x2 spin = float2x2(c, -s, s, c);
+                    i.position.xy = mul(spin, i.position.xy);
+                    i.normal.xy = mul(spin, i.normal.xy);
+                }
                 o.world = TransformObjectToWorld(i.position.xyz);
                 o.position = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(i.normal);
@@ -60,6 +72,30 @@ Shader "SisterGame/Mine/Galleries"
             {
                 float t = saturate(1.0 - dot(p,p) / (width * width));
                 return t * t;
+            }
+            // ExpeditionWindPath と同じ始点・向き・曲率。青緑の帯は有効幅、動く羽根は速い中心線。
+            float3 WindMark(float3 stone, float2 surfaceXZ)
+            {
+                [unroll] for (int j = 0; j < 4; j++)
+                {
+                    float4 axis = _WindLines[j];
+                    float3 curve = _WindCurves[j].xyz;
+                    float2 delta = surfaceXZ - axis.xy;
+                    float d = dot(delta, axis.zw);
+                    float end = min(d, curve.x - d);
+                    float crossRoad = dot(delta, float2(axis.w, -axis.z));
+                    if (end <= 0 || abs(crossRoad) > _WindBand.x + abs(curve.y)) continue;
+                    float side = abs(crossRoad - curve.y * sin(d * curve.z));
+                    float strength = 1 - smoothstep(_WindBand.y, _WindBand.x, side);
+                    float phase = frac((d + side * .85 - _Time.y * 2.8) / 5.5);
+                    float feather = (1 - smoothstep(.027, .064, abs(phase - .5)))
+                        * (1 - smoothstep(.12, _WindBand.y, side));
+                    float seam = 1 - smoothstep(.025,.095,abs(side - _WindBand.y));
+                    float3 inlay = lerp(stone, stone * .65 + float3(.01,.29,.29), strength * .82);
+                    inlay += float3(.45,.31,.11) * seam + float3(.65,.78,.68) * feather;
+                    stone = lerp(stone, inlay, saturate(end / _WindBand.z));
+                }
+                return stone;
             }
             half4 Frag(Surface i) : SV_Target
             {
@@ -113,7 +149,10 @@ Shader "SisterGame/Mine/Galleries"
                 half3 col = ink * light + rim * float3(.12,.22,.26) + spec * .11;
                 if (_Finish == 1) col = col * (.64 + .42 * smoothstep(.02, .87, abs(p.y)));
                 if (i.paint.a < .5 || _Finish == 5) col = ink * (.97 + .045 * sin(4 * _Time.y + p.x)) + .042;
-                float fog = 1 - exp2(-.00195 * max(0, distanceToEye - 3) * max(0, distanceToEye - 3));
+                if (_WindBand.x > 0 && n.y > .65) col = WindMark(col, p.xz);
+                // 遠征の道標だけは分岐の一つ手前や築堤から輪郭を読めるようにする。
+                float density = _Finish >= 6 ? .00024 : .00195;
+                float fog = 1 - exp2(-density * max(0, distanceToEye - 3) * max(0, distanceToEye - 3));
                 col = lerp(col,half3(.092,.142,.212),fog);
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                     col = SRGBToLinear(saturate(col));

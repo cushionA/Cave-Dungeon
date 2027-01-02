@@ -347,6 +347,20 @@ def check_settings(catalog, doc, objects, overrides, scene, observed, error):
         error("lever", "onPulled", "爆発物、切替対象、On Pulled のいずれかを指定するか、訓練場の出口につないでください。")
 
 
+def ladder_endpoints(objects):
+    # Ladder3D.Restore は同じ配置の上下端に操作先を登録する。片端だけでは登録されない。
+    endpoints = set()
+    for ladder in objects.values():
+        if ladder.kind != "Ladder3D" or ladder.stripped or ladder.fields.get("m_Enabled") != "1":
+            continue
+        pair = {ref(ladder.fields.get(key, "")) for key in ("top", "bottom")}
+        if len(pair) != 2 or any(guid or key not in objects or objects[key].kind != "NpcInteraction3D"
+                                 or objects[key].fields.get("m_Enabled") != "1" for key, guid in pair):
+            continue
+        endpoints.update(key for key, _ in pair)
+    return endpoints
+
+
 def inspect(catalog, path, text):
     docs = {}
     issues = []
@@ -394,7 +408,9 @@ def inspect(catalog, path, text):
                 report(doc, "component", "m_Component", "Transform が見つかりません。")
             components[doc.id] = parts
 
-    def check_owner(doc, parts, instance=None, overrides=None):
+    local_endpoints = ladder_endpoints(docs)
+
+    def check_owner(doc, parts, endpoints, instance=None, overrides=None):
         by_kind = {d.kind: d for d in parts.values()}
         if "BossEncounter3D" in by_kind or "EncounterGoal3D" in by_kind:
             by_kind["EncounterSession3D"] = by_kind.get("BossEncounter3D") or by_kind["EncounterGoal3D"]
@@ -427,7 +443,8 @@ def inspect(catalog, path, text):
                                for row in rows(part.text, "interactionTargets")):
                         report(entry, "event", "interactionTargets",
                                f"騎士の PlayerCharacterInput3D を有効にし、操作対象に NpcInteraction3D ({doc.id}) を追加してください。")
-            if not required and not active and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"})):
+            if (not required and not active and doc.id not in endpoints
+                    and not (by_kind.keys() & (INTERACTION.keys() | {"WorldItemPickup3D"}))):
                 report(doc, "interaction", "onInteracted", "操作を受け取るコンポーネントまたは有効な On Interacted を指定してください。", instance=instance)
         if doc.kind in INTERACTION and "NpcInteraction3D" in by_kind:
             npc = by_kind["NpcInteraction3D"]
@@ -466,10 +483,11 @@ def inspect(catalog, path, text):
         for item in effective.values():
             if item.kind != "GameObject":
                 by_owner[item.owner][item.id] = item
+        endpoints = ladder_endpoints(effective)
         for part in relevant:
             if part.id in removed_ids or part.owner not in effective or effective[part.owner].stripped:
                 continue
-            check_owner(part, by_owner[part.owner], instance, overrides)
+            check_owner(part, by_owner[part.owner], endpoints, instance, overrides)
             changes = overrides[part.id]
             check_settings(catalog, part, lambda key: docs if key in changes else effective, changes, scene,
                            (instance.id, part.id) in observed_sources,
@@ -497,7 +515,7 @@ def inspect(catalog, path, text):
             parts = components[doc.owner]
             if doc.id not in parts:
                 report(doc, "component", "m_Component", f"GameObject に {doc.kind} を登録し直してください。")
-            check_owner(doc, parts)
+            check_owner(doc, parts, local_endpoints)
         if "m_Script" in doc.fields or doc.kind in REQUIRED:
             check_settings(catalog, doc, lambda key: docs, {}, scene, doc.id in observed, lambda *args: report(doc, *args))
     return issues

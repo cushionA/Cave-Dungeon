@@ -1,6 +1,6 @@
 ---
 name: bind-assets
-description: Bind placed assets to placeholder GameObjects, replacing temporary references
+description: 仮素材の参照を調べ、3Dモデル・骨格・クリップを検品し、試験交換、復元と承認済みの差し替えを行う。
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -8,6 +8,16 @@ disable-model-invocation: true
 # Bind Assets
 
 差し替え待ちの素材を本番の素材に差し替え、完了を記録する。
+
+## 3D 素材を試す
+
+1. 素材の利用条件、元ファイルと .meta、モデルの単位と向きを確認。Hi3D を使う場合は利用可能な環境で `hi3d_3d_artist` に委任する。使えないときは提供済みモデルや既存 Prefab で進め、候補がなければ必要な寸法・アンカーと未確認点を返す。新規の持ち込みと登録は [#691](https://github.com/cushionA/Cave-Dungeon/issues/691) の対応状況を確認。`python3 -B tools/feature-db.py import-assets` は台帳の同期専用。
+2. `python3 -B tools/cave.py assets <ID> --json` と `python3 -B tools/cave.py combat --json` で使用先、同時交換、アドレス、クリップを確認。対象 Editor の `unity command --query cave` で利用可能な操作と引数を確認し、`inspect` と `compare` で GUID、localId（桁を保持）、スケール、足下、武器と射出点を照合する。
+3. 動く骨格は [rig と Avatar・Controller](../../../docs/wiki/骨格の移行.md)、モーションは [clip と再生確認](../../../docs/wiki/クリップの移行.md) へ。外見だけなら [visual → create_visual → render_visual](../../../docs/wiki/素材交換のリハーサル.md) で未使用の候補パスに組み立てる。本体の判定・Animator・アンカーを守り、正面・側面・足の接地を見比べる。静止姿勢から関節の追従は判断できない。
+4. Editor を閉じ、`python3 -B tools/cave.py rehearse --swap <ID> <候補パス>` で差分とテストを計画。退避後に同じ指定へ `--run` を足し、結果と復元、元ファイル・.meta・台帳の一致を確認する。復元が残ったら追加交換を止め、出力された復旧手順に従う。
+5. 既存の登録を引き継ぐときは [promote の予定と復元](../../../docs/wiki/登録素材の交換.md) を確認。承認前には適用しない。個別欄の差し替えには以下の手順を使う。
+
+影響する試験だけを調べるときは [run-tests](../run-tests/SKILL.md) で素材IDまたは変更前後のコミットから回帰候補を確認する。
 
 ## 素材一覧（正本）
 

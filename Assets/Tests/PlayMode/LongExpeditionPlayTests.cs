@@ -393,7 +393,8 @@ namespace Game.Tests.PlayMode
             yield return LoadReach(2);
             Scene second = SceneManager.GetSceneByPath(Reach(2));
             Assert.IsTrue(IsClosed(second, "Relay gate"));
-            Lever3D[] levers = All<Lever3D>(second).OrderBy(lever => lever.transform.position.z).ToArray();
+            Lever3D[] levers = All<Lever3D>(second)
+                .Where(l => l.name == "Handle").OrderBy(lever => lever.transform.position.z).ToArray();
             Assert.AreEqual(2, levers.Length);
             Pull(levers[0]);
             yield return null;

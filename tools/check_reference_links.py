@@ -15,9 +15,11 @@ API_TABLES = {
 }
 GUIDES = (
     Path("AGENTS.md"), Path("CLAUDE.md"), Path("CLAUDE-WORKFLOWS.md"), Path("README.md"),
-    Path(".claude/skills/bind-assets/SKILL.md"),
+    Path(".claude/skills/README.md"), Path("docs/SKILL_LIFECYCLE.md"), Path("docs/compound/README.md"),
+    Path(".claude/skills/bind-assets/SKILL.md"), Path("designs/stage-design-notes.md"),
     *(Path(".claude/rules") / f"{name}.md" for name in
-      ("game-ui", "asset-workflow", "template-usage", "architecture")),
+      ("game-ui", "asset-workflow", "template-usage", "architecture", "sdd-workflow", "unity-hooks",
+       "agent-separation", "effective-harnesses", "README")),
     *(Path("docs/wiki") / f"{name}.md" for name in
       ("アセット管理", "3D制作", "演出制作", "UI制作", "区画とフラグ", "配置検査", "マスタデータ管理",
        "開発ワークフロー", "ツール一覧", "探索と成長", "テスト戦略")),
@@ -120,9 +122,19 @@ def current_lines(text):
 IGNORE = re.compile(r"<!-- ref:ignore (LINK_PATH|LINK_ANCHOR) ([^<>\s]+) ([^<>\s][^<>]*?) -->")
 
 
+def project_skill_guides(root):
+    # The official Unity skills are local installs. CI checks only the project-owned originals.
+    for entry in sorted((root / ".claude/skills").glob("*/SKILL.md")):
+        if entry.parent.name.startswith("_") or entry.parent.is_symlink():
+            continue
+        yield entry.relative_to(root)
+        for guide in sorted((entry.parent / "references").rglob("*.md")):
+            yield guide.relative_to(root)
+
+
 def link_diagnostics(root):
     headings = {}
-    for guide in GUIDES:
+    for guide in dict.fromkeys((*GUIDES, *project_skill_guides(root))):
         source = root / guide
         if not source.is_file():
             yield Diagnostic("GUIDE", "error", guide.as_posix(), 1, "", guide.as_posix(),
