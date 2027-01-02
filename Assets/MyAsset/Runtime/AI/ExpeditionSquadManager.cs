@@ -29,7 +29,7 @@ namespace Game.Runtime
                 return;
             }
 
-            ExpeditionSquad squad = rules.CreateSquad(GameManager.ExpeditionAid);
+            ExpeditionSquad squad = rules.CreateSquad(GameManager.ExpeditionAid, GameManager.SisterProgression);
             ExpeditionDeckPresets presets = new ExpeditionDeckPresets(squad, Mathf.Max(0, presetCount));
             SaveManager saves = GameManager.Saves;
             saves.Register(squad);

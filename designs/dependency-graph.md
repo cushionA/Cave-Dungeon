@@ -8,10 +8,10 @@
 |---|---|---|
 | 入力から橋の上での移動まで | [入力](systems/InputSystem.md) → [移動・回避・跳躍](systems/PlayerMovement.md) → [区画の出入り](systems/LevelStreaming.md#3dの区画境界) | [地図](systems/MapSystem.md#3d遠征の全体マップ) は区画のXZ範囲、移動は高さと接地面も扱う。 |
 | 装備を替えて攻撃を当てる | [装備](systems/EquipmentSystem.md) → [武器と連撃](systems/WeaponSystem.md)・[魔法](systems/MagicSystem.md) → [命中と被弾](systems/DamageSystem.md)・[防御](systems/ParryGuardSystem.md) | [2Dからの移行調査](systems/ExpeditionCustomizationAudit.md) と [東橋での確認手順](systems/ExpeditionCombatVerification.md)・[測定条件](systems/ExpeditionCombatMeasurements.md) を区別する。 |
-| シスターの戦術と支援 | [行動条件](systems/AIRuleBuilder.md) → [戦術の編集](ui/CompanionAISettings.md) → [追従とMP](systems/CompanionAI_Basic.md) → [連携](systems/CoopAction.md) | [無料発動の条件](systems/CooldownReward.md) を引き継ぐ。[テンプレート推薦](systems/AdvancedAITemplates.md) は検討対象。 |
-| 魔物を呼び、号令を出す | [編成と出撃](systems/SummonSystem.md) → [3Dの観測・指揮・行動](systems/AIDataFlow3D.md) → [敵と報酬](systems/EnemySystem.md)・[ボス](systems/BossSystem.md#3d遭遇での設定) | [共通ルール](systems/AICore.md) と [行動の設定](systems/DecisionAuthoring.md) を参照。[混乱による一時的な陣営変更](systems/ConfusionMagic.md) と召喚解放を区別する。 |
+| シスターの戦術と支援 | [行動条件](systems/AIRuleBuilder.md) → [戦術の編集](ui/CompanionAISettings.md) → [追従とMP](systems/CompanionAI_Basic.md) → [連携](systems/CoopAction.md)・[戦況視認性と副官報告](systems/BattlefieldVisibility.md) | [無料発動の条件](systems/CooldownReward.md) を引き継ぐ。[テンプレート推薦](systems/AdvancedAITemplates.md) は検討対象。 |
+| 魔物を呼び、号令を出す | [編成と出撃](systems/SummonSystem.md) → [3Dの観測・指揮・行動](systems/AIDataFlow3D.md) → [総力戦・浄化戦](systems/TotalWarPurification.md) → [敵と報酬](systems/EnemySystem.md)・[ボス](systems/BossSystem.md#3d遭遇での設定) | [共通ルール](systems/AICore.md) と [行動の設定](systems/DecisionAuthoring.md) を参照。[混乱による一時的な陣営変更](systems/ConfusionMagic.md) と召喚解放を区別する。 |
 | 新しい力で以前の道を開く | [成長](systems/LevelUpSystem.md) → [能力ゲート](systems/GateSystem.md#3d遠征の一時能力ゲート) → [保存と復元](systems/SaveSystem.md) | [属性ゲート](systems/ElementalGate.md)・[再訪報酬](systems/BacktrackReward.md) には共通の判定と3Dへの接続案がある。 |
-| 拾得・購入・装備・再挑戦 | [品目の識別](systems/ItemIdentity3D.md) → [所持品](systems/InventorySystem.md)・[店](systems/ShopSystem.md)・[通貨](systems/CurrencySystem.md) → [再挑戦](systems/SaveSystem.md#3d遠征の敗北からの再挑戦) | [基本画面](systems/UISystem_Basic.md) と [遠征メニューの外観](ui/ExpeditionMenuSkin.md) から表示を確認する。 |
+| 拾得・購入・装備・再挑戦 | [品目の識別](systems/ItemIdentity3D.md) → [所持品](systems/InventorySystem.md)・[店](systems/ShopSystem.md)・[通貨](systems/CurrencySystem.md) → [再挑戦](systems/SaveSystem.md#3d遠征の敗北からの再挑戦) | [基本画面](systems/UISystem_Basic.md)・[部隊戦況HUD](systems/BattlefieldVisibility.md) と [遠征メニューの外観](ui/ExpeditionMenuSkin.md) から表示を確認する。 |
 | 同じ課題で腕試しする | [工兵訓練](systems/ChallengeMode.md) → [自己記録](systems/Leaderboard.md) | [旧クラスの利用調査](systems/ExpeditionClassAudit.md) は調査時点の記録。ボス連戦・耐久戦の案も残す。 |
 | データや素材を変更する | [管理と初期化](systems/GameManager.md)・[共通データ](systems/DataContainer.md)・[素材交換](systems/AssetBinding.md) | [3Dへのデータ移行](systems/AIDataRefactor3D.md) と [現行のアセンブリ](#現行のアセンブリ) を照合する。 |
 
@@ -25,7 +25,7 @@
 
 | 判定 | 対象と根拠 |
 |---|---|
-| 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs) は ChallengeDefinition と ChallengeScoreCalculator を使い、援軍訓練でも制限時間を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
+| 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs)（および派生の [TotalWarPurificationEncounter3D](../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)）は ChallengeDefinition・ChallengeScoreCalculator・TotalWarPurificationLogic を使い、援軍訓練や総力戦の目標進行を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
 | 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は旧ツール・テスト向けの入口。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
 | 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion・Cooldown、MenuStackManager、WorldMapData、EnemyPool、LootRewardDistributor、BossArenaLogic、BossRewardLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
 | 削除済み | 旧 HUD.uxml と LoveHateBridge は、復元した非公開素材を含む Assets、Packages、ProjectSettings に GUID・型名・パスの利用がないことを確認して撤去。現行の [ExpeditionHud.uxml](../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml) は HUD.uss を参照する。派閥連携の [GoblinReputationTrial](../Assets/Integration/GoblinReputationTrial.cs) は維持した。 |

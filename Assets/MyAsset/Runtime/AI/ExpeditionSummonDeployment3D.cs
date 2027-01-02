@@ -63,18 +63,21 @@ namespace Game.Runtime
             public string SpeciesId { get; }
             public ActorRef Actor { get; }
             public bool IsReinforcement { get; }
+            public int Team { get; }
 
-            internal DeployedSummon(string speciesId, ActorRef actor, bool isReinforcement)
+            internal DeployedSummon(string speciesId, ActorRef actor, bool isReinforcement, int team = 0)
             {
                 SpeciesId = speciesId;
                 Actor = actor;
                 IsReinforcement = isReinforcement;
+                Team = team;
             }
         }
 
         private struct Placement
         {
             public SpeciesPrefab species;
+            public int team;
             public Vector3 position;
             public Quaternion rotation;
             public Vector3 center;
@@ -90,10 +93,19 @@ namespace Game.Runtime
             public int slot;
             public int cycle;
             public readonly List<SummonUnit> units = new();
-            public Dictionary<string, int> casualties;
+            public Dictionary<(string species, int team), int> casualties;
+            public int teamMask;
             public EncounterApproachRoutes3D followRoutes;
             public long followTick;
             public ExplorationOrder order;
+            private readonly ExplorationOrder[] _teamOrders = new ExplorationOrder[ExpeditionSquad.k_TeamCount];
+
+            public ref ExplorationOrder OrderFor(int team)
+            {
+                if (team < 0) { return ref order; }
+                return ref _teamOrders[team];
+            }
+
             public SaveManager orderSaves;
             public ulong orderLoadRevision;
             public MissionAttackSlots3D orderAttackSlots;
@@ -128,6 +140,32 @@ namespace Game.Runtime
         private bool _changing;
         private bool _warnedInvalidFollowDistance;
         private uint _revision;
+
+        internal int TeamMask => _normal?.teamMask ?? 0;
+        internal object TeamRoster => _normal;
+        internal int InitialTeamSize(int team)
+        {
+            int count = 0;
+            if (_normal != null)
+            {
+                for (int i = 0; i < _normal.confirmedSelection.Count; i++)
+                {
+                    ExpeditionSquad.Selection entry = _normal.confirmedSelection[i];
+                    if (entry.Team == team) { count += entry.Count; }
+                }
+            }
+            return count;
+        }
+
+        internal bool HasLivingTeam(int team)
+        {
+            if (_normal == null) { return false; }
+            foreach (SummonUnit unit in _normal.units)
+            {
+                if (unit.team == team && IsLive(unit.actor)) { return true; }
+            }
+            return false;
+        }
 
         public int ActiveCount => CountLiveSummons(_normal) + CountLiveSummons(_reinforcements);
 
@@ -208,8 +246,16 @@ namespace Game.Runtime
             {
                 return true;
             }
+            // 別働隊の持ち場を通常追従の距離補正で解除しない。強制帰還は従来通り。
+            if (!force && actor.OrderTeam >= 0)
+            {
+                if (IsFollowingExplorationOrder(actor.Actor)) { return true; }
+                EncounterCombat3D encounter = FindOrderEncounter(explorationLeader);
+                if (encounter != null && encounter.HasAcceptedPlayerOrder(actor.Actor)) { return true; }
+            }
             _regroupLanding ??= new CoopWarpLanding3D();
-            if (!_regroupLanding.TryFindFollowerLanding(actor, explorationLeader, out Pose landing, force)) { return false; }
+            if (!_regroupLanding.TryFindFollowerLanding(actor, explorationLeader, out Pose landing, force,
+                summonCount: _normal?.units.Count ?? 0)) { return false; }
             ExpeditionSavePoint3D.PlaceKnight(actor, landing.position, landing.rotation);
             return true;
         }
@@ -366,7 +412,7 @@ namespace Game.Runtime
 
         private static bool MatchesConfirmedSelection(IReadOnlyList<ExpeditionSquad.Selection> deployed,
             IReadOnlyList<ExpeditionSquad.Selection> restored) => restored != null && deployed.Count == restored.Count
-            && deployed.All(entry => restored.Any(candidate => entry.Count == candidate.Count
+            && deployed.All(entry => restored.Any(candidate => entry.Team == candidate.Team && entry.Count == candidate.Count
                 && string.Equals(entry.SpeciesId, candidate.SpeciesId, StringComparison.Ordinal)));
 
         /// <summary>シーンのイベントから、確定した通常編成を呼び出す。</summary>
@@ -447,7 +493,7 @@ namespace Game.Runtime
                 if (_revision != revision
                     || (refill != null && (reinforcementAttempt != null || !CanRefill(refill, saves, selections)))
                     || !squad.TryMeasure(selections, out int count, out int cost) || count == 0
-                    || (reinforcementAttempt == null && (count > squad.MaxCount || cost > squad.MaxCost)))
+                    || (reinforcementAttempt == null && !squad.FitsBudget(count, cost)))
                 {
                     return false;
                 }
@@ -477,12 +523,20 @@ namespace Game.Runtime
                     slot = saves.LastLoadedSlot?.slotIndex ?? saves.ActiveSlotIndex,
                     cycle = GameManager.Playthrough.CycleNumber,
                 };
+                if (reinforcementAttempt == null)
+                {
+                    int mask = 0;
+                    foreach (ExpeditionSquad.Selection selection in selections) { mask |= 1 << selection.Team; }
+                    // 1隊のときは従来の一括指揮。戦闘中に全滅した隊が出ても番号は変えない。
+                    if ((mask & (mask - 1)) != 0) { pending.teamMask = mask; }
+                }
                 root.SetActive(false);
                 SceneManager.MoveGameObjectToScene(root, scene);
                 foreach (Placement placement in placements)
                 {
                     CharacterActor3D actor = Instantiate(placement.species.Prefab, placement.position, placement.rotation, root.transform);
-                    SummonUnit unit = new SummonUnit(actor, placement.species, AttachVisual(placement.species, actor));
+                    actor.OrderTeam = pending.teamMask != 0 ? placement.team : -1;
+                    SummonUnit unit = new SummonUnit(actor, placement.species, placement.team, AttachVisual(placement.species, actor));
                     pending.units.Add(unit);
                     actor.gameObject.SetActive(true);
                 }
@@ -516,9 +570,10 @@ namespace Game.Runtime
                     refill.units.AddRange(pending.units);
                     foreach (ExpeditionSquad.Selection selection in requested)
                     {
-                        int remaining = refill.casualties[selection.SpeciesId] - selection.Count;
-                        if (remaining == 0) { refill.casualties.Remove(selection.SpeciesId); }
-                        else { refill.casualties[selection.SpeciesId] = remaining; }
+                        (string, int) key = (selection.SpeciesId, selection.Team);
+                        int remaining = refill.casualties[key] - selection.Count;
+                        if (remaining == 0) { refill.casualties.Remove(key); }
+                        else { refill.casualties[key] = remaining; }
                     }
                     Destroy(pending.root);
                 }
@@ -559,13 +614,13 @@ namespace Game.Runtime
             foreach (ExpeditionSquad.Selection selection in selections)
             {
                 int deficit = selection.Count;
-                foreach ((CharacterActor3D _, string species) in group.units)
+                foreach (SummonUnit live in group.units)
                 {
-                    if (string.Equals(species, selection.SpeciesId, StringComparison.Ordinal)) { deficit--; }
+                    if (live.team == selection.Team && string.Equals(live.species.SpeciesId, selection.SpeciesId, StringComparison.Ordinal)) { deficit--; }
                 }
-                if (!group.casualties.TryGetValue(selection.SpeciesId, out int casualties)) { continue; }
+                if (!group.casualties.TryGetValue((selection.SpeciesId, selection.Team), out int casualties)) { continue; }
                 int count = Mathf.Min(deficit, casualties);
-                if (count > 0) { missing.Add(new ExpeditionSquad.Selection(selection.SpeciesId, count)); }
+                if (count > 0) { missing.Add(new ExpeditionSquad.Selection(selection.SpeciesId, count, selection.Team)); }
             }
             return missing;
         }
@@ -594,7 +649,7 @@ namespace Game.Runtime
                 }
                 for (int unit = 0; unit < selection.Count; unit++)
                 {
-                    if (!TryPlace(scene, world, blockingLayers, species, body, placements)) { return false; }
+                    if (!TryPlace(scene, world, blockingLayers, species, selection.Team, body, placements)) { return false; }
                 }
             }
             return true;
@@ -634,7 +689,7 @@ namespace Game.Runtime
             return true;
         }
 
-        private bool TryPlace(Scene scene, PhysicsScene world, int blockingLayers, SpeciesPrefab species,
+        private bool TryPlace(Scene scene, PhysicsScene world, int blockingLayers, SpeciesPrefab species, int team,
             CharacterController body, List<Placement> placements)
         {
             Vector3 scale = species.Prefab.transform.localScale;
@@ -659,7 +714,7 @@ namespace Game.Runtime
                 if (blocked != 0) { continue; }
                 placements.Add(new Placement
                 {
-                    species = species, position = point.position, rotation = rotation,
+                    species = species, team = team, position = point.position, rotation = rotation,
                     center = center, halfSegment = halfSegment, radius = radius,
                 });
                 return true;
@@ -690,9 +745,10 @@ namespace Game.Runtime
                 if (refillCasualties && ReferenceEquals(current, _normal) && actor != null && actor.Actor.IsValid
                     && GameManager.Data.GetResources(actor.Actor.Hash).currentHp <= 0)
                 {
-                    current.casualties ??= new Dictionary<string, int>(StringComparer.Ordinal);
-                    current.casualties.TryGetValue(species, out int previous);
-                    current.casualties[species] = previous + 1;
+                    current.casualties ??= new();
+                    (string, int) key = (species, current.units[i].team);
+                    current.casualties.TryGetValue(key, out int previous);
+                    current.casualties[key] = previous + 1;
                 }
                 RemoveUnit(current, i);
             }
@@ -789,9 +845,9 @@ namespace Game.Runtime
         private static void CopyLiveSummons(Deployment deployment, bool reinforcements, List<DeployedSummon> result)
         {
             if (deployment == null) { return; }
-            foreach ((CharacterActor3D actor, string speciesId) in deployment.units)
+            foreach (SummonUnit unit in deployment.units)
             {
-                if (IsLive(actor)) { result.Add(new DeployedSummon(speciesId, actor.Actor, reinforcements)); }
+                if (IsLive(unit.actor)) { result.Add(new DeployedSummon(unit.species.SpeciesId, unit.actor.Actor, reinforcements, unit.team)); }
             }
         }
 

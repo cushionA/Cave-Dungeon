@@ -13,6 +13,96 @@ namespace Game.Tests.PlayMode
     public sealed partial class EncounterCombat3DPlayTests
     {
         [UnityTest]
+        public IEnumerator DawnTeams_OneBroadcastHasOneReceiptIdAndSeparateTeamLifetimes()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(0, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D reserve);
+            veteran.OrderTeam = 0;
+            first.OrderTeam = 3;
+            reserve.OrderTeam = 3;
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor));
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor, first.Actor, reserve.Actor },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+            long broadcast = receipts[0].OrderId;
+            Assert.IsTrue(receipts.TrueForAll(r => r.OrderId == broadcast), "全隊への一度の発令をまとめて通知する");
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder, team: 0));
+            Assert.IsTrue(encounter.TryGetPlayerOrderInfo(out BroadcastAction? retained, out _, out _, 3));
+            Assert.AreEqual(BroadcastAction.FocusFire, retained);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally, team: 0));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Exists(r => r.Recipient == veteran.Actor && r.OrderId > broadcast
+                && r.Action == BroadcastAction.Rally));
+        }
+
+        [UnityTest]
+        public IEnumerator DawnTeams_OrdersShareTheTargetsLimitAndKeepPriorOrdersIfFull()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(1, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D reserve);
+            veteran.OrderTeam = 0;
+            first.OrderTeam = 3;
+            reserve.OrderTeam = 3;
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor, team: 0));
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally, team: 3));
+            Assert.IsFalse(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor, team: 3));
+            Assert.IsFalse(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor, team: 3));
+            Assert.IsTrue(encounter.TryGetPlayerOrderInfo(out BroadcastAction? retained, out _, out _, 3));
+            Assert.AreEqual(BroadcastAction.Rally, retained);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder, team: 0));
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor, team: 3));
+            Assert.IsFalse(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor, team: 0));
+            yield return new WaitForFixedUpdate();
+        }
+
+        [UnityTest]
+        public IEnumerator FocusFire_PlayerOrderSharesTargetUntilReleased()
+        {
+            Surface("Floor", Vector3.down * .25f, new Vector3(10f, .5f, 10f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(-2f, .04f, -3f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D foe = Actor("Target", new Vector3(0f, .04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D first = Actor("First", new Vector3(-.5f, .04f, -.8f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D second = Actor("Second", new Vector3(.5f, .04f, -.8f), CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D battle = new GameObject("Order sharing").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            AttackInfo swing = CreateMeleeAttack();
+            AttackProfile3D profile = swing.attack3D;
+            profile.targetLayers = LayerMask.GetMask("Enemy");
+            swing.attack3D = profile;
+            Assert.IsTrue(battle.Register(Member(foe, 0)));
+            foreach (CharacterActor3D ally in new[] { first, second })
+            {
+                EncounterCombatant3D member = Member(ally, 0);
+                Set(member, "attack", swing);
+                Set(member, "attackRange", 1.6f);
+                Assert.IsTrue(battle.Register(member));
+                battle.ReportContact(ally, foe);
+            }
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.FocusFire, foe.Actor));
+            ActionExecutionSystem actions = GameManager.Actions.Execution;
+            for (int step = 0; step < 12 && !actions.GetPrimary(first.Actor.Hash, out _)
+                && !actions.GetPrimary(second.Actor.Hash, out _); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(actions.GetPrimary(first.Actor.Hash, out ActionExecution a));
+            Assert.IsTrue(actions.GetPrimary(second.Actor.Hash, out ActionExecution b), "集中攻撃では先行する味方の攻撃終了を待たない");
+            Assert.AreEqual(foe.Actor, a.targetRef);
+            Assert.AreEqual(foe.Actor, b.targetRef);
+            Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            actions.CancelGroup(a.groupId);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(actions.IsGroupActive(b.groupId), "片方の中断で別の味方の攻撃を消さない");
+            Assert.IsFalse(actions.GetPrimary(first.Actor.Hash, out _), "解除後は残っている攻撃を待つ");
+        }
+
+        [UnityTest]
         public IEnumerator FocusFire_WithPositiveTargetLimit_AdmitsByRankAndRefillsAWithdrawnRecipient()
         {
             EncounterCombat3D encounter = CreateTargetLimitEncounter(2, out CharacterActor3D knight,

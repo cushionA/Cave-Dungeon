@@ -16,6 +16,7 @@ namespace Game.Runtime
 
         private struct ExplorationOrder
         {
+            public int team;
             public FieldOrder command;
             public FieldOrderDesignations3D designations;
             public Collider surface;
@@ -39,12 +40,59 @@ namespace Game.Runtime
         public BroadcastAction? ActiveExplorationOrder => _normal != null && _normal.order.command.Source.IsValid
             ? _normal.order.command.Action : null;
 
+        internal bool TryReadExplorationOrder(ActorRef knight, out BroadcastAction? action, out Vector3 point, int team = -1)
+        {
+            action = null;
+            point = default;
+            if (_normal == null || !knight.IsValid || team < -1 || team >= ExpeditionSquad.k_TeamCount) { return false; }
+            ExplorationOrder order = _normal.OrderFor(team);
+            if (order.command.Source != knight
+                || order.command.Issuer != FieldOrderIssuer.Player
+                || _normal.orderSaves == null || !ReferenceEquals(_normal.orderSaves, GameManager.Saves)
+                || _normal.orderLoadRevision != _normal.orderSaves.LoadRevision) { return false; }
+            if (order.command.Action == BroadcastAction.DefendPoint)
+            {
+                if (!IsOrderSurface(order.surface)) { return false; }
+                point = order.surface.transform.TransformPoint(order.surfacePoint);
+            }
+            action = order.command.Action;
+            return true;
+        }
+
+        internal bool IsFollowingExplorationOrder(ActorRef recipient)
+        {
+            if (_normal == null || !MultiLockTargeting3D.TryGetActor(recipient, out CharacterActor3D actor)) { return false; }
+            ExplorationOrder order = _normal.OrderFor(actor.OrderTeam);
+            if (order.recipients == null || !order.recipients.TryGetValue(recipient, out var response)) { return false; }
+            return response.status == FieldOrderReceiptStatus.Accepted
+                || (order.command.Action == BroadcastAction.DefendPoint
+                    && response.status == FieldOrderReceiptStatus.Completed);
+        }
+
+        internal bool IsDefenseBreached(Vector3 point, float radius)
+        {
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (spatial == null || explorationLeader == null) { return false; }
+            float rangeSquared = radius * radius;
+            for (int i = 0; i < spatial.Count; i++)
+            {
+                ActorRef candidate = spatial.ActorAt(i);
+                if (spatial.TryGetSampled(candidate, out ActorPose3D pose, out _, out _)
+                    && (pose.feet - point).sqrMagnitude <= rangeSquared
+                    && TryGetHostile(explorationLeader, candidate, out CharacterActor3D hostile) && hostile.IsAlive)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         internal bool CanReceiveExplorationOrders(CharacterActor3D source) => isActiveAndEnabled && !_changing
             && source != null && source == explorationLeader && source.gameObject.scene == gameObject.scene
             && IsExplorationLeaderAvailable() && FindOrderEncounter(source) == null;
 
         public bool TryIssueExplorationOrder(CharacterActor3D source, BroadcastAction action, ActorRef target = default,
-            Vector3? position = null, Collider surface = null, float aimRange = 20f)
+            Vector3? position = null, Collider surface = null, float aimRange = 20f, int team = -1)
         {
             Deployment group = _normal;
             SaveManager saves = GameManager.Saves;
@@ -52,14 +100,35 @@ namespace Game.Runtime
             if (group == null || saves == null || events == null || !CanReceiveExplorationOrders(source)
                 || !FieldOrderCatalog.Allows(action, FieldOrderIssuer.Player)) { return false; }
 
+            if (team < -1 || team >= ExpeditionSquad.k_TeamCount) { return false; }
+            // 先に応じた隊でだけIDを発行し、後続の隊も同じ号令への応答として集計する。
+            long issuedId = 0;
+            if (group.teamMask != 0 && team == -1)
+            {
+                bool issued = false;
+                for (int i = 0; i < ExpeditionSquad.k_TeamCount; i++)
+                {
+                    if ((group.teamMask & (1 << i)) == 0) { continue; }
+                    issued |= IssueToTeam(group, saves, events, source, action, target, position, surface,
+                        aimRange, i, ref issuedId);
+                }
+                return issued;
+            }
+            return IssueToTeam(group, saves, events, source, action, target, position, surface, aimRange, team, ref issuedId);
+        }
+
+        private bool IssueToTeam(Deployment group, SaveManager saves, GameEvents events, CharacterActor3D source,
+            BroadcastAction action, ActorRef target, Vector3? position, Collider surface, float aimRange, int team, ref long issuedId)
+        {
+            if (team >= 0 && (group.teamMask == 0 || !HasLivingTeam(team))) { return false; }
             if (action == BroadcastAction.ReleaseOrder)
             {
-                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled, team);
                 return true;
             }
-            if (!AnyOrderRecipients(group, action)) { return false; }
+            if (!AnyOrderRecipients(group, action, team)) { return false; }
 
-            var order = new ExplorationOrder { command = new FieldOrder(action, FieldOrderIssuer.Player, source.Actor, target) };
+            ExplorationOrder order = new() { team = team, command = new FieldOrder(action, FieldOrderIssuer.Player, source.Actor, target) };
             switch (action)
             {
                 case BroadcastAction.Rally:
@@ -83,20 +152,22 @@ namespace Game.Runtime
                     return false;
             }
 
+            if (issuedId == 0) { issuedId = events.AllocateFieldOrderId(); }
+            order.id = issuedId;
             BeginExplorationOrder(group, saves, events, order);
             return true;
         }
 
         private bool TryDesignateIdleSummons(Deployment group, ref ExplorationOrder order)
         {
-            ExplorationOrder previous = group.order;
+            ExplorationOrder previous = group.OrderFor(order.team);
             if (previous.command.Action == BroadcastAction.FocusFire
                 && TryGetHostile(explorationLeader, previous.command.Target, out _)) { return false; }
             order.designations = new FieldOrderDesignations3D();
             bool received = false;
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                if (!IsOrderRecipient(actor) || !TryGetOrderAttack(actor, out _)) { continue; }
+                if (!IsOrderRecipient(actor) || actor.OrderTeam != order.team || !TryGetOrderAttack(actor, out _)) { continue; }
                 received |= order.designations.Offer(actor, order.command.Target, false, previous.designations);
             }
             return received;
@@ -129,6 +200,8 @@ namespace Game.Runtime
             if (protectLeader && !target.IsValid) { return false; }
             BeginExplorationOrder(group, saves, events, new ExplorationOrder
             {
+                team = -1,
+                id = events.AllocateFieldOrderId(),
                 command = new FieldOrder(BroadcastAction.ModeSync, FieldOrderIssuer.CompanionAI, _sister.Actor, target),
                 modeId = modeId,
                 modeDeadline = duration > 0f ? Time.fixedTimeAsDouble + duration : 0d,
@@ -138,19 +211,25 @@ namespace Game.Runtime
 
         private bool HasCurrentManualExplorationOrder(Deployment group, SaveManager saves)
         {
-            FieldOrder command = group.order.command;
-            return ReferenceEquals(group.orderSaves, saves) && group.orderLoadRevision == saves.LoadRevision
-                && command.Issuer == FieldOrderIssuer.Player && command.Source == explorationLeader.Actor
-                && command.Action is BroadcastAction.Rally or BroadcastAction.FocusFire or BroadcastAction.DesignateTarget or BroadcastAction.DefendPoint;
+            if (!ReferenceEquals(group.orderSaves, saves) || group.orderLoadRevision != saves.LoadRevision) { return false; }
+            for (int team = -1; team < ExpeditionSquad.k_TeamCount; team++)
+            {
+                FieldOrder command = group.OrderFor(team).command;
+                if (command.Issuer == FieldOrderIssuer.Player && command.Source == explorationLeader.Actor) { return true; }
+            }
+            return false;
         }
 
         private void BeginExplorationOrder(Deployment group, SaveManager saves, GameEvents events, ExplorationOrder order)
         {
-            order.id = events.AllocateFieldOrderId();
             order.receiptOrigin = events;
             order.recipients = new();
-            EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
-            group.order = order;
+            if (group.orderSaves != null && (!ReferenceEquals(group.orderSaves, saves) || group.orderLoadRevision != saves.LoadRevision))
+            {
+                ClearExplorationOrder(group);
+            }
+            EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled, order.team);
+            group.OrderFor(order.team) = order;
             group.orderSaves = saves;
             group.orderLoadRevision = saves.LoadRevision;
         }
@@ -206,32 +285,42 @@ namespace Game.Runtime
             }
 
             group.orderAttackSlots?.Refresh();
-            FieldOrder command = group.order.command;
+            ValidateExplorationOrder(group, leader, ref transformsSynced, -1);
+            for (int i = 0; i < ExpeditionSquad.k_TeamCount; i++)
+            {
+                if ((group.teamMask & (1 << i)) != 0) { ValidateExplorationOrder(group, leader, ref transformsSynced, i); }
+            }
+        }
+
+        private void ValidateExplorationOrder(Deployment group, CharacterActor3D leader, ref bool transformsSynced, int team)
+        {
+            ExplorationOrder order = group.OrderFor(team);
+            FieldOrder command = order.command;
             if (!command.Source.IsValid) { return; }
             if ((command.Action == BroadcastAction.ModeSync
-                    ? !TryResolveCurrentSisterModeSync(group.order, leader, out _) : command.Source != leader.Actor)
-                || group.order.designations != null && !group.order.designations.HasLivePair()
+                    ? !TryResolveCurrentSisterModeSync(order, leader, out _) : command.Source != leader.Actor)
+                || order.designations != null && !order.designations.HasLivePair()
                 || command.Action == BroadcastAction.FocusFire && !TryGetHostile(leader, command.Target, out _)
-                || command.Action == BroadcastAction.DefendPoint && !TryGetDefendGround(group.order, ref transformsSynced, out _))
+                || command.Action == BroadcastAction.DefendPoint && !TryGetDefendGround(order, ref transformsSynced, out _))
             {
-                EndExplorationOrder(group, FieldOrderReceiptStatus.Failed);
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Failed, team);
                 return;
             }
-            if (HasExpiredModeSync(group.order))
+            if (HasExpiredModeSync(order))
             {
-                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled, team);
                 return;
             }
-            FailMissingExplorationOrderRecipients(group.order);
-            if (command.Action == BroadcastAction.Rally && IsRallyComplete(group, leader))
+            FailMissingExplorationOrderRecipients(order);
+            if (command.Action == BroadcastAction.Rally && IsRallyComplete(group, leader, team))
             {
-                CompleteExplorationRally(group);
+                CompleteExplorationRally(group, team);
             }
         }
 
         private void ClearExplorationOrder(Deployment group, FieldOrderReceiptStatus status = FieldOrderReceiptStatus.Cancelled)
         {
-            EndExplorationOrder(group, status);
+            for (int team = -1; team < ExpeditionSquad.k_TeamCount; team++) { EndExplorationOrder(group, status, team); }
             group.orderSaves = null;
             MissionAttackSlots3D attackSlots = group.orderAttackSlots;
             group.orderAttackSlots = null;
@@ -242,7 +331,7 @@ namespace Game.Runtime
             EncounterApproachRoutes3D routes, GameActionRuntime actions, ref bool transformsSynced, out Vector3 direction)
         {
             direction = Vector3.zero;
-            ExplorationOrder order = group.order;
+            ExplorationOrder order = group.OrderFor(actor.OrderTeam);
             if (leader == null || order.command.Source != leader.Actor || actor.gameObject.scene != leader.gameObject.scene) { return false; }
 
             switch (order.command.Action)
@@ -254,7 +343,7 @@ namespace Game.Runtime
                 case BroadcastAction.DefendPoint:
                     if (!TryGetDefendGround(order, ref transformsSynced, out Vector3 ground))
                     {
-                        EndExplorationOrder(group, FieldOrderReceiptStatus.Failed);
+                        EndExplorationOrder(group, FieldOrderReceiptStatus.Failed, actor.OrderTeam);
                         return false;
                     }
                     RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Accepted);
@@ -301,10 +390,10 @@ namespace Game.Runtime
                 offset.y = 0f;
                 if (offset.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(offset); }
                 group.orderAttackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
-                long orderId = group.order.id;
+                long orderId = group.OrderFor(actor.OrderTeam).id;
                 bool accepted = group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _,
                     geometry: geometry);
-                if (group.order.id == orderId)
+                if (group.OrderFor(actor.OrderTeam).id == orderId)
                 {
                     RecordExplorationOrderReceipt(group, actor,
                         accepted ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
@@ -350,28 +439,28 @@ namespace Game.Runtime
             => actor.TryGetComponent(out combatant) && combatant.isActiveAndEnabled && combatant.Attack != null
                 && combatant.AttackRange > 0f && float.IsFinite(combatant.AttackRange);
 
-        private bool AnyOrderRecipients(Deployment group, BroadcastAction action)
+        private bool AnyOrderRecipients(Deployment group, BroadcastAction action, int team)
         {
-            if (action == BroadcastAction.Rally && IsSisterRallyRecipient()) { return true; }
+            if (team < 0 && action == BroadcastAction.Rally && IsSisterRallyRecipient()) { return true; }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                if (IsOrderRecipient(actor) && (!FieldOrderCatalog.RequiresTarget(action) || TryGetOrderAttack(actor, out _))) { return true; }
+                if (IsOrderRecipient(actor) && actor.OrderTeam == team && (!FieldOrderCatalog.RequiresTarget(action) || TryGetOrderAttack(actor, out _))) { return true; }
             }
             return false;
         }
 
-        private bool IsRallyComplete(Deployment group, CharacterActor3D leader)
+        private bool IsRallyComplete(Deployment group, CharacterActor3D leader, int team)
         {
             float range = Mathf.Min(followDistance, k_RallyArrival);
             CharacterSpatialTable spatial = GameManager.Spatial;
             if (!(range > 0f) || !spatial.TryGetSampled(leader.Actor, out ActorPose3D leaderPose, out _, out _)) { return false; }
-            if (IsSisterRallyRecipient() && !IsInRange(_sister.Actor))
+            if (team < 0 && IsSisterRallyRecipient() && !IsInRange(_sister.Actor))
             {
                 return false;
             }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                if (IsOrderRecipient(actor) && !IsInRange(actor.Actor))
+                if (IsOrderRecipient(actor) && actor.OrderTeam == team && !IsInRange(actor.Actor))
                 {
                     return false;
                 }

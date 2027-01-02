@@ -10,13 +10,15 @@ namespace Game.Runtime
         {
             public readonly CharacterActor3D actor;
             public readonly SpeciesPrefab species;
+            public readonly int team;
             public readonly GameObject visual;
             public readonly Transform mount;
 
-            public SummonUnit(CharacterActor3D actor, SpeciesPrefab species, GameObject visual)
+            public SummonUnit(CharacterActor3D actor, SpeciesPrefab species, int team, GameObject visual)
             {
                 this.actor = actor;
                 this.species = species;
+                this.team = team;
                 this.visual = visual;
                 mount = visual != null ? visual.transform.parent : null;
             }

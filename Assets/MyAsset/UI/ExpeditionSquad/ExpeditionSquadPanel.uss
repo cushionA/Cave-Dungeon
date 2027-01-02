@@ -210,3 +210,44 @@
     margin-bottom: var(--s-sm);
     white-space: normal;
 }
+
+.expedition-squad__row--teams { flex-wrap: wrap; padding-top: 5px; padding-bottom: 6px; }
+.expedition-squad__row--teams .expedition-squad__info { flex-basis: 52%; }
+.expedition-squad__teams { width: 100%; flex-direction: row; flex-wrap: wrap; margin-top: 5px; }
+.expedition-squad__team { flex-basis: 25%; flex-grow: 1; min-width: 100px; align-items: center; }
+.expedition-squad__team > Label { color: rgb(242, 207, 145); font-size: 14px; }
+.expedition-squad__stepper { flex-direction: row; align-items: center; }
+.expedition-squad__stepper .expedition-squad__quantity { min-width: 24px; margin-left: 0; margin-right: 0; }
+.expedition-squad__stepper .expedition-squad__adjust { min-width: 32px; margin-left: 2px; margin-right: 2px; }
+
+.expedition-squad__stepper > Button,
+.expedition-squad__heading > Button,
+#expedition-preset-save,
+#expedition-preset-load,
+.expedition-squad__slot .unity-base-popup-field__input {
+    background-color: var(--color-accent-selected-bg);
+    border-radius: var(--r-sm);
+    border-color: var(--color-accent-subtle);
+    border-width: 1px;
+    color: var(--color-text-primary);
+}
+.expedition-squad__slot .unity-base-popup-field__arrow { -unity-background-image-tint-color: var(--color-text-secondary); }
+.expedition-squad__stepper > Button { font-size: 18px; -unity-font-style: bold; }
+.expedition-squad__stepper > Button:disabled,
+#expedition-preset-load:disabled,
+#expedition-preset-save:disabled {
+    background-color: var(--color-bg-input);
+    border-color: var(--color-accent-wash);
+    color: var(--color-text-muted);
+}
+.expedition-squad__stepper > Button:hover:enabled,
+.expedition-squad__stepper > Button:focus:enabled,
+.expedition-squad__heading > Button:hover:enabled,
+.expedition-squad__heading > Button:focus:enabled,
+#expedition-preset-save:focus:enabled,
+#expedition-preset-load:focus:enabled,
+#expedition-preset-save:hover:enabled,
+#expedition-preset-load:hover:enabled {
+    background-color: var(--color-accent);
+    color: var(--color-text-on-accent);
+}

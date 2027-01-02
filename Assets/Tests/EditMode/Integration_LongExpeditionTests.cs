@@ -168,18 +168,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void LongExpedition_CampHasValidDeploymentPointsAndNoRemovedEncounters()
+        public void LongExpedition_CampDeploysOnlyToSouthGateAndHasRoomForFullSquad()
         {
             Scene scene = EditorSceneManager.OpenPreviewScene(k_Hub);
             try
             {
                 using var deployment = new SerializedObject(All<ExpeditionSummonDeployment3D>(scene).Single());
-                Assert.AreEqual(0, deployment.FindProperty("encounters").arraySize);
+                DawnPurificationCourt3D court = All<DawnPurificationCourt3D>(scene).Single();
+                EncounterCombat3D combat = All<EncounterCombat3D>(scene).Single();
+                Assert.AreEqual(court.gameObject, combat.gameObject);
+                Assert.IsNotNull(court.GetComponent<TotalWarPurificationEncounter3D>());
+                SerializedProperty encounters = deployment.FindProperty("encounters");
+                Assert.AreEqual(1, encounters.arraySize);
+                Assert.AreEqual(combat, encounters.GetArrayElementAtIndex(0).objectReferenceValue);
+
                 SerializedProperty points = deployment.FindProperty("deploymentPoints");
-                Assert.GreaterOrEqual(points.arraySize, 2);
+                Assert.GreaterOrEqual(points.arraySize, 42, "コスト1の工兵40体と予備2地点");
+                HashSet<Transform> seen = new HashSet<Transform>();
                 for (int i = 0; i < points.arraySize; i++)
                 {
-                    Assert.IsNotNull(points.GetArrayElementAtIndex(i).objectReferenceValue, $"出撃地点 {i}");
+                    Transform point = points.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
+                    Assert.IsNotNull(point, $"出撃地点 {i}");
+                    Assert.AreEqual(scene, point.gameObject.scene);
+                    Assert.IsTrue(seen.Add(point), $"出撃地点 {i} が重複");
                 }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
