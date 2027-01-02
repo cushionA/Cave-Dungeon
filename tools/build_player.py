@@ -117,6 +117,10 @@ def build(args):
     il2cpp = getattr(args, "il2cpp", False)
     if il2cpp and args.target not in ("StandaloneLinux64", "StandaloneWindows64"):
         raise ValueError("--il2cpp requires a Standalone Linux or Windows target.")
+    probe = getattr(args, "expedition_probe", False)
+    if probe and (args.mode != "mock" or args.scenes != "expedition" or args.scene
+                  or args.target != "StandaloneLinux64"):
+        raise ValueError("--expedition-probe requires a Linux mock build with --scenes expedition.")
     explicit = args.scene or (EXPEDITION if args.scenes in ("expedition", "long-expedition") else [])
     for scene in explicit:
         if not scene.startswith("Assets/") or ".." in Path(scene).parts or not scene.endswith(".unity") or not (ROOT / scene).is_file():
@@ -148,6 +152,11 @@ def build(args):
         Path(tmp, ".gitignore").write_text("*\n", encoding="utf-8")
         stage = Path(tmp) / "project"
         excluded = stage_project(ROOT, stage, demos, link_media=not getattr(args, "copy_all", False))
+        if probe:
+            # Only the temporary mock project can auto-launch a new expedition.
+            source = Path(__file__).with_name("ExpeditionPlayerProbe.cs")
+            with (stage / "Assets/MyAsset/ExpeditionPlayerProbe.cs").open("xb") as dest:
+                dest.write(source.read_bytes())
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
@@ -163,6 +172,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, choices=TARGETS)
     parser.add_argument("--output", required=True, type=Path, help="Unity Player locationPathName")
+    parser.add_argument("--expedition-probe", action="store_true",
+                        help="include the opt-in Linux expedition smoke test in a mock build only")
     parser.add_argument("--il2cpp", action="store_true", help="Use IL2CPP and minimal stripping in the isolated PC build")
     parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
     parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")

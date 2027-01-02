@@ -65,6 +65,7 @@
 - *エントリなし*
 
 ### experiments/
+- [2027-01-02 Linux Player で通常遠征の初回読み込み、区画解放と再入場を計測](experiments/2027-01-02_expedition-linux-player.md)
 - [2027-01-02 暁鐘遠征で隊長の迂回・撃破と祭壇の利用が加護と番人戦に与える影響を比較](experiments/2027-01-02_route-progression.md)
 
 - [2027-01-02 短剣の回避、拳の手数、剣と魔法の得意距離を比較](experiments/2027-01-02_combat-roles.md)
