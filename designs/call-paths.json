@@ -26718,20 +26718,25 @@
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs",
           "symbol": "CombatInputTrace3D.Mark",
           "kind": "output"
+        },
+        {
+          "file": "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs",
+          "symbol": "ExpeditionActionAnimationMockPlayTests.SaveTraceIfRequested",
+          "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs"
       ],
-      "notes": "Unity 6000.7.0f1 の仮想パッドで弱攻撃120回、回避予約と期限切れ、装備変更、怯み、ガード後の実損失と世代の分離を確認。",
+      "notes": "Unity 6000.7.0f1 の仮想パッドで弱攻撃120回、回避予約と期限切れ、装備変更、怯み、ガード後の実損失と世代の分離を確認。同じ弱攻撃後の回避で、後隙に入る場合と行動時計を止める場合の JSON を別に出力し、要求ごとに照合した。",
       "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "35692e57fafc3af657f25594728f230facd58f225a276289441250236426584c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7a2d55b5f857c294d4efcf4d2367800ebb2404c973da1ed9f82a2717bb133a0c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "65ebd88110e8f8e6566767ce6e808e444ccaef68c5f0bbfe128d05cf7d1ea0a9",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "06e1f5367c018e4c946f78d1291c1e65aaaaf73d933394ba04bebf9f979380e2",
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "6edbdbe0e7f48013be883f67ca8b77299857e01e96174f86d8b48da2c2a9319d",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "5422c686a9a020199cb1da353ea88d08c99c83717989286e5ff2c64111199be2",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "65ebd88110e8f8e6566767ce6e808e444ccaef68c5f0bbfe128d05cf7d1ea0a9",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Trace.cs": "a6295c5b40a8529b766f431c651b3228e0b7025d09a7a2f9481a82c9000fbb7e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "ff4070faee44597a0a0280fff08d0901d09d1bb8d1aa282bd5abcf8836736abf",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "5619be679eb5c2da397f187dd2e3d7ee762ad291c34ee9a8f32b58238ff7f712"
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs": "2784175cf88ea5dbfeb74a3acd632c2c63317e0f554d2146d8284b3302bab51a"
       }
     }
   },
@@ -26753,16 +26758,21 @@
           "file": "tools/combat_trace.py",
           "symbol": "summarize",
           "kind": "output"
+        },
+        {
+          "file": "tools/combat_trace.py",
+          "symbol": "trace_request",
+          "kind": "output"
         }
       ],
       "tests": [
         "tools/test_cave.py"
       ],
-      "notes": "欠落時の率の抑止、派生と重複命中の除外、HPとMPの区別を確認。PlayModeの書き出しで弱攻撃24/120、拒否96件と照合。",
+      "notes": "欠落時の率の抑止、派生と重複命中の除外、HPとMPの区別を確認。PlayModeの書き出しで弱攻撃24/120、拒否96件と照合。マーカー直前の回避の開始と失効、同じ記録内の弱攻撃の中断を実測した。",
       "verification_hashes": {
-        "tools/cave.py": "d21b0ddc829b99b3d33ff96fa48bc04f87f285ae2daf492c3b4d51e57f6c5e47",
-        "tools/combat_trace.py": "f592c14d6d34eda1aa3f90ac113aacaf8cddc33dfb049c3f6f8ddfa0c5cdcfbd",
-        "tools/test_cave.py": "7f468cc8aed319da9dfea122beaac1cf27ba9e8717db5d88c67bdffd760eec17"
+        "tools/cave.py": "3f9829cd690401d70fd0a0a7e15c2e99c40650e5bf9a86040a3588dac813f079",
+        "tools/combat_trace.py": "2b9e75dd5afec99669bc287dcc45e3faf3827cb4c4b9a9179f16f268217380cf",
+        "tools/test_cave.py": "b24ed330c2c2a97473c87753f32ad67148fefb755f6602323dac5fe58dab5b97"
       }
     }
   },

@@ -8,7 +8,19 @@
 2. 弱攻撃を出し、攻撃後半に回避を短押しする。「戦闘診断/直前の記録を保存」でマーカーを付け、コンソールに出る persistentDataPath 内の JSON を確認する。自動送信はない。コードから短いメモを付ける場合は SaveInputTrace に渡す。記録開始前と上限を超えた古い行は復元できない。既定上限は1024行。停止・無効化・操作個体や実行系の交代で購読を終える。
 3. `python3 -B tools/cave.py trace <記録.json> --json` を実行する。`--marker 42` で index 42 の印より前の最後の入力を、`--marker 42 --request 7` で同じ範囲の要求 7 を表示できる。マーカーの index から同じ session の rows を戻り、request、generation、instance、group、parent を照合する。inputTime は Input System の時刻、simulationTime は Unity の固定時刻、tick は記録中の入力コンポーネントの固定更新数、frame は描画フレーム。テストが手動で進める行動時間は phaseElapsed でも確認する。
 4. 回避の Buffered / Recovery は攻撃の後隙まで待つ要求。Expired は期限超過、SourceLost は待っていた攻撃の消失、EquipmentChanged は装備変更による攻撃予約の破棄。Stamina はスタミナ不足、ResourceConflict は既存行動との身体資源の競合。Interrupted に Flinch が付けば怯みによる置換。NoExecution は開始イベントがなく、詳細な理由を確定できなかったケース。
-5. `UNITY_TEST_FILTER='InputTrace_;TrainingTrace_' CAVE_COMBAT_TRACE_DIR=/tmp/cave-traces bash scripts/run-unity-tests.sh PlayMode` で境界試験・連打試験・訓練場での一撃を実行できる。指定フォルダーへ連打と訓練場2回分の JSON を保存する。入力担当者の異なる記録は分けて集計する。[分母と実測](ExpeditionCombatMeasurements.md#弱攻撃と回避の診断定義1) を参照。
+5. `UNITY_TEST_FILTER='InputTrace_;TrainingTrace_' CAVE_COMBAT_TRACE_DIR=/tmp/cave-traces bash scripts/run-unity-tests.sh PlayMode` で境界試験・連打試験・訓練場での一撃を実行できる。指定フォルダーへ回避の成立・失効、連打、訓練場2回分の JSON を別々に保存する。入力担当者の異なる記録は分けて集計する。[分母と実測](ExpeditionCombatMeasurements.md#弱攻撃と回避の診断定義1) を参照。
+
+### 弱攻撃後の回避を調べた例（#644・#652）
+
+[仮想パッド試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.DodgeCancel.cs) で弱攻撃の時計を 0.24 秒進めて回避を短押しした。Unity 6000.7.0f1、Linux、固定更新 0.02 秒。下の番号はこの試行の値で、別の記録では集計の `markers` を読み直す。
+
+| ファイルの先頭 | マーカーと要求 | 記録された順序 |
+| --- | --- | --- |
+| `late-dodge-` | `--marker 11` | 要求 2 の回避を tick 4 で後隙待ちにし、攻撃の時計をさらに 0.07 秒進めると tick 5 で開始 |
+| 同じ記録 | `--marker 11 --request 1` | 弱攻撃は tick 1 に開始して tick 5 に中断 |
+| `expired-` | `--marker 8` | 攻撃の時計だけを止めると要求 2 は tick 6 で後隙待ち、tick 11 で `Discarded / Expired`。開始なし |
+
+再実行では失効側の予約と破棄が tick 4・9 に変わった。2回とも成立側は予約の1更新後に開始、失効側は5更新後に破棄された。どちらも押下を受け取り、予約時点の残り時間は約 0.08 秒だった。失効側では後隙に進めなかったため、ボタンの対応付けは変更しなかった。行動時計を意図的に止めた再現試験なので、実機での失敗率や予約時間を延ばす根拠にはしない。記録を止めるには環境変数を外す。
 
 ## 東橋での攻防
 
