@@ -190,9 +190,6 @@ namespace Game.Core
         public IReadOnlyList<int> ActorHashes => _checkSight == null ? _hashes : _confirmedHashes;
         internal IReadOnlyList<int> CandidateHashes => _hashes;
 
-        internal bool DamageScoresAvailable => _damageScoresAvailable;
-        internal bool TargetRelationsAvailable => _targetsAvailable;
-
         public AIObservationContext() => _actors = new Dictionary<int, AIActorObservation>();
 
         internal AIObservationContext(AIActorObservationTable sharedActors)
