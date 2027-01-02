@@ -249,13 +249,10 @@ namespace Game.Editor
                 : either ? "金の菱形の下でレバーを一つ引く" : "金の菱形の下でレバーを二つ引く";
             if (HasPassphrase(index)) { objective = "金一つで開門　二つで日誌を読み隊長を回避"; }
             if (HasLookout(index)) { objective = "金を二つ　赤の見張りか出口の隊長を倒す"; }
-            if (index > 24 && index % 4 == 3)
-            {
-                objective = HasPowderReserve(index + 1)
-                    ? "金一つで開門　二つで日誌を読み次の戦場に火薬"
-                    : "金一つで開門　二つで日誌を読み次の戦場にMP薬";
-            }
-            EventState("Route", entry, open, 35f, $"{title}　{objective}", $"{title}　開通済み");
+            bool duel = LongExpeditionRoute.CaptainChoice(index);
+            if (duel) { objective = CaptainObjective(index); }
+            else if (index == 1) { objective = "水車の左は補給、右は堰　金のレバー一つで開門"; }
+            EventState("Route", entry, duel ? CaptainPassage(index) : open, 35f, $"{title}　{objective}", $"{title}　開通済み");
             string locked = $"封印中　{objective}";
             if (index > LongExpeditionRoute.ChapterLength && !either)
             {
@@ -275,9 +272,16 @@ namespace Game.Editor
                 ReturnHint($"{late}の金の矢印へ　{b}", firstUsed, missingSecond);
                 locked = "";
             }
-            EventState("Seal", exit, open, 21f, locked, $"開通　{record}", gate);
+            if (duel)
+            {
+                // 中庭までの通路は常時開放。出口は隊長討伐と後半のレバーのどちらでも開く。
+                EventState("Seal", exit, new FlagConditionSet(FlagConditionMode.All), 0, "", "", gate);
+                EventState("Court approach", exit, CaptainPassage(index), 24, objective, "出口は開いた　西の壁沿いに抜ける");
+                open = new FlagConditionSet(FlagConditionMode.Any, firstUsed, secondUsed);
+            }
+            else { EventState("Seal", exit, open, 21f, locked, $"開通　{record}", gate); }
             AddRelay(first, id + ".first", a, open, record, b);
-            AddRelay(second, id + ".second", b, open, record, a);
+            AddRelay(second, id + ".second", b, open, duel ? "出口の柵が開いた　西の壁沿いに抜ける" : record, a);
             if (hasLog)
             {
                 Vector3 point = exit + Vector3.back * 22;
@@ -328,6 +332,7 @@ namespace Game.Editor
         private static void AddRelay(Vector3 point, string flag, string action, FlagConditionSet open, string record, string other)
         {
             GameObject station = EventInstance(k_RelayPath, point);
+            RaiseSignal(station);
             Lever3D lever = station.GetComponentInChildren<Lever3D>();
             GameObject lit = station.transform.Find("Lit").gameObject;
             Set(lever.GetComponent<NpcInteraction3D>(), "interactionPrompt", action);

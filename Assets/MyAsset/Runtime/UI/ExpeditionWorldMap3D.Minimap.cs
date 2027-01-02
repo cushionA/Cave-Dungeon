@@ -36,6 +36,7 @@ namespace Game.Runtime
         private static readonly Color s_SisterFill = new Color(0.45f, 0.75f, 0.92f);
         private static readonly Color s_PinFill = new Color(0.77f, 0.28f, 0.28f);
 
+        [SerializeField] private bool optionalMinimap;
         private VisualElement _minimap, _minimapWorld, _minimapKnight, _minimapSister;
         private bool _isMinimapDirty = true;
         private Vector2 _minimapCenter = new Vector2(float.NaN, float.NaN);
@@ -79,7 +80,8 @@ namespace Game.Runtime
         }
 
         private bool ShouldShowMinimap()
-            => _overlay == null && _streaming != null && knight != null && knight.IsAlive
+            => (!optionalMinimap || ExpeditionDeviceSettings.LongExpeditionMinimap)
+                && _overlay == null && _streaming != null && knight != null && knight.IsAlive
                 && _input != null && _input.isActiveAndEnabled && _input.inputIsActive && _shortcut != null
                 && ReferenceEquals(_input.currentActionMap, _shortcut.actionMap) && !ConversationState.IsActive
                 && GameManager.Flags != null && _document != null && _document.isActiveAndEnabled

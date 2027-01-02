@@ -149,6 +149,11 @@ namespace Game.Tests.PlayMode
             var back = display.Q<Button>("config-display-back");
             Toggle bloom = display.Q<Toggle>("config-bloom");
             Toggle vignette = display.Q<Toggle>("config-vignette");
+            Toggle minimap = display.Q<Toggle>("config-long-minimap");
+            DeviceSettingsTestScope.CheckHelp(root, minimap, back);
+            Assert.IsFalse(minimap.value);
+            DeviceSettingsTestScope.Toggle(minimap);
+            Assert.IsTrue(ExpeditionDeviceSettings.LongExpeditionMinimap);
             DeviceSettingsTestScope.CheckHelp(root, bloom, back);
             DeviceSettingsTestScope.CheckHelp(root, vignette, back);
             DeviceSettingsTestScope.CheckHelp(root, display.Q<Button>("config-fps-60"), back);
@@ -196,6 +201,7 @@ namespace Game.Tests.PlayMode
             Assert.That(effects.BloomIntensity, Is.Zero);
             Assert.That(effects.VignetteIntensity, Is.Positive);
             Submit(root, "config-reset-effects");
+            Assert.IsTrue(root.Q<Toggle>("config-long-minimap").value);
             Assert.That((ExpeditionDeviceSettings.HasBloom, ExpeditionDeviceSettings.HasVignette), Is.EqualTo((false, false)));
             Assert.That((effects.BloomIntensity, effects.VignetteIntensity), Is.EqualTo((sceneBloom, sceneVignette)));
             Assert.That(Application.targetFrameRate, Is.EqualTo(30));

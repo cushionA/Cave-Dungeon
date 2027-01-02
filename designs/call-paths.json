@@ -26796,7 +26796,7 @@
     "feature": "UISystem_HUD",
     "path": {
       "key": "project-long-expedition-roads-on-minimap",
-      "title": "暁鐘遠征のミニマップで訪問した区画の道と壁を描く",
+      "title": "暁鐘遠征では初期設定でミニマップを隠し、表示時は訪問した区画の道と壁を描く",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -26812,9 +26812,29 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs",
+          "symbol": "LongExpeditionBuilder.CampEntrance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs",
+          "symbol": "ExpeditionConfigPanel.BindDeviceSettings",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "ExpeditionDeviceSettings.LongExpeditionMinimap",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
           "symbol": "ExpeditionWorldMap3D.TrackKnightLocation",
           "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
+          "symbol": "ExpeditionWorldMap3D.ShouldShowMinimap",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
@@ -26824,16 +26844,23 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs"
       ],
-      "notes": "#515。共有経路の列挙を .NET で実行し、24区画のシーン上にある壁の座標と3,844方向の通行可否が一致。隣の区画は訪問した場合だけ境界側の通路を表示し、退去したシーンを取得しない。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、区画の経路と第一区画のミニマップでの分岐・壁の表示を確認する試験（EditMode 1件、PlayMode 1件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "暁鐘遠征の野営地だけで端末設定を参照。未設定・旧設定での初期非表示と切替後の保存を確認。表示時は取水堰の左右の分岐、壁、騎士・シスターとピンの投影、番人戦のHUDとの重なりを検査する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "56b7cdcd0c95557c0c9691a4fffb63fd9d0c22a74a155903424d3c8f981b4c69",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "9776cd318bb77f0c94568bcc9b14778972139812d54c109962bda53a5388612f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "2c1d06161d8a0fef9298cc9f724add14a70246512cde3b9062a1c3de05e4ced5",
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "5dc16d514df7c29e000f26ba917b080ec5bf001e97b79977151465746f98cc32",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "395eda28bc819374f696a29211cc2672b49abf4351bfbaeac5a02d49da15646d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "b6d61f5e7dea22089e6ca3e396d1ab9c06acf78b7ab6b10c916a01a4953a313f",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "1707184493e9dd0e20f4dfb910c8f6b46ab0cd5ffefe236ba72649f249520d7a",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "eefac49d0deb3d2656648d6f5f520af108e6072005bdd9ea998e69a7ab0788db"
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "31d7e599e823d085ea314351139f955dc05ae98b49e5f06d95eb7c285d90d5ee",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs": "ec7d63e77dac2a1bc5c46d8dea060f2d2287c350773fe344fd3305239779e0db",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "fb09444cec109ed602d3d6a8aee8b4e0670fe2c851cc188bb5fa9cb6c896889c",
+        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "ef0a6222ab874b9b767b3eb45f6c25e33b5c957685fa7bc6b2fa0c90e5bd9f3c",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs": "37c266fd9c046878fe48d99afeabecda16d09e8315bb8371236c08689c08c934",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "1699fb22a0c7a0afa6a230ff031a8f5ade80784118b7d4ae6a37ed649ca94589"
       }
     }
   },
@@ -28880,6 +28907,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.GalleryPaths",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
           "symbol": "LongExpeditionRoute.ForEachRoad",
           "kind": "call"
@@ -28900,6 +28932,16 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Editor/MineKitImporter.Journeys.cs",
+          "symbol": "MineKitImporter.Builder.Journeys",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs",
+          "symbol": "LongExpeditionBuilder.PassageLandmarks",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs",
           "symbol": "LongExpeditionBuilder.AddEvents",
           "kind": "call"
@@ -28907,6 +28949,11 @@
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs",
           "symbol": "LongExpeditionBuilder.AddCombat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs",
+          "symbol": "LongExpeditionBuilder.PatrolOffset",
           "kind": "call"
         },
         {
@@ -28922,6 +28969,11 @@
         {
           "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs",
           "symbol": "LongExpeditionBuilder.AddCaptainCourt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs",
+          "symbol": "LongExpeditionBuilder.CaptainPassage",
           "kind": "call"
         },
         {
@@ -29033,24 +29085,25 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Errands.cs",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Routes.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。3章72区画の経路と接続、143回の加算ロードと解放、徒歩での章間往復、転移、訓練場の実入力と省略、日誌での迂回、見張り討伐、火薬の連鎖、配達、行商、18戦の番人と増援の配置、暁鐘・潮灯・星図の個別保存、専用タイトルでの再開を確認。 看板3種の操作キーを画面下の案内に統一した後、表示と操作を再確認した。",
+      "notes": "Unity 6000.7.0f1、Linux。3章72区画の経路と接続、143回の加算ロードと解放、徒歩での章間往復、転移、訓練場の実入力と省略、日誌での迂回、見張り討伐、火薬の連鎖、配達、行商、18戦の番人と増援の配置、暁鐘・潮灯・星図の個別保存、専用タイトルでの再開を確認。 看板3種の操作キーを画面下の案内に統一した後、表示と操作を再確認した。 新配置では全72区画の保存済みの壁、操作前の柵、レバー別の開門条件と最短距離を検査。第1区画の再訪・築堤往復と、第3区画で隊長を生存させたままの通過はPlayModeで検証。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "1b945200f5558dbb7f82e46370880207bcf65509ebcd2d29f05a19a6ea82fec6",
         "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs": "c396b58eee5aeb4be6bc61899d8bc4984ded22c5e3e16aeabf590d2a1d7e544b",
         "Assets/MyAsset/Runtime/Input/ExpeditionTutorialBindings.cs": "b056d86ce256e6145f1b398de2251c6dd57f1bc8c0af8c906a34adf50736da69",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Tutorial.cs": "0881f931bfafabb8056821280df871cb222a0e4c25e3f0d34c1b57a54c011d2c",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "6cb0ae8bb76d6bd80cde4b6c57212f152dffa00bf5363b0109ed343e0932e59e",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "3a933ffba0a32e2a957a3aa583e4a73121c9b71bd4b484360e14d8827ba4513c",
-        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "9ed5256a81cad7e4d1d1574b71629fb19b99e1b1fd0b264e72bd9108667d6126",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.cs": "fea0962f5229ded0826cd2b05f7f8cf5cb83ac2b7814b0897c481a8429270299",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "395eda28bc819374f696a29211cc2672b49abf4351bfbaeac5a02d49da15646d",
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "5dc16d514df7c29e000f26ba917b080ec5bf001e97b79977151465746f98cc32",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs": "7a195295342c2435a8677969b3dbd3c54547523cb147d52a724c49e9531d273d",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Scenery.cs": "51da1207105a1150bf4af56561d68ff0c047d120cdc71e81e02fb9a8b1a8126c",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "3457e9a6ac656a70c2414af9e50f02083378b965e3c4d8f04fe4044fcc1ec3d2",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "05012daaa274ae3bc5a76c5b18e0255401ea0c9ce647acf63ee299b17ae5fac9",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "746a7b8abeff23d36b662bc5c9f2dc46578f9c22eb7336b8240e0536c3564761",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "31eea55f5befc6e3d24bb0036de87bc8e97fc232bb597dc06788b626297fffc8",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Errands.cs": "3e57702d488a9d6c11b559322d1fd6038068122b26683c74e353fc15b5fd3243",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Trade.cs": "d425916bc27397ca6a4d068ba29bdf4c780ca94e185bd46929d25cb1cebb33db",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs": "9c74b905bab6b9cab643ac14e35f7f2cb4a6a7d8fae787c589d64cc71f784b1a",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs": "74bdb0a22ca0a42cd7b2da05172ffcc703854a5ed04e50b53e07851ee2df91b6",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "2de24265a2a39725623cef26f6d9a309f2ad031477f3ef5b199dc62bb4419304",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
         "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "f9af80856417418796a929a9d9b3652caa01d3f33a398bbd84dfba4271d79dbd",
@@ -29064,19 +29117,237 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "5c1701916e7d2c33ac642219a33e23bf55546c25774d3ae77c48e4f2cf196b38",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
         "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "6aa67a199e6166bc8cc2bde6549c95780fd3a9645096ca7f5ec2825faf8fcfe2",
-        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "4cb9f3d20c45a2f56872acd7b156b773c072d6faf3da18452f20f98c62ed3d1f",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "8b72e88df1dad5f396b5e59e3e5e4c24c69fb6e663eb4afd96ca8f5a27b4f4db",
+        "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "72db3cc11507b1d729a261ef8ce8c81426ed69eb0fa0b8f1679c2ed3c0246772",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "fb57a9ecd179cedb0d2aaf6432cd27b47c2a608f1f394c21c7c9e0938a8755ab",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "13758e8ba432f8a0d8fc8f57fac924910be6f44ce0ecc0ddb7766605bc06c736",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a5dd06439b1a53ca74dbceacecf70dccf16e39b1ddbe143c7b248a160f8a2828",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "41ad1ef26277e7d4f03692249288810ea8fccd9b4f189eeac7379f0693322ced",
         "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "d882de45b0c2f7a0d173afc76b0f1bef87aed69305a997d8a049924ba72e0aeb",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Chapters.cs": "043ba5b6623519aed083e92b2c0593427268e2e427c68d20032aee96af104056",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "ac19801af242ae0c033252a1032ccfc04aba297f63f27805344071df9c1c506e",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "31d7e599e823d085ea314351139f955dc05ae98b49e5f06d95eb7c285d90d5ee",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "1e40c7035d42a8826cd5939ee33a5a71e289dd8f4b6fb5cc1951ed4c774df9e0",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Tactics.cs": "b43cc3cc8986505b94180b1363571e02b318daa4f62c7dcd9fc8a6a6f4718cbd",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Errands.cs": "ea06b2c7fab65e4355f99aeed8a33d6824d269882fb9f302419f6caf1938a892",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs": "0965ced721841e97bdcecbd80792cf809e2b4a4dc126a090cd993dc0a9764f11"
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs": "0965ced721841e97bdcecbd80792cf809e2b4a4dc126a090cd993dc0a9764f11",
+        "Assets/MyAsset/Editor/MineKitImporter.Journeys.cs": "19c2d08f96f914dfdd37b5cecf2315cc0b732ca6c5604b3921d8ffacc7aae47e",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs": "ec7d63e77dac2a1bc5c46d8dea060f2d2287c350773fe344fd3305239779e0db",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Routes.cs": "cc66866bec46cc1e23c09c895c80c1f60da54c55c74cf3e99ed38f32a4496c3c"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "place-reach-mechanisms-3d",
+      "title": "暁鐘遠征の44区画に仕掛けを配置し、両岸の操作と再訪時の通行を確かめる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs",
+          "symbol": "LongExpeditionBuilder.BuildReach",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs",
+          "symbol": "LongExpeditionBuilder.AddCrossing",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs",
+          "symbol": "LongExpeditionBuilder.CrossingAt",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs",
+          "symbol": "LongExpeditionBuilder.BuildCrossing",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Waterways.cs",
+          "symbol": "LongExpeditionBuilder.Waterway",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Waterways.cs",
+          "symbol": "LongExpeditionBuilder.Ferry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Obstacles.cs",
+          "symbol": "LongExpeditionBuilder.Portcullis",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Obstacles.cs",
+          "symbol": "LongExpeditionBuilder.Fracture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Obstacles.cs",
+          "symbol": "LongExpeditionBuilder.Hazard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs",
+          "symbol": "LongExpeditionBuilder.Winch",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs",
+          "symbol": "LongExpeditionBuilder.Place",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Toggle",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Tick",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.SetAccess",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AreaMechanism3D.cs",
+          "symbol": "AreaMechanism3D.WriteFlag",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AreaMechanism3D.cs",
+          "symbol": "AreaMechanism3D.EnsureReady",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs",
+          "symbol": "TwoStopMechanism3D.Restore",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionMechanismsTests.cs",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Mechanisms.cs"
+      ],
+      "notes": "10種の共有プレハブを通常区画に配置。18区画で床に開口を作り、4区画で進入方向を既存の哨戒隊に接続する。第1章の水路、渡し、罠、荷揚げ門、哨戒、壁、時限門と、後半の堤を下りた先の水路・橋を検証。個別の仕掛けは ExpeditionMechanisms3D の各経路を参照。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "395eda28bc819374f696a29211cc2672b49abf4351bfbaeac5a02d49da15646d",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs": "824d76ca551f1abe78668e7f24f0c128d690a94b9b083bdc0a65c56e09f518cf",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Waterways.cs": "53f2a7bab79919e1751b6fb5cb60b11c5ad84a03406bb743c11e201c35e76d50",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Obstacles.cs": "f189955571cf8794085634883064ddda7f5b41528f9ea493529c102e6964b974",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Architecture.cs": "7a195295342c2435a8677969b3dbd3c54547523cb147d52a724c49e9531d273d",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "63eba0b472dd550bbf2f489bcbb11605ed31d2997c1929d635d219dc571a257f",
+        "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs": "1e3cc3aeb9d7e36ad942a95eb0568e5b7aa8c8830b1b61685a42bdf5909beb3e",
+        "Assets/MyAsset/Runtime/World/AreaMechanism3D.cs": "950502194afc371a983acf481d7accf52bc2ca393a4c22b0b42e845079956e1b",
+        "Assets/Tests/EditMode/Integration_LongExpeditionMechanismsTests.cs": "36766a3d00e50a07e658bbbf838c4a055b12bc61ba173f1de0b90e3a3ddee39b",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Mechanisms.cs": "e411cc02dbbc180d0b21a80888ccbb021f96b84ae8a27efaf8424546a2ff57a0"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "ride-expedition-wind-3d",
+      "title": "暁鐘遠征で床の羽根を追って加速し、脇へ外れて補給や遮蔽を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.ApplyStageMaterial",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.UpdateStageFloors",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs",
+          "symbol": "LongExpeditionRoute.Get",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/ExpeditionWindPath.cs",
+          "symbol": "ExpeditionWindPath.ForReach",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs",
+          "symbol": "ExpeditionStageFloor3D.Apply",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/Galleries.shader",
+          "symbol": "WindMark",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulatePlayerStep",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs",
+          "symbol": "Wind.Strength",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/ExpeditionWindPath.cs",
+          "symbol": "ExpeditionWindPath.Strength",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.Simulate",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.NearbyObjective",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs",
+          "symbol": "ExpeditionStageFloor3D.Retire",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Wind.cs"
+      ],
+      "notes": "風の帯は区画ごとに床の描画と騎士の移動で共有。接地中に羽根の向きへ進む入力にだけ効き、柵、堤、開門条件と再訪の保存状態を変えない。72区画の開門・全回収経路と芯の通行、取水堰の両側の案内・順走・逆走・離脱を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Map/ExpeditionWindPath.cs": "97317c0fb20713ddb707b679efb60ffe5b353d5ee174f5d23316f8f104419cc2",
+        "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "5dc16d514df7c29e000f26ba917b080ec5bf001e97b79977151465746f98cc32",
+        "Assets/MyAsset/Data/FieldRoute/Galleries.shader": "544ad09af4adab4830783ce8dd04168db4f560663c10363d5521f51c26305c99",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "484883f8314f2bf652dcb29a39e5a05f69425a08efca88dc9c3867c867cfa095",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "ef5f24d65bb9d8dca0fcfa40490b9abce1fd28eedce84725d84502e792ec1495",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "d47abd21bcf8f33cd53b7d8d02692aab735f53868be757a11198a0fccca89942",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs": "c5f0c810a2a7f240e8926265615bb1d5bf9c781451696c27fb2500ba398d12f8",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "4616a0f0e10a917e7642123078a343293c71d33405ce66455473bac933fd579d",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "5d8356fe31cf07b053d21782783d87f65efa1efea2b9b49f2dbdd3f510887eac",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Wind.cs": "192a0456f80e7f233f9f91b2671f376263fa51cb3f59d4f8bd95d0f3ea47b997"
       }
     }
   },

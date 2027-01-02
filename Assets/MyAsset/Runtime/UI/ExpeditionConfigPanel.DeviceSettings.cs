@@ -17,6 +17,7 @@ namespace Game.Runtime
         private (SliderInt slider, Label percent, Func<float> read)[] _volumes;
         private Toggle _bloom;
         private Toggle _vignette;
+        private Toggle _longExpeditionMinimap;
         private string _bloomLabel;
         private string _vignetteLabel;
 
@@ -51,6 +52,7 @@ namespace Game.Runtime
                 }
             }
             _bloom = BindEffect("config-bloom", value => ExpeditionDeviceSettings.Bloom = value);
+            _longExpeditionMinimap = BindEffect("config-long-minimap", value => ExpeditionDeviceSettings.LongExpeditionMinimap = value);
             _vignette = BindEffect("config-vignette", value => ExpeditionDeviceSettings.Vignette = value);
             _bloomLabel = _bloom.text;
             _vignetteLabel = _vignette.text;
@@ -134,6 +136,7 @@ namespace Game.Runtime
                 if (selected) { _view.Q<Label>("config-fps-value").text = button.text; }
             }
             RefreshEffect(_bloom, _bloomLabel, ExpeditionDeviceSettings.Bloom, ExpeditionDeviceSettings.HasBloom);
+            _longExpeditionMinimap.SetValueWithoutNotify(ExpeditionDeviceSettings.LongExpeditionMinimap);
             RefreshEffect(_vignette, _vignetteLabel, ExpeditionDeviceSettings.Vignette, ExpeditionDeviceSettings.HasVignette);
         }
 
@@ -157,7 +160,7 @@ namespace Game.Runtime
             ExpeditionDeviceSettings.DisplayChanged -= RefreshDisplay;
             if (_page == Page.Audio || _page == Page.Display) { ExpeditionDeviceSettings.SavePending(); }
             _volumes = null;
-            _bloom = _vignette = null;
+            _bloom = _vignette = _longExpeditionMinimap = null;
             _bloomLabel = _vignetteLabel = null;
         }
     }

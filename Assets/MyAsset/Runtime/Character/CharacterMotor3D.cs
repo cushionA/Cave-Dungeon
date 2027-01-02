@@ -54,6 +54,8 @@ namespace Game.Runtime
         private CharacterController _controller;
         private CharacterActor3D _statusOwner;
         private GroundContact _groundFromMove;
+        private Collider _lastPlayerSurface;
+        private ExpeditionStageFloor3D _stageFloor;
         private PushCrate3D _pushedCrate;
         private Vector3 _pushNormal;
         private List<ActorRef> _actorsTouchedByMove;
@@ -124,6 +126,8 @@ namespace Game.Runtime
             CancelAerialAttack();
             _aerialLightOwner = default;
             Ground = default;
+            _lastPlayerSurface = null;
+            _stageFloor = null;
             Collisions = CollisionFlags.None;
             Velocity = Vector3.zero;
             _verticalSpeed = 0f;
@@ -367,7 +371,21 @@ namespace Game.Runtime
             {
                 float multiplier = PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
                 planarDisplacement *= multiplier;
-                if (IsGrounded && !jumpAccepted) { _groundApproachSpeed = planarSpeed * multiplier; }
+                if (IsGrounded && !jumpAccepted)
+                {
+                    _groundApproachSpeed = planarSpeed * multiplier;
+                    // 風は歩行・疾走の接地中だけ。跳躍の初速、助走判定や行動の速度には加算しない。
+                    if (Ground.Surface != _lastPlayerSurface)
+                    {
+                        _lastPlayerSurface = Ground.Surface;
+                        _lastPlayerSurface.TryGetComponent(out _stageFloor);
+                    }
+                    if (_stageFloor != null && _stageFloor.Current != null && !useVelocity
+                        && actions != null && !actions.Execution.GetPrimary(player.Actor.Hash, out _))
+                    {
+                        planarDisplacement *= 1f + _stageFloor.Current.Strength(FeetPosition, move);
+                    }
+                }
             }
             else { _runUp = default; }
 

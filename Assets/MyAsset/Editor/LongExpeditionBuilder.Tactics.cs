@@ -32,7 +32,11 @@ namespace Game.Editor
                 return;
             }
 
-            AddBattleGate(defeated, "金の角の隊長を倒して柵を開く", seal);
+            if (LongExpeditionRoute.CaptainChoice(index))
+            {
+                EventState("Victory gate", seal.transform.position, CaptainPassage(index), 14, CaptainObjective(index), "", seal);
+            }
+            else { AddBattleGate(defeated, "金の角の隊長を倒して柵を開く", seal); }
             if (index is not (37 or 38 or 39 or 46 or 57 or 58 or 59 or 70)) { return; }
             ExplosiveProp3D front = Charge(center + new Vector3(-2, 0, -4));
             ExplosiveProp3D rear = Charge(center + new Vector3(2, 0, 2));

@@ -220,7 +220,7 @@ namespace Game.Editor
             }
             for (int i = 0; i < patrols.Length; i++)
             {
-                Vector3 center = packs[i];
+                Vector3 center = packs[i] + PatrolOffset(index, i + 1);
                 string group = $"patrol-{i + 1:00}";
                 switch (patrols[i])
                 {
