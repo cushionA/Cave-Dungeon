@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using R3;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -49,11 +50,16 @@ namespace Game.Runtime
         [SerializeField] private UnityEvent<int> onEnemiesRouted = new UnityEvent<int>();
 
         private readonly List<CharacterActor3D> _extraRoutBuffer = new List<CharacterActor3D>(32);
+        private readonly List<FormationSnapshot> _formation = new List<FormationSnapshot>(32);
         private TotalWarPurificationLogic _logic;
-        private FormationSnapshot[] _formation;
+        private CharacterActor3D _attemptKnight;
         private ActorRef _attemptSource;
         private ActorRef _attemptCommander;
         private ActorRef _attemptElite;
+        private bool _isSourceDefeated;
+        private bool _isCommanderDefeated;
+        private bool _isEliteDefeated;
+        private IDisposable _deathSubscription;
 
         public TotalWarPhase CurrentPhase => _logic != null ? _logic.Phase : TotalWarPhase.Formation;
         public float PurificationProgress => _logic != null ? _logic.PurificationProgress : 0f;
@@ -71,15 +77,14 @@ namespace Game.Runtime
                 switch (config.victoryKind)
                 {
                     case TotalWarVictoryKind.SourceDestroyed:
-                        return IsConfiguredTargetReady(sourceActor, _attemptSource);
+                        return IsConfiguredTargetReady(sourceActor, _attemptSource, _isSourceDefeated);
                     case TotalWarVictoryKind.CommanderDefeated:
-                        return IsConfiguredTargetReady(commanderActor, _attemptCommander);
+                        return IsConfiguredTargetReady(commanderActor, _attemptCommander, _isCommanderDefeated);
                     case TotalWarVictoryKind.PurificationCompleted:
-                        return purificationAnchor != null || purifierActor != null;
+                        return IsPurifierRouteReady();
                     case TotalWarVictoryKind.SourceOrPurification:
-                        return IsConfiguredTargetReady(sourceActor, _attemptSource)
-                            || purificationAnchor != null
-                            || purifierActor != null;
+                        return IsConfiguredTargetReady(sourceActor, _attemptSource, _isSourceDefeated)
+                            || IsPurifierRouteReady();
                     default:
                         return false;
                 }
@@ -98,20 +103,30 @@ namespace Game.Runtime
             _logic.Reset(config);
             LastRoutedEnemyCount = 0;
             IsPurificationZoneContested = false;
+            _attemptKnight = Knight;
             _attemptSource = sourceActor != null && sourceActor.isActiveAndEnabled ? sourceActor.Actor : default;
             _attemptCommander = commanderActor != null && commanderActor.isActiveAndEnabled ? commanderActor.Actor : default;
             _attemptElite = eliteActor != null && eliteActor.isActiveAndEnabled ? eliteActor.Actor : default;
+            _isSourceDefeated = false;
+            _isCommanderDefeated = false;
+            _isEliteDefeated = false;
+            _deathSubscription?.Dispose();
+            _deathSubscription = GameManager.Events != null
+                ? GameManager.Events.OnCharacterDeathResolved.Subscribe(OnCharacterDeath)
+                : null;
             RefreshExtraRoutCache();
         }
 
         protected override void OnEncounterTick(float deltaTime)
         {
             EnsureLogic();
+            UpdateDefeatFlagsFromData();
+
             bool hasSource = _attemptSource.IsValid;
-            bool isSourceAlive = hasSource && IsAttemptActorAlive(sourceActor, _attemptSource);
+            bool isSourceAlive = hasSource && !_isSourceDefeated;
             bool hasCommander = _attemptCommander.IsValid;
-            bool isCommanderAlive = hasCommander && IsAttemptActorAlive(commanderActor, _attemptCommander);
-            bool isEliteDefeated = _attemptElite.IsValid && !IsAttemptActorAlive(eliteActor, _attemptElite);
+            bool isCommanderAlive = hasCommander && !_isCommanderDefeated;
+            bool isEliteDefeated = _attemptElite.IsValid && _isEliteDefeated;
 
             bool hasZone = purificationAnchor != null;
             Vector3 zonePosition = hasZone ? purificationAnchor.position : Vector3.zero;
@@ -145,15 +160,22 @@ namespace Game.Runtime
 
         protected override void OnEncounterEnded(ChallengeState state)
         {
+            _deathSubscription?.Dispose();
+            _deathSubscription = null;
+
             if (state == ChallengeState.Completed)
             {
                 int routed = RoutRemainingEnemies();
                 LastRoutedEnemyCount = routed;
                 onEnemiesRouted.Invoke(routed);
             }
+            _attemptKnight = null;
             _attemptSource = default;
             _attemptCommander = default;
             _attemptElite = default;
+            _isSourceDefeated = false;
+            _isCommanderDefeated = false;
+            _isEliteDefeated = false;
             _extraRoutBuffer.Clear();
             IsPurificationZoneContested = false;
         }
@@ -166,6 +188,30 @@ namespace Game.Runtime
             LastRoutedEnemyCount = 0;
             IsPurificationZoneContested = false;
             RestoreFormationSnapshot();
+        }
+
+        private void OnCharacterDeath(ActorDeathEvent death)
+        {
+            if (!IsRunning || !death.Dead.IsValid) { return; }
+            if (_attemptSource.IsValid && death.Dead == _attemptSource) { _isSourceDefeated = true; }
+            if (_attemptCommander.IsValid && death.Dead == _attemptCommander) { _isCommanderDefeated = true; }
+            if (_attemptElite.IsValid && death.Dead == _attemptElite) { _isEliteDefeated = true; }
+        }
+
+        private void UpdateDefeatFlagsFromData()
+        {
+            if (_attemptSource.IsValid && !_isSourceDefeated && IsAttemptActorConfirmedDead(sourceActor, _attemptSource))
+            {
+                _isSourceDefeated = true;
+            }
+            if (_attemptCommander.IsValid && !_isCommanderDefeated && IsAttemptActorConfirmedDead(commanderActor, _attemptCommander))
+            {
+                _isCommanderDefeated = true;
+            }
+            if (_attemptElite.IsValid && !_isEliteDefeated && IsAttemptActorConfirmedDead(eliteActor, _attemptElite))
+            {
+                _isEliteDefeated = true;
+            }
         }
 
         private void RefreshExtraRoutCache()
@@ -182,23 +228,50 @@ namespace Game.Runtime
             int routed = 0;
             if (encounterCombat != null)
             {
-                routed += encounterCombat.RoutEnemiesOfFaction(CharacterBelong.Enemy);
+                routed = routed + encounterCombat.RoutEnemiesOfFaction(CharacterBelong.Enemy);
             }
 
+            // 勝利時の1回限りで再収集し、フェーズ進行で途中出現・有効化した敵も確実に霧散させる。
+            RefreshExtraRoutCache();
             for (int i = 0; i < _extraRoutBuffer.Count; i++)
             {
-                CharacterActor3D actor = _extraRoutBuffer[i];
-                if (actor == null || !actor.gameObject.activeSelf || !actor.Actor.IsValid) { continue; }
-                if (actor == Knight || actor == purifierActor) { continue; }
-                SoACharaDataDic data = GameManager.Data;
-                if (data == null || !data.TryGetValue(actor.Actor.Hash, out int index)) { continue; }
-                CharacterFlags flags = data.GetCharacterFlagsByIndex(index);
-                if ((flags.Belong & CharacterBelong.Enemy) == 0 || flags.IsVanished || !actor.IsAlive) { continue; }
-                actor.gameObject.SetActive(false);
-                routed++;
+                if (TryRoutEnemyActor(_extraRoutBuffer[i]))
+                {
+                    routed++;
+                }
             }
 
+            // 浄化完了などで勝利した場合でも、遭遇外に残った目標・精鋭アクターを残さない。
+            if (TryRoutEnemyActor(sourceActor)) { routed++; }
+            if (TryRoutEnemyActor(commanderActor)) { routed++; }
+            if (TryRoutEnemyActor(eliteActor)) { routed++; }
+
             return routed;
+        }
+
+        private bool TryRoutEnemyActor(CharacterActor3D actor)
+        {
+            if (actor == null || !actor.gameObject.activeSelf || !actor.Actor.IsValid) { return false; }
+            if (actor == _attemptKnight || actor == purifierActor) { return false; }
+            SoACharaDataDic data = GameManager.Data;
+            if (data == null || !data.TryGetValue(actor.Actor.Hash, out int index)) { return false; }
+            CharacterFlags flags = data.GetCharacterFlagsByIndex(index);
+            if ((flags.Feature & CharacterFeature.Player) != 0) { return false; }
+            if ((flags.OriginalBelong & CharacterBelong.Enemy) == 0 || flags.IsVanished || !actor.IsAlive) { return false; }
+            actor.gameObject.SetActive(false);
+            return true;
+        }
+
+        private bool IsPurifierRouteReady()
+        {
+            if (purifierActor == null
+                || !LevelStreamingController.CanUseExpeditionScene(purifierActor.gameObject.scene, gameObject.scene))
+            {
+                return false;
+            }
+            if (purificationAnchor != null && purificationAnchor.gameObject.scene != gameObject.scene) { return false; }
+            if (IsRunning) { return true; }
+            return purifierActor.isActiveAndEnabled && purifierActor.IsAlive && purifierActor.Actor.IsValid;
         }
 
         private bool IsPurifierOperating(bool hasZone, Vector3 zonePosition)
@@ -225,15 +298,20 @@ namespace Game.Runtime
             {
                 return true;
             }
+            if (routableEnemiesRoot == null) { return false; }
+
+            RefreshExtraRoutCache();
             if (_extraRoutBuffer.Count == 0) { return false; }
 
             float radiusSq = contestedRadius * contestedRadius;
+            SoACharaDataDic data = GameManager.Data;
+            if (data == null) { return false; }
+
             for (int i = 0; i < _extraRoutBuffer.Count; i++)
             {
                 CharacterActor3D actor = _extraRoutBuffer[i];
                 if (actor == null || !actor.gameObject.activeInHierarchy || !actor.IsAlive || !actor.Actor.IsValid) { continue; }
-                SoACharaDataDic data = GameManager.Data;
-                if (data == null || !data.TryGetValue(actor.Actor.Hash, out int index)) { continue; }
+                if (!data.TryGetValue(actor.Actor.Hash, out int index)) { continue; }
                 CharacterFlags flags = data.GetCharacterFlagsByIndex(index);
                 if ((flags.Belong & CharacterBelong.Enemy) == 0 || flags.IsVanished) { continue; }
                 if ((ResolveActorPosition(actor) - zonePosition).sqrMagnitude <= radiusSq)
@@ -244,23 +322,26 @@ namespace Game.Runtime
             return false;
         }
 
-        private bool IsConfiguredTargetReady(CharacterActor3D target, ActorRef attemptActor)
+        private bool IsConfiguredTargetReady(CharacterActor3D target, ActorRef attemptActor, bool isDefeated)
         {
+            if (IsRunning)
+            {
+                if (!attemptActor.IsValid) { return false; }
+                if (isDefeated) { return true; }
+                return target != null && target.gameObject.scene == gameObject.scene
+                    && target.isActiveAndEnabled && target.Actor == attemptActor;
+            }
             if (target == null || target.gameObject.scene != gameObject.scene) { return false; }
-            if (IsRunning) { return attemptActor.IsValid; }
             return target.isActiveAndEnabled && target.IsAlive && target.Actor.IsValid;
         }
 
-        private static bool IsAttemptActorAlive(CharacterActor3D target, ActorRef attemptActor)
+        private static bool IsAttemptActorConfirmedDead(CharacterActor3D target, ActorRef attemptActor)
         {
-            if (target == null || !target.isActiveAndEnabled || target.Actor != attemptActor || !target.IsAlive)
-            {
-                return false;
-            }
+            if (target == null || target.Actor != attemptActor) { return false; }
             SoACharaDataDic data = GameManager.Data;
             if (data == null || !data.TryGetValue(attemptActor.Hash, out int index)) { return false; }
             CharacterFlags flags = data.GetCharacterFlagsByIndex(index);
-            return !flags.IsVanished && flags.ActState != ActState.Dead && data.GetCharacterResourcesByIndex(index).currentHp > 0;
+            return flags.ActState == ActState.Dead || data.GetCharacterResourcesByIndex(index).currentHp <= 0;
         }
 
         private static Vector3 ResolveActorPosition(CharacterActor3D actor)
@@ -275,27 +356,36 @@ namespace Game.Runtime
 
         private void CaptureFormationSnapshot()
         {
+            _formation.Clear();
             if (formationRoot == null) { return; }
-            int count = formationRoot.childCount;
-            _formation = new FormationSnapshot[count];
+            CaptureDescendants(formationRoot);
+        }
+
+        private void CaptureDescendants(Transform parent)
+        {
+            int count = parent.childCount;
             for (int i = 0; i < count; i++)
             {
-                Transform member = formationRoot.GetChild(i);
-                _formation[i] = new FormationSnapshot
+                Transform member = parent.GetChild(i);
+                _formation.Add(new FormationSnapshot
                 {
                     member = member,
                     localPosition = member.localPosition,
                     localRotation = member.localRotation,
                     wasActive = member.gameObject.activeSelf
-                };
+                });
+                if (member.childCount > 0)
+                {
+                    CaptureDescendants(member);
+                }
             }
         }
 
         private void RestoreFormationSnapshot()
         {
-            if (formationRoot == null || _formation == null) { return; }
+            if (formationRoot == null || _formation.Count == 0) { return; }
             formationRoot.gameObject.SetActive(false);
-            for (int i = 0; i < _formation.Length; i++)
+            for (int i = 0; i < _formation.Count; i++)
             {
                 FormationSnapshot snapshot = _formation[i];
                 if (snapshot.member == null) { continue; }

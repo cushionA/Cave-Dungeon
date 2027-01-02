@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
                 pressurePhaseElapsedSeconds = 6f,
                 pressurePhasePurificationRatio = 0.4f,
                 breakthroughPurificationRatio = 0.7f,
-                pausePurificationWhenContested = true
+                shouldPausePurificationWhenContested = true
             };
             TotalWarPurificationLogic logic = new TotalWarPurificationLogic(config);
 
@@ -122,6 +122,27 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Step_SanitizesNonFiniteConfigAndDeltaTime()
+        {
+            TotalWarPurificationConfig malformed = new TotalWarPurificationConfig
+            {
+                victoryKind = TotalWarVictoryKind.PurificationCompleted,
+                requiredPurificationSeconds = float.NaN,
+                pressurePhaseElapsedSeconds = float.PositiveInfinity,
+                pressurePhasePurificationRatio = float.NaN,
+                breakthroughPurificationRatio = float.PositiveInfinity,
+                shouldPausePurificationWhenContested = true
+            };
+            TotalWarPurificationLogic logic = new TotalWarPurificationLogic(malformed);
+
+            TotalWarStepResult step = logic.Step(new TotalWarTickInput(
+                float.PositiveInfinity, true, false, false, false, false, false, true, false));
+            Assert.That(step.PurificationProgress, Is.Zero);
+            Assert.That(step.IsVictory, Is.False);
+            Assert.That(logic.ElapsedSeconds, Is.Zero);
+        }
+
+        [Test]
         public void StageBlueprint_ValidatesPrototypeRequirementsAndRejectsFlatArena()
         {
             Assert.That(TotalWarStageBlueprint.DefaultPurificationStage.IsValidPrototypeLayout(), Is.True);
@@ -165,6 +186,13 @@ namespace Game.Tests.EditMode
             Assert.That(combined.MopUpSeconds, Is.Zero, "目標達成後の残党掃討時間は原則0秒");
             Assert.That(combined.RoutedEnemies, Is.GreaterThan(0));
             Assert.That(combined.SurvivingAllies, Is.GreaterThan(0));
+
+            TotalWarPurificationConfig commanderConfig = TotalWarPurificationConfig.Default;
+            commanderConfig.victoryKind = TotalWarVictoryKind.CommanderDefeated;
+            TotalWarBalanceReport commanderCombined = TotalWarBalanceEvaluator.SimulateCondition(
+                TotalWarBalanceCondition.Combined, blueprint, commanderConfig);
+            Assert.That(commanderCombined.IsVictory, Is.True, "指揮官撃破モードでも両方使用で勝利する");
+            Assert.That(commanderCombined.MopUpSeconds, Is.Zero);
         }
     }
 }

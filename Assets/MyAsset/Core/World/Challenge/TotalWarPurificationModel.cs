@@ -38,7 +38,7 @@ namespace Game.Core
         public float pressurePhaseElapsedSeconds;
         public float pressurePhasePurificationRatio;
         public float breakthroughPurificationRatio;
-        public bool pausePurificationWhenContested;
+        public bool shouldPausePurificationWhenContested;
 
         public static TotalWarPurificationConfig Default => new TotalWarPurificationConfig
         {
@@ -47,7 +47,7 @@ namespace Game.Core
             pressurePhaseElapsedSeconds = 8f,
             pressurePhasePurificationRatio = 0.35f,
             breakthroughPurificationRatio = 0.65f,
-            pausePurificationWhenContested = true
+            shouldPausePurificationWhenContested = true
         };
     }
 
@@ -115,7 +115,6 @@ namespace Game.Core
         public bool IsEliteDefeated { get; }
         public bool IsPurifierActive { get; }
         public bool IsPurificationZoneContested { get; }
-        public bool IsFrontlineCollapsed { get; }
 
         public TotalWarTickInput(
             float deltaTime,
@@ -126,10 +125,9 @@ namespace Game.Core
             bool isCommanderAlive,
             bool isEliteDefeated,
             bool isPurifierActive,
-            bool isPurificationZoneContested,
-            bool isFrontlineCollapsed = false)
+            bool isPurificationZoneContested)
         {
-            DeltaTime = deltaTime > 0f ? deltaTime : 0f;
+            DeltaTime = float.IsFinite(deltaTime) && deltaTime > 0f ? deltaTime : 0f;
             IsKnightAlive = isKnightAlive;
             HasSourceTarget = hasSourceTarget;
             IsSourceAlive = isSourceAlive;
@@ -138,7 +136,6 @@ namespace Game.Core
             IsEliteDefeated = isEliteDefeated;
             IsPurifierActive = isPurifierActive;
             IsPurificationZoneContested = isPurificationZoneContested;
-            IsFrontlineCollapsed = isFrontlineCollapsed;
         }
     }
 
@@ -245,7 +242,7 @@ namespace Game.Core
             _elapsedSeconds += input.DeltaTime;
 
             bool canAdvancePurification = input.IsPurifierActive
-                && (!_config.pausePurificationWhenContested || !input.IsPurificationZoneContested);
+                && (!_config.shouldPausePurificationWhenContested || !input.IsPurificationZoneContested);
             if (canAdvancePurification)
             {
                 _purificationSeconds = Mathf.Min(_config.requiredPurificationSeconds, _purificationSeconds + input.DeltaTime);
@@ -255,13 +252,13 @@ namespace Game.Core
             TotalWarVictoryKind? victory = EvaluateVictory(in input, progress);
             if (victory.HasValue)
             {
-                bool changed = _phase != TotalWarPhase.Routed;
+                bool isPhaseChanged = _phase != TotalWarPhase.Routed;
                 _phase = TotalWarPhase.Routed;
                 _isCompleted = true;
                 _achievedVictory = victory;
                 return new TotalWarStepResult(
                     _phase,
-                    changed,
+                    isPhaseChanged,
                     progress,
                     isVictory: true,
                     isDefeat: false,
@@ -286,12 +283,12 @@ namespace Game.Core
                 }
             }
 
-            bool phaseChanged = nextPhase != _phase;
+            bool hasPhaseChanged = nextPhase != _phase;
             _phase = nextPhase;
 
             return new TotalWarStepResult(
                 _phase,
-                phaseChanged,
+                hasPhaseChanged,
                 progress,
                 isVictory: false,
                 isDefeat: false,
@@ -301,21 +298,21 @@ namespace Game.Core
 
         private TotalWarVictoryKind? EvaluateVictory(in TotalWarTickInput input, float progress)
         {
-            bool sourceDestroyed = input.HasSourceTarget && !input.IsSourceAlive;
-            bool purificationDone = progress >= 1f;
-            bool commanderDefeated = input.HasCommanderTarget && !input.IsCommanderAlive;
+            bool isSourceDestroyed = input.HasSourceTarget && !input.IsSourceAlive;
+            bool isPurificationDone = progress >= 1f;
+            bool isCommanderDefeated = input.HasCommanderTarget && !input.IsCommanderAlive;
 
             switch (_config.victoryKind)
             {
                 case TotalWarVictoryKind.SourceDestroyed:
-                    return sourceDestroyed ? TotalWarVictoryKind.SourceDestroyed : (TotalWarVictoryKind?)null;
+                    return isSourceDestroyed ? TotalWarVictoryKind.SourceDestroyed : (TotalWarVictoryKind?)null;
                 case TotalWarVictoryKind.PurificationCompleted:
-                    return purificationDone ? TotalWarVictoryKind.PurificationCompleted : (TotalWarVictoryKind?)null;
+                    return isPurificationDone ? TotalWarVictoryKind.PurificationCompleted : (TotalWarVictoryKind?)null;
                 case TotalWarVictoryKind.CommanderDefeated:
-                    return commanderDefeated ? TotalWarVictoryKind.CommanderDefeated : (TotalWarVictoryKind?)null;
+                    return isCommanderDefeated ? TotalWarVictoryKind.CommanderDefeated : (TotalWarVictoryKind?)null;
                 case TotalWarVictoryKind.SourceOrPurification:
-                    if (sourceDestroyed) { return TotalWarVictoryKind.SourceDestroyed; }
-                    if (purificationDone) { return TotalWarVictoryKind.PurificationCompleted; }
+                    if (isSourceDestroyed) { return TotalWarVictoryKind.SourceDestroyed; }
+                    if (isPurificationDone) { return TotalWarVictoryKind.PurificationCompleted; }
                     return null;
                 default:
                     return null;
@@ -324,13 +321,20 @@ namespace Game.Core
 
         private static TotalWarPurificationConfig Sanitize(TotalWarPurificationConfig config)
         {
-            if (config.requiredPurificationSeconds <= 0f) { config.requiredPurificationSeconds = 25f; }
-            if (config.pressurePhaseElapsedSeconds < 0f) { config.pressurePhaseElapsedSeconds = 0f; }
-            config.pressurePhasePurificationRatio = Mathf.Clamp01(config.pressurePhasePurificationRatio);
-            config.breakthroughPurificationRatio = Mathf.Clamp(
-                config.breakthroughPurificationRatio,
-                config.pressurePhasePurificationRatio,
-                1f);
+            if (!float.IsFinite(config.requiredPurificationSeconds) || config.requiredPurificationSeconds <= 0f)
+            {
+                config.requiredPurificationSeconds = 25f;
+            }
+            if (!float.IsFinite(config.pressurePhaseElapsedSeconds) || config.pressurePhaseElapsedSeconds < 0f)
+            {
+                config.pressurePhaseElapsedSeconds = 0f;
+            }
+            config.pressurePhasePurificationRatio = float.IsFinite(config.pressurePhasePurificationRatio)
+                ? Mathf.Clamp01(config.pressurePhasePurificationRatio)
+                : 0.35f;
+            config.breakthroughPurificationRatio = float.IsFinite(config.breakthroughPurificationRatio)
+                ? Mathf.Clamp(config.breakthroughPurificationRatio, config.pressurePhasePurificationRatio, 1f)
+                : Mathf.Max(config.pressurePhasePurificationRatio, 0.65f);
             return config;
         }
     }
@@ -380,15 +384,17 @@ namespace Game.Core
             TotalWarPurificationConfig config)
         {
             TotalWarPurificationLogic logic = new TotalWarPurificationLogic(config);
-            bool usesOrders = condition == TotalWarBalanceCondition.OrdersOnly
+            bool hasOrders = condition == TotalWarBalanceCondition.OrdersOnly
                 || condition == TotalWarBalanceCondition.Combined;
-            bool usesKnightAction = condition == TotalWarBalanceCondition.ActionOnly
+            bool hasKnightAction = condition == TotalWarBalanceCondition.ActionOnly
                 || condition == TotalWarBalanceCondition.Combined;
 
-            float allyFrontlineHp = blueprint.AllyCapacity * 100f;
+            float allyFrontlineHp = Math.Max(1, blueprint.AllyCapacity) * 100f;
             float knightHp = 100f;
             float eliteHp = 180f;
             float sourceHp = 220f;
+            float commanderHp = 200f;
+            bool hasCommanderTarget = config.victoryKind == TotalWarVictoryKind.CommanderDefeated;
             int remainingRegularEnemies = Math.Max(1, blueprint.EnemyCount - 2);
             const float stepSeconds = 0.5f;
             const float maxSimulationSeconds = 90f;
@@ -396,48 +402,54 @@ namespace Game.Core
             for (float elapsed = 0f; elapsed < maxSimulationSeconds; elapsed += stepSeconds)
             {
                 // 号令なしでは複数狭路を封鎖できず、戦線への集中ダメージが跳ね上がる。
-                float incomingFrontlineDps = usesOrders ? 26f : 95f;
+                float incomingFrontlineDps = hasOrders ? 26f : 95f;
                 if (logic.Phase == TotalWarPhase.Pressure && eliteHp > 0f)
                 {
                     // 敵精鋭はジャストガード・崩しなしだと前衛を高速で食い破る。
-                    incomingFrontlineDps += usesKnightAction ? 18f : 72f;
+                    incomingFrontlineDps += hasKnightAction ? 18f : 72f;
                 }
 
                 allyFrontlineHp = Mathf.Max(0f, allyFrontlineHp - incomingFrontlineDps * stepSeconds);
-                bool frontlineCollapsed = allyFrontlineHp <= 0f;
+                bool isFrontlineCollapsed = allyFrontlineHp <= 0f;
 
                 if (logic.Phase >= TotalWarPhase.Pressure && eliteHp > 0f)
                 {
-                    float eliteDamageRate = usesKnightAction ? 36f : 8f;
+                    float eliteDamageRate = hasKnightAction ? 36f : 8f;
                     eliteHp = Mathf.Max(0f, eliteHp - eliteDamageRate * stepSeconds);
                 }
 
-                if (logic.Phase == TotalWarPhase.Breakthrough && eliteHp <= 0f && !frontlineCollapsed)
+                if (logic.Phase == TotalWarPhase.Breakthrough && eliteHp <= 0f && !isFrontlineCollapsed)
                 {
-                    float sourceDamageRate = usesKnightAction ? 44f : 12f;
-                    sourceHp = Mathf.Max(0f, sourceHp - sourceDamageRate * stepSeconds);
+                    float objectiveDamageRate = hasKnightAction ? 44f : 12f;
+                    if (hasCommanderTarget)
+                    {
+                        commanderHp = Mathf.Max(0f, commanderHp - objectiveDamageRate * stepSeconds);
+                    }
+                    else
+                    {
+                        sourceHp = Mathf.Max(0f, sourceHp - objectiveDamageRate * stepSeconds);
+                    }
                 }
 
                 // 戦線が崩壊すると敵大群が中央広場と騎士へ雪崩れ込む。
-                if (frontlineCollapsed)
+                if (isFrontlineCollapsed)
                 {
                     knightHp = Mathf.Max(0f, knightHp - 28f * stepSeconds);
                 }
 
-                bool contested = frontlineCollapsed || (!usesOrders && logic.Phase >= TotalWarPhase.Pressure);
-                bool purifierActive = !frontlineCollapsed;
+                bool isContested = isFrontlineCollapsed || (!hasOrders && logic.Phase >= TotalWarPhase.Pressure);
+                bool isPurifierActive = !isFrontlineCollapsed;
 
                 TotalWarTickInput input = new TotalWarTickInput(
                     deltaTime: stepSeconds,
                     isKnightAlive: knightHp > 0f,
-                    hasSourceTarget: true,
+                    hasSourceTarget: !hasCommanderTarget,
                     isSourceAlive: sourceHp > 0f,
-                    hasCommanderTarget: false,
-                    isCommanderAlive: false,
+                    hasCommanderTarget: hasCommanderTarget,
+                    isCommanderAlive: commanderHp > 0f,
                     isEliteDefeated: eliteHp <= 0f,
-                    isPurifierActive: purifierActive,
-                    isPurificationZoneContested: contested,
-                    isFrontlineCollapsed: frontlineCollapsed);
+                    isPurifierActive: isPurifierActive,
+                    isPurificationZoneContested: isContested);
 
                 TotalWarStepResult result = logic.Step(in input);
                 int survivingAllies = Mathf.CeilToInt(allyFrontlineHp / 100f);
@@ -446,6 +458,12 @@ namespace Game.Core
                 {
                     // 目標達成と同時に敵軍統率崩壊（残党掃討時間 0 秒）
                     int routed = result.ShouldRoutRemainingEnemies ? remainingRegularEnemies : 0;
+                    string victoryReason = result.AchievedVictory switch
+                    {
+                        TotalWarVictoryKind.SourceDestroyed => "発生源破壊により敵軍統率崩壊",
+                        TotalWarVictoryKind.CommanderDefeated => "敵指揮官撃破により敵軍統率崩壊",
+                        _ => "浄化完了により敵軍統率崩壊"
+                    };
                     return new TotalWarBalanceReport(
                         condition,
                         isVictory: true,
@@ -454,14 +472,12 @@ namespace Game.Core
                         survivingAllies: survivingAllies,
                         routedEnemies: routed,
                         finalPhase: result.Phase,
-                        reason: result.AchievedVictory == TotalWarVictoryKind.SourceDestroyed
-                            ? "発生源破壊により敵軍統率崩壊"
-                            : "浄化完了により敵軍統率崩壊");
+                        reason: victoryReason);
                 }
 
                 if (result.IsDefeat)
                 {
-                    string defeatReason = !usesOrders
+                    string defeatReason = !hasOrders
                         ? "号令不足で複数狭路の戦線が崩壊"
                         : "騎士アクション不足で敵精鋭を止められず崩壊";
                     return new TotalWarBalanceReport(

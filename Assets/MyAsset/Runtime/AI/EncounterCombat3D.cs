@@ -241,13 +241,13 @@ namespace Game.Runtime
         /// <summary>重要目標の達成に伴う敵軍統率崩壊として、指定陣営の生存残党を即時霧散させる。</summary>
         internal int RoutEnemiesOfFaction(CharacterBelong enemyFaction)
         {
-            if (enemyFaction == CharacterBelong.None) { return 0; }
+            if (enemyFaction != CharacterBelong.Ally && enemyFaction != CharacterBelong.Enemy) { return 0; }
             _routBuffer.Clear();
             foreach (EncounterCombatant3D member in _combatants)
             {
                 if (member == null || !member.isActiveAndEnabled) { continue; }
                 CharacterActor3D actor = member.Actor;
-                if (!IsParticipant(actor) || Faction(actor) != enemyFaction) { continue; }
+                if (!IsParticipant(actor) || OriginalFaction(actor) != enemyFaction) { continue; }
                 _routBuffer.Add(actor);
             }
 
@@ -256,7 +256,6 @@ namespace Game.Runtime
                 EndOrder(enemyFaction, activeOrder, FieldOrderReceiptStatus.Cancelled);
             }
             EndGuardModeOrder(enemyFaction, FieldOrderReceiptStatus.Cancelled);
-            PublishOrderReceipts();
 
             int routed = 0;
             for (int i = 0; i < _routBuffer.Count; i++)
@@ -269,13 +268,15 @@ namespace Game.Runtime
                 }
             }
             _routBuffer.Clear();
+            PublishOrderReceipts();
             return routed;
         }
 
         /// <summary>指定陣営の生存個体が指定座標の半径内にいるか判定する。</summary>
         internal bool HasLiveEnemyWithin(CharacterBelong enemyFaction, Vector3 center, float radius)
         {
-            if (enemyFaction == CharacterBelong.None || radius <= 0f) { return false; }
+            if ((enemyFaction != CharacterBelong.Ally && enemyFaction != CharacterBelong.Enemy)
+                || !float.IsFinite(radius) || radius <= 0f) { return false; }
             float radiusSq = radius * radius;
             CharacterSpatialTable spatial = GameManager.Spatial;
             foreach (EncounterCombatant3D member in _combatants)
@@ -293,6 +294,9 @@ namespace Game.Runtime
             }
             return false;
         }
+
+        private static CharacterBelong OriginalFaction(CharacterActor3D actor)
+            => GameManager.Data.GetFlags(actor.Actor.Hash).OriginalBelong & (CharacterBelong.Ally | CharacterBelong.Enemy);
 
         private void Awake()
         {

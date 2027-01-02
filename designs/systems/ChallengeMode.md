@@ -39,6 +39,8 @@ Section: 4 — エンドコンテンツ
 | ChallengeScoreCalculator | スコア計算・ランク評価（static class） | No |
 | BossRushLogic | ボスラッシュ固有ロジック（連戦管理） | No |
 | SurvivalLogic | 耐久戦固有ロジック（Wave管理） | No |
+| TotalWarPurificationLogic | 総力戦（浄化戦）の4フェーズ・目標達成・統率崩壊ロジック（[詳細](TotalWarPurification.md)） | No |
+| TotalWarPurificationEncounter3D | `EncounterSession3D` 派生の 3D 総力戦遭遇・残党即時霧散 | Yes |
 
 ## データ構造
 

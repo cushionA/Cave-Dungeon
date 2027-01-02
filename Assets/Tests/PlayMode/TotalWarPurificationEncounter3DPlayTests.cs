@@ -101,7 +101,7 @@ namespace Game.Tests.PlayMode
                 pressurePhaseElapsedSeconds = 0.04f,
                 pressurePhasePurificationRatio = 0.4f,
                 breakthroughPurificationRatio = 0.7f,
-                pausePurificationWhenContested = true
+                shouldPausePurificationWhenContested = true
             };
 
             TotalWarPurificationEncounter3D encounter = CreateEncounter(
@@ -130,6 +130,82 @@ namespace Game.Tests.PlayMode
             Assert.That(encounter.AchievedVictory, Is.EqualTo(TotalWarVictoryKind.PurificationCompleted));
             Assert.That(encounter.LastRoutedEnemyCount, Is.EqualTo(1));
             Assert.IsFalse(distant.gameObject.activeSelf, "遠方の残党も掃討不要で即霧散する");
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterCombatAndWithdraw_RoutsConfusedEnemiesAndRestoresNestedFormation()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, new Vector3(0f, 0f, -6f));
+            CharacterActor3D sister = CreateActor("Sister", CharacterBelong.Ally, CharacterFeature.Companion, new Vector3(0f, 0f, 0f));
+            GameObject formationRoot = At("FormationRoot", Vector3.zero);
+            GameObject westWing = At("ChokepointWest", Vector3.zero);
+            westWing.transform.SetParent(formationRoot.transform, worldPositionStays: true);
+
+            CharacterActor3D commander = CreateActor("EnemyCommander", CharacterBelong.Enemy, CharacterFeature.Minion, new Vector3(0f, 0f, 10f), formationRoot.transform);
+            CharacterActor3D elite = CreateActor("EnemyElite", CharacterBelong.Enemy, CharacterFeature.Minion, new Vector3(0f, 0f, 5f), formationRoot.transform);
+            CharacterActor3D confusedEnemy = CreateActor("ConfusedEnemy", CharacterBelong.Enemy, CharacterFeature.Minion, new Vector3(-4f, 0f, 4f), westWing.transform);
+            CharacterActor3D nestedEnemy = CreateActor("NestedWaveEnemy", CharacterBelong.Enemy, CharacterFeature.Minion, new Vector3(-6f, 0f, 6f), westWing.transform);
+
+            GameObject combatHost = At("EncounterCombatHost", Vector3.zero);
+            EncounterCombat3D combat = combatHost.AddComponent<EncounterCombat3D>();
+            EncounterCombatant3D confusedCombatant = confusedEnemy.gameObject.AddComponent<EncounterCombatant3D>();
+            Assert.IsTrue(combat.Register(confusedCombatant));
+
+            TotalWarPurificationConfig cfg = new TotalWarPurificationConfig
+            {
+                victoryKind = TotalWarVictoryKind.CommanderDefeated,
+                requiredPurificationSeconds = 20f,
+                pressurePhaseElapsedSeconds = 0f,
+                pressurePhasePurificationRatio = 0.5f,
+                breakthroughPurificationRatio = 0.8f,
+                shouldPausePurificationWhenContested = true
+            };
+
+            TotalWarPurificationEncounter3D encounter = CreateEncounter(
+                knight,
+                cfg,
+                commander: commander,
+                elite: elite,
+                purifier: sister,
+                anchor: At("PurificationAnchor", Vector3.zero).transform,
+                combat: combat,
+                extraEnemiesRoot: formationRoot.transform,
+                retryFormationRoot: formationRoot.transform);
+            yield return null;
+
+            Assert.IsTrue(encounter.TryStartEncounter());
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.CurrentPhase, Is.EqualTo(TotalWarPhase.Pressure));
+
+            // 混乱状態になった敵（Belong == Ally, OriginalBelong == Enemy）でも勝利時に霧散される
+            StatusEffectInfo confusion = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 5f };
+            Assert.IsTrue(GameManager.StatusEffects.Apply(confusedEnemy.Actor.Hash, confusion, knight.Actor.Hash));
+            Assert.IsTrue(GameManager.Data.GetFlags(confusedEnemy.Actor.Hash).IsConfusedEnemy);
+
+            // 精鋭撃破で突破フェーズへ移行
+            Assert.IsTrue(Strike(knight, elite).isKill);
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.CurrentPhase, Is.EqualTo(TotalWarPhase.Breakthrough));
+
+            // 指揮官撃破で即時勝利し、EncounterCombat3D 内の混乱敵と入れ子の残党が両方霧散する
+            Assert.IsTrue(Strike(knight, commander).isKill);
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
+            Assert.That(encounter.AchievedVictory, Is.EqualTo(TotalWarVictoryKind.CommanderDefeated));
+            Assert.That(encounter.CurrentPhase, Is.EqualTo(TotalWarPhase.Routed));
+            Assert.That(encounter.LastRoutedEnemyCount, Is.EqualTo(2));
+            Assert.IsFalse(confusedEnemy.gameObject.activeSelf, "混乱中の敵も OriginalBelong 判定で霧散する");
+            Assert.IsFalse(nestedEnemy.gameObject.activeSelf, "入れ子階層の残党も霧散する");
+
+            // WithdrawToStart で入れ子階層の編成を含め復元し、再挑戦できる
+            encounter.WithdrawToStart();
+            yield return null;
+            Assert.IsTrue(confusedEnemy.gameObject.activeSelf, "入れ子階層の敵も再挑戦で復元される");
+            Assert.IsTrue(nestedEnemy.gameObject.activeSelf);
+            Assert.IsTrue(commander.gameObject.activeSelf);
+            Assert.IsTrue(encounter.TryStartEncounter());
+            Assert.That(encounter.CurrentPhase, Is.EqualTo(TotalWarPhase.Formation));
         }
 
         private TotalWarPurificationEncounter3D CreateEncounter(

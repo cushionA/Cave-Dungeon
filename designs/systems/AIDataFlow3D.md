@@ -340,7 +340,7 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 
 ## 総力戦の勝利条件・敵軍統率崩壊と「魔物溜まりの浄化戦」（#705）
 
-最大 12〜16 体の召喚部隊 vs 敵 20〜32 体規模の総力戦では、終盤の残党掃除が作業化しやすく騎士アクションの決定打も薄れるため、**単なる敵全滅戦を廃止**する。[総力戦目標コア](../../Assets/MyAsset/Core/World/Challenge/TotalWarPurificationModel.cs)・[3D浄化戦遭遇](../../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)・[遭遇の残党霧散](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)
+最大 12〜16 体の召喚部隊 vs 敵 20〜32 体規模の総力戦では、終盤の残党掃除が作業化しやすく騎士アクションの決定打も薄れるため、**単なる敵全滅戦を廃止**する。詳細な状態遷移・ステージ構造要件・3 条件テストの仕様は [総力戦・魔物溜まりの浄化戦](TotalWarPurification.md) を参照。[総力戦目標コア](../../Assets/MyAsset/Core/World/Challenge/TotalWarPurificationModel.cs)・[3D浄化戦遭遇](../../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)・[遭遇の残党霧散](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)
 
 - **基本勝利ルール（掃討時間 原則 0 秒）**:
   - 重要目標（発生源破壊 `SourceDestroyed` ／浄化完了 `PurificationCompleted` ／敵指揮官撃破 `CommanderDefeated` ／発生源または浄化 `SourceOrPurification`）を達成した瞬間に勝利を確定する。
