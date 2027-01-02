@@ -86,6 +86,15 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(encounter.IsRunning, "入場後に番人戦が開始されなかった");
             for (int i = 0; i < 10 && sentinel.IsAlive; i++)
             {
+                // 番人が放った弾は、撃ち手をひるませても残る。着弾と騎士のひるみが終わってから狙う。
+                int waited = 0;
+                while (GameManager.Projectiles3D.CountNearbyHostileProjectiles(knight,
+                           AIObservationContext.NearbyHostileProjectileRadius) > 0
+                       || GameManager.Actions.Execution.IsGameplayActive(knight.Actor.Hash))
+                {
+                    Assert.Less(waited++, 180, "番人の反撃後に弩を撃てる状態へ戻らなかった");
+                    yield return new WaitForFixedUpdate();
+                }
                 int before = Health();
                 yield return Shoot();
                 Assert.Less(Health(), before, "入場後の弩が番人に命中しなかった");

@@ -320,8 +320,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(merchant.TryInteract(knight));
             VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement.Q("expedition-shop");
             yield return null;
-            Submit(shop, "shop-sell-5");
-            Submit(shop, "shop-sell-0");
+            Sell(4103);
+            Sell(4101);
             Assert.AreEqual("買い戻す 1", shop.Q<Button>("shop-buyback-0").text);
             Button second = shop.Q<Button>("shop-buyback-1");
             Assert.AreEqual("買い戻す 8", second.text);
@@ -364,6 +364,20 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(3, bag.GetConsumableCount(4101));
             Assert.AreEqual("shop-close", Focused().name);
             Submit(shop, "shop-close");
+
+            void Sell(int itemId)
+            {
+                using var fields = new UnityEditor.SerializedObject(merchant.GetComponent<ExpeditionShop3D>());
+                var catalog = fields.FindProperty("catalog").objectReferenceValue as ExpeditionShopCatalog3D;
+                Assert.IsNotNull(catalog);
+                for (int i = 0; i < catalog.Count; i++)
+                {
+                    if (catalog.GetListing(i).ItemId != itemId) { continue; }
+                    Submit(shop, $"shop-sell-{i}");
+                    return;
+                }
+                Assert.Fail($"店の品揃えにアイテム {itemId} が見つからない");
+            }
 
             Button Focused()
             {
