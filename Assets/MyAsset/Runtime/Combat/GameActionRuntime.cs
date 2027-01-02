@@ -103,10 +103,8 @@ namespace Game.Runtime
         }
 
         public int RegisterDefinition(ActionDefinition definition) => _catalog.Register(definition);
-        public int RegisterMotion(MotionDefinition motion) => _catalog.Register(motion);
         internal void ReleaseDefinitions(ActorRef owner) => _catalog.ReleaseOwner(owner);
         public bool IsGroupActive(long groupId) => Execution.IsGroupActive(groupId);
-        public bool TryGetGroupPrimary(long groupId, out ActionExecution execution) => Execution.GetGroupPrimary(groupId, out execution);
 
         public bool TryGetAttackSettings(long instanceId, out AttackExecutionSettings settings)
         {

@@ -687,6 +687,43 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues()
+        {
+            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, CharacterFeature.Minion);
+            info.maxArmor = 40f;
+            info.armorRecoveryRate = 8f;
+            info.armorRecoveryDelay = 0.125f;
+            CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, info: info);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            ActorRef first = defender.Actor;
+            info.armorRecoveryRate = 16f;
+            info.armorRecoveryDelay = 0.25f;
+            CharacterDefenseState initial = GameManager.Data.GetDefenseState(first.Hash);
+            Assert.AreEqual(8f, initial.armorRecoveryRate);
+            Assert.AreEqual(0.125f, initial.armorRecoveryDelay);
+
+            defender.enabled = false;
+            defender.enabled = true;
+            ActorRef replacement = defender.Actor;
+            Assert.IsTrue(replacement.IsValid);
+            Assert.AreNotEqual(first, replacement);
+            CharacterDefenseState next = GameManager.Data.GetDefenseState(replacement.Hash);
+            Assert.AreEqual(16f, next.armorRecoveryRate);
+            Assert.AreEqual(0.25f, next.armorRecoveryDelay);
+
+            DamageData hit = Capture(source, defender);
+            hit.armorBreakValue = 10f;
+            Assert.That(defender.GetComponent<DamageReceiver>()
+                .ReceiveDamage3D(hit, source.transform.position).totalDamage, Is.Positive);
+            GameManager.Instance.SimulationTick(0.25f, 0.25f);
+            Assert.AreEqual(30f, GameManager.Data.GetResources(replacement.Hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.125f, 0.375f);
+            Assert.AreEqual(32f, GameManager.Data.GetResources(replacement.Hash).currentArmor);
+        }
+
+        [UnityTest]
         public IEnumerator ArmorRecovery3D_AfterAHit_WaitsForAuthoredDelayThenRecoversAtAuthoredRate()
         {
             CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 0.125f);
