@@ -18,8 +18,9 @@ namespace Game.Editor
             Vector3 Cell(int x, int row) => At(x * LongExpeditionRoute.Step, row * LongExpeditionRoute.Step);
             RegisterFloor(index, region);
             Collider gallery = Floor("Galleries", At(0, 190), 220, 380);
-            Collider arena = Floor("Court", At(0, 400), 24, 40);
-            Floor("Crossing", At(0, 434), 20, 28);
+            var (court, crossing) = ReachFloorPlan.Generate(index);
+            Collider arena = Floor(court.Name, court.Center, court.Width, court.Depth);
+            Floor(crossing.Name, crossing.Center, crossing.Width, crossing.Depth);
 
             GalleryPaths(index, z);
             PassageLandmarks(index, r, z);

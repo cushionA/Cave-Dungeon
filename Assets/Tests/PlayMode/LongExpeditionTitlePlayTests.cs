@@ -408,7 +408,12 @@ namespace Game.Tests.PlayMode
         private const string k_Training = "Assets/Scenes/LongExpeditionTutorial.unity";
 
         [UnityTest]
-        public IEnumerator TrainingTrace_FreshRunsHitTheSameTargetWithoutSaving()
+        public IEnumerator TrainingTrace_FreshRunsHitTheSameTargetWithoutSaving() => TrainingRuns(false);
+
+        [UnityTest]
+        public IEnumerator TrainingTrace_ApproachFromFourMetres() => TrainingRuns(true);
+
+        private IEnumerator TrainingRuns(bool approach)
         {
             using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             Gamepad pad = InputSystem.AddDevice<Gamepad>();
@@ -423,17 +428,29 @@ namespace Game.Tests.PlayMode
                     var target = SceneManager.GetSceneByPath(k_Training).GetRootGameObjects()
                         .SelectMany(root => root.GetComponentsInChildren<ExplosiveProp3D>()).Single();
                     Assert.IsFalse(target.HasDetonated);
-                    ExpeditionSavePoint3D.PlaceKnight(knight, target.transform.position + new Vector3(0, .04f, -1.2f), Quaternion.identity);
+                    ExpeditionSavePoint3D.PlaceKnight(knight, target.transform.position + new Vector3(0, .04f, approach ? -4f : -1.2f), Quaternion.identity);
                     yield return new WaitForFixedUpdate();
                     var vitals = GameManager.Data.GetVitals(knight.Actor.Hash);
                     int actors = GameManager.Data.Count;
                     var input = knight.GetComponent<PlayerCharacterInput3D>();
-                    var trace = input.BeginInputTrace("training-static-1.2m", series: "scripted");
-                    InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightShoulder));
+                    string probe = System.Environment.GetEnvironmentVariable("CAVE_PROBE_DIR");
+                    string scenario = approach ? "approach" : "static";
+                    string label = approach ? "training-approach-4m" : "training-static-1.2m";
+                    var trace = input.BeginInputTrace(string.IsNullOrEmpty(probe) ? label : scenario, series: "scripted");
+                    GamepadState movement = default;
+                    if (approach)
+                    {
+                        movement.leftStick = Vector2.up;
+                        InputSystem.QueueStateEvent(pad, movement);
+                        yield return WaitFor(() => target.transform.position.z - knight.transform.position.z <= 2f, "的の手前2 mまで前進");
+                        Assert.IsFalse(target.HasDetonated);
+                        Assert.Greater(knight.Motor.Velocity.z, 0f);
+                    }
+                    InputSystem.QueueStateEvent(pad, movement.WithButton(GamepadButton.RightShoulder));
                     yield return null;
                     yield return new WaitForFixedUpdate();
                     InputSystem.QueueStateEvent(pad, default(GamepadState));
-                    yield return WaitFor(() => target.HasDetonated, "静止した的への弱攻撃");
+                    yield return WaitFor(() => target.HasDetonated, "訓練の的への弱攻撃");
                     var request = trace.Rows.Single(r => r.kind == "Input");
                     var start = trace.Rows.Single(r => r.kind == "Started" && r.request == request.request);
                     Assert.AreEqual(1, request.request);
@@ -441,6 +458,10 @@ namespace Game.Tests.PlayMode
                     var conditions = (vitals.currentHp, vitals.currentMp, vitals.currentStamina, actors, request.weapon, start.definition);
                     first ??= conditions;
                     Assert.AreEqual(first.Value, conditions);
+                    if (!string.IsNullOrEmpty(probe))
+                    {
+                        File.WriteAllText(Path.Combine(probe, $"{scenario}-{trial}.json"), trace.Mark("detonated"));
+                    }
                     string directory = System.Environment.GetEnvironmentVariable("CAVE_COMBAT_TRACE_DIR");
                     if (!string.IsNullOrEmpty(directory))
                     {

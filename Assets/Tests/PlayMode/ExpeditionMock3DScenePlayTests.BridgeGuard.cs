@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.IO;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -12,6 +13,14 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
+        [System.Serializable]
+        private sealed class GuardSample
+        {
+            public string scenario = "guard", guard, source, unity;
+            public bool projectile;
+            public float cost, fixedDeltaTime;
+        }
+
         [UnityTest]
         public IEnumerator BridgeGuard_IronShield_ReducesGuardDrainAndKeepsCoreTechniqueInOneHand()
         {
@@ -54,6 +63,16 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(GuardResult.Guarded, result.guardResult);
                 Assert.AreEqual(projectile ? 2.4f : 3.6f, result.guardDamage, 0.00001f);
                 Assert.AreEqual(before.currentStamina - result.guardDamage, GameManager.Data.GetVitals(hash).currentStamina);
+                string probe = System.Environment.GetEnvironmentVariable("CAVE_PROBE_DIR");
+                if (!string.IsNullOrEmpty(probe))
+                {
+                    GuardSample sample = new()
+                    {
+                        guard = result.guardResult.ToString(), source = name, projectile = projectile, cost = result.guardDamage,
+                        unity = Application.unityVersion, fixedDeltaTime = Time.fixedDeltaTime
+                    };
+                    File.WriteAllText(Path.Combine(probe, projectile ? "guard-1.json" : "guard-0.json"), JsonUtility.ToJson(sample));
+                }
             }
         }
 

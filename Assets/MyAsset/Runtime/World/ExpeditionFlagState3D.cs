@@ -15,6 +15,8 @@ namespace Game.Runtime
         private static readonly HashSet<ExpeditionFlagState3D> s_Hints = new();
 
         [SerializeField] private FlagConditionSet conditions;
+        [SerializeField, Tooltip("任意。保存された操作条件を IsOn に反映する常時表示のモデル。")]
+        private Animator signalAnimator;
         [SerializeField] private GameObject[] activeWhenMet = Array.Empty<GameObject>();
         [SerializeField] private GameObject[] activeWhenUnmet = Array.Empty<GameObject>();
         [SerializeField, Min(0f), Tooltip("周囲に操作対象がないときに案内する距離。0なら案内しない。")]
@@ -101,6 +103,10 @@ namespace Game.Runtime
             if (!_refreshPending || _flags == null || _saves?.IsApplyingLoad == true) { return; }
             _refreshPending = false;
             bool met = conditions.IsMet(_flags, LevelStreamingController.GetFlagMapId(gameObject.scene));
+            if (signalAnimator != null && signalAnimator.isActiveAndEnabled && signalAnimator.gameObject.scene == gameObject.scene)
+            {
+                signalAnimator.SetBool("IsOn", met);
+            }
             _hint = met ? hintWhenMet : hintWhenUnmet;
             SetActive(activeWhenMet, met);
             SetActive(activeWhenUnmet, !met);

@@ -35,7 +35,7 @@ namespace Game.Tests.PlayMode
         [System.Serializable]
         private sealed class ReachResult
         {
-            public string id, planId, attackGuid, unity;
+            public string id, planId, attackGuid, unity, visualRevision;
             public float fixedDeltaTime, targetRadius, targetHeight, advance, front, contactAdvance;
             public int activeTick = -1, contactTick = -1, damage, recoveryTick = -1, endTick = -1;
             public List<BladeSample> blade = new();
@@ -50,6 +50,7 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(_loadout.ResolveWeaponActions().lightCombo[0], source);
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
             bool export = !string.IsNullOrEmpty(directory);
+            string revision = AssetDatabase.GetAssetDependencyHash(k_Mock).ToString();
             ReachPlan plan = export
                 ? JsonUtility.FromJson<ReachPlan>(File.ReadAllText(Path.Combine(directory, "plan.json")))
                 : new ReachPlan
@@ -117,6 +118,7 @@ namespace Game.Tests.PlayMode
                     ReachResult result = new()
                     {
                         id = trial.id, planId = plan.planId, attackGuid = guid, unity = Application.unityVersion,
+                        visualRevision = revision,
                         fixedDeltaTime = Time.fixedDeltaTime, targetRadius = target.Body.radius,
                         targetHeight = target.Body.height, front = attack.attack3D.localCenter.z + attack.attack3D.halfExtents.z
                     };
