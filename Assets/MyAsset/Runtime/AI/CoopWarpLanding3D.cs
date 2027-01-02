@@ -29,18 +29,18 @@ namespace Game.Runtime
         }
 
         internal bool TryFindFollowerLanding(CharacterActor3D follower, CharacterActor3D leader, out Pose landing,
-            bool allowDiagonals = false)
+            bool allowDiagonals = false, int summonCount = 0)
         {
             landing = default;
             if (!IsAvailable(follower) || !IsAvailable(leader) || follower == leader || !leader.Motor.IsGrounded
                 || follower.gameObject.scene != leader.gameObject.scene
                 || GameManager.Data.GetFlags(follower.Actor.Hash).Belong != CharacterBelong.Ally
                 || (GameManager.Data.GetFlags(leader.Actor.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
-            return TryFindLanding(follower, leader, false, out landing, allowDiagonals);
+            return TryFindLanding(follower, leader, false, out landing, allowDiagonals, summonCount);
         }
 
         private bool TryFindLanding(CharacterActor3D actor, CharacterActor3D anchor, bool behind, out Pose landing,
-            bool allowDiagonals = false)
+            bool allowDiagonals = false, int summonCount = 0)
         {
             landing = default;
             Scene origin = actor.gameObject.scene;
@@ -75,16 +75,33 @@ namespace Game.Runtime
                 || TryStand(actor, area, feet, -right, minimum, out landing)
                 || TryStand(actor, area, feet, -forward, minimum, out landing)
                 || TryStand(actor, area, feet, forward, minimum, out landing)) { return true; }
-            if (!allowDiagonals) { return false; }
+            bool largeSquad = summonCount > 4;
+            if (!allowDiagonals && !largeSquad) { return false; }
 
             // 岸際では前後の候補が両方とも使えない場合がある。傾斜に沿って同じ水平距離を保つ。
             const float k_InvSqrtTwo = .70710678f;
             Vector3 leftDiagonal = (forward - right) * k_InvSqrtTwo;
             Vector3 rightDiagonal = (forward + right) * k_InvSqrtTwo;
-            return TryStand(actor, area, feet, leftDiagonal, minimum, out landing)
+            if (TryStand(actor, area, feet, leftDiagonal, minimum, out landing)
                 || TryStand(actor, area, feet, rightDiagonal, minimum, out landing)
                 || TryStand(actor, area, feet, -leftDiagonal, minimum, out landing)
-                || TryStand(actor, area, feet, -rightDiagonal, minimum, out landing);
+                || TryStand(actor, area, feet, -rightDiagonal, minimum, out landing)) { return true; }
+            if (!largeSquad) { return false; }
+
+            // 2周目までの24候補をシスターと共有する。大部隊だけ3周目まで広げ、壁・支持床・重なりは同じ条件で判定する。
+            int lastRing = summonCount >= 24 ? 3 : 2;
+            for (int ring = 2; ring <= lastRing; ring++)
+            {
+                for (int i = -ring; i <= ring; i++)
+                {
+                    if (TryStand(actor, area, feet, right * i + forward * ring, minimum, out landing)
+                        || TryStand(actor, area, feet, right * i - forward * ring, minimum, out landing)) { return true; }
+                    if (Mathf.Abs(i) == ring) { continue; }
+                    if (TryStand(actor, area, feet, forward * i + right * ring, minimum, out landing)
+                        || TryStand(actor, area, feet, forward * i - right * ring, minimum, out landing)) { return true; }
+                }
+            }
+            return false;
         }
 
         // 対象の先にある扉や壁を越えないよう、騎士の体が収まる位置まで着地点を手前に寄せる。

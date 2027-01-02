@@ -70,7 +70,7 @@ namespace Game.Runtime
         private void UpdateInterrupt(GameActionRuntime actions, MissionAttackSlots3D slots)
         {
             if (!HasInterruptPair || !_activeCombatants.Contains(interruptRequester)
-                || _orders.ContainsKey(Faction(interruptRequester.Actor)))
+                || _orders.ContainsKey((Faction(interruptRequester.Actor), interruptRequester.Actor.OrderTeam)))
             {
                 _interrupt = default;
                 return;
@@ -131,7 +131,7 @@ namespace Game.Runtime
                 }
             }
             if (!CanDriveAttempt(slots) || _interrupt.incoming != incoming.instanceId
-                || interruptRequester.Attack == null || _orders.ContainsKey(Faction(interruptRequester.Actor))) { return; }
+                || interruptRequester.Attack == null || _orders.ContainsKey((Faction(interruptRequester.Actor), interruptRequester.Actor.OrderTeam))) { return; }
             float remaining = incoming.definition.anticipationDuration - incoming.phaseElapsed;
             if (remaining <= interruptRequester.Attack.GetMotion().preMotionDuration + Time.fixedDeltaTime)
             {

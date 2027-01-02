@@ -47,6 +47,7 @@ namespace Game.Runtime
             if (context.control is not ButtonControl button || !button.isPressed || !TryGetDodgeOwner(out ActorRef owner)) { return; }
             // UI が閉じた後の解放でも回避しないよう、押した時点で予約から外す。
             if (BlockedByOverlay(context)) { return; }
+            if (_choosingTeam) { CancelFieldOrderPress(); }
             _dodgeButton = button;
             _dodgePressOwner = owner;
             _dodgePressedAt = context.time;

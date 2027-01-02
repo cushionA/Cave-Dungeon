@@ -59,7 +59,8 @@ namespace Game.Runtime
 
         private readonly GameActionRuntime _actions;
         private readonly ActionExecutionSystem _execution;
-        private readonly Dictionary<ActorRef, Reservation> _reservations = new();
+        private readonly Dictionary<ActorRef, Reservation> _byOwner = new();
+        private readonly Dictionary<ActorRef, (int count, long order)> _byTarget = new();
         private readonly IDisposable _removal;
         private readonly IDisposable _death;
         private bool _refreshing;
@@ -76,12 +77,13 @@ namespace Game.Runtime
             _death = events.OnCharacterDeathResolved.Subscribe(death => Invalidate(death.Dead));
         }
 
-        internal int ActiveCount => _reservations.Count;
+        internal int ActiveCount => _byOwner.Count;
 
-        internal bool IsTargetReserved(ActorRef target) => _reservations.ContainsKey(target);
+        internal bool IsTargetReserved(ActorRef target) => _byTarget.ContainsKey(target);
 
         internal bool IsTargetReservedByOther(ActorRef target, ActorRef owner)
-            => _reservations.TryGetValue(target, out Reservation reservation) && reservation.Owner != owner;
+            => _byTarget.TryGetValue(target, out (int count, long order) slots)
+                && (slots.count > 1 || !_byOwner.TryGetValue(owner, out Reservation reservation) || reservation.Target != target);
 
         internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
             bool allowDetonation = true, ObservedGeometry geometry = default,
@@ -107,21 +109,29 @@ namespace Game.Runtime
             Refresh();
 
             ActorRef attacker = owner.Actor;
-            if (_disposed || IsTargetReserved(target) || !CanShareWorldAndFight(attacker, target)
+            if (_disposed || _byOwner.ContainsKey(attacker) || !CanShareWorldAndFight(attacker, target)
                 || (attack.targetPolicy.Resolve(attack.magicType) & AttackTargetRelation.Hostile) == 0)
             {
                 return false;
             }
 
-            foreach (Reservation existing in _reservations.Values)
+            if (!focusAttack.TryAdmit(attacker, target, out long sharedOrder) || !geometry.IsCurrent(owner, target)) { return false; }
+            if (explosive) { sharedOrder = 0; }
+            // 通常攻撃と爆発物は専有。同じプレイヤー号令の担当者だけが同一標的の枠を共有できる。
+            if (_byTarget.TryGetValue(target, out (int count, long order) slots)
+                && (sharedOrder == 0 || slots.order != sharedOrder)) { return false; }
+            if (explosive)
             {
-                if (existing.Owner == attacker || (explosive && existing.Prop == selection.Prop)) { return false; }
+                foreach (Reservation existing in _byOwner.Values)
+                {
+                    if (existing.Prop == selection.Prop) { return false; }
+                }
             }
-            if (!focusAttack.IsCurrent(attacker, target) || !geometry.IsCurrent(owner, target)) { return false; }
 
             // 行動開始の通知は同期なので、その通知から再度要求されても枠を奪えないよう先に確保する。
             Reservation pending = new Reservation(attacker, target, selection.Prop);
-            _reservations.Add(target, pending);
+            _byOwner.Add(attacker, pending);
+            _byTarget[target] = (slots.count + 1, sharedOrder);
             bool accepted = false;
             try
             {
@@ -152,7 +162,7 @@ namespace Game.Runtime
                 while (!_disposed)
                 {
                     Reservation invalid = null;
-                    foreach (Reservation reservation in _reservations.Values)
+                    foreach (Reservation reservation in _byOwner.Values)
                     {
                         if (reservation.GroupId != 0 && (reservation.Invalidated
                             || !_execution.IsGroupActive(reservation.GroupId)
@@ -176,7 +186,7 @@ namespace Game.Runtime
         internal void Invalidate(ActorRef actor)
         {
             if (!actor.IsValid) { return; }
-            foreach (Reservation reservation in _reservations.Values)
+            foreach (Reservation reservation in _byOwner.Values)
             {
                 if (reservation.Owner == actor || reservation.Target == actor) { reservation.Invalidated = true; }
             }
@@ -185,8 +195,8 @@ namespace Game.Runtime
 
         internal void ReleaseMissedInterrupt(in ActionExecution strike)
         {
-            if (strike.phase == AnimationPhase.Recovery && _reservations.TryGetValue(strike.targetRef, out Reservation slot)
-                && slot.Owner == strike.ownerRef && slot.GroupId == strike.groupId)
+            if (strike.phase == AnimationPhase.Recovery && _byOwner.TryGetValue(strike.ownerRef, out Reservation slot)
+                && slot.Target == strike.targetRef && slot.GroupId == strike.groupId)
             {
                 Release(slot, cancelExecution: false);
             }
@@ -194,23 +204,20 @@ namespace Game.Runtime
 
         private void ReleaseFinishedGroup(ActionGroupEvent notification)
         {
-            Reservation finished = null;
-            foreach (Reservation reservation in _reservations.Values)
+            if (_byOwner.TryGetValue(notification.ownerRef, out Reservation finished) && finished.GroupId == notification.groupId)
             {
-                if (reservation.GroupId == notification.groupId && reservation.Owner == notification.ownerRef)
-                {
-                    finished = reservation;
-                    break;
-                }
+                Release(finished, cancelExecution: false);
             }
-            if (finished != null) { Release(finished, cancelExecution: false); }
         }
 
         private void Release(Reservation reservation, bool cancelExecution)
         {
-            if (_reservations.TryGetValue(reservation.Target, out Reservation current) && current == reservation)
+            if (_byOwner.TryGetValue(reservation.Owner, out Reservation current) && current == reservation)
             {
-                _reservations.Remove(reservation.Target);
+                _byOwner.Remove(reservation.Owner);
+                (int count, long order) = _byTarget[reservation.Target];
+                if (count == 1) { _byTarget.Remove(reservation.Target); }
+                else { _byTarget[reservation.Target] = (count - 1, order); }
             }
             if (cancelExecution && reservation.GroupId != 0) { _execution.CancelGroup(reservation.GroupId); }
         }
@@ -249,8 +256,9 @@ namespace Game.Runtime
             _death.Dispose();
             _removal.Dispose();
 
-            List<Reservation> current = new List<Reservation>(_reservations.Values);
-            _reservations.Clear();
+            List<Reservation> current = new List<Reservation>(_byOwner.Values);
+            _byOwner.Clear();
+            _byTarget.Clear();
             foreach (Reservation reservation in current)
             {
                 if (reservation.GroupId != 0) { _execution.CancelGroup(reservation.GroupId); }

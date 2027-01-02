@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.Core;
 using NUnit.Framework;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Tests.EditMode
 {
@@ -14,6 +15,121 @@ namespace Game.Tests.EditMode
             new ExpeditionAidUnlocks.Completion("mage.helped", "mage"),
             new ExpeditionAidUnlocks.Completion("other.helped", "absent-from-catalog")
         };
+
+        [Test]
+        public void DawnBudget_OnlyAltarChangesCapacityAndLoadRestoresBlessingBeforeRoster()
+        {
+            using GameManagerCore core = new();
+            ExpeditionSquadRules rules = UnityEditor.AssetDatabase.LoadAssetAtPath<ExpeditionSquadRules>(
+                "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset");
+            ExpeditionSquad squad = rules.CreateSquad(core.ExpeditionAid, core.SisterProgression);
+            core.Saves.Register(squad);
+            const string engineer = "goblin-engineer";
+            core.ExpeditionAid.TryComplete("mine", new[] { new ExpeditionAidUnlocks.Completion("mine", engineer) });
+            Assert.AreEqual(16, squad.MaxCost);
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(engineer, 16) }));
+            core.Saves.Save(0);
+            int[] milestones = { 1, 5, 12, 20 };
+            int[] budgets = { 16, 20, 24, 32, 40 };
+            for (int i = 0; i < milestones.Length; i++)
+            {
+                while (core.SisterProgression.DefeatCount < milestones[i])
+                {
+                    Assert.IsTrue(core.SisterProgression.RecordDefeat($"enemy/{core.SisterProgression.DefeatCount}"));
+                }
+                Assert.AreEqual(budgets[i], squad.MaxCost, "撃破だけでは拡張しない");
+                core.SisterProgression.AdvanceAtAltar();
+                core.SisterProgression.AdvanceAtAltar();
+                Assert.AreEqual(budgets[i + 1], squad.MaxCost);
+            }
+            Assert.IsTrue(squad.TryConfirm(new[]
+            {
+                new ExpeditionSquad.Selection(engineer, 24), new ExpeditionSquad.Selection(engineer, 16, 2),
+            }));
+            const string sentinel = "cave-sentinel";
+            core.ExpeditionAid.TryComplete("boss", new[] { new ExpeditionAidUnlocks.Completion("boss", sentinel) });
+            Assert.IsFalse(squad.TryConfirm(new[]
+            {
+                new ExpeditionSquad.Selection(engineer, 39), new ExpeditionSquad.Selection(sentinel, 1, 1),
+            }));
+            core.Saves.Save(1);
+            Assert.IsTrue(core.Saves.Load(0));
+            Assert.AreEqual(16, squad.MaxCost);
+            Assert.AreEqual(16, squad.ConfirmedCount);
+            Assert.IsTrue(core.Saves.Load(1));
+            Assert.AreEqual(40, squad.MaxCost);
+            Assert.AreEqual(40, squad.ConfirmedCount);
+            Assert.AreEqual(2, squad.Confirmed[1].Team);
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(sentinel, 20) }));
+            Assert.AreEqual(40, squad.ConfirmedCost);
+            Assert.IsFalse(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(sentinel, 21) }));
+        }
+
+        [Test]
+        public void DawnBudget_SameSpeciesAcrossTeamsUsesOnlySharedCost()
+        {
+            ExpeditionSquadRules asset = UnityEditor.AssetDatabase.LoadAssetAtPath<ExpeditionSquadRules>(
+                "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset");
+            ExpeditionSquadRules rules = UnityEngine.Object.Instantiate(asset);
+            try
+            {
+                // 独立した人数制限が混入しても、暁鐘ではコストだけで判定する。
+                using UnityEditor.SerializedObject settings = new(rules);
+                settings.FindProperty("maxCount").intValue = 1;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                FlagManager flags = new();
+                ExpeditionAidUnlocks unlocks = new(flags);
+                const string engineer = "goblin-engineer";
+                const string sentinel = "cave-sentinel";
+                unlocks.TryComplete("mine", new[] { new ExpeditionAidUnlocks.Completion("mine", engineer) });
+                unlocks.TryComplete("boss", new[] { new ExpeditionAidUnlocks.Completion("boss", sentinel) });
+                ExpeditionSquad squad = rules.CreateSquad(unlocks);
+                int budget = squad.MaxCost;
+                Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(engineer, budget) }));
+                Assert.IsTrue(squad.TryConfirm(new[]
+                {
+                    new ExpeditionSquad.Selection(engineer, 1, 0),
+                    new ExpeditionSquad.Selection(engineer, budget - 3, 3),
+                    new ExpeditionSquad.Selection(sentinel, 1, 0),
+                }));
+                Assert.IsFalse(squad.TryConfirm(new[]
+                {
+                    new ExpeditionSquad.Selection(engineer, budget - 1, 2),
+                    new ExpeditionSquad.Selection(sentinel, 1, 3),
+                }));
+                Assert.AreEqual(budget, squad.ConfirmedCost);
+                Assert.AreEqual(budget - 1, squad.ConfirmedCount);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(rules); }
+        }
+
+        [Test]
+        public void ExpeditionSquad_TeamsShareLimitsAndSurviveSave()
+        {
+            ExpeditionSquad squad = CreateSquad(8, 8, out _);
+            ISaveable slot = squad;
+            slot.Deserialize(JArray.Parse(@"[{'speciesId':'scout','count':2},{'speciesId':'scout','count':3,'team':2},
+                {'speciesId':'guard','count':1,'team':2}]"));
+            Assert.AreEqual(6, squad.ConfirmedCount);
+            Assert.AreEqual(8, squad.ConfirmedCost);
+            JArray saved = JArray.FromObject(slot.Serialize());
+            Assert.AreEqual(0, (int)saved[0]["team"]);
+            Assert.AreEqual(2, (int)saved[1]["team"]);
+            slot.Deserialize(saved);
+            Assert.AreEqual(6, squad.ConfirmedCount);
+            Assert.AreEqual(2, (int)JArray.FromObject(slot.Serialize())[2]["team"]);
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(4)]
+        public void ExpeditionSquad_RejectsDuplicateOrInvalidTeam(int team)
+        {
+            ExpeditionSquad squad = CreateSquad(8, 8, out _);
+            ISaveable slot = squad;
+            slot.Deserialize(JArray.Parse("[{'speciesId':'scout','count':1},{'speciesId':'scout','count':2,'team':" + team + "}]"));
+            Assert.IsEmpty(squad.Confirmed);
+        }
 
         [Test]
         public void ExpeditionSquad_AtBothLimits_ConfirmsMultipleOfOneSpecies()

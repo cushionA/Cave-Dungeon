@@ -262,6 +262,7 @@ namespace Game.Runtime
 
         private void CaptureMove(InputAction.CallbackContext context)
         {
+            if (ReadTeamArrows(context)) { return; }
             // Read the composite while the Input System is processing its input update.
             Vector2 move = context.ReadValue<Vector2>();
             if (Vector2.Dot(move.normalized, _fallDirection) > .9f) { return; }

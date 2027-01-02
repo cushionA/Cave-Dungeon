@@ -50,19 +50,36 @@ namespace Game.Runtime
             if (order.focusRecipients.Count < order.focusRecipientLimit) { FillFocusVacancies(order, faction); }
         }
 
+        // 編成の人数とは独立した、標的側の担当数上限。別隊が既に引き受けた分を差し引く。
+        private int AvailableForTeam(Order order, int limit)
+        {
+            if (order.team < 0) { return limit; }
+            foreach (Order other in _orders.Values)
+            {
+                if (other.team < 0 || other.team == order.team) { continue; }
+                if (other.target == order.target && other.focusRecipients != null)
+                {
+                    limit -= other.focusRecipients.Count;
+                }
+                if (other.designations != null) { limit -= other.designations.CountLiveFor(order.target); }
+            }
+            return Math.Max(0, limit);
+        }
+
         private void FillFocusVacancies(Order order, CharacterBelong faction)
         {
             _targetOrderCandidates.Clear();
             foreach (EncounterCombatant3D member in _activeCombatants)
             {
-                if (!IsTargetOrderCandidate(member, faction) || member.Attack == null || !member.Actor.Body.enabled) { continue; }
+                if (!IsTargetOrderCandidate(member, faction) || member.Actor.OrderTeam != order.team || member.Attack == null || !member.Actor.Body.enabled) { continue; }
                 ActorRef actor = member.Actor.Actor;
                 if (order.focusRecipients.ContainsKey(actor) || (order.recipientReceipts != null
                     && order.recipientReceipts.TryGetValue(actor, out FieldOrderReceiptStatus status) && IsTerminalOrderReceipt(status))) { continue; }
                 _targetOrderCandidates.Add(member);
             }
             _targetOrderCandidates.Sort(s_CompareTargetOrderPriority);
-            int count = Math.Min(order.focusRecipientLimit - order.focusRecipients.Count, _targetOrderCandidates.Count);
+            int available = AvailableForTeam(order, order.focusRecipientLimit) - order.focusRecipients.Count;
+            int count = Math.Min(available, _targetOrderCandidates.Count);
             for (int i = 0; i < count; i++)
             {
                 EncounterCombatant3D member = _targetOrderCandidates[i];
@@ -73,16 +90,17 @@ namespace Game.Runtime
 
         private bool TryDesignateIdleMembers(Order order, CharacterBelong faction, int limit)
         {
-            _orders.TryGetValue(faction, out Order previous);
+            _orders.TryGetValue((faction, order.team), out Order previous);
             if (previous?.action == BroadcastAction.FocusFire && MultiLockTargeting3D.TryGetActor(previous.target, out _)) { return false; }
 
             order.designations = new FieldOrderDesignations3D();
             bool isLimited = limit > 0;
+            if (isLimited) { limit = AvailableForTeam(order, limit); }
             _targetOrderCandidates.Clear();
             foreach (EncounterCombatant3D member in _activeCombatants)
             {
                 CharacterActor3D actor = member != null ? member.Actor : null;
-                if (actor == null || actor.Actor == order.source || !GameManager.Actors.IsCurrent(actor.Actor)) { continue; }
+                if (actor == null || actor.OrderTeam != order.team || actor.Actor == order.source || !GameManager.Actors.IsCurrent(actor.Actor)) { continue; }
                 bool isEligible = isLimited ? IsTargetOrderCandidate(member, faction) && actor.Body.enabled
                     : Faction(actor) == faction && !GameManager.Data.GetFlags(actor.Actor.Hash).IsConfusedEnemy;
                 if (isEligible) { _targetOrderCandidates.Add(member); }

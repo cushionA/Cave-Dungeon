@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00db632c3f5a4cd0ab7f61a8fcb41f85, type: 3}
+  m_Name: DawnSquadRules
+  m_EditorClassIdentifier: Game.Core::Game.Core.ExpeditionSquadRules
+  sisterSummoning: 1
+  maxCount: 0
+  maxCost: 16
+  species:
+  - speciesId: goblin-engineer
+    costPerUnit: 1
+    displayName: "\u30B4\u30D6\u30EA\u30F3\u5DE5\u5175"
+    role: 4
+    roleSummary: "\u524D\u885B\u3068\u5730\u70B9\u9632\u885B\u3092\u62C5\u3046\u3002\u30B3\u30B9\u30C81"
+  - speciesId: cave-sentinel
+    costPerUnit: 2
+    displayName: "\u5751\u9053\u306E\u756A\u4EBA"
+    role: 5
+    roleSummary: "\u8FD1\u63A5\u306E\u69CB\u3048\u304B\u3089\u540C\u5E8A\u3078\u7BC4\u56F2\u706B\u8853\u3092\u653E\u3064\u3002\u30B3\u30B9\u30C82"

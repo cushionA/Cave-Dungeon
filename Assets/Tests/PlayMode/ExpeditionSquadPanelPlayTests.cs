@@ -40,6 +40,72 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TeamDraft_AltarRaisesSharedCostWithoutLosingUnconfirmedAssignments()
+        {
+            ExpeditionSquadManager manager = CreateSquad(0, 0, dawn: true);
+            Unlock("goblin-engineer");
+            Unlock("cave-sentinel");
+            ExpeditionSquadPanel panel = CreatePanel(manager);
+            yield return null;
+            VisualElement engineers = SpeciesRow("ゴブリン工兵");
+            VisualElement sentinels = SpeciesRow("坑道の番人");
+            for (int i = 0; i < 6; i++) { Submit(engineers.Q<Button>("expedition-increase")); }
+            for (int i = 0; i < 4; i++) { Submit(engineers.Q<Button>("expedition-increase-2")); }
+            for (int i = 0; i < 3; i++) { Submit(sentinels.Q<Button>("expedition-increase-3")); }
+            Button last = engineers.Q<Button>("expedition-increase-4");
+            Assert.IsFalse(last.enabledInHierarchy);
+            Assert.AreEqual("合計 13体", LabelText("expedition-count"));
+            Assert.AreEqual("召喚コスト 16 / 16", LabelText("expedition-cost"));
+            GameManager.SisterProgression.RecordDefeat("captain");
+            GameManager.SisterProgression.AdvanceAtAltar();
+            panel.Refresh();
+            for (int i = 0; i < 4; i++) { Submit(last); }
+            Assert.IsFalse(last.enabledInHierarchy);
+            yield return null;
+            yield return null;
+            Assert.AreEqual("合計 17体", LabelText("expedition-count"));
+            Assert.AreEqual("召喚コスト 20 / 20", LabelText("expedition-cost"));
+            Assert.AreEqual("計 14体", engineers.Q<Label>("expedition-species-total").text);
+            Assert.AreEqual("計 3体", sentinels.Q<Label>("expedition-species-total").text);
+            Assert.LessOrEqual(last.worldBound.xMax, engineers.worldBound.xMax + 1f);
+            Submit(_document.rootVisualElement.Q<Button>("expedition-confirm"));
+            Assert.AreEqual(20, manager.Squad.ConfirmedCost);
+            Assert.AreEqual(4, manager.Squad.Confirmed.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator TeamDraft_OneUnlockCanSplitAcrossTeamsAndReloadPreset()
+        {
+            ExpeditionSquadManager manager = CreateSquad(6, 6);
+            ExpeditionSquadPanel panel = CreatePanel(manager);
+            yield return null;
+            panel.Refresh();
+            Assert.That(VisibleSpecies(), Is.Empty);
+            Unlock("scout");
+            Unlock("guard");
+            panel.Refresh();
+            VisualElement scout = SpeciesRow("scout");
+            Button second = scout.Q<Button>("expedition-increase-2");
+            Assert.IsNotNull(second, "加入した種に第2隊の配属欄がある");
+            Submit(scout.Q<Button>("expedition-increase"));
+            Submit(second);
+            Submit(second);
+            Submit(SpeciesRow("guard").Q<Button>("expedition-increase-2"));
+            Assert.AreEqual("体数 4 / 6", LabelText("expedition-count"));
+            Assert.AreEqual("コスト 5 / 6", LabelText("expedition-cost"));
+            Assert.IsFalse(SpeciesRow("guard").Q<Button>("expedition-increase-4").enabledInHierarchy);
+            VisualElement root = _document.rootVisualElement;
+            Submit(root.Q<Button>("expedition-preset-save"));
+            Submit(scout.Q<Button>("expedition-decrease-2"));
+            Submit(root.Q<Button>("expedition-preset-load"));
+            Assert.AreEqual("2", SpeciesRow("scout").Q<Label>("expedition-quantity-2").text);
+            Assert.IsEmpty(manager.Squad.Confirmed);
+            Submit(root.Q<Button>("expedition-confirm"));
+            Assert.AreEqual(4, manager.Squad.ConfirmedCount);
+            Assert.AreEqual(3, manager.Squad.Confirmed.Count);
+        }
+
+        [UnityTest]
         public IEnumerator Panel_WhenDraftReachesLimits_OnlyTheConfirmButtonCommitsIt()
         {
             ExpeditionSquadManager manager = CreateSquad(3, 4);
@@ -229,17 +295,25 @@ namespace Game.Tests.PlayMode
             Assert.That(scoutRow.Q<Label>("expedition-species-summary"), Is.Null);
         }
 
-        private ExpeditionSquadManager CreateSquad(int count, int budget, ExpeditionSquad.Species[] catalog = null)
+        private ExpeditionSquadManager CreateSquad(int count, int budget, ExpeditionSquad.Species[] catalog = null, bool dawn = false)
         {
-            _rules = ScriptableObject.CreateInstance<ExpeditionSquadRules>();
-            SetField(_rules, "maxCount", count);
-            SetField(_rules, "maxCost", budget);
-            SetField(_rules, "species", catalog ?? new[]
+            if (dawn)
             {
-                new ExpeditionSquad.Species("scout", 1),
-                new ExpeditionSquad.Species("guard", 2),
-                new ExpeditionSquad.Species("locked", 1),
-            });
+                _rules = Object.Instantiate(AssetDatabase.LoadAssetAtPath<ExpeditionSquadRules>(
+                    "Assets/MyAsset/Data/LongExpedition/DawnSquadRules.asset"));
+            }
+            else
+            {
+                _rules = ScriptableObject.CreateInstance<ExpeditionSquadRules>();
+                SetField(_rules, "maxCount", count);
+                SetField(_rules, "maxCost", budget);
+                SetField(_rules, "species", catalog ?? new[]
+                {
+                    new ExpeditionSquad.Species("scout", 1),
+                    new ExpeditionSquad.Species("guard", 2),
+                    new ExpeditionSquad.Species("locked", 1),
+                });
+            }
 
             GameObject world = new GameObject("ExpeditionSquadPanelWorld");
             world.SetActive(false);

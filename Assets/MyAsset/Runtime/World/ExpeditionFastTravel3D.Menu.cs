@@ -115,7 +115,10 @@ namespace Game.Runtime
             growth.AdvanceAtAltar();
             string learned = previous < SisterProgressionTable.k_PrayerLevel && growth.CanPray
                 ? "　「何もしない」が「祈る」に変化" : "";
-            RenderMenu($"加護 Lv.{previous} → Lv.{growth.Level}{learned}");
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>()?.Squad;
+            string capacity = squad?.UsesSisterSummoning == true
+                ? $"　召喚コスト上限 {squad.CostAtLevel(previous)} → {squad.MaxCost}" : "";
+            RenderMenu($"加護 Lv.{previous} → Lv.{growth.Level}{capacity}{learned}");
         }
 
         private void RenderMenu(string message)
@@ -126,6 +129,12 @@ namespace Game.Runtime
             bool canAdvance = growth.PendingLevel > growth.Level;
             string progress = growth.NextRequiredDefeats == 0 ? "最大" :
                 canAdvance ? $"→ Lv.{growth.PendingLevel}" : $"強敵 {growth.DefeatCount}/{growth.NextRequiredDefeats}";
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>()?.Squad;
+            if (squad?.UsesSisterSummoning == true)
+            {
+                string capacity = canAdvance ? $"{squad.MaxCost} → {squad.CostAtLevel(growth.PendingLevel)}" : $"{squad.MaxCost}";
+                _contents.Add(new Label($"シスターの召喚コスト上限　{capacity}") { name = "altar-summon-cost", pickingMode = PickingMode.Ignore });
+            }
             var pray = new Button(ReceiveForgiveness)
             {
                 name = "altar-forgiveness", text = $"許しを得る　加護 Lv.{growth.Level}　{progress}",

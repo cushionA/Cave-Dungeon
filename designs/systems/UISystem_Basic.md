@@ -97,3 +97,25 @@ Section: 1 — MVP
 - ボス名・フェーズ・HP とバーは周回欄の下に配置する。暁鐘の後に次周ボタンや保存案内が出た場合も、周回欄の下端に合わせて位置を調整する。ミニマップが表示されている間はその幅と余白を空ける。詳細は[地図設計](MapSystem.md)を参照。
 - シスターへの会話操作と近くの進行条件が重なる場合、上段に進行条件、下段に現在の操作対象と割り当てを表示する。操作対象の判定と長押し開始時の対象は変えない。
 - 転移先と閉じるボタンには共通のメニュー配色を使う。選択行は左の太い枠と太字で示し、移動中は選択できない転移先を暗くする。
+
+## 3D遠征の部隊戦況・動的HUDと非レーダー通知（#684）
+
+通常探索（召喚 1〜4体）は「個体管理」、総力戦（召喚 5体以上）は「戦線管理」として、操作体系（騎士の 3D アクション＋4 つの簡易号令）を変えずに情報の粒度だけを自動で切り替える。全体仕様・5 段階判定表・レイアウト遷移図・禁止アンチパターンは専用設計書 [部隊戦況視認性・動的HUD](BattlefieldVisibility.md) を参照。[戦況評価モデル](../../Assets/MyAsset/Core/AI/Summon/BattlefieldSituationModel.cs)・[戦況HUD接続](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.Battlefield.cs)・[3D演出と音響](../../Assets/MyAsset/Runtime/UI/BattlefieldPresentation3D.cs)
+
+- **ミニマップ非レーダーの原則**: ミニマップ（[地図表示](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs)）は地形・現在地・探索ピンのみに限定し、敵味方の常時レーダー表示は行わない。
+- **動的 HUD レイアウトと戦闘中固定**:
+  - 通常探索（1〜4体）: 左上 HUD（[ExpeditionHud.uxml](../../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml)）の `hud-squad-panel` に個体別のミニ HP バー（最大 4 行）を表示する。画面端の危機シグナルは原則オフとし、3D 空間音と副官報告で伝える。
+  - 総力戦（5体以上）: 召喚中の「切り札（`SummonRole.Apex`）」を独立枠（`hud-apex-slot`）へ昇格し、部隊枠はプレイヤーの号令・任務グループ（防衛組／攻撃組／追従組／支援・探索組）による最大 4 枚の戦線カードへ集約する。カード内の常時表示は「任務名・生存数（例 `3/5`）・戦線状態色」の 3 点に絞る。
+  - **レイアウト固定**: 総力戦 HUD へ切り替わった後は、戦闘中に生存数が 4 体以下になっても戦闘終了まで総力戦レイアウトを維持し、視線迷子を防ぐ。
+  - **オンデマンド詳細表示**: 号令ボタン長押し中（[入力判定](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs)）のみ `hud-squad-details` を展開し、各個体のロール内訳と HP を表示する。
+- **戦線状態 5 段階と非レーダー 4 層通知**:
+  - 単純な HP 割合だけでなく「直近数秒の損耗速度」「防衛地点への敵突破」「シスターの近接援護有無」を総合して `安定 / 劣勢 / 危機 / 崩壊 / 回復` の 5 段階を判定する。
+  - 3D 空間シンボル: 「ここを守れ」発令地点に青い防衛旗を立て、劣勢・危機で傾き、崩壊で倒れる。
+  - 3D 空間オーディオ: 劣勢・危機・崩壊は対象戦線の 3D 座標から、号令受理・回復は 2D で [音出力チャンネル](../../Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs)（`Expedition.mixer` の `SoundEffects`）経由で再生する。
+  - 号令受理表示: `GameEvents.OnFieldOrderReceipt` の騎士発令分（`FieldOrderIssuer.Player`）のみを集計し、号令欄直下（`hud-order-receipt`）へ「ここを守れを受理 2体」等を短時間表示する。
+- **敵攻撃予告との完全分離（色・形・動き）**:
+  - 敵の攻撃予告（[ProjectileLockWarningHud3D](../../Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs)）は **赤・鋭角アーク・中心へ収束**。
+  - 味方部隊の危機通知（`hud-crisis-edges`）は総力戦の危機・崩壊時のみ **同時最大 2 件** 表示し、**琥珀色・丸型の旗／盾アイコン・一定リズム脈動**（崩壊時は一瞬の強いフラッシュ）として誤認を防ぐ。
+- **シスター副官報告の制御**:
+  - 優先度は `シスター自身の危機 ＞ 戦線の崩壊 ＞ 戦線の危機 ＞ ギミック・目標進捗`。同一部隊・同一状態の報告にはクールタイム（既定 10 秒、8〜12 秒帯）を設け、報告時は画面上部（`hud-adjutant-report`）に 1 行の短文テロップを併記する。シスター撤退中は話者名なしのシステム戦況通知へフォールバックし、将来の他話者差し替えにも対応する。
+- **検証**: [戦況評価 EditMode テスト](../../Assets/Tests/EditMode/BattlefieldSituationModelTests.cs)・[戦況HUD PlayMode テスト](../../Assets/Tests/PlayMode/ExpeditionBattlefieldHud3DPlayTests.cs)。定量目標は危機部隊特定 1 秒未満・方向正答率 90% 以上・敵攻撃予告との混同率 5% 未満・同時危機通知最大 2 件。
