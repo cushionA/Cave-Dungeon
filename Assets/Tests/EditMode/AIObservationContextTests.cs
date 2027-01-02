@@ -216,6 +216,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AIObservation_DamageScoresAndTargetCounts_BecomeAvailableIndependentlyPerSnapshot()
+        {
+            var observation = new AIObservationContext();
+            var owner = Actor(1, 1, CharacterBelong.Ally, Vector2.zero);
+            var enemy = Actor(2, 2, CharacterBelong.Enemy, Vector2.right);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(owner);
+            observation.AddActor(enemy);
+            observation.SetDamageScoresAvailable();
+            Assert.IsTrue(observation.TryGetDamageScore(1, 2, out float score));
+            Assert.AreEqual(0f, score);
+            Assert.IsFalse(observation.TryGetTargetingCount(2, out _));
+            observation.SetTargetRelationsAvailable();
+
+            observation.BeginSnapshot(2, 1f);
+            observation.AddActor(owner);
+            observation.AddActor(enemy);
+            Assert.IsFalse(observation.TryGetTargetingCount(2, out _));
+            observation.SetTargetRelationsAvailable();
+            Assert.IsTrue(observation.TryGetTargetingCount(2, out int count));
+            Assert.AreEqual(0, count);
+            Assert.IsFalse(observation.TryGetDamageScore(1, 2, out _));
+        }
+
+        [Test]
         public void AIObservation_DamageScores_AreOwnedByObserverAndFrozenForTheTick()
         {
             AIObservationContext observation = new AIObservationContext();

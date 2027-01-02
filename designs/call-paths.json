@@ -4666,35 +4666,50 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIObservationContext.BeginSnapshot",
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetDamageScoresAvailable / RecordDamageScore",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs",
-          "symbol": "AITargetRelations",
+          "symbol": "AITargetRelations.CopyTo",
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.BeginTargetRelations / RecordTarget",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetDamageScore / TryGetTargetingCount",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs",
-          "symbol": "ConditionEvaluator",
+          "symbol": "ConditionEvaluator.Evaluate / EvaluateAll",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/TargetSelector.cs",
-          "symbol": "TargetSelector",
+          "symbol": "TargetSelector.SelectTarget",
           "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/AIObservationContextTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件成功。\n43314e12、Linux、Unity 6000.7.0f1。AIObservation_DamageScoresAndTargetCounts_BecomeAvailableIndependentlyPerSnapshot で、ダメージスコアと狙われ数の未取得・0件の区別と次の観測での初期化を確認。AIObservationContextTests 43件成功（EditMode.G42gBaW5）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8e1acc4ebbde748f062d4d1a3ce798742c5297fd60498650e3535864eba68f11",
         "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs": "4ce51288ec1aed9c56768ce5504bce875875e9eba5a0dddaa73c745cdac46a4a",
         "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
         "Assets/MyAsset/Core/AI/Core/TargetSelector.cs": "a12d54dfc8f3a1c255d487fd62d5375b9161eb75c47b155cf3cafd7e0b03a132",
-        "Assets/Tests/EditMode/AIObservationContextTests.cs": "397284181bde6f0845060b945b7b9d4878a017ef9eeefe18414aa3f732e100e1"
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "e987e5af313018b9514c01fa91cf231327fa5a184ebb198e5e3c7a46d400c53b"
       }
     }
   },
@@ -6592,7 +6607,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.OnEnable / Register / OnDisable",
+          "symbol": "CharacterActor3D.OnEnable / Start / Register / OnDisable",
           "kind": "entry"
         },
         {
@@ -6642,9 +6657,11 @@
         }
       ],
       "tests": [
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
+        "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 の PlayMode で ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues を確認。登録後に CharacterInfo を編集しても回復量は毎秒8、遅延は0.125秒のまま。再登録すると毎秒16、遅延0.25秒に切り替わり、被弾後は0.25秒で30を維持し次の0.125秒で32に回復する。",
+      "notes": "Unity 6000.7.0f1 の PlayMode で ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues を確認。登録後に CharacterInfo を編集しても回復量は毎秒8、遅延は0.125秒のまま。再登録すると毎秒16、遅延0.25秒に切り替わり、被弾後は0.25秒で30を維持し次の0.125秒で32に回復する。 ArmorRecovery3D_AuthoredValuesAreCapturedOncePerRegistration では OnEnable 直後に設定を変更し、Start でも登録時の値を保持することと、GameObject の再有効化で登録世代と設定が変わることを確認。\n43314e12、Linux、Unity 6000.7.0f1。OnEnable と Start の間の設定変更と、再登録後の被弾から回復までを確認。Integration_CharacterRegistrationTests 5件、ArmorRecoveryAuthorityTests 3件、DamageReceiver3DPlayTests 24件成功（EditMode.G42gBaW5、PlayMode.jL1Dlamu）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "10c5fe803b562330299fe11efc0dd9d2d8a66174f6ccf2eb77db2b157df12f01",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "13006e1c527c1df133c680bc7d2d30aab6cccdfd8e909a747653024f987ebc95",
@@ -6652,7 +6669,9 @@
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "306ab0f1b996dac46584efb6c2d10b5b14157bb7237630a70f314887ddc37ceb",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "836248036827547ba5e2b878872809cd8cad8ab45007ae3cc863722ef03f64f9",
         "Assets/MyAsset/Runtime/GameManager.cs": "ed2acd79f77e3fb0ee2ada98c11e84e6a9303dd4825a7841a558ffeb00e1b10a",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "c83fd8d67460c3e255056367b0334bbb9981e0f028b596b697d3e9055b822097"
+        "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs": "d986d8aa3befd3157dbde8edf93d53f1782e8f2d9aae91d3c4f4454e7bf6089f",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "d2d2b607c2655804fe93a0ab73a520d11132bfacd2340cd83d8bf975a2abda2b",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "89471331e479fdf787e2fcc5fa3d22bae9ccf07473c389c377c35fa0c8be02ee"
       }
     }
   },
@@ -7282,19 +7301,64 @@
       "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
-          "symbol": "CompanionTactics3D.RecordIncomingHit / Capture",
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireDamageDealt / OnDamageDealtEvent",
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.OnDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "Threat.Record",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
-          "symbol": "DamageScoreTracker.AddDamage / GetScore",
+          "symbol": "DamageScoreTracker.AddDamage",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.CopyThreat",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetDamageScoresAvailable / RecordDamageScore",
+          "symbol": "AIObservationContext.SetDamageScoresAvailable",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "Threat.Copy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
+          "symbol": "DamageScoreTracker.GetScore",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.RecordDamageScore",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIManagedWorld.TryGetDamageScore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetCandidateDamageScore / TryGetDamageScore",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
@@ -7303,15 +7367,21 @@
         }
       ],
       "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AICore_DamageScoreTrackerTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、被弾履歴による反撃、個体交代と読込時の履歴破棄を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、被弾履歴による反撃、個体交代と読込時の履歴破棄を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\n43314e12、Linux、Unity 6000.7.0f1。被弾の記録から戦術の条件判定まで、観測者ごとのスコア、減衰、反撃、再登録とロード時の履歴破棄を確認。AIObservationContextTests 43件、AICore_DamageScoreTrackerTests 4件、CompanionController3DPlayTests 62件成功（EditMode.G42gBaW5、PlayMode.jL1Dlamu）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8e1acc4ebbde748f062d4d1a3ce798742c5297fd60498650e3535864eba68f11",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs": "047d6ae3c7f896c2f277f1e5a5d23d44386a26402d2b9612d9ddcf2f78f3f83e",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f485cd64c9df47fc2faad7056a8fde65d6d26c19e20499eb7a4c482a6500431b",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "9cb11a5c93345ea59466e98ced8c8406e44dc079ea3c2e677c7f2caeee8656bc"
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "40a1dbc18794170c3f23468d392754c8375d3fdd4cd2013b79302f330bb3e46d",
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5326725dc0a99c09de9da659c3f59fd7f2e372a01d16a8912ed5d39c153de93d",
+        "Assets/Tests/EditMode/AICore_DamageScoreTrackerTests.cs": "d01a4e6d8146357e17b006dc7e042ac141e9a14807fa2bb302125accdd9099aa",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "e987e5af313018b9514c01fa91cf231327fa5a184ebb198e5e3c7a46d400c53b",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
       }
     }
   },
@@ -7350,6 +7420,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.BeginTargetRelations / SetTargetRelationsAvailable / RecordTarget",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
           "symbol": "ActionExecutionSystem.CopyActiveAttackTargets",
           "kind": "read"
@@ -7365,6 +7440,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetCandidateTargetingCount",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
           "symbol": "AIQueryKernel.MatchesFilter / TargetsProtectedPlayer / TrySortValue",
           "kind": "output"
@@ -7373,17 +7453,17 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。 TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies は、最初の標的選択後も再評価で GC 割り当てがないことを検査する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、主標的、狙われ数、護衛対象、スタン残り時間と再評価時の GC 割り当てを確認する試験（PlayMode 7件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR の専念後の標的試験6件で、標的判定が行動判定より早い場合と遅い場合の両方で、専念後のスタンの自然終了・明示解除・継続と攻撃の有無を確認した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。",
+      "notes": "#596、#597。Unity 6000.7.0f1 同梱 Roslyn でコンパイル。PlayMode の TacticsObservation_ は、狙われ数0の敵への攻撃、昇順と降順、視界外の攻撃、護衛対象の照合、標的変更と解除、スタンのしきい値、同じ個体番号の再登録を検査する。 TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies は、最初の標的選択後も再評価で GC 割り当てがないことを検査する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、主標的、狙われ数、護衛対象、スタン残り時間と再評価時の GC 割り当てを確認する試験（PlayMode 7件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\nUnity 6000.7.0f1（Linux、78bcf56a83ff）の PlayMode.jZl4bChR の専念後の標的試験6件で、標的判定が行動判定より早い場合と遅い場合の両方で、専念後のスタンの自然終了・明示解除・継続と攻撃の有無を確認した。\n#632・#633・#634・#635 の統合時に、他の変更と重なったファイルを再照合し、Unity 6000.7.0f1 で関連試験を再実行。\n43314e12、Linux、Unity 6000.7.0f1。TacticsObservation_ の4件で、狙われ数0、実行中の主標的、狙いの変更、スタンの残り時間を確認。CompanionController3DPlayTests 62件成功（PlayMode.jL1Dlamu）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "f3e00bdfa72c9f193864d1f17d8a5e1655de61adad5cca4a08d53e7abf2f468a",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8e1acc4ebbde748f062d4d1a3ce798742c5297fd60498650e3535864eba68f11",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs": "4ce51288ec1aed9c56768ce5504bce875875e9eba5a0dddaa73c745cdac46a4a",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "548db324d03cfd18d91902b078c3164b47f6fc178537587651db5405eb8e5351",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "31a6cc9660d645d9dafd89ea0f09f93e634d440be5fd108a4e8ecfaf5844ccf0",
-        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "cbb0c352ba8834c79b4e320f37fee60ca8dfc5305dcd08f34f517a18e3bc0b74",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "9e564d8e51f8f7d468df52b601a787011dce9628fe64a406fbf2d01506aeeb6d",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "6103b62c8354c7964b399db043e050a7defae98d5883fd03ae47c508e06a7105",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "93b467a89c3a32d8b4199789dc32cfcb9dacdf48d0b97598860176266dc0b053"
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "db666f46779392bd382978836825cfbffece587c315cb057e70f03c77f7f6dc1",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "06e1f5367c018e4c946f78d1291c1e65aaaaf73d933394ba04bebf9f979380e2",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "829a116a9f501898c2c5aaf30f42f68f4576cab227b36794631488e872cac7c3",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a7875b3de120680d634409ff491c66a07b4e5fa3d1e28b96940359099dcea5ab",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5326725dc0a99c09de9da659c3f59fd7f2e372a01d16a8912ed5d39c153de93d",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
       }
     }
   },
@@ -7403,12 +7483,17 @@
         },
         {
           "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
-          "symbol": "GameEvents.OnDamageDealtEvent",
+          "symbol": "GameEvents.FireDamageDealt / OnDamageDealtEvent",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
-          "symbol": "CompanionTactics3D.RecordIncomingHit",
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.OnDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "Threat.Record",
           "kind": "write"
         },
         {
@@ -7417,13 +7502,28 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.CopyThreat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "Threat.Copy",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
           "symbol": "AIObservationContext.RecordLastAttacker",
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetLastAttacker / ConfirmSight",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.SelectTarget",
+          "symbol": "AIQueryKernel.TrySortValue / SelectTarget",
           "kind": "output"
         }
       ],
@@ -7431,15 +7531,16 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/EditMode/AIObservationContextTests.cs"
       ],
-      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetLastAttacker、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: #271（2D AI撤去）後のコミット 7c9c4e55 で全EditModeと全PlayModeが成功したため、撤去前の検証段階に戻し、ハッシュを同コミットの内容で更新した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件、PlayMode.IbQaouVV 39件成功。",
+      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetLastAttacker、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: #271（2D AI撤去）後のコミット 7c9c4e55 で全EditModeと全PlayModeが成功したため、撤去前の検証段階に戻し、ハッシュを同コミットの内容で更新した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 30件、PlayMode.IbQaouVV 39件成功。\n43314e12、Linux、Unity 6000.7.0f1。最高スコアと直近の攻撃者が異なる場合の選択、遮蔽、スロット復元を確認。CompanionController3DPlayTests 62件、AIObservationContextTests 43件成功（EditMode.G42gBaW5、PlayMode.jL1Dlamu）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "3b7974270318c68a807d7ad82dd37558bd1e9d105b2d0194ee0a9ddf0eb6cbd7",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
-        "Assets/Tests/EditMode/AIObservationContextTests.cs": "397284181bde6f0845060b945b7b9d4878a017ef9eeefe18414aa3f732e100e1",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6"
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8e1acc4ebbde748f062d4d1a3ce798742c5297fd60498650e3535864eba68f11",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "40a1dbc18794170c3f23468d392754c8375d3fdd4cd2013b79302f330bb3e46d",
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5326725dc0a99c09de9da659c3f59fd7f2e372a01d16a8912ed5d39c153de93d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "836248036827547ba5e2b878872809cd8cad8ab45007ae3cc863722ef03f64f9",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "e987e5af313018b9514c01fa91cf231327fa5a184ebb198e5e3c7a46d400c53b",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
       }
     }
   },

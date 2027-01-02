@@ -252,7 +252,7 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 
 ## 3Dのアーマー回復
 
-`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。登録後に `CharacterInfo` を編集しても現在の個体には反映せず、同じ3Dキャラクターを無効化して再登録すると新しい値を取り込む。
+[CharacterInfo.CreateRegistration](../../Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs) が `armorRecoveryRate` と `armorRecoveryDelay` を登録データに入れ、[GameManagerCore](../../Assets/MyAsset/Core/GameManager/GameManagerCore.cs) が登録通知より前に `CharacterDefenseState` に書き込む。[CharacterActor3D](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) は `OnEnable` で登録できた個体の値を `Start` で読み直さない。無効化後に再び登録すると、その時点の設定を取り込む。[登録と再登録の試験](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs)
 
 ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛び・状態異常の `Stun` が重なった場合は、生存したまま最後の一つが終わった時点で `maxArmor` まで回復する。同じ固定更新内で最後の硬直が終わった直後に次の攻撃が当たる場合は、被弾による削りの前に全快させる。更新末に同じ終了を二度処理しない。状態異常は実際の行動状態を上書きしない。凍結単独では全快しない。
 
