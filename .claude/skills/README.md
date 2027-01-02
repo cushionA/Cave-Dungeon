@@ -47,7 +47,7 @@ Git のシンボリックリンクが有効な環境でチェックアウトす�
 | 戦闘演出 | [create-vfx](create-vfx/SKILL.md) で技に予告と命中演出を接続。遭遇の経過による台詞と登場は [create-event の戦闘中演出](create-event/references/encounter-cues.md) |
 | 技・装備・AI | [edit-master-data](edit-master-data/SKILL.md) で参照元、同名データ、設定値の変更予定を確認 |
 | 実装 | [create-feature](create-feature/SKILL.md) で承認済みの仕様をテストから実装。[consume-future-tasks](consume-future-tasks/SKILL.md) は複数 Issue の依存整理と進捗確認 |
-| 素材 | [generate-assets](generate-assets/SKILL.md) で画像と音声の候補を用意。[bind-assets](bind-assets/SKILL.md) で3Dの検品、試験交換と登録を確認 |
+| 素材 | [generate-assets](generate-assets/SKILL.md) で画像と音声の候補を用意。[import-assets](import-assets/SKILL.md) で取り込み、設定、Addressables を確認。[bind-assets](bind-assets/SKILL.md) で3Dの検品、試験交換と登録を確認 |
 | 進行 | [create-event](create-event/SKILL.md) でイベントを制作し、[manage-flags](manage-flags/SKILL.md) で条件を照合 |
 | 正しさ | [validate-scene](validate-scene/SKILL.md) で保存内容を照合。[run-tests](run-tests/SKILL.md) で素材の回帰選定と性能測定、[playtest](playtest/SKILL.md) で操作再現とセーブの復元確認 |
 | 攻略の違い | [evaluate-gameplay](evaluate-gameplay/SKILL.md) で同条件の比較と[混戦の視認性・音](evaluate-gameplay/references/presentation.md)を記録 |

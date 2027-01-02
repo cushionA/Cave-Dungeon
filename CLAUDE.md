@@ -8,6 +8,7 @@
 
 ## 作業別の入口
 
+- 素材の新規導入、再インポート、Import Settings 変更と Addressables 登録は [import-assets](.claude/skills/import-assets/SKILL.md) を参照する。
 - 企画案は [game-design](.claude/skills/game-design/SKILL.md)、企画の反証は [stress-testing-game-concepts](.claude/skills/stress-testing-game-concepts/SKILL.md)、攻略の比較は [evaluate-gameplay](.claude/skills/evaluate-gameplay/SKILL.md)、素材の検品と試験交換は [bind-assets](.claude/skills/bind-assets/SKILL.md) を使う。
 - マップと集団戦の設計は [level-design](.claude/skills/level-design/SKILL.md)、地形候補の生成は [procedural-gen](.claude/skills/procedural-gen/SKILL.md)、技・装備・個体AIの設定調査と数値変更は [edit-master-data](.claude/skills/edit-master-data/SKILL.md) を使う。
 - 仕様・実装は [設計手順](.claude/rules/sdd-workflow.md) と [役割境界](.claude/rules/agent-separation.md) に従う。失敗テスト、最小実装、回帰確認を順に行う。

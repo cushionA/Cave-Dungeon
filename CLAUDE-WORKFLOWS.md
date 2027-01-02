@@ -72,6 +72,7 @@
 - `ENABLE_AI_LOGGING` Scripting Define Symbol で切替
 
 ## アセット・コンテンツ生成
+- 新規素材・再インポート・Import Settings 変更・Addressables 登録は [import-assets](.claude/skills/import-assets/SKILL.md) の予定と再検査を通し、配置の交換へ進む。
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
 - **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
 - **アセット仕様**: [3D素材の基準](.claude/rules/asset-workflow.md#3d素材の基準) から用途別の設定と共有一覧を照合する。[制作資料の読み分け](docs/wiki/開発ワークフロー.md#制作資料の読み分け) に従い設計案・旧試作を区別する

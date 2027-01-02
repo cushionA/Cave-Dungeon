@@ -17,6 +17,7 @@ main に遅れていて手元に変更や固有コミットがある場合は、
 | 企画 | [案を比較する](.claude/skills/game-design/SKILL.md) ・ [既存案の抜け道を探す](.claude/skills/stress-testing-game-concepts/SKILL.md) |
 | マップ | [区画と遭遇を設計する](.claude/skills/level-design/SKILL.md) ・ [地形の候補を生成する](.claude/skills/procedural-gen/SKILL.md) |
 | 実装 | [機能を追加・修正する](.claude/skills/create-feature/SKILL.md) ・ [技・装備・AI の設定を調べて変える](.claude/skills/edit-master-data/SKILL.md) |
+| 素材導入 | 新規導入・再インポート・Import Settings 変更・Addressables 登録時は [import-assets](.claude/skills/import-assets/SKILL.md) を参照。既存素材は差分の承認後に対象を限定し、GUID と個別調整を保護する |
 | シーン・素材 | [シーンを検査する](.claude/skills/validate-scene/SKILL.md) ・ [3D素材を検品・交換する](.claude/skills/bind-assets/SKILL.md) |
 | 試遊 | [操作を再現する](.claude/skills/playtest/SKILL.md) ・ [攻略の違いを比べる](.claude/skills/evaluate-gameplay/SKILL.md) |
 | 戦闘 | [操作感と武器・魔法・敵・味方の釣り合いを評価する](.claude/skills/action-feel/SKILL.md) |

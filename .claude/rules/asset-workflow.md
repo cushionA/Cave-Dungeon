@@ -4,6 +4,8 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 
 # アセットワークフロー規約
 
+素材の新規導入・再インポート・設定変更・Addressables 登録は [import-assets](../skills/import-assets/SKILL.md) から始める。[用途と設定の根拠](../../designs/systems/AssetImport.md) に沿って既存の例外と差分を確認する。
+
 ## 3D素材の基準
 
 現行の遠征では [素材一覧](../../designs/asset-manifest.json) の `target` から実際の使用箇所を開く。旧2D試作の [asset-spec.json](../../designs/asset-spec.json) にある PPU、タイル、平行投影の値を3Dの縮尺に換算しない。
@@ -53,7 +55,7 @@ Assets/
 先に [影響範囲と共有欄](../../docs/wiki/アセット管理.md) を調べる。Unity で追加の欄を交換する場合は元の行を未完了で残し、以下の手動完了は行わない。
 
 1. アセットを上記ディレクトリ規則に従って配置
-2. Addressableに登録（適切なグループ・ラベル・アドレスを設定）
+2. 直接取得する素材だけを Addressables に登録する。依存素材は親との保持期間を照合する。
 3. `/bind-assets` を実行（差し替え待ちは `designs/asset-manifest.json` を取り込んで確認する）
 4. 一覧の差し替え先（`target`）を差し替え、シーンまたはPrefabに保存した参照を確認
 5. `[PLACEHOLDER]` プレフィックスと、ファイル名の `PLACEHOLDER_` を除去
@@ -66,7 +68,7 @@ Assets/
 # Addressable アセット管理規約
 
 ## 基本方針
-- すべてのゲームアセットはAddressableで管理する
+- 取得単位に合わせて Addressables で管理する。Prefab やシーンの依存素材を機械的に個別登録しない。
 - ランタイムのアセット参照は `AssetReference` / `AssetReferenceT<T>` を使用する
 - Editor専用の処理（ビルドツール等）のみ `AssetDatabase` の使用を許可する
 - 直接参照（Inspector drag & drop）はシーン内の常駐オブジェクト間のみ許可
