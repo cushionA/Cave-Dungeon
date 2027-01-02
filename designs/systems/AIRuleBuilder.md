@@ -38,7 +38,7 @@ Section: 2 — AI・仲間・連携
 
 ### 行動の解放システム
 
-[シスターの加護](SisterProgression.md)がLv2になると、既存の「何もしない」が「祈る」に変わる。魔法は購入・収集・一部報酬で入手する。
+[シスターの加護](SisterProgression.md)がLv.2になると、既存の「何もしない」が「祈る」に変わる。遠征で選べる攻撃と魔法はシスター自身の `AvailableAttacks` から読む。行動の[解放台帳](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs)が設定されていれば、種類と `paramId` で解放済みかを判定する。
 
 今後の「被弾時 → 敵の背後へ → ワープ」では、好感度・物語で条件と行き先、加護で移動方法の「ワープ」を解放する。各解放時期は未定。
 

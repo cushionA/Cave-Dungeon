@@ -124,7 +124,9 @@ public class SceneRegistry : ScriptableObject
 
 [訓練場](../../Assets/Scenes/LongExpeditionTutorial.unity) は野営地を永続シーンとする `training` 区画。タイトルで空き枠を選ぶと、[出発処理](../../Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs) が通常の加算ロードを要求する。床の準備中は騎士の操作を止め、準備が整ってから騎士を配置する。訓練中は実際の入力割り当てを示し、通常攻撃で破壊できる的と、出発・省略用のレバーを置く。どちらのレバーでも野営地を活動中に戻し、騎士を元の位置に配置してから訓練場を解放する。訓練場を読み込めない場合は野営地で操作を再開する。訓練場を経由しても通常の72区画の訪問数、転移先、地図の範囲は変わらない。
 
-[共有グループ](../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) は `Galleries.minekit` と4種類の敵プレハブをまとめてパックする。5種類の敵メッシュは同じファイルのサブアセットで、増援の Warden には区画シーンからも参照がある。共有素材の取得と解放は Addressables の依存関係に任せる。各区画のシーンと床材は [Stage_LongExpedition](../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) で個別にパックする。[区画の再構築](../../Assets/MyAsset/Editor/LongExpeditionBuilder.cs) でもこの分け方を維持する。
+遠征モックと暁鐘遠征の共通素材は、シーンからの参照に応じて読み込む。工兵と騎士のモデル（`Engineer`、`EngineerPackFit`、`GhostKnight`）と共通の会話UIは [Shared_ExpeditionWorld](../../Assets/AddressableAssetsData/AssetGroups/Shared_ExpeditionWorld.asset) にまとめる。`Galleries.shader` は `Shared_Rendering` に置く。[共有化の実測](AssetImport.md#両遠征の依存を共有した結果)・[登録と梱包の試験](../../Assets/Tests/EditMode/Integration_LongExpeditionTests.cs)
+
+[Shared_Expedition](../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) は `Galleries.minekit` と4種類の敵プレハブをまとめてパックする。5種類の敵メッシュは同じファイルのサブアセットで、増援の Warden には区画シーンからも参照がある。共有素材の取得と解放は Addressables の依存関係に任せる。各区画のシーンと床材は [Stage_LongExpedition](../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) で個別にパックする。[区画の再構築](../../Assets/MyAsset/Editor/LongExpeditionBuilder.cs) でもこの分け方を維持する。
 
 [野営地](../../Assets/Scenes/LongExpedition3D.unity)の出撃地点は42か所。加護Lv.5で工兵40体を呼べるようにし、予備を2か所設けている。`ExpeditionSummonDeployment3D.encounters` に登録するのは[南門の封印戦](TotalWarPurification.md#暁鐘遠征の南門)の1件。訓練場や北の区画はこの登録に含めない。[出撃地点の重複と接続先の検査](../../Assets/Tests/EditMode/Integration_LongExpeditionTests.cs)・[4隊での守備と進軍](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs)
 

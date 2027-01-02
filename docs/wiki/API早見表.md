@@ -5,18 +5,16 @@
 ## GameManager
 
 ```csharp
-// データアクセス
-GameManager.Data.GetCharacterInfo(int hashCode);
-GameManager.Data.GetCombatStats(int hashCode);
-
-// イベント購読
-GameManager.Events.OnDamageDealt.Subscribe(result => { });
-GameManager.Events.OnCharacterDeath.Subscribe(hash => { });
-
-// イベント発火
-GameManager.Events.FireDamageDealt(DamageResult result);
-GameManager.Events.FireNewRecord(string challengeId, ChallengeRank rank);
+// 登録中のキャラクターを参照する
+ActorRef actor = character.Actor;
+if (GameManager.Actors.IsCurrent(actor))
+{
+    var flags = GameManager.Data.GetFlags(actor.Hash);
+    var stats = GameManager.Data.GetCombatStats(actor.Hash);
+}
 ```
+
+[イベントの購読と解除](イベントシステム.md)では、`OnDamageDealt` が渡すタプルと、`OnDamageDealtEvent` が渡す3引数を区別する。死亡者を世代まで識別する場合は `OnCharacterDeathResolved` を使う。
 
 ## ISaveable
 
