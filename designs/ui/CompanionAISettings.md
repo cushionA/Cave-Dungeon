@@ -5,15 +5,29 @@
 共通部品としてのモードプリセットと、それらを組み合わせた戦術プリセットの2層構造を提供する。
 ID管理により、モード上書き時に参照元の戦術へ自動同期する。
 
+## 遠征での編集と反映
+
+1. 「ステータス」→「戦術」で適用中のモードと判定順を読む。シスターが同行し、消滅していないときに「戦術を設定」で[編集画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Status.cs)を開く。Esc／Start から開いた場合は時間停止を保つ。
+2. モードを選び、行動の条件・優先順位、基本行動、狙う相手を編集する。モード詳細の「保存」で編集中の戦術へ戻る。現在の戦術の「保存して反映」でシスターに指示する。プリセットだけを保存した場合は「現在の戦術に適用」で切り替える。
+3. [スロットへの保存](../../Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs)には確定した戦術とプリセットが含まれる。編集中の案は含めない。戻るときに未保存の変更があれば破棄を確認する。
+
+### シスターが選べる行動
+
+[行動選択](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs)の「即時行動」は回避だけ。タブの説明も回避を案内する。旧戦術の爆発物への射撃・レバー操作はそのルールを飛ばし、次の行を判定する。消耗品を使うのは騎士で、[連携火球](../systems/CoopAction.md#3d遠征の連携スロット)の地点指定も騎士が行う。
+
+「継続行動」の待機は、[加護](../systems/SisterProgression.md#戦術)Lv.1の「何もしない」がLv.2で「祈る」に変わる。新規設定はどちらも `SustainedAction.Idle` で保存し、旧 `MpRecover` を別の候補として並べない。[候補・説明・旧戦術の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
+
 ## 種別 / 基本情報
 - 種別: メニュー（フルスクリーンモーダル）
 - 目的: シスターの戦術編集・プリセット管理・ショートカット割当
 - 入力方式: マウス+キーボード+ゲームパッド（両対応）
-- MenuStackManager経由で Push/Pop
+- [コントローラー](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs)の `OpenFor` で対象を指定する。閉じると編集画面を無効にし、呼び出し元へ戻る。
 
 ---
 
-## Layout
+## レイアウトの初期案
+
+以下の画面図とUXML階層は配置案。遠征の表示名と操作は[現在のUXML](../../Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml)と[戦術卓の操作](../systems/InputSystem.md#遠征の会話戦術卓増援編成)を参照する。
 
 ### トップレベル
 ```
@@ -71,7 +85,7 @@ ID管理により、モード上書き時に参照元の戦術へ自動同期す
 ```
 - 戦術プリセットごとに shortcutModeBindings[4] を保持。各値はその戦術の
   modes 配列のindex (0..3)、または -1（未割当）。モードを追加・削除・改名・入れ替えすると保存前でも候補と割当名を更新する。削除後も割当番号を保ち、範囲外になった番号だけを未割当に戻す。
-- 探索・戦闘中は[号令](../systems/InputSystem.md)（F／十字キー上）を0.35秒以上押し、移動キー／左スティックで上下左右のいずれかを入力したまま離す。割当済みの方向では支援を消費せず手動モードに切り替え、戦術の手動上書き時間内は自動遷移より優先する。未割当の方向ではモードを指定しない。方向なしの長押しは次の号令を選び、短押しは選択中の号令を出す。連携（V／十字キー右）は移動方向にかかわらず使用できる。メニュー操作では切り替えない。
+- 探索・戦闘中は[号令](../systems/InputSystem.md)（F／十字キー上）を0.35秒以上押し、移動キー／左スティックで上下左右のいずれかを入力したまま離す。割当済みの方向では支援を消費せず手動モードに切り替え、戦術の手動上書き時間内は自動遷移より優先する。未割当の方向ではモードを指定しない。長押し中に矢印キーや右スティックで隊・号令を選んだ場合はそちらが優先され、離しても戦術は切り替わらない。方向なしの長押しは次の号令を選び、短押しは選択中の号令を出す。連携（V／十字キー右）は移動方向にかかわらず使用できる。メニュー操作では切り替えない。
 - 探索・戦闘中は、ガード（L1／マウス右）を押しながらベルトの前／次（キーボードは1／2、パッドの初期設定は次が十字キー下、前は未割当）で、保存済みの戦術プリセットを切り替える（[#345](https://github.com/cushionA/Cave-Dungeon/issues/345)）。
   - 並びは戦術卓のプリセット一覧と同じ。末尾の次は先頭に戻る。現在の戦術がどのプリセットとも結びつかないとき（戦術卓で「現在の戦術」を直接編集した後など）は、次で先頭、前で末尾を選ぶ。
   - 選んだプリセットは戦術卓の「現在の戦術に適用」と同じ経路（`CompanionController3D.ConfirmAIConfig`）で確定戦術にする。号令中や行動の途中なら、モードを切り替えられる区切りまで反映を待つ（AI-04 と同じ）。確定戦術はセーブに残る。
@@ -279,7 +293,7 @@ Root (VisualElement: companion-ai-settings-root)
 ### イベント一覧
 | 要素 | イベント | ハンドラ |
 |------|----------|----------|
-| BackButton | clicked | `OnBackClicked` → 未保存確認 → MenuStackManager.Pop |
+| BackButton | clicked | `OnBackClicked` → 未保存確認 → `CloseScreen` |
 | TacticTabButton | clicked | `SwitchTab(Tactic)` |
 | ShortcutTabButton | clicked | `SwitchTab(Shortcut)` |
 | TacticListItem (Preset) | clicked | `ShowPresetActionDialog(configId)` |
@@ -296,7 +310,7 @@ Root (VisualElement: companion-ai-settings-root)
 ### データソース
 - `ModePresetRegistry` — モードプリセット一覧（GetAll）
 - `TacticalPresetRegistry` — 戦術プリセット一覧（GetAll, GetReferencingConfigs）
-- `ActionTypeRegistry` — 利用可能なアクション一覧（モードエディタで使用、Phase4以降）
+- `CurrentAttackCatalog` — 「攻撃」「詠唱/発射」に表示する技を取得
 - `_currentTactic` — 現在の戦術（コントローラ内部保持、エディタバッファ）
 - `_editingConfigId` — 編集中のプリセットID（`null` = 現在の戦術）
 - `_isDirty` — 未保存フラグ
@@ -327,7 +341,9 @@ Root (VisualElement: companion-ai-settings-root)
 
 ---
 
-## Phase分け（このPRの実装範囲）
+## 履歴｜初期の実装計画
+
+以下は初期PR当時の段階分けと検討事項。現在は[モード内の条件編集と自動切り替え](../systems/AIRuleBuilder.md)にも対応している。
 
 **Phase 3a: 骨格とタブ切替** ← このPRで実装
 - UXML/USS/Controller の枠組み
@@ -362,7 +378,7 @@ Root (VisualElement: companion-ai-settings-root)
 
 ---
 
-## テスト観点（Edit Mode）
+### テスト観点（初期のEditMode計画）
 
 Controller のロジック部分をテスト可能な形で分離し、以下を検証:
 1. `CompanionAISettingsLogic_LoadPresets_PopulatesList` — registry から取得したプリセットを正しくバッファに反映
@@ -382,7 +398,7 @@ Controller のロジック部分をテスト可能な形で分離し、以下を
 
 ---
 
-## ファイル構成（このPRで生成）
+### 初期のファイル構成案
 
 ```
 Assets/MyAsset/UI/CompanionAISettings/
@@ -401,7 +417,7 @@ Assets/Tests/EditMode/
 
 ---
 
-## 未決事項（要確認）
+### 初期案での検討事項
 
 1. **既存戦術名の重複チェック**: 同名プリセット保存時に「上書きしますか？」を出す方針でOK？
 2. **現在の戦術の永続化**: 現在の戦術は実行中セーブに保存される前提だが、今回UIからは runtime的な保存タイミングまでは触らない（単にバッファリング）でOK？

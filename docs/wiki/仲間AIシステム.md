@@ -1,67 +1,28 @@
 # 仲間AIシステム
 
-## AIBrain 3層判定
+## 3D遠征でのシスターの戦術
 
-AIBrainは3層の判定を毎判定間隔で実行:
+「ステータス」→「戦術」で適用中の内容を読み、「戦術を設定」で[行動と条件を編集](../../designs/ui/CompanionAISettings.md#遠征での編集と反映)する。即時行動は回避だけ。旧戦術の爆発物への射撃とレバー操作は飛ばし、次のルールを調べる。[加護](../../designs/systems/SisterProgression.md)がLv.2に上がると待機が「祈る」に変わる。予備MPを毎秒6ずつ現在MPへ移す。
 
-```
-Layer 1: ターゲット切替判定
-    ↓
-Layer 2: 行動切替判定（AIRule[] 優先度順）
-    ↓
-Layer 3: デフォルト行動（棒立ち防止）
-```
+[召喚魔物の編成と号令](../../designs/systems/SummonSystem.md#暁鐘遠征の通常召喚)と、シスターの条件付き行動は別々に設定する。敵や召喚魔物を含む[3D戦闘の判断と実行](../../designs/systems/AIDataFlow3D.md)も参照。
 
-### 条件評価
+## モードと判定順
 
-- **AIConditionType**: 12種（HP%, MP%, 距離, 属性, etc.）
-- **CompareOp**: 6種（<, <=, ==, !=, >=, >）
-- AIRule.conditions は **AND結合**、AIRule[] は **優先度順（先勝ち = OR結合）**
+1. [戦術](../../designs/systems/AIRuleBuilder.md#全体構造)は最大4モード。手動指定は既定でゲーム内5秒間優先される。自動切替は、遷移元と条件が一致する最初のルールで判定する。
+2. [標的と行動の判定](../../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs)はモードごとの間隔で行う。標的には距離やHPのほか、時間とともに減るダメージスコアや、騎士のロックオンを使える。
+3. 行動ルールは上から順に判定する。1行の条件はすべて満たす必要がある。発動確率と行動の可否も確認し、どの行からも選べなければ有効な基本行動を試す。
 
-### ターゲット選択
-
-- **DamageScore**: 累積ダメージ × 倍率 + 時間減衰（ヘイトシステム廃止）
-- **TargetFilter**: CharacterFlagsのビット演算で高速フィルタリング
-
-## CompanionAIConfig
-
-仲間AIのカスタマイズ設定:
-
-```csharp
-public struct CompanionAIConfig
-{
-    public AIMode[] modes;                      // 最大4モード
-    public ModeTransitionRule[] transitionRules; // モード自動切替条件
-    public int[] shortcutModeBindings;           // ショートカット手動切替
-}
-```
-
-### AIMode
-
-```csharp
-public struct AIMode
-{
-    public string modeName;
-    public AIRule[] targetRules;  // ターゲット切替ルール
-    public AIRule[] actionRules;  // 行動切替ルール
-    public ActionSlot defaultAction;
-}
-```
+[条件と比較方法](../../Assets/MyAsset/Core/Common/Enums.cs)にはHP・MPの割合、MP・スタミナの実数、射線などがある。値の大小や一致、範囲、フラグを使い分ける。[モードと戦術の保存](../../designs/systems/AIRuleBuilder.md#プリセットシステム)ではモードを最大40件、戦術を最大20件まで登録できる。
 
 ## 連携アクション（CoopAction）
 
-### 仕組み
+### 3D遠征での操作
 
-1. プレイヤーが連携ボタンを押す
-2. 仲間の現在行動を中断（怯み中でなければ）
-3. CoopActionBaseの派生クラスを実行
-4. 連携終了後に元の行動を再開
+「装備」→「連携」で技を選ぶ。探索中は Z／十字左で切り替え、V／十字右で発動する。連携火球は離した地点に向け、シスターが詠唱後に撃つ。[連携の条件と効果](../../designs/systems/CoopAction.md#3d遠征の連携スロット)
 
 ### コンボ対応
 
-- 連打で最大N回連続発動
-- MP消費は初回のみ
-- 各コンボ段ごとにAITargetSelectでターゲット条件を個別設定
+防御支援・攻撃支援・反射盾・連携ワープでは最大3段まで主対象と予備対象を設定できる。詠唱終了から0.8秒以内の再入力で次の段へ進む。MP・再使用待ちの判定は初段だけ。
 
 ### クールタイム報酬
 
@@ -71,6 +32,8 @@ public struct AIMode
 | CT未消化 | 仲間MPを消費（タイマーは変えない） |
 
 ## AIテンプレート（Section 4）
+
+以下は[テンプレートの設計案](../../designs/systems/AdvancedAITemplates.md)。3D遠征でプレイヤーが保存する戦術プリセットと区別する。
 
 ### AITemplateData
 
@@ -99,15 +62,10 @@ public struct AITemplateData
 優先度: BossFight → MobClear → SupportFocus/Defensive → General/Aggressive
 ```
 
-## コンポーネント構成
+## 3D遠征の実装
 
-| コンポーネント | 責務 | MonoBehaviour? |
-|--------------|------|---------------|
-| AIBrain | 3層判定のEvaluate()を定期実行 | Yes |
-| ConditionEvaluator | 条件式の評価 | No |
-| TargetSelector | ターゲット選択ロジック | No |
-| ActionExecutor | 行動実行（Dict<ActionExecType, ActionBase>） | No |
-| CompanionController | AIBrain継承。モード手動/自動切替 | Yes |
-| DamageScoreTracker | ダメージスコア追跡 | No |
-| AITemplateManager | テンプレート管理（ISaveable） | No |
-| AITemplateSuggester | テンプレート推薦（static） | No |
+| 担当 | 参照先 |
+|---|---|
+| 追従・連携・消滅と復帰 | [CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs)・[CompanionMpManager](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs) |
+| 観測・モード変更・行動の実行 | [CompanionTactics3D](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[ModeController](../../Assets/MyAsset/Core/AI/Core/ModeController.cs) |
+| ルールの編集・保存 | [戦術設定画面](../../designs/ui/CompanionAISettings.md)・[ExpeditionCompanionAISettings](../../Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs) |

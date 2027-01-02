@@ -47,7 +47,7 @@
 | status-sister | 強敵の配置 ID の初回撃破。祭壇で確定 | SisterProgression の defeatedIds / level | 現在と確定可能な上限、魔法倍率、受け値。編成済みコストと CostAtLevel を区別 | 実装済み。加護の欠片を「大事なもの」と祭壇に共通表示 |
 | status-pray | SisterProgressionTable.k_PrayerLevel | 同じ確定済み level | CompanionTactics3D.CanPray、戦術の待機行動と表示名 | 実装済み |
 | status-mode / status-rule | 適用した戦術、現在のモードと上からの判定順 | ExpeditionCompanionAISettings、実行中のモードは本人 | 対象・条件・行動の説明を戦術卓と共有 | 実装済み。編集中の案は含めない |
-| status-spell / status-charge | 所持武器 4201〜4205 とコア 4211〜4214 の組合せ、旧魔法枠は 4221〜4224 | Inventory、PlayerCombatLoadout | WeaponActions と AttackInfo の MP・効果・操作。シスターの行動候補は本人の AvailableAttacks | 実装済み。旧魔法枠は使用不可 |
+| status-spell / status-charge | [所持武器](ItemIdentity3D.md#現在の定義と参照)と現在のコアの組合せ。遠征モックでは短剣4206も対象。旧魔法枠は4221〜4224 | Inventory、PlayerCombatLoadout | [魔法・MP技の抽出](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Tactics.cs)は使用中の武器に現在の持ち方、他の武器に片手持ちを適用。シスターの行動候補は本人の AvailableAttacks | 実装済み。旧魔法枠は使用不可 |
 | status-cooperation / status-link-4241〜4245 | 防御・攻撃・反射盾・火球は初期所持。4244 の連携ワープは商人 | Inventory、PlayerCombatLoadout | 使用中と未選択、対象・予備対象、消費と再使用待ち。騎士の連携入力 | 実装済み |
 | 好感度・物語の条件と行き先、戦術用ワープ | 条件未確定 | 未定 | 上記の連携ワープとは別。未到達の物語を含め画面には出さない | 設計のみ |
 

@@ -126,7 +126,9 @@ public class SceneRegistry : ScriptableObject
 
 [共有グループ](../../Assets/AddressableAssetsData/AssetGroups/Shared_Expedition.asset) は `Galleries.minekit` と4種類の敵プレハブをまとめてパックする。5種類の敵メッシュは同じファイルのサブアセットで、増援の Warden には区画シーンからも参照がある。共有素材の取得と解放は Addressables の依存関係に任せる。各区画のシーンと床材は [Stage_LongExpedition](../../Assets/AddressableAssetsData/AssetGroups/Stage_LongExpedition.asset) で個別にパックする。[区画の再構築](../../Assets/MyAsset/Editor/LongExpeditionBuilder.cs) でもこの分け方を維持する。
 
-野営地の出撃地点は2か所で、元の訓練場や遭遇への登録を行わない。暁鐘遠征ではシスターと通常編成の召喚個体が騎士から36 mを超えて離れたとき、または足場を失って騎士の足元より3 mを超えて落下したときに合流する。騎士の接地を待ち、[連携ワープの着地判定](../../Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs)で周囲の床、壁と他の個体との重なりを確認し、空きがなければ次の固定更新で再試行する。ほかのシーンでは `regroupDistance` の初期値0で補正を無効にしている。
+[野営地](../../Assets/Scenes/LongExpedition3D.unity)の出撃地点は42か所。加護Lv.5で工兵40体を呼べるようにし、予備を2か所設けている。`ExpeditionSummonDeployment3D.encounters` に登録するのは[南門の封印戦](TotalWarPurification.md#暁鐘遠征の南門)の1件。訓練場や北の区画はこの登録に含めない。[出撃地点の重複と接続先の検査](../../Assets/Tests/EditMode/Integration_LongExpeditionTests.cs)・[4隊での守備と進軍](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Purification.cs)
+
+暁鐘遠征ではシスターと通常編成の召喚個体が騎士から36 mを超えて離れたとき、または足場を失って騎士の足元より3 mを超えて落下したときに合流する。騎士の接地を待ち、[連携ワープの着地判定](../../Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs)で周囲の床、壁と他の個体との重なりを確認し、空きがなければ次の固定更新で再試行する。ほかのシーンでは `regroupDistance` の初期値0で補正を無効にしている。
 
 第4・12・20区画の番人は、地面攻撃の半径（1.15 m）に入ると、[実際の接地面で届くか](DamageSystem.md#3d床攻撃の予告)を確認する。騎士が広間（Court）から坑道（Galleries）へ少し戻った場合、番人も歩いて床の継ぎ目を越えてから攻撃する。[入口で静止する試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs)では、騎士が広間に留まる場合も確認する。第8・16・24区画の狙撃には射程7 mを使う。
 

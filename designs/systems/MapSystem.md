@@ -71,12 +71,16 @@ M／View（Select）短押しで北を上にした平面図を開く。鉱山、
 
 ## 3D遠征のミニマップ
 
-画面右上に、全体マップと同じ区画の平面図を北を上にして表示する。騎士を中心に一辺30mの範囲を一辺160pxで映し、騎士の印は向きを示す突起ごと回る。シスターとピンも同じ縮尺で表示する。未探索の区画は描かない。騎士の操作中（Player の入力）だけ表示し、全体マップ・メニュー・店・会話の間は隠す。[ミニマップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs)
+通常遠征ではミニマップを表示する。暁鐘遠征では初期オフで、「設定」→「画面・描画」→「暁鐘遠征のミニマップ」で切り替える。選択は[端末設定](../../Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs)に保存する。オフでも全体マップとピンは使える。[暁鐘遠征の表示試験](../../Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs)
 
-暁鐘遠征のミニマップは、[シーン生成](../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs) と同じ [経路データ](../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) を使う。20 m 格子の本路と枝道に外幅20 m の縁を描き、その上に幅18 m の道を重ねる。交差点を縁でふさがず、行き止まりや並行する道の間に壁を残す。入口、戦闘床、次の区画への渡り廊下も表示する。門の開閉状態は地図に含めない。
+表示中は画面右上に、全体マップと同じ区画の平面図を北を上にして描く。騎士を中心に一辺30mの範囲を一辺160pxで映し、騎士の印は向きを示す突起ごと回る。シスターとピンも同じ縮尺で表示する。未探索の区画は描かない。騎士の操作中（Player の入力）だけ表示し、全体マップ・メニュー・店・会話の間は隠す。[ミニマップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs)
+
+[区画カタログ](LevelStreaming.md#本番ステージのデータ駆動カタログと運用境界673)から地図を展開する場合、`minimapCorridors` があればその矩形を優先して描く。通路指定がない通常の区画では床の矩形を使う。
+
+既存の暁鐘遠征の `Reach` 区画では、[シーン生成](../../Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs) と同じ [経路データ](../../Assets/MyAsset/Core/Map/LongExpeditionRoute.cs) を使う。20 m 格子の本路と枝道に外幅20 m の縁を描き、その上に幅18 m の道を重ねる。交差点を縁でふさがず、行き止まりや並行する道の間に壁を残す。入口、戦闘床、次の区画への渡り廊下も表示する。門の開閉状態は地図に含めない。
 
 現在の区画と、訪問済みの隣の区画で表示範囲に入る出入口だけを描く。移動中は地図全体を平行移動し、退出済みシーンの参照や再読み込みは不要。経路を差し替える際は [各章24区画の経路検査](../../Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs) でシーン上の壁と各曲がり角の通行可否を照合する。
 
 ## ポーズ画面からの全体マップ
 
-時間を止めるのはポーズ画面だけで、M/Select で開く全体マップの間は時間が流れる（#337 で決定）。ポーズ画面の「全体マップ」からは、時間を止めたまま全体マップを開く。入力は UI の操作表のままで、閉じると騎士の操作には戻らずポーズ画面に戻り、「全体マップ」にフォーカスを戻す。ピンもこの画面で置ける。ポーズが別の理由で終わるときは、先に全体マップを閉じる。M/Select の全体マップはポーズ中には開かない。[入口](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)・[ポーズ画面](../../Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs)
+[遠征メニュー](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs)の「全体マップ」は、Esc／Start から開いた場合は時間を止めたまま、Tab／View 長押しから開いた場合は時間を進めたまま表示する。どちらもピンを編集でき、閉じると呼び出したメニューの「全体マップ」にフォーカスが戻る。メニューが終了すると地図も閉じる。探索中の [M／View 短押し](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs) は時間を止めず、閉じると騎士の操作に戻る。

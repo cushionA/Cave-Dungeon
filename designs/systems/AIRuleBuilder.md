@@ -1,7 +1,7 @@
 # System: AIRuleBuilder
 Section: 2 — AI・仲間・連携
 
-3D遠征では [シスターの戦術画面](../ui/CompanionAISettings.md) で条件と優先順位を編集する。画面の項目と保存した設定の反映は [設定の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) で確認する。下の概念図には初期の操作案を含む。
+3D遠征では [シスターの戦術画面](../ui/CompanionAISettings.md) で条件と優先順位を編集する。画面の項目と保存した設定の反映は [設定の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) で確認する。後半の画面案とシステムプリセットの報酬案は初期の構想。
 
 ## 責務
 プレイヤーがシスターの行動条件と優先順位をカスタマイズするシステム。召喚魔物は種ごとの行動と戦場の簡易指揮で運用する。
@@ -16,56 +16,25 @@ Section: 2 — AI・仲間・連携
 
 ## 全体構造
 
-```
-CompanionAIConfig（プレイヤーが編集する全体設定）
-    │
-    ├── modes[]: AIMode × 最大4つ
-    │   ├── mode[0] "攻撃特化"
-    │   │   ├── targetRules[]     ← カスタム可能
-    │   │   ├── actionRules[]     ← カスタム可能
-    │   │   ├── actions[]         ← 行動データ配列（汎用ActionSlot）
-    │   │   └── defaultAction     ← カスタム可能
-    │   ├── mode[1] "回復支援"
-    │   └── ...
-    │
-    ├── modeTransitionRules[]: モード自動切替条件
-    │   ├── [0] conditions: [味方HP<30%] → mode[1]
-    │   ├── [1] conditions: [敵数=0]     → mode[0]
-    │   └── defaultModeIndex: 0
-    │
-    ├── shortcutBindings[]: ショートカットキー割当
-    │   ├── key1 → mode[0]
-    │   ├── key2 → mode[1]
-    │   └── ...
-    │
-    └── overrideSettings:
-        ├── overrideTimeout: 15秒
-        └── autoResumeOnCondition: true
-```
+[戦術の設定](../../Assets/MyAsset/Core/AI/RuleBuilder/RuleEditorLogic.cs)は `CompanionAIConfig` にまとめる。戦術は最大4モード。現在の戦術と保存したプリセットを[遠征スロット](../../Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs)ごとに保持する。
 
----
+| 設定 | 使い方 |
+|---|---|
+| `modes` | [各モード](../../Assets/MyAsset/Core/AI/Core/AIMode.cs)は標的ルールと選択方法、行動ルールと行動候補を持つ。基本行動も `actions` の要素を `defaultActionIndex` で指す。条件がある場合だけ使える行動は基本行動にしない。 |
+| `modeTransitionRules` | 遷移元、遷移先、条件を優先順に並べる。 |
+| `shortcutModeBindings` | 移動方向に手動で選ぶモードを割り当てる。 |
+| `manualOverrideTimeoutSeconds` | 手動指定を優先するゲーム内秒数。未指定時は5秒。 |
 
 ## 汎用行動データ（ActionSlot）
 
-行動の中身を「魔法」に限定せず、**行動タイプ + ターゲット条件 + パラメータ**の汎用構造で表現する。
+[シスターの行動選択](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs)には次の4タブがある。騎士の「ターゲット指示」などの号令は[遠征メニュー](UISystem_Basic.md#遠征メニュー)で設定する。
 
-ActionSlotの定義はAICore.mdに準拠（ActionExecType 5分類 + paramIdでサブ行動を指定）。
-
-プレイヤーがルール構築UIで行動を選ぶ際は、ActionExecTypeとparamIdの組み合わせを自然言語UIで提示する:
-
-| UI表示 | ActionExecType | paramId |
-|--------|---------------|---------|
-| 通常攻撃 | Attack | AttackMotionData[0] |
-| 強攻撃 | Attack | AttackMotionData[2] |
-| ファイアボール | Cast | MagicDefinition ID |
-| ヒール | Cast | MagicDefinition ID |
-| 回避 | Instant | InstantAction.Dodge |
-| 何もしない → 祈る | Sustained | SustainedAction.Idle |
-| ターゲットに接近 | Sustained | SustainedAction.MoveToTarget |
-| 追従 | Sustained | SustainedAction.Follow |
-| ガード | Sustained | SustainedAction.Guard |
-| 逃走 | Sustained | SustainedAction.Flee |
-| ターゲット指示 | Broadcast | BroadcastAction.DesignateTarget |
+| タブ | ActionExecType | 保存する行動 |
+|---|---|---|
+| 攻撃 | Attack | 技カタログの `AttackInfo.PersistentId` を `actionDefinitionId` に、選択時の添字を `paramId` に設定する。 |
+| 詠唱/発射 | Cast | 攻撃と同じカタログから詠唱・発射に分類した技を選び、同じ形式で参照する。 |
+| 即時行動 | Instant | `InstantAction.Dodge`。旧戦術の爆発物への射撃・レバー操作・アイテム使用は次のルールへ進む。 |
+| 継続行動 | Sustained | 追従、接近、ガード、待機などの種類と持続時間を指定する。待機の番号は加護にかかわらず `SustainedAction.Idle`。 |
 
 ### 行動の解放システム
 
@@ -79,34 +48,11 @@ ActionSlotの定義はAICore.mdに準拠（ActionExecType 5分類 + paramIdで�
 
 ### 自動切替（条件ベース）
 
-```csharp
-[Serializable]
-public struct ModeTransitionRule
-{
-    /// <summary>切替条件（AICondition配列、AND結合）</summary>
-    public AICondition[] conditions;
-
-    /// <summary>条件成立時の遷移先モードインデックス</summary>
-    public byte targetModeIndex;
-
-    /// <summary>優先度（配列順 = 優先度順）</summary>
-    // → 配列の先頭が最優先
-}
-```
-
-評価:
-```
-毎判定間隔:
-  for rule in modeTransitionRules:
-      if EvaluateConditions(rule.conditions):
-          currentMode = modes[rule.targetModeIndex]
-          break
-  // 全不一致 → defaultModeIndex
-```
+[遷移ルール](../../Assets/MyAsset/Core/AI/Core/ModeController.cs)の `sourceModeIndex` は遷移元で、−1なら全モードから評価できる。[判定処理](../../Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs)は対象になるルールを上から読み、条件がすべて成立した最初の行で止まる。遷移先が現在のモードか欠番なら後続行も調べない。切り替えの提案がなければ現在のモードを保つ。
 
 ### 手動切替（ショートカット）
 
-現行3Dでは[号令の長押しを離したときの移動方向](../ui/CompanionAISettings.md)で、戦術に保存したモードを指定する。次の図は連携ボタンを使う初期案。
+現行3Dでは[号令の長押しを離したときの移動方向](../ui/CompanionAISettings.md)で、戦術に保存したモードを指定する。右スティックや矢印キーなどで隊・号令を選択中は、離すと指揮の選択だけを確定する。次の図は連携ボタンを使う初期案。
 
 ```
 ショートカットキー割当（最大4つ）:
@@ -118,20 +64,11 @@ public struct ModeTransitionRule
 
 ### 優先度
 
-```
-1. プレイヤー手動指示（最優先、即反映）
-2. 条件自動切替ルール
-3. 現在モード維持
-
-手動切替後:
-  → manualOverrideTimeoutSeconds秒（現行のシスターは既定5秒）経過で自動切替に戻る
-  → または autoResumeOnCondition が true なら条件成立で自動復帰
-  → 再度手動切替で上書き
-```
-
----
+[モード変更の優先順](../../Assets/MyAsset/Core/AI/Core/ModeProposal.cs)は強制、手動、号令、自律の順。[シスターの戦術実行](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)は切り替え可能な時点で反映する。手動指定の期限は入力を受け付けた時から数える。期限を過ぎると保留中の手動指定は失効する。すでに切り替えたモードは次の有効な提案まで維持する。[切り替えと中断の試験](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
 
 ## ルール構築UI（概念）
+
+下図は初期案。[現在の行動選択](../ui/CompanionAISettings.md#シスターが選べる行動)でシスターに設定できる即時行動は回避のみ。連携ワープは騎士が「装備」で選ぶ技で、戦術の行動候補には含めない。
 
 ```
 ┌─── 仲間AIカスタム ───────────────────────────┐
@@ -211,6 +148,10 @@ public struct ModeTransitionRule
 
 ## プリセットシステム
 
+3D遠征では[モード単体](../../Assets/MyAsset/Core/AI/RuleBuilder/ModePresetRegistry.cs)を40件、[戦術全体](../../Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs)を20件まで保存できる。参照するモードを上書きすると戦術側にも反映される。[編集と反映](../ui/CompanionAISettings.md#遠征での編集と反映)
+
+### 履歴｜システムプリセットを報酬にする案
+
 ```csharp
 /// <summary>
 /// 仲間AIカスタム設定の保存単位。
@@ -241,7 +182,7 @@ public class CompanionAIPreset : ScriptableObject
 
 ---
 
-## コンポーネント構成
+## 履歴｜初期のコンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
@@ -258,35 +199,16 @@ public class CompanionAIPreset : ScriptableObject
 
 ## 行動実行の流れ
 
-```
-CompanionController.Evaluate()
-    ↓
-1. 手動オーバーライド中? → そのモードを使用
-2. modeTransitionRules評価 → 条件成立ならモード切替
-3. 現在モードの3層判定
-    ↓
-actionRules[i] マッチ → actions[resultIndex] = ActionSlot
-    ↓
-ActionSlot.execType で ActionExecutor がハンドラを引く:
-    Attack    → AttackActionHandler（paramId = AttackMotionDataインデックス）
-    Cast      → CastActionHandler（paramId = MagicDefinition ID）
-    Instant   → InstantActionHandler（paramId = InstantAction enum値: Dodge）
-    Sustained → SustainedActionHandler（paramId = SustainedAction enum値: Follow, Guard等）
-    Broadcast → BroadcastActionHandler（paramId = BroadcastAction enum値: DesignateTarget等）
-```
+[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) が [CompanionTactics3D](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs) に戦術の評価を渡す。モードが決まると、[JudgmentLoop](../../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) が標的と行動をそれぞれの判定間隔で選ぶ。行動ルールは優先順に条件・発動確率・実行可否を調べる。選べる行動がなければ有効な基本行動を試す。実行時は `ActionSlot` を [ActionCommand](../../Assets/MyAsset/Core/Actions/ActionCommand.cs) に変換し、シスターが対応する行動だけを受け付ける。
 
-ターゲットは第1層（targetRules）で確定済み。行動にターゲット上書きはない。
-
----
-
-## インタフェース
+## 履歴｜初期のインタフェース
 - `CompanionAI_Basic.ApplyConfig(CompanionAIConfig)` → 設定適用
 - `InputSystem` → ショートカット入力でモード手動切替
 - `SaveSystem` → プリセット永続化
 - `ActionTypeRegistry.Unlock(ActionType)` → 新行動解放
 - `GameManager.Events.OnPresetAcquired` → システムプリセット入手通知
 
-## 機能分解
+### 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | AIRule_ActionSlot | 汎用ActionSlotの構築・実行分岐 | EditMode | High |
@@ -298,10 +220,10 @@ ActionSlot.execType で ActionExecutor がハンドラを引く:
 | AIRule_PresetManager | プリセット保存・読込・システムプリセット管理 | EditMode | Medium |
 | AIRule_ConfigApply | CompanionAIConfig → CompanionAIのAIModeに適用 | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - ゲームのコアバリュー。行動タイプの汎用構造でカスタムの深さを確保
 - 行動タイプ解放がメトロイドヴァニアの探索報酬と結合（新能力→新戦術）
 - システムプリセットは二重報酬: そのまま使える + 新ActionType解放
-- 条件はAIConditionType(12種)、ターゲットはAITargetSelect — AICore基盤を完全再利用
+- 条件はAIConditionType、ターゲットはAITargetSelect — AICore基盤を完全再利用
 - モード最大4つ = ショートカットキー4方向と対応
 - プリセットはカスタム最大20枠、セーブデータに含む
