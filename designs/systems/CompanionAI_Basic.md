@@ -32,14 +32,14 @@ Section: 2 — AI・仲間・連携
 
 魔法などが共有MPを0にした場合も、次のMP更新で回復より先に消滅を観測する。プール返却時に旧管理を破棄し、再取得時は登録済みの現在値を読む新管理を作り、表示を同期する。
 
-3Dのシスターは全方向で常時ガードし、盾で受けた時はガード削りだけを `ApplyBarrierDamage` に渡す。ジャストガードはMPを消費しない。MPが尽きると身体を消滅させ、受理済みの魔法・連携は共通実行器で進める。回復後は消滅地点で復帰する。[被弾からMPへの接続](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
+3Dのシスターは全方向で常時ガードし、盾で受けた時は受け値で軽減したガード削りだけを `ApplyBarrierDamage` に渡す。ジャストガードはMPを消費しない。MPが尽きると身体を消滅させ、受理済みの魔法・連携は共通実行器で進める。回復後は消滅地点で復帰する。[被弾からMPへの接続](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 
 ### 概要
 
 仲間はHPを持たない。被ダメージはバリア（盾判定 = ダメージ計算式準拠）でMP消費して防ぐ。
 MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った時間が経つと復帰する。シスターは通常毎秒2、撤退中は1.2倍の毎秒2.4。最大MP50なら約20.8秒待つ。総MP（予備MP）が途中で尽きても、最初から空でも待ち時間は同じ。連携や行動による消費で0になった場合も同じ扱いとする。
 
-遠征開始時の総MPは175/175。最大MP50を3回と半分補充できる。固定更新ごとに現在MPが実際に増えた量を総MPから差し引き、4回目の復帰でMP25に端数が残らないようにする。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
+[加護](SisterProgression.md)のLv1で現在MP上限50、予備MP上限175。最大MP50を3回と半分補充できる。固定更新ごとに現在MPが実際に増えた量を総MPから差し引き、4回目の復帰でMP25に端数が残らないようにする。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
 
 ```
 [reserveMP] ──自然補充──→ [currentMP (max: maxMP)] ──消費──→ 魔法/連携/バリア
@@ -56,7 +56,7 @@ MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った
 public struct CompanionMpSettings
 {
     public float baseRecoveryRate;        // MP自然回復速度（/秒）
-    public float mpRecoverActionRate;     // MP回復専念中に加える速度（/秒）
+    public float mpRecoverActionRate;     // 祈り中に加える速度（/秒）
     public float vanishRecoveryMultiplier; // 消滅中の回復倍率（シスターは1.2）
     public int maxReserveMp;              // reserveMP最大値
     public float exhaustedReturnRatio;    // 総MP枯渇時の最低復帰MP比率（0以下は0.1）
@@ -123,14 +123,14 @@ public class CompanionMpManager
 
 | 受け方 | 共有MPの消費 | 例 |
 | --- | --- | --- |
-| ガード | `max(0, 攻撃のガード削り − ガード強度)` | 削り8、強度2ならMPを6消費。軽減後のダメージが10でも加算しない |
+| ガード | `ガード削り × (1 − 受け値)` | 削り10、受け値0.7ならMPを3消費。軽減後のダメージが10でも加算しない |
 | ジャストガード | 0 | 能動的な防御の成立時のみ |
 | ガード不能で防げなかった攻撃 | 従来の被ダメージ | HPは減らさない |
 | 毒などの周期ダメージ | その周期のダメージ | 盾の判定を通さない |
 
 ガード消費はスタミナを参照しない。残りMPと同額なら防御が成立し、足りなければ通常はガード崩れになる。どちらもMPが0になれば消滅し、受理済みの詠唱・連携を被弾反応で中断しない。実際の精算は [CompanionMpManager](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs) に集約する。騎士とバリアのない味方・敵は従来のスタミナを使う。
 
-[東橋の技の設定](AIDataFlow3D.md) は近接で6、射撃で4を削る。[遠征の防御テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs)で背後から訓練相手の近接・橋の近接・橋の弾を順に受けたシスターのMPは50→50→44→40。1秒の回復でMP42、予備MP173。連携の初回は無料で42、8秒の待ち時間内の再使用は12を払い30になる。騎士の試作盾と両手持ちのガード強度はいずれも0。
+[東橋の技の設定](AIDataFlow3D.md) は近接で6、射撃で4を削る。[遠征の防御テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs)で背後から訓練相手の近接・橋の近接・橋の弾を順に受けたLv1のシスター（受け値30%）のMPは50→50→45.8→43。1秒の回復でMP45、予備MP173。連携の初回は無料で45、8秒の待ち時間内の再使用は12を払い33になる。騎士の試作盾と両手持ちのガード強度はいずれも0。
 
 3Dのシスターが毒などで受ける周期ダメージも、状態異常が算出した量を同じMPバリアへ渡す。消滅中は残り時間が進み、周期ダメージによるMP消費・被弾通知は発生しない。復帰の時点で効果が残っていれば、次の周期から再びMPを消費する。通常の3D個体は周期ダメージをHPに受ける。被弾通知の `DamageResult.totalDamage` はバリアへの要求量を整数で表す（端数は切り上げ）。残量不足でも要求量を通知する。ガードで実際に削った量は `guardDamage`、精算用の要求量は `HitResolution.barrierDamage` に小数のまま保持する。 [状態異常の周期処理](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs)・[3Dシスターの受け側](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 
@@ -178,13 +178,13 @@ supportHpThreshold = 0.5f  // プレイヤーHP50%以下で回復優先
 
 ## MP回復行動
 
-戦術の「継続行動」から「MP回復専念」を選ぶ。例えば「自分のMP比率が30%未満」を開始条件にできる。設定しなければ通常回復だけが働く。満タン、予備切れ、消滅中、追加速度が0のときはこの候補を飛ばす。
+[加護の初回成長](SisterProgression.md)で、設定済みの「何もしない」が「祈る」に変わる。旧「MP回復専念」も同じ1枠として扱う。満タン、予備切れ、消滅中、追加速度が0のときはこの候補を飛ばす。
 
-遠征モックと暁鐘の遠征では、通常は毎秒2、専念中は毎秒4を加えた計6を予備MPから現在MPへ移す。専念中はその場に留まり、別の自律行動を始めない。MPが満タンになるか、予備が尽きるか、指定した時間が過ぎると終了する。継続時間を0にすると時間制限を設けない。
+遠征モックと暁鐘の遠征では、通常は毎秒2、祈り中は毎秒4を加えた計6を予備MPから現在MPへ移す。祈り中はその場に留まり、別の自律行動を始めない。MPが満タンになるか、予備が尽きるか、指定した時間が過ぎると終了する。継続時間を0にすると時間制限を設けない。
 
-専念時間も[標的と行動の判定間隔](AICore.md#標的と行動の判定間隔)に含める。例えば「スタンが1秒を超えて残る敵」を狙う場合、専念中に標的の判定期限が来たら、攻撃に移る前に最新の残り時間で選び直す。
+祈る時間も[標的と行動の判定間隔](AICore.md#標的と行動の判定間隔)に含める。例えば「スタンが1秒を超えて残る敵」を狙う場合、祈り中に標的の判定期限が来たら、攻撃に移る前に最新の残り時間で選び直す。
 
-被弾、行動不能、連携、集合、戦術の変更、消滅で専念を中断する。消滅中は通常速度の1.2倍で復帰を待つ。復帰時に専念の残り時間は引き継がず、次の戦術判定で条件がそろえば新たに開始する。[戦術の実行](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[MPの管理](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs)・[中断と復帰の試験](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
+被弾、行動不能、連携、集合、戦術の変更、消滅で祈りを中断する。消滅中は通常速度の1.2倍で復帰を待つ。復帰時に祈りの残り時間は引き継がず、次の戦術判定で条件がそろえば新たに開始する。[戦術の実行](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[MPの管理](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs)・[中断と復帰の試験](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
 
 消耗品は騎士が[ベルトから使う](InventorySystem.md#消耗品使用)。旧戦術の「アイテム使用」は行動番号と品目を残して無効と表示し、判定では飛ばして次の候補を調べる。シスターが所持品を消費することはない。[戦術編集の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
 
@@ -199,7 +199,7 @@ AIMode "通常":
 
   actionRules:
     [0] conditions: [SelfMpRatio < 20, Count(敵InRange3) == 0]
-        → actions[0] = ActionSlot(Sustained, paramId=MpRecover)
+        → actions[0] = ActionSlot(Sustained, paramId=Idle)  // Lv2から「祈る」
     [1] conditions: [ターゲット=味方, Distance < 5, SelfMpRatio > 20]
         → actions[1] = ActionSlot(Cast, paramId=ヒールID)
     [2] conditions: [Distance InRange(0, 3)]

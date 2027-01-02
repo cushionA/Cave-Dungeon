@@ -50,7 +50,7 @@ public struct ActionSlot
     /// 実行パターン固有の参照ID。
     /// - Attack: AttackMotionDataのインデックス（弱/強/スキル/コンボ段をこれで区別）
     /// - Cast: MagicDefinition ID（攻撃魔法も回復もバフもチャージ攻撃も飛翔体スキルも全て同じ）
-    /// - Instant: InstantAction enum値（Dodge, WarpToTarget, WarpBehind, ShootExplosive, PullLever等）
+    /// - Instant: InstantAction enum値（Dodge等）
     /// - Sustained: SustainedAction enum値（MoveToTarget, Follow, Retreat, Guard, Patrol, MpRecover等）
     /// - Broadcast: BroadcastAction enum値（DesignateTarget, Rally, Scatter等）
     /// </summary>
@@ -60,7 +60,7 @@ public struct ActionSlot
     /// 追加パラメータ。execType × paramId の組み合わせで意味が変わる:
     /// - Attack: （未使用）
     /// - Cast: （未使用、MagicDefinition側にcastTime等がある）
-    /// - Instant: WarpBehind→オフセット距離、Dodge→回避方向等
+    /// - Instant: Dodge→回避方向等
     /// - Sustained: 持続時間（秒）。0 = 無期限（次の行動判定で切り替わるまで持続）
     ///   例: Guard paramValue=5.0 → 5秒ガード後に自動終了
     ///        Follow paramValue=0  → 別の行動ルールが成立するまで追従し続ける
@@ -127,13 +127,10 @@ public enum ActionExecType : byte
 /// <summary>Instant行動の種別。paramIdにキャストして使用。</summary>
 public enum InstantAction : byte
 {
-    Dodge,              // 回避
-    WarpToTarget,       // ターゲット位置にワープ
-    WarpBehind,         // ターゲット背後にワープ
+    Dodge = 0,          // 回避。旧番号1・2・4・5は欠番
     UseItem = 3,        // 旧戦術の読込専用。判定では飛ばす
-    BodySlam = 5,       // ノックバック体当たり
-    ShootExplosive,     // 爆発物を撃つ
-    PullLever,          // レバーを引く
+    ShootExplosive = 6, // 専用試験のみ（#709）
+    PullLever = 7,      // 専用試験のみ（#709）
 }
 
 /// <summary>Sustained行動の種別。paramIdにキャストして使用。</summary>
@@ -151,8 +148,8 @@ public enum SustainedAction : byte
     Cover,              // かばう（味方の前に立つ）
     Stealth,            // 隠密
     Orbit,              // ターゲット周辺を周回
-    MpRecover,          // シスターがその場でMP回復に専念
-    Idle,               // 待機
+    MpRecover,          // 旧戦術の読込用。Idle と同じ扱い
+    Idle,               // 何もしない → 祈る
 }
 
 /// <summary>Broadcast行動の種別。paramIdにキャストして使用。</summary>
@@ -179,7 +176,6 @@ public enum BroadcastAction : byte
 Sustained 行動に反応条件を接続する場合の例
 
 - **カウンター攻撃**: Guard中（Sustained） + 被弾条件 → Attack（反撃）
-- **カウンターワープ**: Guard中 + 被弾条件 → Instant(WarpBehind)
 - **カウンター回避**: Guard中 + NearbyHostileProjectileCount条件 → Instant(Dodge)
 
 ---
@@ -386,12 +382,8 @@ paramIdでInstantAction enum値を引く。
 | InstantAction | 説明 |
 |---------------|------|
 | Dodge | 回避 |
-| WarpToTarget | ターゲット位置にワープ |
-| WarpBehind | ターゲット背後にワープ |
 | UseItem | 旧データの読込専用。シスターの行動候補に出さず、実行しない |
-| ShootExplosive | 爆発物を撃つ |
-| PullLever | レバーを引く |
-| BodySlam | ノックバック体当たり |
+| ShootExplosive / PullLever | 専用試験のみ。遠征のシスターは旧戦術に残っていても実行しない（[#709](https://github.com/cushionA/Cave-Dungeon/issues/709)） |
 
 ### Sustained（開始→毎フレームTick→終了条件で終了）
 paramIdでSustainedAction enum値を引く。
@@ -410,8 +402,7 @@ paramIdでSustainedAction enum値を引く。
 | Cover | かばう（味方の前に立つ） |
 | Stealth | 隠密 |
 | Orbit | ターゲット周辺を周回 |
-| MpRecover | [MP回復専念](CompanionAI_Basic.md#mp回復行動)。予備から現在MPへ移す速度を上げる |
-| Idle | 待機 |
+| Idle / 旧MpRecover | [シスターの加護](SisterProgression.md)がLv1なら「何もしない」、Lv2以上なら「祈る」 |
 
 **Sustainedのオプション: reactionTrigger**
 AICondition[] + ActionSlot でカウンター系を実現。Sustained行動中に条件が成立したら反応行動を差し込む。
@@ -419,7 +410,6 @@ AICondition[] + ActionSlot でカウンター系を実現。Sustained行動中�
 | カウンター例 | Sustained行動 | reactionTrigger条件 | 反応ActionSlot |
 |-------------|--------------|-------------------|---------------|
 | カウンター攻撃 | Guard | 被弾（SelfActState == HitStun等） | Attack(paramId=反撃モーション) |
-| カウンターワープ | Guard | 被弾 | Instant(WarpBehind) |
 | カウンター回避 | Guard | NearbyHostileProjectileCount | Instant(Dodge) |
 
 ### Broadcast（自分は何もしない、他キャラのAI状態を操作）
@@ -513,7 +503,7 @@ AIMode "カウンター特化":
   actionRules:
     [0] Distance < 5 → ActionSlot(Sustained, paramId=Guard)
                         reactionTrigger:
-                          [0] SelfActState == HitStun → ActionSlot(Instant, paramId=WarpBehind)
+                          [0] SelfActState == HitStun → ActionSlot(Attack, paramId=反撃モーション)
                           [1] NearbyHostileProjectileCount → ActionSlot(Instant, paramId=Dodge)
     [1] Distance 5-10 → ActionSlot(Cast, paramId=挑発弾ID)
   default: ActionSlot(Sustained, paramId=MoveToTarget)
@@ -571,7 +561,7 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 [戦術の編集画面](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs)では、標的を選び直す間隔（`judgeInterval.x`）と行動を判定する間隔（`judgeInterval.y`）を秒単位で別々に設定する。新規モードの初期値は標的0.4秒、行動0.6秒。どちらを先に入力してももう一方は変わらない。負の値と非有限値はその欄だけ0秒に直し、表示にも反映する。0秒なら判定できるたびに見直す。[編集・保存・再表示の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
 
-[JudgmentLoop](../../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) はMP回復専念中も固定更新ごとに両方の残り時間を減らす。専念中は選択を保留し、終了後の最初の判定で期限が来た方を更新する。両方の期限が来ていれば、同じ観測で先に標的を選び直してから行動を選ぶ。
+[JudgmentLoop](../../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) は祈っている間も固定更新ごとに両方の残り時間を減らす。専念中は選択を保留し、終了後の最初の判定で期限が来た方を更新する。両方の期限が来ていれば、同じ観測で先に標的を選び直してから行動を選ぶ。
 
 ### 標的とスタンを使うルール
 
@@ -603,7 +593,7 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 遭遇の `Explosive Props` には味方が直撃弾で狙える起点を設定する。敵はここに登録した火薬も狙わない。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。発射時にも爆風が及ぶ連動先・敵・味方と、弾が最初に触れる物体が狙った装置かを確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
 
-シスターの個別戦術では、即時行動の「爆発物を撃つ」を使う。シーンの `CompanionController3D` に直進の単発弾 `Explosive Shot` と同室の `Explosive Props` を設定すると、戦術画面で選べる。戦術の保存には `ShootExplosive` の番号を使う。観測した敵に爆風が届く爆発物を遭遇AIと同じ基準で探し、そのオブジェクトを狙って撃つ。安全な候補がない場合や弾の消費を払えない場合は、次の行動ルールまたは既定行動を評価する。発射時と着弾時には、選んだ爆発物の世代を照合する。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
+遠征のシスターの個別戦術では爆発物を狙わない。専用試験に残る実装は [#709](https://github.com/cushionA/Cave-Dungeon/issues/709) で削除する。
 
 独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。敵射手は騎士を狙う。騎士がそのまま留まる場合も、発射後に移動する場合も、起点と連動先の火薬が残る。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・味方AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
@@ -621,10 +611,12 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 遭遇の `Levers` に置いたレバーは、操作を許可され、号令を受けていない味方が使う。敵は起爆レバーを予約せず、直接操作しても使用回数を消費しない。今すぐ攻撃できる相手がいないとき、陣営が知っている相手が爆風の範囲にいて、同じ陣営の個体（遭遇に参加していない個体を含む）が範囲にいないレバーを選ぶ。1つのレバーには1体だけが向かう。中継点とジャンプリンクを使って上下移動を含む経路で操作地点へ行き、引く直前にも範囲を確かめる。予約したレバーへ向かう間は選び直さない。経路がない、8秒で着かない、着いても引けない場合は通常の行動に戻り、1秒は同じ個体でレバーを探さない。爆発物をつながないレバー（扉だけなど）はAIは使わない。状態は保存せず、エリアシーンを読み直すと初期状態に戻る。 [レバー](../../Assets/MyAsset/Runtime/World/Lever3D.cs)・[遭遇のレバー操作](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs)・[操作地点への経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
 
-シスターは戦術の即時行動「レバーを引く」で使う。シーンの `CompanionController3D` の `Levers` にレバーを置いたシスターだけ、戦術画面の即時行動にこの行動が出る（ほかの行動と同じく、行動の解放の対象）。戦術の保存には `PullLever` の番号を使う。判定で選んだ敵がいずれかのレバーの爆風に入り、シスターの陣営の個体（騎士を含む）が1体も入らない引けるレバーがあれば、最も近いレバーの操作地点へ向かう。`Lever Waypoints` と `Lever Jump Links`（`Lever Ground Layers` の床）で上下移動を含む経路を通る。着いたら同じ条件を確かめて引く。条件を満たすレバーがない場合は次の行動ルールへ進む。経路がない、8秒で着かない、途中で引けなくなった、着いても引けない場合は行動を終え、1秒は同じ行動を選ばない。向かう間は戦術の行動の評価を止め、騎士の集合や集団戦の駆動が始まると向かうのをやめる。シスターでは `Allow Ally AI` を見ず、`Levers` に置いたことを使ってよい合図とする。 [シスターのレバー操作](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs)・[操作地点への移動](../../Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs)
+遠征のシスターの個別戦術ではレバーを操作しない。専用試験に残る実装は [#709](https://github.com/cushionA/Cave-Dungeon/issues/709) で削除する。
 
 
 ### 3Dの通常敵を区画に配置する
+
+[シスターの加護](SisterProgression.md)に数える配置だけ、`Spawn Points` の `Is Strong Enemy` をオンにする。区画と配置の `Id` で初回撃破を判定する。ボスは指定不要。
 
 通常探索の敵を出したいシーンに `OrdinaryEnemySpawner3D` を1つ置く。`Spawn Points` の各行に、区画内で一意の固定 `Id`、同じシーン内の立ち位置と向きを持つ `Pose`、敵陣営の `CharacterActor3D` を含む `Prefab`、出現距離の `Activate Range`、再出現方針の `Respawn` を指定する。`Prefab` にはプロジェクト内の敵Prefabを割り当てる。既存の敵をスポーン地点に移す場合は、対応する直接配置を外す。ボス・遭遇・遭遇の増援はそれぞれの管理で配置する。Prefabの `ProximityAttack3D` に遭遇を指定していない場合は、プールから出るときに遠征の騎士を標的に設定する。ほかのPrefabコンポーネントで個体ごとの状態を持つ場合は、有効化と無効化の境界でその状態を初期化する。 [通常敵の配置](../../Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs) [近接範囲の試作AI](../../Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs)
 
@@ -693,7 +685,7 @@ Hard:   2フレーム + 0-2ランダム → 0.03-0.13秒
 - **ActionExecutorはDictionary方式**でswitch文を排除。新しい実行パターン追加時もDictionaryに1行追加するだけ
 - 敵AIも仲間AIも同じActionSlot/AIMode/ActionExecutorで動作。違いは「誰が設定するか」だけ
 - 攻撃も魔法もワープも移動もガードも同じActionSlot構造体で表現 → AIエディタが一つで済む
-- Sustained行動のreactionTriggerでカウンター系を統一的に表現（カウンター攻撃、カウンターワープ、カウンター回避）
+- Sustained行動のreactionTriggerでカウンター系を統一的に表現（カウンター攻撃、カウンター回避）
 - 味方は爆発物とレバーの設定済みの候補を観測し、安全に起動できるときだけ実行する。
 - プレイヤーがActionSlotのルールを組める仲間はシスター。召喚魔物は作者が設定した種の行動で戦い、指揮官を経由して騎士の簡易指揮を受ける。
 - 07_AI判定システム再設計のActionDataをActionSlotに更新する必要あり

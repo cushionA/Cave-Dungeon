@@ -754,13 +754,9 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// 「何もしない」デフォルト行動（Idle）を表す ActionSlot を生成する。
+        /// 待機を表す ActionSlot を生成する。シスターの加護に応じて「何もしない」から「祈る」に変わる。
         /// <see cref="GcOrphanActionSlots"/> や新規 AIMode 生成時に default 行動として差し込む。
-        ///
-        /// execType = Sustained + paramId = (int)SustainedAction.Idle。
-        /// Idle は実行側で副作用を持たず、
-        /// paramValue = 0 は <see cref="SustainedActionMetadata.IsUnlimited"/> 扱いで
-        /// 「モード切替まで継続」となるため棒立ち防止の no-op として機能する。
+        /// 保存番号は解放後も Idle のまま。表示名と回復速度は戦術の表示・実行時に決める。
         /// </summary>
         public static ActionSlot CreateDefaultIdleSlot()
         {
@@ -775,8 +771,7 @@ namespace Game.Core
 
         /// <summary>
         /// UI の「+ モード追加」等で新規作成する AIMode の初期値を返す。
-        /// defaultActionIndex は常に Idle スロット（index 0）を指すため、
-        /// ルールが 1 件も追加されていない状態でもランタイムは no-op で安全に回る。
+        /// ルールを追加する前から基本行動として待機スロット（index 0）を使う。
         /// </summary>
         public static AIMode CreateDefaultMode(string modeName = "")
         {

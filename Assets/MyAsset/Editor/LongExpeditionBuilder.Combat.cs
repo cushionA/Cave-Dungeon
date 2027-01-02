@@ -202,6 +202,7 @@ namespace Game.Editor
                 points.arraySize = offset + 1;
                 SerializedProperty point = points.GetArrayElementAtIndex(offset);
                 point.FindPropertyRelative("id").stringValue = id;
+                point.FindPropertyRelative("isStrongEnemy").boolValue = id == k_CaptainId && index is 3 or 5;
                 point.FindPropertyRelative("pose").objectReferenceValue = pose;
                 point.FindPropertyRelative("prefab").objectReferenceValue = enemy.GetComponent<CharacterActor3D>();
                 point.FindPropertyRelative("activateRange").floatValue = 19f;

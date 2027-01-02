@@ -43,6 +43,7 @@ namespace Game.Core
         /// <summary>売った品の買い戻し。セーブには含めない。</summary>
         public ShopBuyback ShopBuyback { get; }
         public InventoryManager Inventory { get; }
+        public ExpeditionStorage Storage { get; }
         public InventoryFavorites InventoryFavorites { get; }
         public MapPins MapPins { get; }
         public ConsumableBelt ConsumableBelt { get; }
@@ -50,6 +51,7 @@ namespace Game.Core
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
         public ExpeditionCompanionAISettings CompanionAISettings { get; }
         public ExpeditionCompanionReserve CompanionReserve { get; } = new();
+        public SisterProgression SisterProgression { get; } = new();
         public WorldItemCollection WorldItems { get; }
         public SaveManager Saves { get; }
         private readonly PermanentPlayerAbilities _permanentAbilities;
@@ -70,6 +72,7 @@ namespace Game.Core
             ShopStock = new ShopStock();
             ShopBuyback = new ShopBuyback();
             Inventory = new InventoryManager();
+            Storage = new ExpeditionStorage(Inventory);
             InventoryFavorites = new InventoryFavorites();
             MapPins = new MapPins();
             ConsumableBelt = new ConsumableBelt(Inventory);
@@ -88,6 +91,7 @@ namespace Game.Core
             Saves.RegisterDetached(Currency);
             Saves.RegisterDetached(ShopStock);
             Saves.RegisterDetached(Inventory);
+            Saves.RegisterDetached(Storage.SaveData);
             Saves.RegisterDetached(InventoryFavorites);
             Saves.RegisterDetached(MapPins);
             Saves.RegisterDetached(ConsumableBelt);
@@ -95,6 +99,7 @@ namespace Game.Core
             Saves.RegisterDetached(CombatLoadout);
             Saves.RegisterDetached(CompanionAISettings);
             Saves.RegisterDetached(CompanionReserve);
+            Saves.RegisterDetached(SisterProgression);
             Saves.RegisterDetached(WorldItems);
             _permanentAbilities = new PermanentPlayerAbilities(Saves);
             Saves.RegisterDetached(_permanentAbilities);

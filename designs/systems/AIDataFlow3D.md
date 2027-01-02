@@ -16,7 +16,7 @@ flowchart LR
     Assignment --> State
     Actor --> Commit["受付・予約・再検査"]
     Player --> Commit
-    Commit --> Execute["移動・技・魔法・MP回復専念の実行"]
+    Commit --> Execute["移動・技・魔法・祈りの実行"]
     Execute --> State
     Execute --> View["アニメーション・エフェクト・予告"]
     Execute --> Message
@@ -322,7 +322,7 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 
 ## シスターの常時ガードと敵の攻撃設定（[#439](https://github.com/cushionA/Cave-Dungeon/issues/439)）
 
-[東橋で全軍検証に使う敵28体](../../Assets/Scenes/ExpeditionMock3DScene.unity)には専用の攻撃を割り当てる（[#440](https://github.com/cushionA/Cave-Dungeon/issues/440)）。通常の試遊では近接の見張り3体・護衛2体と射撃役の隊長1体だけを有効にする。シスターの全方向ガードはMP、騎士の通常ガードはスタミナから、ガード強度を引いた残りを支払う。ジャストガードは削りを支払わない。
+[東橋で全軍検証に使う敵28体](../../Assets/Scenes/ExpeditionMock3DScene.unity)には専用の攻撃を割り当てる（[#440](https://github.com/cushionA/Cave-Dungeon/issues/440)）。通常の試遊では近接の見張り3体・護衛2体と射撃役の隊長1体だけを有効にする。シスターの全方向ガードはMP、騎士の通常ガードはスタミナから、`ガード削り × (1 − 受け値)` を支払う。ジャストガードは削りを支払わない。
 
 | 攻撃と使用者 | 予備／判定／硬直（秒） | ガード削り |
 | --- | --- | ---: |

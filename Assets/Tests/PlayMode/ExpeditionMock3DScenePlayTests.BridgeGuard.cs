@@ -30,7 +30,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0f, GameManager.Data.GetEquipmentStatus(hash).totalWeight);
             Assert.IsTrue(loadout.TrySwitchGrip(actor));
             GuardStats guard = GameManager.Data.GetCombatStats(hash).guardStats;
-            Assert.AreEqual(2f, guard.guardStrength);
+            Assert.AreEqual(0.4f, guard.guardStrength);
             Assert.AreEqual(0.6f, guard.slashCut);
             Assert.AreEqual(0.3f, guard.fireCut);
             DamageReceiver receiver = knight.GetComponent<DamageReceiver>();
@@ -52,7 +52,7 @@ namespace Game.Tests.PlayMode
                 DamageResult result = projectile ? receiver.ReceiveProjectileDamage3D(hit, origin, _mock.GetPhysicsScene())
                     : receiver.ReceiveDamage3D(hit, origin);
                 Assert.AreEqual(GuardResult.Guarded, result.guardResult);
-                Assert.AreEqual(projectile ? 2f : 4f, result.guardDamage);
+                Assert.AreEqual(projectile ? 2.4f : 3.6f, result.guardDamage, 0.00001f);
                 Assert.AreEqual(before.currentStamina - result.guardDamage, GameManager.Data.GetVitals(hash).currentStamina);
             }
         }
@@ -108,28 +108,28 @@ namespace Game.Tests.PlayMode
                     GameManager.Actions.Tick();
                 }
                 CheckGuard(drill, defender, 0f);
-                CheckGuard(vanguard, defender, 6f);
-                CheckGuard(shooter, defender, 4f);
+                CheckGuard(vanguard, defender, defender == sister ? 4.2f : 6f);
+                CheckGuard(shooter, defender, defender == sister ? 2.8f : 4f);
                 if (defender == sister)
                 {
                     CompanionController3D companion = sister.GetComponent<CompanionController3D>();
                     CompanionMpManager barrier = companion.GetDamageBarrier(sister.Actor);
-                    Assert.AreEqual(40f, barrier.CurrentMp);
+                    Assert.AreEqual(43f, barrier.CurrentMp, 0.00001f);
                     barrier.Tick(1f);
-                    Assert.AreEqual(42f, barrier.CurrentMp);
+                    Assert.AreEqual(45f, barrier.CurrentMp, 0.00001f);
                     Assert.AreEqual(173f, barrier.ReserveMp);
                     Assert.IsTrue(companion.TryCooperate(knight));
-                    Assert.AreEqual(42f, barrier.CurrentMp);
+                    Assert.AreEqual(45f, barrier.CurrentMp, 0.00001f);
                     GameManager.Actions.Execution.Tick(0.5f);
                     Assert.IsTrue(companion.TryCooperate(knight));
-                    Assert.AreEqual(30f, barrier.CurrentMp);
+                    Assert.AreEqual(33f, barrier.CurrentMp, 0.00001f);
                 }
             }
 
             void CheckGuard(EncounterCombatant3D source, CharacterActor3D defender, float drain)
             {
                 int owner = source.Actor.Actor.Hash, target = defender.Actor.Hash;
-                Assert.AreEqual(0f, GameManager.Data.GetCombatStats(target).guardStats.guardStrength);
+                Assert.AreEqual(defender == sister ? 0.3f : 0f, GameManager.Data.GetCombatStats(target).guardStats.guardStrength);
                 AttackMotionData motion = CombatDataHelper.BuildMotionData(source.Attack);
                 Assert.IsTrue(CombatDataHelper.TryCaptureAttack(owner, motion, source.Attack.baseDamage,
                     GameManager.Data, GameManager.Actors, out AttackContext context), source.name);

@@ -8,6 +8,7 @@ namespace Game.Core
         private readonly int _ownerHash;
         private readonly CompanionMpSettings _settings;
         private readonly ExpeditionCompanionReserve _reserve;
+        private readonly SisterProgression _blessing;
         private readonly int _initialReserveMp;
         private double Reserve
         {
@@ -22,7 +23,7 @@ namespace Game.Core
         public float CurrentMp => TryGetActor(out ActionActorState actor) ? actor.resources.currentMp : 0f;
         public float MaxMp => TryGetActor(out ActionActorState actor) ? actor.maxMp : 0f;
         public float ReserveMp => (float)Reserve;
-        public int MaxReserveMp => _settings.maxReserveMp;
+        public int MaxReserveMp => (int)Math.Min(int.MaxValue, (long)_settings.maxReserveMp + (_blessing?.ReserveMpBonus ?? 0));
         public bool IsVanished => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished;
         public bool IsRecovering => _focusRemaining > 0f;
         public bool CanFocus => TryGetActor(out ActionActorState actor) && CanFocusWith(actor);
@@ -37,11 +38,12 @@ namespace Game.Core
         public event Action OnReturn;
 
         public CompanionMpManager(IExecutionWorld world, int ownerHash, int initialReserveMp,
-            CompanionMpSettings settings, ExpeditionCompanionReserve reserve = null)
+            CompanionMpSettings settings, ExpeditionCompanionReserve reserve = null, SisterProgression blessing = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _ownerHash = ownerHash;
             _settings = settings;
+            _blessing = blessing;
             _initialReserveMp = Math.Max(0, initialReserveMp);
             _reserve = reserve ?? new ExpeditionCompanionReserve();
             _reserve.Remaining ??= Math.Min(_initialReserveMp, Math.Max(0, MaxReserveMp));
@@ -116,7 +118,7 @@ namespace Game.Core
 
         public void RestoreReserveMp(int amount)
         {
-            if (amount > 0 && !_disposed) { Reserve = Math.Min(Reserve + amount, _settings.maxReserveMp); }
+            if (amount > 0 && !_disposed) { Reserve = Math.Min(Reserve + amount, MaxReserveMp); }
         }
 
         private void EnterVanishState()

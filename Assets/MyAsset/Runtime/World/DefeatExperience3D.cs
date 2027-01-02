@@ -29,6 +29,7 @@ namespace Game.Runtime
 
         private CharacterActor3D _actor;
         private ActorRef _claimed;
+        internal string StrongEnemyPlacement { get; set; }
 
         private void Awake() => _actor = GetComponent<CharacterActor3D>();
 

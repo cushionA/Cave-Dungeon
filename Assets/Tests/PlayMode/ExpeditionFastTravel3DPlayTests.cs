@@ -22,7 +22,7 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionFastTravel3DPlayTests
+    public sealed partial class ExpeditionFastTravel3DPlayTests
     {
         private const string k_OriginPath = "Assets/Scenes/StreamingAreaA3DTestScene.unity";
         private const string k_DestinationPath = "Assets/Scenes/StreamingAreaB3DTestScene.unity";
@@ -137,6 +137,31 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.Cleanup();
             yield return null;
             if (Directory.Exists(_directory)) { Directory.Delete(_directory, recursive: true); }
+        }
+
+        [UnityTest]
+        public IEnumerator SisterBlessing_AltarCommandGrantsForgivenessWithoutSaving()
+        {
+            StandAt(s_Home);
+            SisterProgression progress = GameManager.SisterProgression;
+            Assert.IsTrue(_travel.TryOpen(_home));
+            var root = _document.rootVisualElement;
+            Assert.IsFalse(root.Q<Button>("altar-forgiveness").enabledInHierarchy);
+            _travel.Close();
+            for (int index = 0; index < 5; index++) { progress.RecordDefeat($"marked/{index}"); }
+            Assert.IsTrue(_travel.TryOpen(_home));
+            yield return null;
+            Assert.AreEqual(1, progress.Level);
+            ulong revision = GameManager.Saves.ActiveSlotContentRevision;
+            Button forgiveness = root.Q<Button>("altar-forgiveness");
+            Assert.That(forgiveness.text, Does.Contain("許しを得る"));
+            Submit(forgiveness);
+            Assert.AreEqual(3, progress.Level);
+            Assert.IsFalse(root.Q<Button>("altar-forgiveness").enabledInHierarchy);
+            Assert.AreEqual(revision, GameManager.Saves.ActiveSlotContentRevision);
+            _travel.Close();
+            Assert.IsTrue(_checkpoint.TrySaveCurrentSlot());
+            Assert.AreEqual(3, progress.Level);
         }
 
         [UnityTest]

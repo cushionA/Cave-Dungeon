@@ -136,6 +136,10 @@ namespace Game.Runtime
             if ((killerBelong & CharacterBelong.Ally) == 0 || !AttackTargetRules.CanAffect(death.Killer, killerBelong,
                 death.Dead, dead.OriginalBelong, AttackTargetRelation.Hostile)) { return null; }
 
+            if (reward.StrongEnemyPlacement != null && (dead.Feature & CharacterFeature.Boss) == 0)
+            {
+                GameManager.SisterProgression.RecordDefeat(reward.StrongEnemyPlacement);
+            }
             CurrencyManager currency = GameManager.Currency;
             int previousBalance = currency.Balance;
             currency.Add(reward.RollCurrency());

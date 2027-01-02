@@ -255,12 +255,10 @@ namespace Game.Core
 
     public enum InstantAction : byte
     {
-        Dodge,
-        WarpToTarget,
-        WarpBehind,
+        Dodge = 0,
+        // 保存済みの戦術用に旧番号 1・2・4・5 は欠番とする。
         UseItem = 3, // 旧戦術の読込専用。消耗品を使えるのは騎士だけ。
-        BodySlam = 5, // 保存済みの行動番号 4 は欠番。
-        ShootExplosive,
+        ShootExplosive = 6,
         /// <summary>シスターがつながったレバーの操作地点まで行って引く（#327）。</summary>
         PullLever,
     }
@@ -279,12 +277,10 @@ namespace Game.Core
         Cover,
         Stealth,
         Orbit,
+        /// <summary>旧戦術の「MP回復専念」。待機と同じく加護に応じて「祈る」に変わる。</summary>
         MpRecover,
 
-        /// <summary>
-        /// 何もしないデフォルト行動。AIMode.defaultActionIndex が指すべき値で、
-        /// 「全条件に該当しなかった」時に停止して次判定を待つ。実行側では何もしない。
-        /// </summary>
+        /// <summary>待機の保存番号。シスターは初回の成長で「何もしない」から「祈る」に変わる。</summary>
         Idle,
     }
 

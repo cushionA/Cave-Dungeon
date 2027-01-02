@@ -76,6 +76,16 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, command.sustained.duration);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(5)]
+        public void RetiredInstantActions_HaveNoDefinitionAndNeverDispatch(int oldId)
+        {
+            Assert.IsFalse(Enum.IsDefined(typeof(InstantAction), (InstantAction)oldId));
+            ActionSlot slot = new() { execType = ActionExecType.Instant, paramId = oldId };
+            Assert.AreEqual(ActionCommandKind.Unsupported, ActionCommand.FromLegacySlot(slot).kind);
+        }
+
         [Test]
         public void ActionCommand_LegacyPullLever_MapsToPullLeverAndKeepsSavedNumber()
         {

@@ -85,6 +85,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SisterBlessing_OnlyMarkedPlacementsCountOnceAndSavingDoesNotPromote()
+        {
+            _knight.gameObject.AddComponent<PlayerProgression3D>();
+            _prototype.gameObject.AddComponent<DefeatExperience3D>();
+            OrdinaryEnemySpawner3D spawner = CreateSpawner(_origin, 3,
+                ("captain", Vector3.forward, EnemyRespawnPolicy.Never),
+                ("marked", Vector3.back, EnemyRespawnPolicy.OnRest),
+                ("another", Vector3.left, EnemyRespawnPolicy.Never));
+            yield return WaitForScan();
+            Assert.IsTrue(spawner.TryGetActiveActor("captain", out CharacterActor3D ordinary));
+            Assert.IsTrue(spawner.TryGetActiveActor("marked", out CharacterActor3D first));
+            Assert.IsTrue(spawner.TryGetActiveActor("another", out CharacterActor3D second));
+            Defeat(ordinary);
+            SisterProgression blessing = GameManager.SisterProgression;
+            Assert.AreEqual(0, blessing.DefeatCount, "名前や再出現の有無だけで強敵にはならない");
+            Defeat(first);
+            Defeat(second);
+            Assert.AreEqual(2, blessing.DefeatCount);
+            Assert.AreEqual(1, blessing.Level);
+            Assert.IsTrue(_checkpoint.TryAutosaveCurrentSlot(_knight.Actor));
+            Assert.AreEqual(1, blessing.Level);
+            Assert.IsTrue(_checkpoint.TrySaveCurrentSlot());
+            Assert.AreEqual(1, blessing.Level);
+            Assert.IsFalse(blessing.CanPray);
+            yield return WaitForScan();
+            Assert.IsTrue(spawner.TryGetActiveActor("marked", out CharacterActor3D respawned));
+            Defeat(respawned);
+            Assert.AreEqual(2, blessing.DefeatCount);
+        }
+
+        [UnityTest]
         public IEnumerator Spawner_WhenCrossingRangeAndCapacity_ReusesOnlyOneActorWithANewGeneration()
         {
             MoveKnight(k_Home + Vector3.right * 6f);
@@ -310,6 +341,10 @@ namespace Game.Tests.PlayMode
                 point.FindPropertyRelative("prefab").objectReferenceValue = _prototype;
                 point.FindPropertyRelative("activateRange").floatValue = 2f;
                 point.FindPropertyRelative("respawn").enumValueIndex = (int)points[i].respawn;
+                if (points[i].id is "marked" or "another")
+                {
+                    point.FindPropertyRelative("isStrongEnemy").boolValue = true;
+                }
                 if (i == 0 && firstEntry != null)
                 {
                     point.FindPropertyRelative("entry").objectReferenceValue = firstEntry;

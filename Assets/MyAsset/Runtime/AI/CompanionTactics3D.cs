@@ -639,6 +639,12 @@ namespace Game.Runtime
             or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive
             or ActionCommandKind.PullLever or ActionCommandKind.Dodge or ActionCommandKind.MpRecover;
 
+        // 待機は新旧どちらの保存番号でも同じ行動。戦術を組み直さず、現在の加護で判定する。
+        internal static bool CanPray => GameManager.SisterProgression?.CanPray == true;
+
+        internal static bool IsWaitSlot(in ActionSlot slot) => slot.execType == ActionExecType.Sustained
+            && (slot.paramId == (int)SustainedAction.Idle || slot.paramId == (int)SustainedAction.MpRecover);
+
         private bool CanFocus(float timeout) => _mp != null && _mp.CanFocus && float.IsFinite(timeout) && timeout >= 0f
             && _focusStoppedAt != Time.fixedTimeAsDouble && !_actions.Execution.GetPrimary(_ownerRef.Hash, out _)
             && !GameManager.Data.GetStatusEffects(_ownerRef.Hash).BlocksActions;
@@ -655,9 +661,9 @@ namespace Game.Runtime
 
         private bool CanUseObservedAction(ActionSlot slot, int targetHash)
         {
-            if (slot.execType == ActionExecType.Sustained && slot.paramId == (int)SustainedAction.MpRecover)
+            if (IsWaitSlot(slot))
             {
-                return CanFocus(slot.paramValue);
+                return !CanPray || CanFocus(slot.paramValue);
             }
             if (slot.execType != ActionExecType.Instant) { return true; }
             if (slot.paramId == (int)InstantAction.UseItem) { return false; }
@@ -696,11 +702,12 @@ namespace Game.Runtime
             if (!Supports(command.kind)) { return new ActionDispatchResult(ActionDispatchStatus.Unsupported); }
             if (IsExecuting) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
             ActorRef target = _observation.TryGetActor(targetHash, out AIActorObservation captured) ? captured.actor : default;
-            if (command.kind == ActionCommandKind.MpRecover)
+            bool waiting = command.kind is ActionCommandKind.Idle or ActionCommandKind.MpRecover;
+            if (waiting && CanPray)
             {
                 if (!CanFocus(command.sustained.duration)) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
                 _mp.StartMpRecovery(command.sustained.duration);
-                _motion = command.kind;
+                _motion = ActionCommandKind.MpRecover;
                 _motionTarget = default;
                 _motionEnd = float.PositiveInfinity;
             }
@@ -775,7 +782,7 @@ namespace Game.Runtime
                 {
                     return new ActionDispatchResult(ActionDispatchStatus.Rejected);
                 }
-                _motion = command.kind;
+                _motion = waiting ? ActionCommandKind.Idle : command.kind;
                 _motionTarget = target;
                 _motionEnd = Time.fixedTime + duration;
             }

@@ -167,7 +167,7 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem)
+                if (action == InstantAction.UseItem || IsRetiredInstantAction(action))
                 {
                     continue;
                 }
@@ -341,6 +341,9 @@ namespace Game.Runtime
             }
         }
 
+        private static SustainedAction WaitAction =>
+            CompanionTactics3D.CanPray ? SustainedAction.MpRecover : SustainedAction.Idle;
+
         /// <summary>
         /// Sustained 行動は選択後に「最大継続時間」の入力ダイアログを経由する。
         /// </summary>
@@ -350,14 +353,17 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 SustainedAction action = values[vi];
+                // 旧「MP回復専念」は既存の戦術だけに残し、新規の待機は常に Idle で保存する。
+                if (action == SustainedAction.MpRecover) { continue; }
                 int paramId = (int)action;
-                string label = ActionSlotLabelTable.GetSustainedActionLabel(action);
-                string endCondition = SustainedActionMetadata.GetNaturalEndCondition(action);
+                SustainedAction displayed = action == SustainedAction.Idle ? WaitAction : action;
+                string label = ActionSlotLabelTable.GetSustainedActionLabel(displayed);
+                string endCondition = SustainedActionMetadata.GetNaturalEndCondition(displayed);
 
                 Button item = new Button(() =>
                 {
                     // 継続時間入力サブダイアログへ
-                    ShowSustainedDurationDialog(action, label, duration =>
+                    ShowSustainedDurationDialog(displayed, label, duration =>
                     {
                         ActionSlot slot = new ActionSlot
                         {

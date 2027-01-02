@@ -10,7 +10,7 @@ namespace Game.Core
         [LabelText("MP自然回復速度(/秒)"), MinValue(0)]
         public float baseRecoveryRate;
 
-        [LabelText("MP回復専念中の追加速度(/秒)"), MinValue(0)]
+        [LabelText("祈り中のMP追加回復速度(/秒)"), MinValue(0)]
         public float mpRecoverActionRate;
 
         [LabelText("消滅中の回復倍率"), MinValue(1f)]

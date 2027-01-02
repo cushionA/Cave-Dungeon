@@ -60,7 +60,7 @@ ActionSlotの定義はAICore.mdに準拠（ActionExecType 5分類 + paramIdで�
 | ファイアボール | Cast | MagicDefinition ID |
 | ヒール | Cast | MagicDefinition ID |
 | 回避 | Instant | InstantAction.Dodge |
-| 背後ワープ | Instant | InstantAction.WarpBehind |
+| 何もしない → 祈る | Sustained | SustainedAction.Idle |
 | ターゲットに接近 | Sustained | SustainedAction.MoveToTarget |
 | 追従 | Sustained | SustainedAction.Follow |
 | ガード | Sustained | SustainedAction.Guard |
@@ -69,38 +69,9 @@ ActionSlotの定義はAICore.mdに準拠（ActionExecType 5分類 + paramIdで�
 
 ### 行動の解放システム
 
-```csharp
-/// <summary>
-/// 解放済み行動を管理する。
-/// 探索で「～の書」を入手すると新しい行動がUIに出現する。
-/// execType + paramId の組み合わせで解放状態を管理。
-/// </summary>
-public class ActionUnlockRegistry
-{
-    private HashSet<(ActionExecType, int)> _unlockedActions;
+[シスターの加護](SisterProgression.md)がLv2になると、既存の「何もしない」が「祈る」に変わる。魔法は購入・収集・一部報酬で入手する。
 
-    // 初期解放: Attack(0-2), Cast(習得済み魔法), Instant(Dodge),
-    //           Sustained(MoveToTarget/Follow/Retreat/Flee/Patrol/Guard), Broadcast(なし)
-
-    public bool IsUnlocked(ActionExecType exec, int paramId)
-        => _unlockedActions.Contains((exec, paramId));
-
-    public void Unlock(ActionExecType exec, int paramId)
-        => _unlockedActions.Add((exec, paramId));
-}
-```
-
-探索報酬として:
-```
-「挟撃の書」入手 → Sustained / SustainedAction.Flank 解放
-  → ルール編集で「挟撃移動」が行動リストに出現
-
-「守護陣の書」入手 → Sustained / SustainedAction.ShieldDeploy 解放
-  → 味方の前に盾を展開する行動を組めるようになる
-
-ボス撃破報酬「瞬影の書」入手 → Instant / InstantAction.WarpBehind 解放
-  → ターゲット背後へのワープ行動が使えるようになる
-```
+今後の「被弾時 → 敵の背後へ → ワープ」では、好感度・物語で条件と行き先、加護で移動方法の「ワープ」を解放する。各解放時期は未定。
 
 ---
 
@@ -228,7 +199,7 @@ public struct ModeTransitionRule
 │  ※ 0にすると次の行動判定まで持続 │
 │                                 │
 │ [詳細設定]                      │
-│  カウンター: [被弾時] → [背後ワープ] │
+│  カウンター: [被弾時] → [敵の背後へ] → [ワープ] │
 └─────────────────────────────────┘
 ```
 
@@ -299,7 +270,7 @@ actionRules[i] マッチ → actions[resultIndex] = ActionSlot
 ActionSlot.execType で ActionExecutor がハンドラを引く:
     Attack    → AttackActionHandler（paramId = AttackMotionDataインデックス）
     Cast      → CastActionHandler（paramId = MagicDefinition ID）
-    Instant   → InstantActionHandler（paramId = InstantAction enum値: Dodge, WarpBehind等）
+    Instant   → InstantActionHandler（paramId = InstantAction enum値: Dodge）
     Sustained → SustainedActionHandler（paramId = SustainedAction enum値: Follow, Guard等）
     Broadcast → BroadcastActionHandler（paramId = BroadcastAction enum値: DesignateTarget等）
 ```
