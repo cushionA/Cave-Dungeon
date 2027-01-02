@@ -218,6 +218,18 @@ namespace Game.Runtime
 
         private void UpdateSettingsButton() => _settings?.SetEnabled(!_busy && ConfigTemplate != null);
 
+        private void BeginTransition()
+        {
+            _busy = true;
+            CancelSlotListing();
+            // 再挑戦は Start 前にも、以前の保存先の一覧が表示された後にも受理される。
+            if (_buttons != null)
+            {
+                foreach (Button button in _buttons) { button.SetEnabled(false); }
+            }
+            _settings?.SetEnabled(false);
+        }
+
         private void CancelSlotListing()
         {
             foreach (Texture2D texture in _screenshots) { Destroy(texture); }
@@ -357,8 +369,7 @@ namespace Game.Runtime
                 return;
             }
 
-            CancelSlotListing();
-            _busy = true;
+            BeginTransition();
             _cancelled = false;
             _failure = k_OpenFailed;
             _sourceScene = gameObject.scene;
@@ -366,8 +377,6 @@ namespace Game.Runtime
             _requestedScene = scenePath;
             _requestedSave = saved;
             _loadingCatalogScene = ExpeditionSceneLoading.IsCatalogScene(scenePath);
-            foreach (Button button in _buttons) { button.SetEnabled(false); }
-            _settings.SetEnabled(false);
             _status.text = "読み込み中…";
             SuspendPresentation();
             SceneManager.sceneLoaded += EnterLoadedWorld;
@@ -591,10 +600,9 @@ namespace Game.Runtime
             }
             if (streaming != null) { streaming.enabled = false; }
             defeatedWorld.enabled = false;
-            CancelSlotListing();
+            BeginTransition();
             _retry = retry;
             _store = store;
-            _busy = true;
             oldAreas.Add(origin);
             RetireDefeatedExpedition(defeatedWorld, oldAreas);
             return true;

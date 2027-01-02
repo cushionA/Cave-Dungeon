@@ -663,8 +663,8 @@ namespace Game.Runtime
             _body.Add(new Label(needed > 0
                 ? $"Lv. {_progression.Level}　経験値 {_progression.CurrentExp}/{needed}"
                 : $"Lv. {_progression.Level}") { pickingMode = PickingMode.Ignore });
-            CharacterVitals vitals = GameManager.Data.GetVitals(_owner.Hash);
-            _body.Add(new Label($"最大HP {vitals.maxHp}　最大MP {vitals.maxMp}　最大ST {vitals.maxStamina:0.##}")
+            CharacterVitalLimits limits = GameManager.Data.GetVitalLimits(_owner.Hash);
+            _body.Add(new Label($"最大HP {limits.maxHp}　最大MP {limits.maxMp}　最大ST {limits.maxStamina:0.##}")
                 { name = "loadout-growth-limits", pickingMode = PickingMode.Ignore });
             int points = _progression.AvailablePoints;
             _body.Add(new Label($"残り {points} pt") { name = "loadout-points", pickingMode = PickingMode.Ignore });

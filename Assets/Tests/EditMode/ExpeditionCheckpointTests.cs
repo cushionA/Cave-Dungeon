@@ -139,7 +139,7 @@ namespace Game.Tests.EditMode
             }
             Assert.IsFalse(ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, _store, k_Scene, k_Point, out _));
             Assert.IsFalse(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight(), out _));
-            Assert.IsFalse(ExpeditionCheckpoint.TryAutosaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight()));
+            Assert.IsFalse(ExpeditionCheckpoint.TryAutosaveCurrentSlot(saves, _store, k_Scene, k_Point, InjuredKnight().Resources));
             ExpeditionCheckpoint.AutosaveTicket ticket = new(saves, _store);
             Assert.IsNull(ticket.Begin(k_Scene, k_Point, InjuredKnight()));
             Assert.IsFalse(saves.HasSaveData(0));

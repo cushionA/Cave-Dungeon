@@ -36,6 +36,36 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void TickObserved_RequiresObservationAndWaitsForNewCaptureAfterActorReset()
+        {
+            RecordingBackend backend = new RecordingBackend();
+            ActionExecutor executor = new ActionExecutor();
+            executor.SetExecutionBackend(backend);
+            using JudgmentLoop loop = new JudgmentLoop(executor, 1);
+            AIMode mode = CreateMode();
+            mode.judgeInterval = Vector2.one;
+            loop.SetMode(mode);
+
+            loop.TickObserved(1f);
+            BeginTick(loop);
+            loop.TickObserved(0.02f);
+            Assert.Zero(loop.CurrentTargetHash);
+            Assert.Zero(backend.Count);
+            loop.TickObserved(1f);
+            Assert.AreEqual(10, loop.CurrentTargetHash);
+            Assert.AreEqual(1, backend.Count);
+
+            loop.ResetActorLifetime();
+            loop.TickObserved(1f);
+            Assert.Zero(loop.CurrentTargetHash);
+            Assert.AreEqual(1, backend.Count);
+            BeginTick(loop);
+            loop.TickObserved(0.02f);
+            Assert.AreEqual(10, loop.CurrentTargetHash);
+            Assert.AreEqual(2, backend.Count);
+        }
+
+        [Test]
         public void JudgmentRule_IntervalsAndForceEvaluate_PreservesJudgmentTiming()
         {
             RecordingBackend backend = new RecordingBackend();

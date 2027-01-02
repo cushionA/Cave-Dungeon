@@ -14,7 +14,7 @@ namespace Game.Core
     public class JudgmentLoop : IDisposable
     {
         private ActionExecutor _executor;
-        private SoACharaDataDic _data;
+        private readonly SoACharaDataDic _data;
         private int _ownerHash;
         private AIMode _currentMode;
         // 旧SoA互換経路だけで使用。Runtimeの標的正本はAITargetRelations。
@@ -112,11 +112,18 @@ namespace Game.Core
         }
         public ActionExecutor Executor => _executor;
 
-        public JudgmentLoop(ActionExecutor executor, SoACharaDataDic data, int ownerHash,
+        // 観測を用意しない従来の Core 試験だけが直接データを渡す。
+        internal JudgmentLoop(ActionExecutor executor, SoACharaDataDic data, int ownerHash,
+            Func<ActionSlot, int, bool> canSelectObservedAction = null)
+            : this(executor, ownerHash, canSelectObservedAction)
+        {
+            _data = data;
+        }
+
+        public JudgmentLoop(ActionExecutor executor, int ownerHash,
             Func<ActionSlot, int, bool> canSelectObservedAction = null)
         {
             _executor = executor;
-            _data = data;
             _ownerHash = ownerHash;
             _canSelectObservedAction = canSelectObservedAction;
             _ruleChance = AIRuleChance.ForOwner(ownerHash);
@@ -181,13 +188,24 @@ namespace Game.Core
             _executor.CancelCurrent();
         }
 
-        /// <summary>
-        /// Ticks timers and triggers target/action evaluation when intervals expire.
-        /// </summary>
-        public void Tick(float deltaTime, List<int> candidates, float currentTime)
+        /// <summary>観測前と世代のリセット後には、抽選もタイマーの消費もしない。</summary>
+        public void TickObserved(float deltaTime)
         {
-            if (!AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue) || (!targetDue && !actionDue)) { return; }
-            if (_observation != null) { EvaluateObserved(candidates, targetDue, actionDue); return; }
+            if (_observation != null) { TickObserved(deltaTime, null); }
+        }
+
+        private void TickObserved(float deltaTime, List<int> candidates)
+        {
+            if (AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue) && (targetDue || actionDue))
+            {
+                EvaluateObserved(candidates, targetDue, actionDue);
+            }
+        }
+
+        internal void Tick(float deltaTime, List<int> candidates, float currentTime)
+        {
+            if (_observation != null) { TickObserved(deltaTime, candidates); return; }
+            if (!AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue)) { return; }
             if (targetDue) { EvaluateTarget(candidates, currentTime); }
             if (actionDue) { EvaluateAction(currentTime); }
         }
@@ -195,7 +213,7 @@ namespace Game.Core
         /// <summary>
         /// 第1層: targetRulesを優先度順に評価し、グローバルターゲットを選択する。
         /// </summary>
-        public void EvaluateTarget(List<int> candidates, float currentTime)
+        internal void EvaluateTarget(List<int> candidates, float currentTime)
         {
             if (_observation != null) { EvaluateObserved(candidates, true, false); return; }
             if (_currentMode.targetRules == null || _currentMode.targetSelects == null)
@@ -226,7 +244,7 @@ namespace Game.Core
         /// 第2層: actionRulesを優先度順に評価し、アクションを選択・実行する。
         /// ターゲットは第1層で確定済み。行動にターゲット上書きはない。
         /// </summary>
-        public void EvaluateAction(float currentTime)
+        internal void EvaluateAction(float currentTime)
         {
             if (_observation != null) { EvaluateObserved(null, false, true); return; }
             if (_currentMode.actionRules == null || _currentMode.actions == null)

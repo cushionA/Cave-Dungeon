@@ -28,7 +28,7 @@
 | 判定 | 対象と根拠 |
 |---|---|
 | 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs)（および派生の [TotalWarPurificationEncounter3D](../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)）は ChallengeDefinition・ChallengeScoreCalculator・TotalWarPurificationLogic を使い、援軍訓練や総力戦の目標進行を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
-| 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は [JudgmentLoop](../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) の観測未指定時と既存テストが使用する。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
+| 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。仲間 AI は [JudgmentLoop](../Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs) に観測を渡す。TargetSelector と ConditionEvaluator の Compat は Core 内部と従来の試験に限定した。遠征 UI と保存は現在値・上限値を列ごとに読み、Runtime からの GetVitals 呼び出しは解消した。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
 | 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion、MenuStackManager、WorldMapData、BossArenaLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
 | 削除済み | 旧 HUD.uxml と LoveHateBridge は、復元した非公開素材を含む Assets、Packages、ProjectSettings に GUID・型名・パスの利用がないことを確認して撤去。現行の [ExpeditionHud.uxml](../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml) は HUD.uss を参照する。派閥連携の [GoblinReputationTrial](../Assets/Integration/GoblinReputationTrial.cs) は維持した。 |
 

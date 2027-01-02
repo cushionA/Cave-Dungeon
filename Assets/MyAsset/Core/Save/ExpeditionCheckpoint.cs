@@ -134,10 +134,16 @@ namespace Game.Core
         /// <summary>遠征のチェックポイントと転移地点の訪問記録を同じ保存に含める。</summary>
         public static bool TrySaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath, string savePointId,
             in CharacterVitals vitals, out Resources recovered, FlagManager visitFlags, string visitKey, byte[] screenshot = null)
+            => TrySaveCurrentSlot(saves, store, scenePath, savePointId, vitals.Resources, vitals.Limits,
+                out recovered, visitFlags, visitKey, screenshot);
+
+        public static bool TrySaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath, string savePointId,
+            in CharacterResources current, in CharacterVitalLimits limits, out Resources recovered,
+            FlagManager visitFlags, string visitKey, byte[] screenshot = null)
         {
             recovered = default;
-            if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0 || vitals.maxHp <= 0
-                || vitals.maxMp < 0 || !ValidResource(vitals.maxStamina) || !ValidResource(vitals.currentArmor))
+            if (!CanUse(saves, store, scenePath, savePointId) || current.currentHp <= 0 || limits.maxHp <= 0
+                || limits.maxMp < 0 || !ValidResource(limits.maxStamina) || !ValidResource(current.currentArmor))
             {
                 return false;
             }
@@ -146,10 +152,10 @@ namespace Game.Core
             {
                 scenePath = scenePath,
                 savePointId = savePointId,
-                hp = vitals.maxHp,
-                mp = vitals.maxMp,
-                stamina = vitals.maxStamina,
-                armor = vitals.currentArmor,
+                hp = limits.maxHp,
+                mp = limits.maxMp,
+                stamina = limits.maxStamina,
+                armor = current.currentArmor,
             };
             if (!TryWriteCheckpoint(saves, store, snapshot, visitFlags: visitFlags, visitKey: visitKey, screenshot: screenshot)) { return false; }
             recovered = ToResources(snapshot);
@@ -157,25 +163,25 @@ namespace Game.Core
         }
 
         public static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals, byte[] screenshot = null)
-            => TrySaveWithoutRecovery(saves, store, scenePath, savePointId, vitals, null, screenshot);
+            string savePointId, CharacterResources resources, byte[] screenshot = null)
+            => TrySaveWithoutRecovery(saves, store, scenePath, savePointId, resources, null, screenshot);
 
         public static bool TrySaveAtCurrentPosition(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals, string fieldScene, in Pose pose, byte[] screenshot = null)
+            string savePointId, CharacterResources resources, string fieldScene, in Pose pose, byte[] screenshot = null)
         {
             FieldLocation location = new()
             {
                 scene = fieldScene, x = pose.position.x, y = pose.position.y, z = pose.position.z,
                 qx = pose.rotation.x, qy = pose.rotation.y, qz = pose.rotation.z, qw = pose.rotation.w,
             };
-            return location.IsValid && TrySaveWithoutRecovery(saves, store, scenePath, savePointId, vitals, location, screenshot);
+            return location.IsValid && TrySaveWithoutRecovery(saves, store, scenePath, savePointId, resources, location, screenshot);
         }
 
         private static bool TrySaveWithoutRecovery(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals, FieldLocation field, byte[] screenshot)
+            string savePointId, CharacterResources resources, FieldLocation field, byte[] screenshot)
         {
-            if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0
-                || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
+            if (!CanUse(saves, store, scenePath, savePointId) || resources.currentHp <= 0
+                || !ValidResource(resources.currentMp) || !ValidResource(resources.currentStamina) || !ValidResource(resources.currentArmor))
             {
                 return false;
             }
@@ -185,10 +191,10 @@ namespace Game.Core
                 scenePath = scenePath,
                 savePointId = savePointId,
                 field = field,
-                hp = vitals.currentHp,
-                mp = vitals.currentMp,
-                stamina = vitals.currentStamina,
-                armor = vitals.currentArmor,
+                hp = resources.currentHp,
+                mp = resources.currentMp,
+                stamina = resources.currentStamina,
+                armor = resources.currentArmor,
             };
             return TryWriteCheckpoint(saves, store, snapshot, screenshot: screenshot);
         }

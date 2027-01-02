@@ -161,7 +161,8 @@ namespace Game.Runtime
 
         private void ShowParty(CompanionMpManager mp)
         {
-            CharacterVitals v = GameManager.Data.GetVitals(_owner.Hash);
+            CharacterResources current = GameManager.Data.GetResources(_owner.Hash);
+            CharacterVitalLimits limits = GameManager.Data.GetVitalLimits(_owner.Hash);
             StringBuilder knight = new("骸骨騎士\n");
             if (_progression != null && _progression.isActiveAndEnabled)
             {
@@ -169,8 +170,8 @@ namespace Game.Runtime
                 if (_progression.ExpForNextLevel > 0) { knight.Append($" / {_progression.ExpForNextLevel}"); }
                 knight.AppendLine($"\n振り分け残り　{_progression.AvailablePoints} pt");
             }
-            knight.AppendLine($"\nHP　{v.currentHp} / {v.maxHp}　　MP　{Mathf.CeilToInt(v.currentMp)} / {v.maxMp}");
-            knight.AppendLine($"スタミナ　{Mathf.CeilToInt(v.currentStamina)} / {v.maxStamina:0.##}\n");
+            knight.AppendLine($"\nHP　{current.currentHp} / {limits.maxHp}　　MP　{Mathf.CeilToInt(current.currentMp)} / {limits.maxMp}");
+            knight.AppendLine($"スタミナ　{Mathf.CeilToInt(current.currentStamina)} / {limits.maxStamina:0.##}\n");
             StatModifier attributes = GameManager.Data.GetAttributes(_owner.Hash);
             for (int i = 0; i < s_Attributes.Length; i++)
             {
