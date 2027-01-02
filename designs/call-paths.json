@@ -13611,15 +13611,15 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs"
       ],
-      "notes": "#524。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SentinelCrossbow_ で入場前の連射と初撃が致死量の場合、通常入場後の撃破、経験値と拾得品、北門と次周の解禁を検査する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、坑道の番人への入場前の連射と致死攻撃の防止、戦闘開始後の撃破と報酬を確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。",
+      "notes": "#524。Unity 6000.7.0f1 同梱の Roslyn でコンパイル。SentinelCrossbow_ で入場前の連射と初撃が致死量の場合、通常入場後の撃破、経験値と拾得品、北門と次周の解禁を検査する。\nUnity 6000.7.0f1 の全件回帰（d93dbe8c344e）で、坑道の番人への入場前の連射と致死攻撃の防止、戦闘開始後の撃破と報酬を確認する試験（PlayMode 3件）が成功。対象の実装・試験ファイルは 42bc6080cb73 と一致。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。入場前の連射・致死量、入場後は反撃弾とひるみの終了を待って撃破・報酬を確認。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "0d3130bf29eba4c5105aaa915b82ab80abe6e80158a121587f5c4158fe6ed5ad",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "9e7676d879340e8e0613c383ffd6716c6eb05b3dca8069e25d99d99ae80604ee",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs": "c9f7771f169d0209e9b3eda556f996ba09e6146c153ac7f1be3bfd1a5e1cc20e",
-        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "2d33841fb22fd38fd2b20693e3dc9d7f306ba5a5f7a6bb6b0f0215051026552b",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "f96197e51fb8eaca1e339b776ee319f060697391f5b3bab08a759e0dec3d20b5",
-        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "aaed5878314431e05e8f8c3e1a21aca7206ff98c19d712ac850a9bc8c8b72801",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs": "417ac4f5f782ef622c679423dbb8843ffd351af2eda495e30d697cdee36a22b5"
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "728c642d2bcea1dec007c9b74f3cdecaa3f40b40b465937ae7b7b34ca2ede776",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ac861e83d82dbbbd88949a4466c52f1cf6e7ee33f939f691b67b7a03c7d2eb57",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "c83ff4d0c3db7e3e15dd2a3e63cd9189d309988a9e462648625de63ad6e2e59b",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "5f7f75b3daf3012b17b0362f13e84de7b086a1af674bf0f7855add8b545bf500",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelCrossbow.cs": "2a9d317d82ab791ffc69ab349ec3509d8dcb25f0bc7980b3dcb4c618a09041b4"
       }
     }
   },
@@ -19215,7 +19215,7 @@
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs"
       ],
-      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。\n所持金上限付近では、受け取れる額を表示し、入金額と買い戻し額を揃える。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#625。BuybackFocus で空き・残高不足時の連続決定、一覧更新と成功後の決定先を確認。ShopBuyback、再挑戦、実店舗の売買と入金上限も確認。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でEditMode 12件、PlayMode 5件が成功。",
+      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 21件、PlayMode.IbQaouVV 9件成功。売った品を売値で買い戻せること、ロードで一覧から消えることを確認。\n#473 売買と買い戻しの残高変更を取引以外の収支と分離し、保存が確定した取引だけを再挑戦へ引き継ぐ。 Linux、Unity 6000.7.0f1 の全件回帰で参照先のテストクラスが成功（EditMode.lUxvVw2C 52件、PlayMode.nelrd7iZ 9件）。\n所持金上限付近では、受け取れる額を表示し、入金額と買い戻し額を揃える。 Unity 6000.7.0f1 Linux の回帰試験で確認。\n#625。BuybackFocus で空き・残高不足時の連続決定、一覧更新と成功後の決定先を確認。ShopBuyback、再挑戦、実店舗の売買と入金上限も確認。 Linux、Unity 6000.7.0f1（4e20cce7cae5）でEditMode 12件、PlayMode 5件が成功。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。店の品を商品IDで選び、満杯・残高不足・一覧更新時の買い戻し先を確認。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "ba912a096eeb1e58890dbe8f7bf8affad86455e002c1a936a1578cef9f76ef4a",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "2b1c96536bd89678adac8bd0d3497e4c5149bcec0fc5a0e3ef66eebf807e5f54",
@@ -19225,7 +19225,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "bb0fe08608aec3eff6dbcf2b7e069781f5a744ff954c0f3676625fbc6e83e357",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "ada92e040d504f6c164d830fe6975642b68c70ebf3e76bb88cef1195679130cb",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "cfddec28b4b58f73c13289f2da625fc9204bf0fa76f72ab7e3b5f2c154d572d5",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "807e2a763a56d1debcdece06bff3b3b0de64dd6e1f7085b400104841d1b46118",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Recovery.cs": "e740bd367c171cd108e68629a6b43d2bad2a3a695027250400fc1d345352f17f",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c"
       }
     }
@@ -26848,13 +26848,13 @@
         "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs",
         "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs"
       ],
-      "notes": "暁鐘遠征の野営地だけで端末設定を参照。未設定・旧設定での初期非表示と切替後の保存を確認。表示時は取水堰の左右の分岐、壁、騎士・シスターとピンの投影、番人戦のHUDとの重なりを検査する。",
+      "notes": "暁鐘遠征の野営地だけで端末設定を参照。未設定・旧設定での初期非表示と切替後の保存を確認。表示時は取水堰の左右の分岐、壁、騎士・シスターとピンの投影、番人戦のHUDとの重なりを検査する。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。端末設定、分岐と壁の投影、ボス戦の表示位置。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "5dc16d514df7c29e000f26ba917b080ec5bf001e97b79977151465746f98cc32",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "395eda28bc819374f696a29211cc2672b49abf4351bfbaeac5a02d49da15646d",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs": "b6d61f5e7dea22089e6ca3e396d1ab9c06acf78b7ab6b10c916a01a4953a313f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "3fec0477f06a36cfeb161f5c47fa3142cd9aafa9f0d7e8575c05761af34ac665",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "5d8356fe31cf07b053d21782783d87f65efa1efea2b9b49f2dbdd3f510887eac",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "31d7e599e823d085ea314351139f955dc05ae98b49e5f06d95eb7c285d90d5ee",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Journeys.cs": "ec7d63e77dac2a1bc5c46d8dea060f2d2287c350773fe344fd3305239779e0db",
         "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "fb09444cec109ed602d3d6a8aee8b4e0670fe2c851cc188bb5fa9cb6c896889c",
@@ -29088,9 +29088,9 @@
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Trade.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Routes.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。3章72区画の経路と接続、143回の加算ロードと解放、徒歩での章間往復、転移、訓練場の実入力と省略、日誌での迂回、見張り討伐、火薬の連鎖、配達、行商、18戦の番人と増援の配置、暁鐘・潮灯・星図の個別保存、専用タイトルでの再開を確認。 看板3種の操作キーを画面下の案内に統一した後、表示と操作を再確認した。 新配置では全72区画の保存済みの壁、操作前の柵、レバー別の開門条件と最短距離を検査。第1区画の再訪・築堤往復と、第3区画で隊長を生存させたままの通過はPlayModeで検証。",
+      "notes": "Unity 6000.7.0f1、Linux。3章72区画の経路と接続、143回の加算ロードと解放、徒歩での章間往復、転移、訓練場の実入力と省略、日誌での迂回、見張り討伐、火薬の連鎖、配達、行商、18戦の番人と増援の配置、暁鐘・潮灯・星図の個別保存、専用タイトルでの再開を確認。 看板3種の操作キーを画面下の案内に統一した後、表示と操作を再確認した。 新配置では全72区画の保存済みの壁、操作前の柵、レバー別の開門条件と最短距離を検査。第1区画の再訪・築堤往復と、第3区画で隊長を生存させたままの通過はPlayModeで検証。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。分岐・補給・章境界・再訪と全区画の往復。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "1b945200f5558dbb7f82e46370880207bcf65509ebcd2d29f05a19a6ea82fec6",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "9c10f485518dacff674089a9917316ab42b9be18c7c2205a6c82ec4d73681bf0",
         "Assets/MyAsset/Runtime/World/ExpeditionTutorial3D.cs": "c396b58eee5aeb4be6bc61899d8bc4984ded22c5e3e16aeabf590d2a1d7e544b",
         "Assets/MyAsset/Runtime/Input/ExpeditionTutorialBindings.cs": "b056d86ce256e6145f1b398de2251c6dd57f1bc8c0af8c906a34adf50736da69",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Tutorial.cs": "0881f931bfafabb8056821280df871cb222a0e4c25e3f0d34c1b57a54c011d2c",
@@ -29102,28 +29102,28 @@
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Events.cs": "746a7b8abeff23d36b662bc5c9f2dc46578f9c22eb7336b8240e0536c3564761",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Combat.cs": "31eea55f5befc6e3d24bb0036de87bc8e97fc232bb597dc06788b626297fffc8",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Errands.cs": "3e57702d488a9d6c11b559322d1fd6038068122b26683c74e353fc15b5fd3243",
-        "Assets/MyAsset/Editor/LongExpeditionBuilder.Trade.cs": "d425916bc27397ca6a4d068ba29bdf4c780ca94e185bd46929d25cb1cebb33db",
+        "Assets/MyAsset/Editor/LongExpeditionBuilder.Trade.cs": "7182cb0492d52e9a8509f7e64bd7f65863044bce62ea89cfc7f3dbfb8c3527dd",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Tactics.cs": "74bdb0a22ca0a42cd7b2da05172ffcc703854a5ed04e50b53e07851ee2df91b6",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "2de24265a2a39725623cef26f6d9a309f2ad031477f3ef5b199dc62bb4419304",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54ca9347abff3e2e0e3e714f7fbf0029cf867da09e89092e8be8c1e9b694a34f",
-        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "f9af80856417418796a929a9d9b3652caa01d3f33a398bbd84dfba4271d79dbd",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "f16a60a44526d26af98f3c6c0a8f57c97c4cf2a83894dacaf2210461de8f508c",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "a18a67639e1a1a99ae8a748b259a75c0d427314ccf2436d2e98261e37e98c586",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "b7ced562fe6df441a45a666f3cf8ce3c48d3a7176ab3ab10caa509db2b75aadd",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "74abae08df079a643795bd135c3e152e35bb8e5375d211b0ba4cd19f873195e7",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "802aa122e3dda6dc126c6fca21cd343a9e2892bf891d5cd167ad7bd6c3289d30",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "8e632256304302ab8aae582ca62865207e650c04cb6c612ec4a429a9b7898f36",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "1d060515845888e32306eb0402014bdd52e3bf64ff0879853eb4f143faca6c35",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "1d60ed198c0dea04fcdc4366003e870f579d7e2fe323eafd02d6be28217fd27a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "3fec0477f06a36cfeb161f5c47fa3142cd9aafa9f0d7e8575c05761af34ac665",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "c83ff4d0c3db7e3e15dd2a3e63cd9189d309988a9e462648625de63ad6e2e59b",
-        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "86ab0243d07a3443c78bd3b17c74f3eb160b36dbc09abe36f203594b26f65856",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "5c1701916e7d2c33ac642219a33e23bf55546c25774d3ae77c48e4f2cf196b38",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "c7fc1984e6c0d1e03130577a6469a9745c0c62f4b8a23df433ac1abfae132b76",
-        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "6aa67a199e6166bc8cc2bde6549c95780fd3a9645096ca7f5ec2825faf8fcfe2",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "50691fe66a8ec0fd94a6486a84094b8af3e04b04950d14266880c045abce1c50",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "ac861e83d82dbbbd88949a4466c52f1cf6e7ee33f939f691b67b7a03c7d2eb57",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "a917e12be2380611777bf884a7bc0641529cc0e6bbc7d79141782b85d27018c2",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "09bdb9236bdc1b3a62866849e592ad2566c4b89a284517247f1ceed0deea9018",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "0e6f5ba34306f41c678540bb449be4e2c76642d913b103fc14908d1402ae2568",
         "Assets/Tests/EditMode/Integration_LongExpeditionTests.cs": "72db3cc11507b1d729a261ef8ce8c81426ed69eb0fa0b8f1679c2ed3c0246772",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "5d8356fe31cf07b053d21782783d87f65efa1efea2b9b49f2dbdd3f510887eac",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "fb57a9ecd179cedb0d2aaf6432cd27b47c2a608f1f394c21c7c9e0938a8755ab",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "a5dd06439b1a53ca74dbceacecf70dccf16e39b1ddbe143c7b248a160f8a2828",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "0519e958b591754c0ca67dfff770216c1b97d1dfb2ce9f7281544c3ecc4e915a",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "41ad1ef26277e7d4f03692249288810ea8fccd9b4f189eeac7379f0693322ced",
-        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "d882de45b0c2f7a0d173afc76b0f1bef87aed69305a997d8a049924ba72e0aeb",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.Combat.cs": "35bbcf3253dfc60e56dd4b1c6d0d3f88a1c67b95cc8bf9563241d546e758da11",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "aceb9441b5e365886225b120aee20994eecb48ea33560c03b6708ca25c2cde43",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "f863ac9c43043ab406a96db2e4ccf0754e5b102cd94466b83935bb185a9029d1",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Chapters.cs": "043ba5b6623519aed083e92b2c0593427268e2e427c68d20032aee96af104056",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Hud.cs": "31d7e599e823d085ea314351139f955dc05ae98b49e5f06d95eb7c285d90d5ee",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.CompletionRetry.cs": "1e40c7035d42a8826cd5939ee33a5a71e289dd8f4b6fb5cc1951ed4c774df9e0",
@@ -29241,7 +29241,7 @@
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Mechanisms.cs"
       ],
-      "notes": "10種の共有プレハブを通常区画に配置。18区画で床に開口を作り、4区画で進入方向を既存の哨戒隊に接続する。第1章の水路、渡し、罠、荷揚げ門、哨戒、壁、時限門と、後半の堤を下りた先の水路・橋を検証。個別の仕掛けは ExpeditionMechanisms3D の各経路を参照。",
+      "notes": "10種の共有プレハブを通常区画に配置。18区画で床に開口を作り、4区画で進入方向を既存の哨戒隊に接続する。第1章の水路、渡し、罠、荷揚げ門、哨戒、壁、時限門と、後半の堤を下りた先の水路・橋を検証。個別の仕掛けは ExpeditionMechanisms3D の各経路を参照。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。仕掛けの配置、開通・復帰と迂回路。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Routes.cs": "395eda28bc819374f696a29211cc2672b49abf4351bfbaeac5a02d49da15646d",
         "Assets/MyAsset/Editor/LongExpeditionBuilder.Crossings.cs": "824d76ca551f1abe78668e7f24f0c128d690a94b9b083bdc0a65c56e09f518cf",
@@ -29252,7 +29252,7 @@
         "Assets/MyAsset/Runtime/World/TwoStopMechanism3D.cs": "1e3cc3aeb9d7e36ad942a95eb0568e5b7aa8c8830b1b61685a42bdf5909beb3e",
         "Assets/MyAsset/Runtime/World/AreaMechanism3D.cs": "950502194afc371a983acf481d7accf52bc2ca393a4c22b0b42e845079956e1b",
         "Assets/Tests/EditMode/Integration_LongExpeditionMechanismsTests.cs": "36766a3d00e50a07e658bbbf838c4a055b12bc61ba173f1de0b90e3a3ddee39b",
-        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "a617e242541c992303039bf65202659c230502f45c44dad24bc3b4eae1581eb8",
+        "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs": "5d8356fe31cf07b053d21782783d87f65efa1efea2b9b49f2dbdd3f510887eac",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Mechanisms.cs": "e411cc02dbbc180d0b21a80888ccbb021f96b84ae8a27efaf8424546a2ff57a0"
       }
     }
@@ -29336,7 +29336,7 @@
         "Assets/Tests/EditMode/Integration_LongExpeditionRouteTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.Wind.cs"
       ],
-      "notes": "風の帯は区画ごとに床の描画と騎士の移動で共有。接地中に羽根の向きへ進む入力にだけ効き、柵、堤、開門条件と再訪の保存状態を変えない。72区画の開門・全回収経路と芯の通行、取水堰の両側の案内・順走・逆走・離脱を検証する。",
+      "notes": "風の帯は区画ごとに床の描画と騎士の移動で共有。接地中に羽根の向きへ進む入力にだけ効き、柵、堤、開門条件と再訪の保存状態を変えない。72区画の開門・全回収経路と芯の通行、取水堰の両側の案内・順走・逆走・離脱を検証する。\n#690 の全件回帰（Linux、Unity 6000.7.0f1、検証ツリー b3b7efd4a530）。風の通行幅と進行方向、案内と歩行中の加速。上記の関連テストを再実行し、すべて成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Map/ExpeditionWindPath.cs": "97317c0fb20713ddb707b679efb60ffe5b353d5ee174f5d23316f8f104419cc2",
         "Assets/MyAsset/Core/Map/LongExpeditionRoute.cs": "5dc16d514df7c29e000f26ba917b080ec5bf001e97b79977151465746f98cc32",
