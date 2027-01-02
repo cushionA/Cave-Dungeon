@@ -27583,11 +27583,11 @@
       "tests": [
         "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs"
       ],
-      "notes": "仮工兵の2つの派生先、別のキャラクター、発射点の上書き、モーション欠落、二重 Animator と IsWalking 単独を検査。Editor の画面操作と美術評価は含まない。",
+      "notes": "Unity 6000.7.0f1 で工兵の2つの派生先、別キャラクター、個別の発射点、モーション欠落、二重 Animator、IsWalking 単独を検査。Profile_RejectsRootMotionVisualCollidersAndMisplacedShotAnchor で Root Motion、表示側の Collider、背後の発射点をそれぞれ ROOT、BODY、SHOT として検出。Editor 画面の操作時間と美術評価は含まない。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/VisualProfile.cs": "b16cecd6be80fce8532610287163c81020165ffbfbcb0c1233bef18af0612816",
         "Assets/MyAsset/Editor/ModelComparison.cs": "2a8f121f7a7ccf333d2c5c1c713f91e530d53d73b4c5a216b88dd3ae6093ff97",
-        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "712764ffa3e23639e63b00cc3a9065a52921f813cfa9261c05d7a4b433315572"
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "1b7ced74d677d605451ab3c6b2c84dfece6ad326fb26497ef8672b34eb830e60"
       }
     }
   },
@@ -30266,13 +30266,13 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PropVisuals.cs",
         "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs"
       ],
-      "notes": "配置ID発行、操作と保存条件の不一致、満杯・部分取得・空箱、表示個体交換、別スロットから再読込を検査。実素材の演出と開閉空間は未確認。",
+      "notes": "Unity 6000.7.0f1 で配置 ID、操作と保存条件の不一致、満杯・部分取得・空箱、表示交換とフラグの復元を検査。PropVisuals_DuplicateChestsKeepSeparateRewardsAcrossSlots は共有 Prefab 2個に同じ品を2個・3個ずつ設定し、取得順を逆にしても別の保存枠の残数を保持する。実素材の演出と開閉空間は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Editor/ExpeditionProps.cs": "b97f0328f600d81410ba8171a5e833d9a2f41468876718efeb57c6a9d4053935",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "aa7582def06e829caf62defb42a1e24541bd52255340684bcea4dd8b4ee0f7b5",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "7302685913357b3869c400bc28be44f76678f84d50cf62ea836e6cdffb8cd6af",
-        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "712764ffa3e23639e63b00cc3a9065a52921f813cfa9261c05d7a4b433315572",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PropVisuals.cs": "a8340853639a3d8f43b0d4d68d38226de1347810d381a277aee68e5187d044db",
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "1b7ced74d677d605451ab3c6b2c84dfece6ad326fb26497ef8672b34eb830e60",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PropVisuals.cs": "fd0e4343235d997bbb58617ecc84ba62f5e64315f0e46ae8539d08b9511cb3e5",
         "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs": "b20b019aeae559c0f482818d9ad0e8042c46b6261ce06c6cb5440ad9f6cf7214"
       }
     }
