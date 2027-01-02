@@ -39,11 +39,11 @@ Git のシンボリックリンクが有効な環境でチェックアウトす�
 | 開始 | [cave-session-start](cave-session-start/SKILL.md) で Unity 認証と作業版、依存を確認 |
 | 企画 | [game-design](game-design/SKILL.md) で既存の遊びを組み合わせて仮説と試作を比べる |
 | 企画の反証 | [stress-testing-game-concepts](stress-testing-game-concepts/SKILL.md) で提示済みの案に対し、単純な攻略や報酬の抜け道を試し、主張別に判定 |
-| マップ作成 | [level-design](level-design/SKILL.md) で平面図と階層を描き、[ミニマップなしで分かる分岐と帰路](level-design/SKILL.md#ミニマップなしで道を伝える)、仕掛け、[部屋ごとの個性と攻略目的](level-design/references/room-identity.md)、[遭遇](level-design/references/encounter.md) を設計 |
+| マップ作成 | [level-design](level-design/SKILL.md) で平面図と階層を描き、[ミニマップなしで分かる分岐と帰路](level-design/SKILL.md#ミニマップなしで道を伝える)、仕掛け、[部屋の個性と攻略目的](level-design/references/room-identity.md)、[経路ごとの成長と解放](level-design/references/progression.md)、[遭遇](level-design/references/encounter.md) を設計 |
 | マップの候補生成 | [procedural-gen](procedural-gen/SKILL.md) でシードから複数案を作り、門・寄り道・帰路を比べる。Unity の本番シーンには書き込まない |
 | 技・装備の新規制作 | [create-combat-action](create-combat-action/SKILL.md) で入力から派生・命中までを接続。[create-equipment](create-equipment/SKILL.md) で武器、防具、コアの入手と着脱を確認 |
 | 登場人物と戦術 | [create-character](create-character/SKILL.md) で敵・味方・ボス・召喚を制作。[create-tactics](create-tactics/SKILL.md) で行動と標的の選択を比較 |
-| 成長・経済 | [game-economy](game-economy/SKILL.md) で経験値、戦利品、補給と装備更新の時期を比較 |
+| 成長・経済 | [game-economy](game-economy/SKILL.md) で騎士とシスターの成長間隔、戦利品、補給・魔法の購入と装備更新の時期を比較 |
 | 戦闘演出 | [create-vfx](create-vfx/SKILL.md) で技に予告と命中演出を接続。遭遇の経過による台詞と登場は [create-event の戦闘中演出](create-event/references/encounter-cues.md) |
 | 技・装備・AI | [edit-master-data](edit-master-data/SKILL.md) で参照元、同名データ、設定値の変更予定を確認 |
 | 実装 | [create-feature](create-feature/SKILL.md) で承認済みの仕様をテストから実装。[consume-future-tasks](consume-future-tasks/SKILL.md) は複数 Issue の依存整理と進捗確認 |
