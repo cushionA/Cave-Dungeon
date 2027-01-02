@@ -197,8 +197,8 @@ namespace Game.Editor
                     string field = FindReference(owner, (string)primary["property"], old);
                     using SerializedObject serialized = new SerializedObject(owner);
                     SerializedProperty slot = serialized.FindProperty(field);
-                    if (slot.objectReferenceValue.GetType() != use.Source.Value.GetType())
-                        throw new InvalidOperationException("代表欄と種類の異なるサブアセットです。対応する設定を手動で確認してください。");
+                    if (!use.Source.Matches(slot.objectReferenceValue))
+                        throw new InvalidOperationException("代表欄と異なるサブアセットです。GUID と local ID が一致する欄を選んでください。");
                     if (Inherited(owner, slot))
                         throw new InvalidOperationException("代表の欄は継承元の Prefab で指定してください。");
                 }, false);

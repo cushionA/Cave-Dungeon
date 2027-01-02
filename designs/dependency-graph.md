@@ -30,6 +30,8 @@
 | 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion・Cooldown、MenuStackManager、WorldMapData、EnemyPool、LootRewardDistributor、BossArenaLogic、BossRewardLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
 | 削除済み | 旧 HUD.uxml と LoveHateBridge は、復元した非公開素材を含む Assets、Packages、ProjectSettings に GUID・型名・パスの利用がないことを確認して撤去。現行の [ExpeditionHud.uxml](../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml) は HUD.uss を参照する。派閥連携の [GoblinReputationTrial](../Assets/Integration/GoblinReputationTrial.cs) は維持した。 |
 
+`43fdef54` で #677 の Core 6ディレクトリと個別に挙げた6ファイル（計35ファイル）を再確認した。コメントを除いた C# の型名照合で、49型のうち Runtime に15型、Editor に2型、Integration に0型、Tests に49型が現れた。たとえば [援軍訓練](../Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs) は LeaderboardManager を使う。型名の一致だけでは実行時の利用も削除の可否も確定しない。[旧クラスと現行経路](systems/ExpeditionClassAudit.md) の廃止候補は上表では保留に含める。互換入口を外す前に既存テストの移行先と保存データの読込を確認する。
+
 AddressableInitializer、ExpeditionTitle3D、ExpeditionLoadoutPanel3D の Start と ExpeditionWorldMap3D の地図表示は、非同期処理を UniTask で返し入口で Forget する。地図では読込前の入力切替から例外を捕捉し、自分が開いた画面だけを閉じて入力を戻す。各テンプレートは読込に失敗しても個別に扱う。[非同期入口の検査](../Assets/Tests/EditMode/ExpeditionAsyncTests.cs)と地図・準備・タイトルの PlayMode 試験で確認する。
 
 ## Section 1: MVP — 戦闘と探索の基盤

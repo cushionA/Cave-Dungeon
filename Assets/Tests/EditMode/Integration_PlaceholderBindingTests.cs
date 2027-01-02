@@ -606,6 +606,30 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Shared_AdditionalClipInSameAssetRequiresSameLocalIdAsPrimary()
+        {
+            string source = _folder + "/PLACEHOLDER_Clips.asset";
+            Assert.IsTrue(AssetDatabase.CopyAsset("Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset", source));
+            MotionInfo clips = AssetDatabase.LoadAssetAtPath<MotionDefinition>(source).info;
+            Assert.AreNotEqual(clips.activeClip, clips.recoveryClip);
+            MotionDefinition motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);
+            motion.info.activeClip = clips.activeClip;
+            motion.info.preMotionClip = clips.recoveryClip;
+            EditorUtility.SetDirty(motion);
+            AssetDatabase.SaveAssetIfDirty(motion);
+            _entry["placeholder"] = source;
+            File.WriteAllText(_manifest, new JArray(_entry).ToString());
+
+            PlaceholderBinding.SharedUse extra = PlaceholderBinding.Uses(_manifest, "swing")
+                .Single(use => (string)use.Target["property"] == "info.preMotionClip");
+            byte[] before = File.ReadAllBytes(_motion);
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+                PlaceholderBinding.PreviewAdditional(_manifest, "swing", extra, null));
+            StringAssert.Contains("サブアセット", error.Message);
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(_motion));
+        }
+
+        [Test]
         public void Shared_TwoSlotsInSameFile_BothRecordFinalHash()
         {
             var motion = AssetDatabase.LoadAssetAtPath<MotionDefinition>(_motion);
