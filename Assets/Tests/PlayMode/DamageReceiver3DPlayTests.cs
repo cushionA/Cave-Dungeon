@@ -687,6 +687,30 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ArmorRecovery3D_AuthoredValuesAreCapturedOncePerRegistration()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 0.125f);
+            ActorRef first = defender.Actor;
+
+            // OnEnable で登録済みの個体は、Start で設定を読み直さない。
+            defender.Definition.armorRecoveryRate = 3f;
+            defender.Definition.armorRecoveryDelay = 0.5f;
+            yield return null;
+            Assert.IsTrue(GameManager.Actors.IsCurrent(first));
+            CharacterDefenseState original = GameManager.Data.GetDefenseState(first.Hash);
+            Assert.AreEqual(8f, original.armorRecoveryRate);
+            Assert.AreEqual(0.125f, original.armorRecoveryDelay);
+
+            defender.gameObject.SetActive(false);
+            defender.gameObject.SetActive(true);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(first));
+            Assert.IsTrue(GameManager.Actors.IsCurrent(defender.Actor));
+            CharacterDefenseState current = GameManager.Data.GetDefenseState(defender.Actor.Hash);
+            Assert.AreEqual(3f, current.armorRecoveryRate);
+            Assert.AreEqual(0.5f, current.armorRecoveryDelay);
+        }
+
+        [UnityTest]
         public IEnumerator ArmorRecovery3D_AfterAHit_WaitsForAuthoredDelayThenRecoversAtAuthoredRate()
         {
             CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 0.125f);

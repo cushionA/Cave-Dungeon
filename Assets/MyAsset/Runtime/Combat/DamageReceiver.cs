@@ -46,39 +46,6 @@ namespace Game.Runtime
             GameManager.Actions?.SetActionEffects(ObjectHash, effects);
         }
 
-        public void ClearActionEffects()
-        {
-            GameManager.Actions?.SetActionEffects(ObjectHash, null);
-        }
-
-        public void SetArmorRecoveryParams(float recoveryRate, float recoveryDelay)
-        {
-            if (!GameManager.IsCharacterValid(ObjectHash))
-            {
-                return;
-            }
-            ref CharacterDefenseState state = ref GameManager.Data.GetDefenseState(ObjectHash);
-            state.armorRecoveryRate = recoveryRate;
-            state.armorRecoveryDelay = recoveryDelay;
-        }
-
-        public void ResetInternalState()
-        {
-            GameManager.Actions?.StopActor(ObjectHash);
-            if (!GameManager.IsCharacterValid(ObjectHash))
-            {
-                return;
-            }
-            ref CharacterDefenseState state = ref GameManager.Data.GetDefenseState(ObjectHash);
-            state = new CharacterDefenseState
-            {
-                armorRecoveryRate = state.armorRecoveryRate,
-                armorRecoveryDelay = state.armorRecoveryDelay,
-                continuousJustGuardUntil = -1f,
-                previousActState = ActState.Neutral,
-            };
-        }
-
         public void SetBonusConfig(SituationalBonusConfig config)
         {
             _bonusConfig = config;
