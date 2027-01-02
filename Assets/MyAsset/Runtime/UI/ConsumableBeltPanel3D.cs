@@ -16,7 +16,6 @@ namespace Game.Runtime
     public sealed partial class ConsumableBeltPanel3D : MonoBehaviour
     {
         private const float k_RefreshInterval = 0.1f;
-        private static readonly Color s_SelectedColor = new Color(0.36f, 0.28f, 0.14f);
 
         private sealed class SlotRow
         {
@@ -165,6 +164,34 @@ namespace Game.Runtime
             return true;
         }
 
+        private Action _returnToGear;
+
+        internal void Embed(VisualElement host, Action returnToGear)
+        {
+            if (!BindDocument() || !CanOpenMenu()) { return; }
+            _returnToGear = returnToGear;
+            host.Add(_editor);
+            _editor.AddToClassList("prep-belt");
+            _use.style.display = DisplayStyle.None;
+            _editor.Add(_status);
+            _itemList.style.maxHeight = StyleKeyword.None;
+            BeginEditing();
+        }
+
+        internal void DetachEditor()
+        {
+            if (_returnToGear == null) { return; }
+            _returnToGear = null;
+            _editing = false;
+            if (_panel == null) { return; }
+            _editor.RemoveFromClassList("prep-belt");
+            _panel.Add(_editor);
+            _panel.Add(_status);
+            _itemList.style.maxHeight = 144f;
+            _use.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+
         private void BeginEditing()
         {
             ConsumableBelt belt = GameManager.ConsumableBelt;
@@ -180,6 +207,7 @@ namespace Game.Runtime
 
         private void Close()
         {
+            if (_returnToGear != null) { _returnToGear(); return; }
             _editing = false;
             if (IsPaused)
             {
@@ -224,7 +252,7 @@ namespace Game.Runtime
 
         private void Use()
         {
-            if (!_editing || itemUse == null) { return; }
+            if (!_editing || _returnToGear != null || itemUse == null) { return; }
             ShowStatus(itemUse.TryUseActive() ? "使用動作を開始しました" : "今は使えません");
         }
 
@@ -242,7 +270,7 @@ namespace Game.Runtime
 
             ConsumableBelt belt = GameManager.ConsumableBelt;
             InventoryManager inventory = GameManager.Inventory;
-            _panel.style.display = itemUse != null && belt != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _panel.style.display = _returnToGear == null && itemUse != null && belt != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (belt == null || itemUse == null) { return; }
             BindItems(itemUse.Items);
             BindSlots(belt.SlotCount);
@@ -268,7 +296,7 @@ namespace Game.Runtime
             _summary.text = _slots[belt.ActiveIndex].Button.text;
             _clear.SetEnabled(itemId >= 0);
             // ポーズ中は時間が止まっているので使わない。登録だけを行う。
-            _use.SetEnabled(!IsPaused && itemUse.isActiveAndEnabled && _items.TryGetValue(itemId, out ItemRow active) && active.Count > 0);
+            _use.SetEnabled(_returnToGear == null && !IsPaused && itemUse.isActiveAndEnabled && _items.TryGetValue(itemId, out ItemRow active) && active.Count > 0);
             _editor.style.display = _editing ? DisplayStyle.Flex : DisplayStyle.None;
             _open.style.display = _editing ? DisplayStyle.None : DisplayStyle.Flex;
             _status.style.display = Time.unscaledTime < _statusUntil ? DisplayStyle.Flex : DisplayStyle.None;
@@ -290,7 +318,7 @@ namespace Game.Runtime
             if (row.Selected != selected)
             {
                 row.Selected = selected;
-                row.Button.style.backgroundColor = selected ? new StyleColor(s_SelectedColor) : new StyleColor(StyleKeyword.Null);
+                row.Button.EnableInClassList("expedition-menu-tab--selected", selected);
             }
         }
 
@@ -369,6 +397,7 @@ namespace Game.Runtime
             });
             _panel.Add(_editor);
             _slotList = new VisualElement();
+            _slotList.AddToClassList("belt-slots");
             _editor.Add(_slotList);
 
             VisualElement actions = new VisualElement();
@@ -396,6 +425,7 @@ namespace Game.Runtime
         private void UnbindDocument()
         {
             EndPause();
+            _returnToGear = null;
             _panel?.RemoveFromHierarchy();
             _root = _panel = _editor = _slotList = null;
             _itemList = null;

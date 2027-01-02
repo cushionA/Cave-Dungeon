@@ -64,6 +64,21 @@ class UiChecks(unittest.TestCase):
     def errors(self):
         return "\n".join(check_ui.check(self.root)["errors"])
 
+    def test_item_sprite_checks_file_id_inside_the_referenced_sheet(self):
+        data = self.ui.parent / "Data"
+        data.mkdir()
+        catalog = data / "ExpeditionItemPresentation3D.asset"
+        sheet = data / "Items.png"
+        sheet.touch()
+        sheet.with_suffix(".png.meta").write_text(
+            "guid: " + "8" * 32 + "\nTextureImporter:\n  spriteMode: 2\n  spriteSheet:\n"
+            "    sprites:\n    - serializedVersion: 2\n      name: Potion\n      internalID: -1022334455667788\n")
+        catalog.write_text("    itemId: 4101\n    icon: {fileID: 21300000, guid: " + "8" * 32 + ", type: 3}\n")
+        self.assertIn("21300000", self.errors())
+        catalog.write_text(catalog.read_text().replace("21300000", "-1022334455667788"))
+        self.assertEqual(self.errors(), "")
+        self.assertIn("Potion", str(check_ui.check(self.root)["itemSprites"]))
+
     def test_valid_templates_partial_and_dynamic_calls(self):
         (self.code / "Settings.Input.cs").write_text('''// root.Q<Label>("no");
             /* root.Q<Button>("other"); */ var code = @"root.Q(""test"")";
@@ -164,7 +179,8 @@ class UiChecks(unittest.TestCase):
         read = check_ui.read
         with patch.object(check_ui, "SCREENS", self.real_screens):
             for filename, registration, button in (
-                ("ExpeditionLoadoutPanel3D.Preparation.cs", '_overlay.Q<Button>("loadout-close").clicked += Close;', "loadout-close"),
+                ("ExpeditionLoadoutPanel3D.Preparation.cs", 'close.clicked += Close;', "loadout-close"),
+                ("ExpeditionLoadoutPanel3D.Preparation.cs", "_mapButton.clicked += OpenMap;", "pause-map"),
                 ("ExpeditionConfigPanel.cs", "Bind(button, action);", "config-back"),
                 ("ExpeditionConfigPanel.cs", "Button button = _view.Q<Button>(id);", "config-audio"),
                 ("ExpeditionWorldMap3D.cs", "close.clicked += Close;", "map-close"),

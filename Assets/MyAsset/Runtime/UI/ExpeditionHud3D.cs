@@ -87,6 +87,11 @@ namespace Game.Runtime
                 if (_shownHp != (v.currentHp, limits.maxHp))
                 {
                     _shownHp = (v.currentHp, limits.maxHp);
+                    if (_reserveValue == null)
+                    {
+                        _panel.EnableInClassList("vital-critical", limits.maxHp > 0
+                            && v.currentHp <= limits.maxHp * BattlefieldSituationTracker.k_CriticalHpRatio);
+                    }
                     SetVitalFill(_hpFill, v.currentHp, limits.maxHp);
                     SetVitalText(_hpValue, k_HpPrefix, v.currentHp, limits.maxHp);
                 }
@@ -94,6 +99,11 @@ namespace Game.Runtime
                 if (_shownMp != (mp, limits.maxMp))
                 {
                     _shownMp = (mp, limits.maxMp);
+                    if (_reserveValue != null)
+                    {
+                        _panel.EnableInClassList("vital-critical", limits.maxMp > 0
+                            && mp <= limits.maxMp * BattlefieldSituationTracker.k_CriticalHpRatio);
+                    }
                     SetVitalFill(_mpFill, mp, limits.maxMp);
                     SetVitalText(_mpValue, k_MpPrefix, mp, limits.maxMp);
                 }

@@ -1,13 +1,15 @@
 using System;
+using Game.Core;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Game.Runtime
 {
     public sealed partial class ExpeditionLoadoutPanel3D
     {
-        private enum PreparationPage { Loadout, Items, Settings }
+        private enum PreparationPage : byte { Loadout, Items, Status, Settings }
 
         internal const string PreparationAddress = "ui/preparation/tabs";
         internal const string InventoryPageAddress = "ui/preparation/inventory-page";
@@ -22,10 +24,11 @@ namespace Game.Runtime
         private VisualTreeAsset _loadedInventoryRow;
         private VisualTreeAsset _loadedConfig;
         private readonly ExpeditionInventoryPage3D _inventory = new();
-        private readonly Button[] _pageTabs = new Button[3];
-        private readonly VisualElement[] _pages = new VisualElement[3];
+        private readonly Button[] _pageTabs = new Button[4];
+        private readonly VisualElement[] _pages = new VisualElement[4];
         private PreparationPage _page;
         private PreparationPage _returnPage;
+        private string _returnSelection;
 
         private VisualTreeAsset PreparationTemplate => ResolveTemplate(preparationTemplate, _loadedPreparation);
         private VisualTreeAsset InventoryPageTemplate => ResolveTemplate(inventoryPageTemplate, _loadedInventoryPage);
@@ -71,9 +74,9 @@ namespace Game.Runtime
         private VisualTreeAsset ResolveTemplate(VisualTreeAsset authored, VisualTreeAsset loaded)
             => authored != null ? authored : _templateOwner != null ? loaded : null;
 
-        private void BuildDocument(VisualElement root)
+        private Button BuildDocument(VisualElement root)
         {
-            _root = root;
+            _root = _document.rootVisualElement;
             _overlay = PreparationTemplate.Instantiate();
             _overlay.name = "expedition-loadout";
             _overlay.AddToClassList("expedition-preparation-overlay");
@@ -82,15 +85,46 @@ namespace Game.Runtime
             {
                 evt.StopPropagation();
                 if (_page == PreparationPage.Settings) { ReturnFromSettings(); }
+                else if (_page == PreparationPage.Items && _inventory.Back()) { return; }
+                else if (_page == PreparationPage.Loadout && _returnToStatus) { BackToStatus(); }
+                else if (_page == PreparationPage.Loadout && _section == Section.Belt) { ReturnFromBelt(); }
                 else { Close(); }
             });
             BindTab(PreparationPage.Loadout, "loadout");
             BindTab(PreparationPage.Items, "items");
+            BindTab(PreparationPage.Status, "status");
             BindTab(PreparationPage.Settings, "settings");
             _pageTabs[(int)PreparationPage.Items].SetEnabled(InventoryPageTemplate != null && InventoryRowTemplate != null);
             _pageTabs[(int)PreparationPage.Settings].SetEnabled(ConfigTemplate != null);
             BindFieldSave();
-            _overlay.Q<Button>("loadout-close").clicked += Close;
+            Button close = _overlay.Q<Button>("loadout-close");
+            close.clicked += Close;
+            if (_resume != null)
+            {
+                close.name = "pause-resume";
+                close.text = "再開";
+                close.RegisterCallback<NavigationMoveEvent>(evt =>
+                {
+                    if (evt.direction != NavigationMoveEvent.Direction.Right) { return; }
+                    close.focusController.IgnoreEvent(evt);
+                    evt.StopPropagation();
+                    _pageTabs[(int)_page].Focus();
+                });
+            }
+            _mapButton = _overlay.Q<Button>("pause-map");
+            _mapButton.clicked += OpenMap;
+            _mapButton.style.display = _belt != null && _belt.WorldMap != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _comparison = _overlay.Q<Label>("prep-comparison");
+            _hint = _overlay.Q<Label>("prep-hint");
+            _overlay.RegisterCallback<PointerUpEvent>(_ =>
+            {
+                if (_overlay != null && !(_overlay.focusController?.focusedElement is VisualElement focused && _overlay.Contains(focused)))
+                {
+                    _pageTabs[(int)_page].Focus();
+                }
+            });
+            _sounds = new ExpeditionMenuSounds(_overlay, gameObject);
+            BindStatus();
 
             var sections = _overlay.Q("prep-loadout-sections");
             for (int i = 0; i < s_Sections.Length; i++)
@@ -105,6 +139,7 @@ namespace Game.Runtime
             _body = _overlay.Q<ScrollView>("prep-loadout-body");
             _status = _overlay.Q<Label>("loadout-status");
             root.Add(_overlay);
+            return close;
         }
 
         private void BindFieldSave()
@@ -112,22 +147,17 @@ namespace Game.Runtime
             Button button = _overlay.Q<Button>("prep-save");
             Label result = _overlay.Q<Label>("prep-save-result");
             if (button == null || result == null) { return; }
-            ExpeditionSavePoint3D point = null;
-            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            {
-                if (root.TryGetComponent(out ExpeditionSavePoint3D owner) && owner.TryGetKnight(out var actor) && actor == _owner)
-                {
-                    point = owner;
-                    break;
-                }
-            }
-            if (point == null) { button.style.display = DisplayStyle.None; return; }
+            ExpeditionSavePoint3D point = _savePoint;
+            if (point == null || !point.TryGetKnight(out ActorRef actor) || actor != _owner) { button.style.display = DisplayStyle.None; return; }
             button.clicked += () =>
             {
                 if (!CanEdit() || point == null || result.panel == null) { return; }
-                result.text = !point.CanSaveAtCurrentPosition
+                bool canSave = point.CanSaveAtCurrentPosition;
+                bool isSaved = canSave && point.TrySaveAtCurrentPosition();
+                if (!isSaved) { _sounds.Reject(); }
+                result.text = !canSave
                     ? (ExpeditionSaveSafety3D.IsInCombat(_knight) ? "戦闘中はセーブできません。" : "今はセーブできません。")
-                    : point.TrySaveAtCurrentPosition() ? "現在地でセーブしました。" : "セーブに失敗しました。";
+                    : isSaved ? "現在地でセーブしました。" : "セーブに失敗しました。";
                 result.style.display = DisplayStyle.Flex;
             };
         }
@@ -138,7 +168,7 @@ namespace Game.Runtime
             int index = (int)page;
             _pageTabs[index] = tab;
             _pages[index] = _overlay.Q("prep-page-" + id);
-            tab.clicked += () => { if (CanEdit() && _page != page) { ShowPage(page); } };
+            tab.clicked += () => { if (CanEdit() && _page != page && !_config.Capturing) { ShowPage(page); } };
             tab.RegisterCallback<NavigationMoveEvent>(evt =>
             {
                 int offset = evt.direction switch
@@ -155,6 +185,7 @@ namespace Game.Runtime
                 {
                     next = (next + offset + _pageTabs.Length) % _pageTabs.Length;
                     if (!_pageTabs[next].enabledInHierarchy) { continue; }
+                    ShowPage((PreparationPage)next);
                     _pageTabs[next].Focus();
                     break;
                 }
@@ -163,7 +194,14 @@ namespace Game.Runtime
 
         private void ShowPage(PreparationPage page)
         {
-            if (page == PreparationPage.Settings) { _returnPage = _page; }
+            if (page == PreparationPage.Settings)
+            {
+                _returnPage = _page;
+                VisualElement focused = _overlay.focusController?.focusedElement as VisualElement;
+                _returnSelection = focused != null && _pages[(int)_page].Contains(focused) ? focused.name : null;
+            }
+            else if (_page != PreparationPage.Settings || page != _returnPage) { _returnToStatus = false; }
+            if (_belt != null) { _belt.DetachEditor(); }
             _config.Close(restoreFocus: false);
             _inventory.Close();
             _page = page;
@@ -176,6 +214,7 @@ namespace Game.Runtime
 
             VisualElement host = _pages[(int)page];
             Button tab = _pageTabs[(int)page];
+            _hint.text = "← → 上段タブ  ／  LB・RB 切替　　 決定  Enter・A　　 戻る  Esc・B";
             switch (page)
             {
                 case PreparationPage.Loadout:
@@ -184,6 +223,9 @@ namespace Game.Runtime
                     break;
                 case PreparationPage.Items:
                     _inventory.Show(host, loadout, itemPresentation, InventoryPageTemplate, InventoryRowTemplate);
+                    break;
+                case PreparationPage.Status:
+                    RenderStatus();
                     break;
                 case PreparationPage.Settings:
                     _config.OpenEmbedded(host, tab, _input.actions, ConfigTemplate, configStyles, ReturnFromSettings);
@@ -196,7 +238,85 @@ namespace Game.Runtime
         {
             if (!CanEdit()) { Close(); return; }
             ShowPage(_returnPage);
-            _pageTabs[(int)PreparationPage.Settings].Focus();
+            VisualElement previous = string.IsNullOrEmpty(_returnSelection) ? null : _pages[(int)_page].Q(_returnSelection);
+            if (previous != null && previous.focusable && previous.enabledInHierarchy) { previous.Focus(); }
+            else { _pageTabs[(int)PreparationPage.Settings].Focus(); }
+            _returnSelection = null;
+        }
+
+        private Button _mapButton;
+        private Label _comparison;
+        private Label _hint;
+        private bool _inMap;
+        private bool _inTactics;
+        private ExpeditionMenuSounds _sounds;
+
+        private VisualElement MenuView => _resume != null ? _host : _overlay;
+
+        private void OpenMap()
+        {
+            if (!CanEdit() || _inMap || _belt == null || _belt.WorldMap == null) { return; }
+            _inMap = true;
+            MenuView.style.display = DisplayStyle.None;
+            if (!_belt.WorldMap.TryOpenFromPause(ReturnFromMap)) { ReturnFromMap(); }
+        }
+
+        private void ReturnFromMap()
+        {
+            if (!_inMap) { return; }
+            _inMap = false;
+            MenuView.style.display = DisplayStyle.Flex;
+            Focus(_mapButton);
+        }
+
+        private void HideChildren()
+        {
+            if (_inMap)
+            {
+                _inMap = false;
+                if (_belt != null && _belt.WorldMap != null) { _belt.WorldMap.CloseOpenedFromPause(); }
+            }
+            if (_inTactics && _tacticsEditor != null) { _tacticsEditor.gameObject.SetActive(false); }
+            _inTactics = false;
+            _sounds = null;
+            _mapButton = null;
+            _comparison = _hint = null;
+            ClearStatus();
+        }
+
+        private void ReturnFromBelt()
+        {
+            Select(IsSectionAvailable(_beforeBelt) ? _beforeBelt : Section.Weapons);
+            Focus(_tabs[(int)Section.Belt]);
+        }
+
+        private void UpdateNavigation()
+        {
+            if (_inTactics)
+            {
+                if (_tacticsEditor == null || !_tacticsEditor.isActiveAndEnabled)
+                {
+                    _inTactics = false;
+                    MenuView.style.display = DisplayStyle.Flex;
+                    BackToStatus();
+                }
+                return;
+            }
+            if (_inMap || _config.Capturing) { return; }
+            if (_page == PreparationPage.Status) { RefreshStatus(); }
+            if (_page == PreparationPage.Loadout && _section == Section.Belt && !IsSectionAvailable(Section.Belt)) { Close(); return; }
+            if (_overlay.focusController?.focusedElement is VisualElement focus && !_overlay.Contains(focus)) { return; }
+            foreach (InputDevice device in _input.devices)
+            {
+                if (device is not Gamepad pad) { continue; }
+                int delta = pad.rightShoulder.wasPressedThisFrame ? 1 : pad.leftShoulder.wasPressedThisFrame ? -1 : 0;
+                if (delta == 0) { continue; }
+                int next = (int)_page;
+                do { next = (next + delta + _pages.Length) % _pages.Length; }
+                while (!_pageTabs[next].enabledInHierarchy && next != (int)_page);
+                if (next != (int)_page) { _sounds.Move(); ShowPage((PreparationPage)next); }
+                break;
+            }
         }
     }
 }

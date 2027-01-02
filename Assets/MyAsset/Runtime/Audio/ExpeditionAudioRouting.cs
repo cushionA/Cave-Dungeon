@@ -4,14 +4,33 @@ using UnityEngine.Audio;
 
 namespace Game.Runtime
 {
-    /// <summary>起動時に読み込むミキサーの出力先。音源クリップは保持しない。</summary>
+    /// <summary>起動時に読み込むミキサーの出力先。メニュー操作音は未設定なら無音。</summary>
     [NoAutoStaticsCleanup]
     public sealed class ExpeditionAudioRouting : ScriptableObject
     {
         [SerializeField] private AudioMixerGroup music;
         [SerializeField] private AudioMixerGroup ambience;
         [SerializeField] private AudioMixerGroup soundEffects;
+        [Header("遠征メニューの操作音（未設定なら無音）")]
+        [SerializeField] private AudioClip menuMove;
+        [SerializeField] private AudioClip menuConfirm;
+        [SerializeField] private AudioClip menuBack;
+        [SerializeField] private AudioClip menuRejected;
         private static ExpeditionAudioRouting s_Current;
+
+        internal static AudioClip Clip(MenuCue cue)
+        {
+            ExpeditionAudioRouting routing = Current;
+            if (routing == null) { return null; }
+            return cue switch
+            {
+                MenuCue.Move => routing.menuMove,
+                MenuCue.Confirm => routing.menuConfirm,
+                MenuCue.Back => routing.menuBack,
+                MenuCue.Rejected => routing.menuRejected,
+                _ => null
+            };
+        }
 
         private void OnEnable() => s_Current = this;
 
@@ -20,8 +39,10 @@ namespace Game.Runtime
             if (s_Current == this) { s_Current = null; }
         }
 
-        internal static AudioMixerGroup Resolve(ExpeditionAudioChannel channel)
+        private static ExpeditionAudioRouting Current
         {
+            get
+            {
 #if UNITY_EDITOR
             // EditMode では Player 起動時のプリロードが行われない。
             if (s_Current == null)
@@ -32,7 +53,13 @@ namespace Game.Runtime
                 }
             }
 #endif
-            if (s_Current == null) { return null; }
+                return s_Current;
+            }
+        }
+
+        internal static AudioMixerGroup Resolve(ExpeditionAudioChannel channel)
+        {
+            if (Current == null) { return null; }
             return channel switch
             {
                 ExpeditionAudioChannel.Music => s_Current.music,

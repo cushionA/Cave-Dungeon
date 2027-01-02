@@ -7,8 +7,7 @@ using UnityEngine.UIElements;
 namespace Game.Runtime
 {
     /// <summary>
-    /// Start/Esc で開くポーズ画面。開いている間は <see cref="Time.timeScale"/> を 0 にし、
-    /// 再開・消耗品ベルト・全体マップ・設定を選べる。ベルト編集・全体マップ・設定を閉じるとポーズ画面へ戻る。
+    /// Esc／Start の時計と操作表を所有する。遠征では戦闘準備と同じページを載せる。
     /// </summary>
     public sealed partial class ConsumableBeltPanel3D
     {
@@ -29,6 +28,10 @@ namespace Game.Runtime
         private VisualTreeAsset _loadedConfig;
         private bool _configLoading;
         private PauseClock _clock;
+        private ExpeditionLoadoutPanel3D _preparation;
+        internal ExpeditionWorldMap3D WorldMap => worldMap;
+        internal bool BelongsTo(PlayerCombatLoadout3D gear) => itemUse != null && itemUse.gameObject == gear.gameObject;
+        internal void BindPreparation(ExpeditionLoadoutPanel3D preparation) => _preparation = preparation;
 
 
         /// <summary>ポーズ画面（ベルト編集・設定を含む）を開いているか。</summary>
@@ -43,6 +46,16 @@ namespace Game.Runtime
             if (!BindDocument() || !TryEnterMenuMap() || !_clock.TryPause(Time.timeScale)) { return; }
 
             Time.timeScale = 0f;
+            if (_preparation != null && _preparation.isActiveAndEnabled)
+            {
+                _pauseView = new VisualElement { name = "pause-menu" };
+                _pauseView.StretchToParentSize();
+                _root.Add(_pauseView);
+                if (!_preparation.OpenPaused(_pauseView, Resume)) { EndPause(); }
+                return;
+            }
+
+            // 単体のベルト表示だけを持つテストシーンでも操作可能にする。
             BuildPauseView();
             LoadConfigTemplateAsync().Forget();
             Refresh();
@@ -94,7 +107,7 @@ namespace Game.Runtime
 
         private void Resume()
         {
-            if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen) { return; }
+            if (!IsPaused || _config.IsOpen || _isPauseMapOpen) { return; }
             EndPause();
             Refresh();
         }
@@ -105,6 +118,7 @@ namespace Game.Runtime
             if (!IsPaused) { return; }
             // 全体マップを先に閉じる。閉じた通知でポーズ画面を出し直さないよう、印を先に外す。
             _isPauseMapOpen = false;
+            if (_preparation != null) { _preparation.ClosePaused(); }
             if (worldMap != null) { worldMap.CloseOpenedFromPause(); }
             Time.timeScale = _clock.Resume(Time.timeScale);
             _config.Close(restoreFocus: false);

@@ -49,13 +49,13 @@ namespace Game.Runtime
     {
         [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
 
-        private enum Section { Weapons, Cores, Growth, Cooperation, Shields, Journal, FieldOrders }
+        private enum Section { Weapons, Cores, Growth, Cooperation, Shields, Journal, FieldOrders, Belt }
 
         [NoAutoStaticsCleanup]
         private static readonly (string id, string title)[] s_Sections =
         {
             ("weapons", "武器"), ("cores", "コア"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
-            ("journal", "依頼"), ("field-orders", "号令"),
+            ("journal", "依頼"), ("field-orders", "号令"), ("belt", "消耗品ベルト"),
         };
 
         [NoAutoStaticsCleanup]
@@ -107,6 +107,18 @@ namespace Game.Runtime
             _knight = loadout.GetComponent<CharacterActor3D>();
             _progression = loadout.GetComponent<PlayerProgression3D>();
             _input = loadout.GetComponent<PlayerInput>();
+            if (loadout.TryGetComponent(out PlayerCharacterInput3D controls)) { _sister = controls.Companion; }
+            foreach (GameObject obj in gameObject.scene.GetRootGameObjects())
+            {
+                if (obj.TryGetComponent(out ConsumableBeltPanel3D belt) && belt.BelongsTo(loadout))
+                {
+                    _belt = belt;
+                    belt.BindPreparation(this);
+                }
+                if (obj.TryGetComponent(out CompanionAISettingsController editor)) { _tacticsEditor = editor; }
+                if (obj.TryGetComponent(out ExpeditionSavePoint3D point)) { _savePoint = point; }
+                if (obj.TryGetComponent(out ExpeditionShop3D shop)) { _shops.Add(shop); }
+            }
         }
 
         private void OnEnable()
@@ -133,7 +145,11 @@ namespace Game.Runtime
                 Button focused = _body.panel?.focusController.focusedElement as Button;
                 RenderPage(focused != null && _body.contentContainer.Contains(focused) ? focused.name : null);
             }
-            if (_overlay != null) { RefreshJournalSource(); }
+            if (_overlay != null)
+            {
+                RefreshJournalSource();
+                UpdateNavigation();
+            }
             UpdateShortcut();
             if (!_openPending) { return; }
             _openPending = false;
@@ -150,8 +166,36 @@ namespace Game.Runtime
             if (gameplayMap == null || !gameplayMap.enabled || menuMap == null
                 || !ReferenceEquals(_input.currentActionMap, gameplayMap)) { return; }
 
+            if (GameManager.Saves == null) { return; }
+            _gameplayMap = gameplayMap;
+            _input.SwitchCurrentActionMap(menuMap.name);
+            OpenPages(_document.rootVisualElement, menuMap);
+        }
+
+        private ConsumableBeltPanel3D _belt;
+        private ExpeditionSavePoint3D _savePoint;
+        private Action _resume;
+        private VisualElement _host;
+        private Section _beforeBelt;
+
+        internal bool OpenPaused(VisualElement host, Action resume)
+        {
+            if (_overlay != null || !IsAvailable() || GameManager.Saves == null || _input.currentActionMap?.name != "UI") { return false; }
+            _resume = resume;
+            OpenPages(host, _input.currentActionMap);
+            return true;
+        }
+
+        internal void ClosePaused()
+        {
+            if (_resume == null) { return; }
+            _resume = null;
+            Close();
+        }
+
+        private void OpenPages(VisualElement host, InputActionMap menuMap)
+        {
             _saves = GameManager.Saves;
-            if (_saves == null) { return; }
             _slot = _saves.ActiveSlotIndex;
             _loadRevision = _saves.LoadRevision;
             _slotRevision = _saves.ActiveSlotRevision;
@@ -160,19 +204,30 @@ namespace Game.Runtime
             {
                 if (change.characterHash == _owner.Hash) { _growthChanged = true; }
             });
-            _gameplayMap = gameplayMap;
             _menuMap = menuMap;
             _journal = FindQuestJournal();
             _weaponEditingSlot = loadout.ActiveWeaponSlot;
-            if (!IsSectionAvailable(_section)) { _section = Section.Weapons; }
-            _input.SwitchCurrentActionMap(menuMap.name);
-            BuildDocument(_document.rootVisualElement);
+            if (!IsSectionAvailable(_section) || _section == Section.Belt) { _section = Section.Weapons; }
+            _beforeBelt = _section;
+            _statusIndex = 0;
+            _host = host;
+            _returnToStatus = false;
+            Button close = BuildDocument(host);
             ShowPage(PreparationPage.Loadout);
+            if (_resume != null) { close.Focus(); }
             _playTimeHold = GameManager.Instance.SuspendPlayTime();
         }
 
         public void Close()
         {
+            Action resume = _resume;
+            _resume = null;
+            if (_overlay != null)
+            {
+                HideChildren();
+                if (_belt != null) { _belt.DetachEditor(); }
+            }
+            _host = null;
             _playTimeHold?.Dispose();
             _playTimeHold = null;
             _experienceChanges?.Dispose();
@@ -197,6 +252,7 @@ namespace Game.Runtime
                 else { _input.currentActionMap = null; }
             }
             _gameplayMap = _menuMap = null;
+            resume?.Invoke();
         }
 
         private bool IsAvailable() => isActiveAndEnabled && PreparationTemplate != null && _document != null && _document.isActiveAndEnabled
@@ -245,6 +301,7 @@ namespace Game.Runtime
         private void Select(Section section)
         {
             if (!CanEdit() || _page != PreparationPage.Loadout || !IsSectionAvailable(section)) { return; }
+            if (section == Section.Belt && _section != section) { _beforeBelt = _section; }
             _section = section;
             ShowStatus(string.Empty);
             RenderPage();
@@ -255,13 +312,16 @@ namespace Game.Runtime
             Section.Cooperation => loadout.CooperationOptions.Count > 0,
             Section.Shields => loadout.Shields.Count > 0,
             Section.Journal => _journal != null,
+            Section.Belt => _belt != null && _belt.isActiveAndEnabled && GameManager.ConsumableBelt != null,
             _ => true,
         };
 
         private void RenderPage(string focusName = null)
         {
             for (int i = 0; i < _tabs.Length; i++) { MarkSelected(_tabs[i], (int)_section == i); }
+            if (_belt != null) { _belt.DetachEditor(); }
             _body.Clear();
+            _comparison.style.display = DisplayStyle.None;
             if (_section is Section.Weapons or Section.Cores or Section.Shields)
             {
                 var technique = new Label(ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor)))
@@ -280,6 +340,9 @@ namespace Game.Runtime
             }
             switch (_section)
             {
+                case Section.Belt:
+                    _belt.Embed(_body, ReturnFromBelt);
+                    break;
                 case Section.Weapons:
                     RenderWeapons();
                     break;
@@ -525,6 +588,7 @@ namespace Game.Runtime
                 string title = displayName(option);
                 Button button = NewButton(name, title, () => Change(name, () => selected || change(id)));
                 MarkSelected(button, selected);
+                BindComparison(button, category, id, equipped, title, selected || !hasChoices);
                 _body.Add(button);
                 _body.Add(new ExpeditionItemDisplay(itemPresentation, category, id, title,
                     ExpeditionEquipmentDescription.Describe(option, loadout)));
@@ -580,6 +644,7 @@ namespace Game.Runtime
             if (!CanEdit() || _page != PreparationPage.Loadout) { return; }
             bool accepted = change();
             if (!CanEdit()) { Close(); return; }
+            if (!accepted) { _sounds.Reject(); }
             ShowStatus(accepted ? string.Empty : "変更できませんでした");
             RenderPage(focusName);
         }

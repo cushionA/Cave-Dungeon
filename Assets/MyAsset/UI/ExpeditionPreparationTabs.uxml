@@ -4,26 +4,41 @@
         <ui:VisualElement name="prep-tabs" class="prep-tabs">
             <ui:Button name="prep-tab-loadout" class="expedition-menu-button prep-tab" tooltip="装備・連携・能力値を確認します。">
                 <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--loadout" picking-mode="Ignore" />
-                <ui:Label text="戦闘準備" picking-mode="Ignore" />
+                <ui:Label text="装備" picking-mode="Ignore" />
             </ui:Button>
             <ui:Button name="prep-tab-items" class="expedition-menu-button prep-tab" tooltip="所持アイテムを確認します。">
                 <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--items" picking-mode="Ignore" />
                 <ui:Label text="アイテム" picking-mode="Ignore" />
             </ui:Button>
+            <ui:Button name="prep-tab-status" class="expedition-menu-button prep-tab" tooltip="二人の能力、戦術、連携と魔法を確認します。">
+                <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--status" picking-mode="Ignore" />
+                <ui:Label text="ステータス" picking-mode="Ignore" />
+            </ui:Button>
             <ui:Button name="prep-tab-settings" class="expedition-menu-button prep-tab" tooltip="操作の割り当て、音量、画面・描画を変更します。">
                 <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--settings" picking-mode="Ignore" />
                 <ui:Label text="設定" picking-mode="Ignore" />
             </ui:Button>
+            <ui:Button name="pause-map" text="全体マップ" class="expedition-menu-button prep-close" />
             <ui:Button name="prep-save" text="セーブ" class="expedition-menu-button prep-close" tooltip="現在地でセーブします。戦闘中は使えません。" />
             <ui:Button name="loadout-close" text="閉じる" class="expedition-menu-button prep-close" />
         </ui:VisualElement>
         <ui:Label name="prep-save-result" class="prep-status" picking-mode="Ignore" style="display: none;" />
         <ui:VisualElement name="prep-page-loadout" class="prep-page">
             <ui:VisualElement name="prep-loadout-sections" class="prep-sections" />
-            <ui:ScrollView name="prep-loadout-body" class="prep-loadout-body" />
+            <ui:VisualElement class="prep-columns">
+                <ui:ScrollView name="prep-loadout-body" class="prep-loadout-body" />
+                <ui:Label name="prep-comparison" class="prep-comparison" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:Label name="loadout-status" class="prep-status" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="prep-page-items" class="prep-page" />
+        <ui:VisualElement name="prep-page-status" class="prep-page prep-columns">
+            <ui:VisualElement name="status-topics" class="status-topics" />
+            <ui:ScrollView name="status-scroll" class="prep-loadout-body">
+                <ui:VisualElement name="status-text" class="status-text" />
+            </ui:ScrollView>
+        </ui:VisualElement>
         <ui:VisualElement name="prep-page-settings" class="prep-page" />
+        <ui:Label name="prep-hint" class="prep-hint" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

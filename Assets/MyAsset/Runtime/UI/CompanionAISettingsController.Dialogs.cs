@@ -869,6 +869,9 @@ namespace Game.Runtime
         }
 
         private string ResolveActionSlotLabel(ActionSlot slot)
+            => ActionLabel(slot, CurrentAttackCatalog, companion3D != null);
+
+        internal static string ActionLabel(ActionSlot slot, IReadOnlyList<AttackInfo> attacks, bool persistentIds)
         {
             if (slot.execType == ActionExecType.Instant && slot.paramId == (int)InstantAction.UseItem)
             {
@@ -893,7 +896,7 @@ namespace Game.Runtime
 
             if (slot.execType == ActionExecType.Attack || slot.execType == ActionExecType.Cast)
             {
-                AttackInfo info = ResolveAttackSlot(slot);
+                AttackInfo info = ResolveAttackSlot(slot, attacks, persistentIds);
                 if (info != null) { return string.IsNullOrEmpty(info.attackName) ? info.name : info.attackName; }
             }
 
@@ -901,11 +904,10 @@ namespace Game.Runtime
             return ActionSlotLabelTable.GetFallbackLabel(slot);
         }
 
-        private AttackInfo ResolveAttackSlot(ActionSlot slot)
+        private static AttackInfo ResolveAttackSlot(ActionSlot slot, IReadOnlyList<AttackInfo> attacks, bool persistentIds)
         {
-            IReadOnlyList<AttackInfo> attacks = CurrentAttackCatalog;
             if (attacks == null) { return null; }
-            if (companion3D != null && !string.IsNullOrEmpty(slot.actionDefinitionId))
+            if (persistentIds && !string.IsNullOrEmpty(slot.actionDefinitionId))
             {
                 for (int i = 0; i < attacks.Count; i++)
                 {

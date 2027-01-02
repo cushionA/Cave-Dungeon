@@ -23,7 +23,7 @@ SCREENS = {
     "TemplateAddress": ("UI/ExpeditionConfigPanel.cs", ("ExpeditionConfigPanel",)),
     "PreparationAddress": (PREPARATION, ("ExpeditionLoadoutPanel3D",)),
     "InventoryPageAddress": (PREPARATION, ("ExpeditionInventoryPage3D",)),
-    "InventoryRowAddress": (PREPARATION, ("ExpeditionInventoryPage3D", "ExpeditionItemDisplay")),
+    "InventoryRowAddress": (PREPARATION, ("ExpeditionInventoryPage3D",)),
 }
 GUID = re.compile(r"^guid:\s*([a-f0-9]{32})\s*$", re.M)
 ENTRY = re.compile(r"^ *- m_GUID: ([a-f0-9]{32})\s*\n +m_Address: (.+)$", re.M)
@@ -256,6 +256,46 @@ def queries(source, controller, key):
                 yield line, m["id"] + "-value", "Label"
 
 
+def item_sprites(root: Path, errors: list[str]):
+    """カタログで使うシートだけを読み、GUID と符号付きローカル ID を対にして照合する。"""
+    catalog = root / "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset"
+    rows = []
+    for entry in re.split(r"^    itemId: ", read(catalog), flags=re.M)[1:]:
+        item = entry.splitlines()[0].strip()
+        icon = re.search(r"^    icon: \{fileID: (-?\d+), guid: ([\da-f]{32}), type: 3\}", entry, re.M)
+        if icon and item.isdecimal():
+            rows.append((item, icon[1], icon[2]))
+    if not rows:
+        return []
+    needed = {key for _, _, key in rows}
+    sheets = {}
+    for meta in (root / "Assets").rglob("*.meta"):
+        image = meta.with_suffix("")
+        if image.suffix.lower() not in {".png", ".jpg", ".jpeg", ".psd", ".tga", ".tif", ".tiff", ".bmp"}:
+            continue
+        key = guid(image)
+        if key not in needed or not image.is_file():
+            continue
+        source = read(meta)
+        sprites = {}
+        if re.search(r"^  spriteMode: 1$", source, re.M):
+            sprites["21300000"] = image.stem
+        else:
+            for block in re.split(r"^    - serializedVersion:", source, flags=re.M)[1:]:
+                name = re.search(r"^      name: (.+)$", block, re.M)
+                local = re.search(r"^      internalID: (-?\d+)$", block, re.M)
+                if name and local:
+                    sprites[local[1]] = name[1]
+        sheets[key] = (str(image.relative_to(root)), sprites)
+    result = []
+    for item, local, key in rows:
+        path, sprites = sheets.get(key, (None, {}))
+        if local not in sprites:
+            errors.append(f"{catalog.name}: 品目 {item} の Sprite {path or key} / fileID {local} が見つかりません")
+        result.append({"itemId": int(item), "path": path, "guid": key, "fileID": int(local), "sprite": sprites.get(local)})
+    return result
+
+
 def check(root: Path, element: str | None = None) -> dict:
     root = root.resolve()
     ui = root / "Assets/MyAsset/UI"
@@ -319,7 +359,7 @@ def check(root: Path, element: str | None = None) -> dict:
         for name in sorted(bound - queried_buttons):
             if views[path].get(name) != ["Button"]:
                 errors.append(f"{view}: 登録先の Button {name} が一意に見つかりません。")
-    return {"buttons": sum(len(screen["buttons"]) for screen in screens), "uxml": len(views),
+    return {"itemSprites": item_sprites(root, errors), "buttons": sum(len(screen["buttons"]) for screen in screens), "uxml": len(views),
             "screens": screens, "queries": count, "matches": matches, "errors": errors}
 
 

@@ -8,6 +8,7 @@ namespace Game.Runtime
     /// <summary>所持品の操作ボタンに添える、詳細または絵と解説の表示。</summary>
     public sealed class ExpeditionItemDisplay : VisualElement
     {
+        internal const string k_ShardDescription = "強敵から得た貴重品。祭壇で許しを得ても減らない。";
         internal const string k_BlessingShardName = "加護の欠片";
 
         internal static string ShardProgress(SisterProgression growth)
@@ -66,19 +67,6 @@ namespace Game.Runtime
                 fallback.style.display = showFlavor && icon.sprite == null ? DisplayStyle.Flex : DisplayStyle.None;
                 flavor.style.display = showFlavor ? DisplayStyle.Flex : DisplayStyle.None;
             });
-        }
-
-        internal static Label BindShards(VisualElement card)
-        {
-            Label progress = card.Q<Label>("item-display-details");
-            progress.name = "inventory-shard-progress";
-            card.Q<Image>("item-display-icon").RemoveFromHierarchy();
-            card.Q<Label>("item-display-fallback").RemoveFromHierarchy();
-            Label flavor = card.Q<Label>("item-display-flavor");
-            flavor.text = "強敵から得た貴重品。祭壇で許しを得ても減らない。";
-            ObserveMode(card, mode => flavor.style.display = mode == ExpeditionItemDisplayMode.IconAndFlavor
-                ? DisplayStyle.Flex : DisplayStyle.None);
-            return progress;
         }
 
         internal static void BindModeButton(Button button)

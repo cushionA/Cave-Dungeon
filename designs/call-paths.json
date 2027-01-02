@@ -23523,7 +23523,7 @@
         },
         {
           "file": "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml",
-          "symbol": "prep-tab-loadout / prep-tab-items / prep-tab-settings",
+          "symbol": "prep-tab-loadout / prep-tab-items / prep-tab-status / prep-tab-settings",
           "kind": "call"
         },
         {
@@ -23538,7 +23538,17 @@
         },
         {
           "file": "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml",
-          "symbol": "inventory-row / item-display-icon",
+          "symbol": "inventory-row / inventory-name / inventory-count / inventory-assignment",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.ShowDetails",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs",
+          "symbol": "ExpeditionItemDisplay.Bind",
           "kind": "call"
         },
         {
@@ -23567,21 +23577,23 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs"
       ],
-      "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。タイトル、ポーズ、ベルトの動的ボタンに共通スキンを適用。文字と背景のコントラスト比を4.5以上に保つ試験を追加。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。設定と装備のタブに適用されるフォントが日本語の見出しを収録し、選択状態と通常状態を区別できることを検証。",
+      "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。\n2026-12-26 Unity 6000.7.0f1（Linux）の3D試遊。タイトル、ポーズ、ベルトの動的ボタンに共通スキンを適用。文字と背景のコントラスト比を4.5以上に保つ試験を追加。\nUnity 6000.7.0f1（Linux、85976886＋変更分、PlayMode.Jb2vX9F3）。設定と装備のタブに適用されるフォントが日本語の見出しを収録し、選択状態と通常状態を区別できることを検証。\n#726。詳細・画像は選択した一件だけを右に作成。4タブのうちステータスの画像は未指定。Unity 6000.7.0f1 の実画面と交換手順は designs/ui/DESIGN.md。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "a3b2bdf676b09f5fb96134ef43efd3e98c951f1faac3c250f1bb3ee342658d37",
-        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "abb3393a23ae85e766e24f052e2c3cab16d80f95308e193a326d131c5e7fbece",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "11753737c9dc6c3600a8d917303f91eaea395efef49d0f8ea26028dd1382cdd5",
-        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "d3803c11d0f78c14cec36094a5a630b510b6ab55d72daaa8a6060dafe20d45b7",
-        "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "632f9455bb0b77f41931b2f8888721b6597943997fee288a2c63b2defcd14603",
-        "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "57020d07c1e3f2f9ed2844b2c6588a94836b5ac0f38db8bcb0b4bba9c091f27e",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "0d448e4edb8ed74bf32729963561567488ef3ad376d9a07e505b2de42ceaffb4",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "a9b0751cb773c36fe2ccf435900ec7787927c8714d454b6cebe708282b6ab490",
+        "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs": "2a5ffe5e9741e37be2f204ce0def7b8297ee571e7ea0dca573a082dea990d3d3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs": "16255317e78acb0403fca32aebd8112527cca3822c5ed0b9bfffa8e3e6c3c784",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "5f2fcda740d7651057fa65ba6b3561b6f7f107761cd4f271c7a6e6a6081aa9f0",
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "fcdaec68047b8efc8852e0e8f684db61d5ab5643685a562d1a51acf8a5056a70",
+        "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "208aba5fff520a24b703ddc519af9bc551b170c7b45e9196949b9f97d58eae21",
+        "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "a46b9ee7542f3d8a45e56ed86b941d22932cd2738629e4ee8c53379e3c3f8500",
         "Assets/MyAsset/UI/ExpeditionMenuArt/Items.png": "5ba324eaf79f5be5b8aa95050462aa1e609e9472ac06ced2dd2d11ee2b41a771",
-        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "855d926415215f3aead268e439f31e8dc39237ae7293ae04a4b0ef06b0530e4e",
-        "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "724edbd134046ae93cdc6db5e68cee302afafc4ef8470c70b37c9f7820c628e0",
+        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "cdc07b47e5b22cdca055b1459b1dfddde15763903b9bfbd5034592153c84cb68",
+        "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "35216b985110569da28bcbc2c657d2b0c67eea2c7dd9b8a5a24617626a546a9c",
         "Assets/MyAsset/UI/GameRuntimeTheme.tss": "361b9f7a7bdaaec2e955d2b9a76dac0e04fc89560da45792dae23e2ce514917b",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs": "623b855e33ed0fcc58e4583e848b7984547aedb7e3a0fd6278959c840d13249a",
         "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "edc58396e244ab30cd6b450a2a01c52029dcba2e3868fb3d96a9c9fdaa64369f",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "103e5fd3778b4d3ab0f10e1fe290cd101eecab14347c5268acf85c9488a3eba1"
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "aceb9441b5e365886225b120aee20994eecb48ea33560c03b6708ca25c2cde43"
       }
     }
   },
@@ -23869,6 +23881,85 @@
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs": "623b855e33ed0fcc58e4583e848b7984547aedb7e3a0fd6278959c840d13249a",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "83ee4a821f0782b3f35dd5dec9d65b24c8db36df53d2ae7a864022d2f2fb05e1",
         "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "55cbc4a0effa922ae59e3864f7828a1d787576d25ac32ddeb07fbcec0e3d007e"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "inspect-party-and-edit-belt-from-shared-expedition-tabs",
+      "title": "Esc／Start から装備と所持品・二人の状態・設定を巡り、元の時間と入力に戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
+          "symbol": "ConsumableBeltPanel3D.OpenPause",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.OpenPaused / OpenPages",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.BuildDocument / ShowPage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.Embed / Assign / DetachEditor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.Refresh / ShowDetails",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Status.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderStatus / ShowParty",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Tactics.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.ShowTactics / ShowCooperation / ShowMagic",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
+          "symbol": "ExpeditionConfigPanel.OpenEmbedded",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Close",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
+          "symbol": "ConsumableBeltPanel3D.Resume / EndPause",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
+      ],
+      "notes": "#724・#726。Linux Unity 6000.7.0f1 の PlayMode で DawnMenu_ と AuthoredItemsTab_ を実行。パッドの肩ボタン、戦術・連携の戻り先、ベルト登録・解除と所持数、別スロットの加護・連携を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "0d448e4edb8ed74bf32729963561567488ef3ad376d9a07e505b2de42ceaffb4",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "a9b0751cb773c36fe2ccf435900ec7787927c8714d454b6cebe708282b6ab490",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "ae02500bb8145b42297a5a6917f0e434509a934788677740b71d29ea05e569b4",
+        "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs": "2a5ffe5e9741e37be2f204ce0def7b8297ee571e7ea0dca573a082dea990d3d3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs": "6674aac50cd33c08a98b5e2be104c40d6d72fe4b3708257e078ec95faefedc5a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Status.cs": "c2a34794bcb9f34b18ee89f9d407a1780bda6b73d99ef1df14f60fa02b12b1b7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Tactics.cs": "5fc56e7b7290f33c190eeb656f3a2d0fd867c25c56942f09653a6356a7f54999",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "a7b6be2bc41323acb39d39bc0fd4f7a409e9153da9c0877bf5dace95bef63498",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs": "5512261601df7d837e20ef1a1af126ae8cdd58093431a84864eab806f9cd74c0",
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "51af29335ca430179be4872135f92892783db531baaa28dac740a18893ef4cb0"
       }
     }
   },
@@ -25692,8 +25783,13 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
-          "symbol": "ConsumableBeltPanel3D.OpenMapFromPause",
+          "symbol": "ConsumableBeltPanel3D.OpenPause / OpenMapFromPause",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.OpenMap / ReturnFromMap",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
@@ -25719,12 +25815,13 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
       ],
-      "notes": "#337。時間を止めるのはポーズ画面だけ。ポーズから開いた全体マップは Time.timeScale と UI の操作表を変えず、閉じるとポーズ画面の「全体マップ」に戻る。ポーズが終わるときは先に地図を閉じる。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 7件成功。時間を止めたまま全体地図を開閉し、ポーズに戻る動作を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。",
+      "notes": "#337。時間を止めるのはポーズ画面だけ。ポーズから開いた全体マップは Time.timeScale と UI の操作表を変えず、閉じるとポーズ画面の「全体マップ」に戻る。ポーズが終わるときは先に地図を閉じる。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 7件成功。時間を止めたまま全体地図を開閉し、ポーズに戻る動作を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#724。暁鐘遠征と遠征モックでは共通の上段から開く。単体のベルト画面の地図経路も維持。Linux Unity 6000.7.0f1 の PauseMenu_ で検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "dda9608a55f300df1767c26d7d057110257bb9d649d69be54daf4dcf21a5bf93",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "478dc554dd7ae78e381cf3f6a72bdfb4b16e46df18083e5ed5e09ac87a38204e",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87"
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "0d448e4edb8ed74bf32729963561567488ef3ad376d9a07e505b2de42ceaffb4",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs": "6674aac50cd33c08a98b5e2be104c40d6d72fe4b3708257e078ec95faefedc5a",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "c3f72e6d311b31aba8d65ca48a17b077e5183cf577b663ee16783fba2638337b",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "b7878d15631d31a1836c1f2b7b246cf16819deeaef6425cfbb0fc0d7611203bd",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "12eeded83c3473acd28472fa2ebecb8acd75a2509e2b3c2bd70444be4bf87503"
       }
     }
   },

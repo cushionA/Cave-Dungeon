@@ -35,6 +35,7 @@ namespace Game.Runtime
         private int _captureFinishedFrame = -1;
 
         internal bool IsOpen => _view != null;
+        internal bool Capturing => _bindings?.IsListening == true || (_view != null && _captureFinishedFrame == Time.frameCount);
 
         internal void Open(VisualElement root, VisualElement returnPanel, Button opener, InputActionAsset actions,
             VisualTreeAsset template, StyleSheet styles)

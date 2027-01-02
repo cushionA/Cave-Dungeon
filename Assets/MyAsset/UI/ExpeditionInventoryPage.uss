@@ -72,3 +72,34 @@
     height: 56px;
     margin-right: 10px;
 }
+
+#prep-items-list { flex-basis: 0; }
+.inventory-side { width: 43%; }
+.inventory-side Label { white-space: normal; }
+#inventory-details .expedition-item-display { flex-direction: column; align-items: flex-start; margin-top: 20px; }
+#inventory-details .expedition-item-icon { width: 96px; height: 96px; margin-bottom: 14px; }
+#inventory-detail-close { min-height: 48px; margin-top: 28px; }
+#inventory-content .expedition-inventory-row { flex-direction: row; align-items: center; min-height: 58px; }
+.expedition-inventory-heading { flex-grow: 1; flex-shrink: 1; }
+.expedition-inventory-favorite {
+    width: 46px;
+    height: 42px;
+    font-size: 24px;
+    margin-left: 12px;
+    background-image: none;
+    background-color: var(--expedition-inset);
+    color: var(--expedition-selection-color);
+}
+.expedition-inventory-row.inventory-selected { border-left-width: 6px; border-left-color: var(--expedition-selection-color); }
+.expedition-inventory-assignment { color: var(--expedition-selection-color); font-size: var(--expedition-small); }
+.expedition-inventory-toolbar { font-size: var(--expedition-small); margin: 6px 0; }
+.expedition-inventory-toolbar .unity-base-field__label { min-width: 64px; margin-left: 16px; }
+.expedition-inventory-toolbar .unity-base-field__input {
+    min-width: 165px;
+    background-color: var(--expedition-button-color);
+    color: var(--expedition-text-color);
+    min-height: 40px;
+}
+.expedition-inventory-toolbar .unity-base-popup-field__text { color: var(--expedition-text-color); }
+
+#inventory-shard-progress { font-size: var(--expedition-small); white-space: normal; color: var(--expedition-selection-color); max-width: 54%; }
