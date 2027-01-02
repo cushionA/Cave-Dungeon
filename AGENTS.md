@@ -27,6 +27,7 @@ main に遅れていて手元に変更や固有コミットがある場合は、
 - [ランタイム](Assets/MyAsset/CLAUDE.md) の SoA と GameManager の境界を守る。画面は [UI 規約](.claude/rules/game-ui.md)、配置は [シーン作業ガイド](Assets/Scenes/CLAUDE.md) に従う。ステージと配置の採否は制作者が決める。手配置と ID を保護し、承認前の再生成・本番上書きはしない。
 - Unity 操作は [CLI と Pipeline](.claude/rules/unity-hooks.md) に従い、API は対象版の公式資料で確認する。保存済みのシーンやマスタは [制作ガイド](docs/wiki/3D制作.md) の `python3 -B tools/cave.py check` で検査する。
 - 機能変更は [テスト規約](.claude/rules/test-driven.md) に従い、変更前に失敗を再現してから [run-tests](.claude/skills/run-tests/SKILL.md) で対象と影響範囲を再検証する。ゲームプレイは PlayMode で実際の経路を通す。
+- 自動試遊は早送りを既定とする。[AI 判断を8倍速で試す例](Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs#L962-L978) のように、移動・待機・反復処理の区間だけ `Time.timeScale` を上げ、`Time.fixedDeltaTime` は変えず、`finally` で元の倍率に戻す。所要時間は倍率を添えてゲーム内時間と実時間を区別する。操作感・演出・性能の評価と異常の再確認は等速で行う。
 - 受入条件や接続が変わったら [設計](designs/systems) と [機能経路](designs/call-paths.json) を更新する。[feature-db](tools/feature-db.py) には実測だけを記録し、[PR 様式](.github/pull_request_template.md) に実行版・環境・対象・結果・未確認点を残す。
 
 ## 運用
