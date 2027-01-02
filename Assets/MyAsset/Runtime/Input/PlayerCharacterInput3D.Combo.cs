@@ -109,16 +109,30 @@ namespace Game.Runtime
         private ActionExecutionSystem _techniqueExecution;
         private long _techniqueInstance;
 
-        private bool TryBufferTechniqueInput(ActorRef owner, ActionSignalKind kind)
+        private bool TryBufferTechniqueInput(ActorRef owner, ActionSignalKind kind, ButtonControl button)
         {
-            return _techniqueExecution != null && ReferenceEquals(GameManager.Actions?.Execution, _techniqueExecution)
+            bool handled = _techniqueExecution != null && ReferenceEquals(GameManager.Actions?.Execution, _techniqueExecution)
                 && !GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions
                 && _techniqueExecution.HandleAttackInput(_techniqueInstance, owner, kind,
                     new Vector2(_motor.Facing.x, _motor.Facing.z));
+            if (handled && _backstab == _techniqueInstance && !_branchChosen
+                && _techniqueExecution.TryGetInstance(_backstab, out ActionExecution slash)
+                && (slash.phase == AnimationPhase.Active || slash.phase == AnimationPhase.Recovery))
+            {
+                _branchChosen = true;
+                if (kind == ActionSignalKind.HeavyAttackInput) { _sweepButton = button; }
+            }
+            return handled;
         }
 
         private void ResetTechniqueInput()
         {
+            ReleaseSweep();
+            if (_counterSource != 0 && _techniqueExecution == GameManager.Actions?.Execution)
+            {
+                _techniqueExecution.CancelPendingFrom(_counterSource);
+            }
+            _counterSource = _backstab = 0;
             if (_techniqueExecution != null && ReferenceEquals(GameManager.Actions?.Execution, _techniqueExecution))
             {
                 _techniqueExecution.ClearBufferedAttackInput(_techniqueInstance);

@@ -71,6 +71,12 @@ def _attack(asset, catalog, bindings):
     shape = int(v["attack3D.shape"])
     bounds = dict(type=shape)
     if shape == 1:
+        counter = v.get("counterStrike")
+        if counter and master_data.ref(counter)[0] != "0":
+            strike = master_data.require_reference(catalog, counter, "AttackInfo", asset.path, asset.guid)
+            bounds["counterStrike"] = strike.path.stem
+        if v.get("heldSweep") == "1":
+            bounds["heldSweep"] = True
         center, half = [reach.vector(v["attack3D." + part]) for part in ("localCenter", "halfExtents")]
         bounds.update(center=center, half=half, width=2 * half[0], height=2 * half[1], front=center[2] + half[2])
     elif shape == 2:
@@ -90,8 +96,8 @@ def _attack(asset, catalog, bindings):
                 damage=_fields(asset, "baseDamage."), stamina=float(v["staminaCost"]), mana=float(v["mpCost"]),
                 guardDamage=float(v["guardDamage"]), armorBreak=float(v["armorBreakValue"]),
                 feature=int(v["feature"]), effects=_effects(asset),
-                aiMin=float(v["aiEvaluation.effectiveRangeMin"]), aiMax=float(v["aiEvaluation.effectiveRangeMax"]),
-                aiWindup=float(v["aiEvaluation.totalWindupTime"]), aiThreat=float(v["aiEvaluation.threatLevel"]),
+                aiMin=_optional(asset, "aiEvaluation.effectiveRangeMin"), aiMax=float(v["aiEvaluation.effectiveRangeMax"]),
+                aiWindup=_optional(asset, "aiEvaluation.totalWindupTime"), aiThreat=_optional(asset, "aiEvaluation.threatLevel"),
                 cancelPoint=float(v["cancelPoint"]), cancelAfter=float(v["cancelAfter"]))
 
 
@@ -153,6 +159,10 @@ def markdown(data):
         return f"{effect_names[e['type']]}{value}（{e['start']:g}〜{e['end']:g} 秒）"
 
     def shape_text(s):
+        if s.get("counterStrike"):
+            return f"当身 → {short(s['counterStrike'])}"
+        if s.get("heldSweep"):
+            return f"通過区間・幅 {s['width']:g}・高さ {s['height']:g}"
         if s["type"] == 1:
             return f"幅 {s['width']:g}・高さ {s['height']:g}・前端 {s['front']:g}"
         if s["type"] == 2:
@@ -175,11 +185,11 @@ def markdown(data):
             f"{a['chargeMin']:g}〜{a['chargeMax']:g} ×{a['chargeMultiplier']:g}" if charge else "—",
             ("制限" if a["movementBlocked"] else "要実測") if charge else "—", short(a["motion"]))
     lines.extend(("", "## 防御を崩す能力と発動中の保護", "",
-                  "技の削り値と、自分を守る時間付き効果は別。AI 想定距離は技の評価欄で、個体の攻撃開始条件は配置も確認する。", ""))
-    table("技 ID", "ガード削り", "アーマー削り", "行動中の効果", "AI 想定距離 m", "AI 予備秒")
+                  "技の削り値と、自分を守る時間付き効果は別。AI の技評価に残っているのは最大距離のみ。個体の攻撃開始条件は配置も確認する。", ""))
+    table("技 ID", "ガード削り", "アーマー削り", "行動中の効果", "AI 想定最大距離 m")
     for a in data["attacks"]:
         row(short(a["id"]), a["guardDamage"], a["armorBreak"],
-            "、".join(map(effect_text, a["effects"])) or "—", f"{a['aiMin']:g}〜{a['aiMax']:g}", a["aiWindup"])
+            "、".join(map(effect_text, a["effects"])) or "—", a["aiMax"])
     lines.extend(("", "## 装備の重量とガード", "",
                   "— はガード値の上書きなし。受け値・斬撃カットは上書きがある場合だけ表示。", ""))
     table("装備", "種別", "重量", "アーマー補正", "受け値", "斬撃カット", "片手時のスキル優先先")

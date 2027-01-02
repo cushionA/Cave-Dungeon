@@ -6,6 +6,7 @@ namespace Game.Core
     /// <summary>入力受付・空中物理・演出が使う、登録時に確定した攻撃設定。</summary>
     public readonly struct AttackExecutionSettings
     {
+        public bool HeldSweep { get; }
         public float InputWindow { get; }
         public float ForwardLightExtraTime { get; }
         public float SprintLightExtraTime { get; }
@@ -27,6 +28,7 @@ namespace Game.Core
 
         private AttackExecutionSettings(AttackInfo source)
         {
+            HeldSweep = source.heldSweep;
             InputWindow = source.inputWindow;
             ForwardLightExtraTime = source.forwardLightExtraTime;
             SprintLightExtraTime = source.sprintLightExtraTime;

@@ -14,6 +14,11 @@ namespace Game.Core
         [TitleGroup("基本情報")]
         public string attackName;
 
+        [Tooltip("当身の受付中に近接攻撃を受けた場合、攻撃者の背後に移動してこの技を出す。")]
+        public AttackInfo counterStrike;
+        [Tooltip("強攻撃を押している間だけ移動し、通過した敵を一度ずつ斬る。")]
+        public bool heldSweep;
+
         [TitleGroup("基本情報")]
         [EnumToggleButtons]
         public AttackCategory category;

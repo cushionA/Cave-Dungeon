@@ -99,7 +99,7 @@ namespace Game.Runtime
 
         /// <summary>3Dで検出した接触から、コライダーと同じ物理ワールドの現行個体へダメージを渡す。</summary>
         internal DamageResult ReceiveDamage3D(DamageData attack, Vector3 origin,
-            AttackPresentationCue presentation = default)
+            AttackPresentationCue presentation = default, bool melee = true)
         {
             ActorRef attacker = attack.attackContext.Owner;
             if (attack.isProjectile || GameManager.Actors == null || !GameManager.Actors.IsCurrent(attacker)
@@ -109,7 +109,8 @@ namespace Game.Runtime
                 return default;
             }
 
-            return ResolveDamage3D(attack, origin, source.gameObject.scene.GetPhysicsScene(), presentation);
+            return ResolveDamage3D(attack, origin, source.gameObject.scene.GetPhysicsScene(), presentation,
+                meleeSource: melee ? source : null);
         }
 
         /// <summary>射手が消えた後も、発射時の攻撃入力と物理ワールドで飛翔体の命中を処理する。</summary>
@@ -141,7 +142,8 @@ namespace Game.Runtime
 
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
             AttackPresentationCue presentation = default, Vector3? incoming = null,
-            in PlayerProgression3D.ProjectileCredit reward = default, bool fromHazard = false)
+            in PlayerProgression3D.ProjectileCredit reward = default, bool fromHazard = false,
+            CharacterActor3D meleeSource = null)
         {
             CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
@@ -150,6 +152,10 @@ namespace Game.Runtime
             {
                 return default;
             }
+
+            if (meleeSource != null && target.PlayerControls != null
+                && CombatDataHelper.CanAffectTarget(attack.attackContext, target.Actor, GameManager.Data, GameManager.Actors)
+                && target.PlayerControls.TryCounterMelee(meleeSource)) { return default; }
 
             Scene scene = target.gameObject.scene;
             Vector3 hitPosition = target.Body.bounds.center;

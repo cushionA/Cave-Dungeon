@@ -148,7 +148,7 @@ namespace Game.Runtime
             {
                 return false;
             }
-            ApplyHit3D(target, combat.attack, context, origin);
+            ApplyHit3D(target, combat.attack, context, origin, combat.attack3D.shape == AttackShape3D.Melee);
             return true;
         }
     }

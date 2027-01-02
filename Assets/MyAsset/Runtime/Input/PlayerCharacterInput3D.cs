@@ -245,6 +245,7 @@ namespace Game.Runtime
 
         private void ReleaseAttack(InputAction.CallbackContext context)
         {
+            if (ReferenceEquals(context.control, _sweepButton)) { ReleaseSweep(); }
             if (ReferenceEquals(context.control, _pendingHeavyFollow.Button)) { _pendingHeavyFollow.Released = true; }
             if (ReferenceEquals(context.control, _followButton)) { _followReleased = true; }
             if (ReleaseStance(context)) { return; }
@@ -403,7 +404,7 @@ namespace Game.Runtime
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
             if ((action == _attack || action == _heavyAttack)
                 && TryBufferTechniqueInput(owner, action == _attack
-                    ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
+                    ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput, context.control as ButtonControl)) { return; }
             long request = action == _attack ? TraceInput("Attack", context.time) : 0;
             bool requiresGuard = false;
             AttackInfo definition;
@@ -858,10 +859,21 @@ namespace Game.Runtime
             bool jumpRequested = _jumpPending && !movementBlocked && _motor.HasRunUp(_jumpOwner)
                 && Vector3.Dot(moveDirection, _motor.Velocity) > 0f;
             ClearJump();
+            SimulatePlayerMovement(actionsRuntime, moveDirection, jumpRequested, deltaTime);
+            ConsumeCooperation();
+            ConsumeTacticPresetStep();
+            ConsumeItemInput();
+            ConsumeGripSwitch();
+        }
+
+        private void SimulatePlayerMovement(GameActionRuntime actionsRuntime, Vector3 moveDirection,
+            bool jumpRequested, float deltaTime)
+        {
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
                 _motor.SimulateVelocityStep(dodgeVelocity, deltaTime, keepFacing: _backstep || _cameraTarget.IsValid);
             }
+            else if (MoveSweep(actionsRuntime, deltaTime)) { return; }
             else if (_actor != null && actionsRuntime != null && _motor.IsGrounded
                 && actionsRuntime.TryGetForwardAttackMotion3D(_actor.Actor, deltaTime, out Vector3 attackVelocity))
             {
@@ -883,10 +895,6 @@ namespace Game.Runtime
             {
                 _motor.Simulate(moveDirection, false, deltaTime);
             }
-            ConsumeCooperation();
-            ConsumeTacticPresetStep();
-            ConsumeItemInput();
-            ConsumeGripSwitch();
         }
 
         // 入力マップ変更後も回避キャンセルのために識別子は実行系と組で保持する。
@@ -906,7 +914,7 @@ namespace Game.Runtime
                 && runtime.Execution.TryGetAttackInputFollowUp(_actor.Actor, _techniqueInstance, out ActionExecution follow))
             {
                 _windupInstance = follow.instanceId;
-                _canTurnWindup = _motor.IsGrounded;
+                _canTurnWindup = _motor.IsGrounded && _techniqueInstance != _backstab;
             }
             if (_cameraTarget.IsValid) { _canTurnWindup = false; }
             // 移動キーで向きを決めるのは、踏み込みのある技を開始する固定更新だけ。

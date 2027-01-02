@@ -12,6 +12,7 @@ namespace Game.Runtime
             public readonly ActionDefinitionSnapshot definition;
             public readonly MotionPresentationData presentation;
             public readonly AttackExecutionSettings attackSettings;
+            public readonly int counterStrikeId;
             public readonly bool isAttack;
             public readonly bool projectile;
             public readonly ActionVariant variant;
@@ -39,8 +40,10 @@ namespace Game.Runtime
                 AttackProfile3D attack3D = default, ElementalStatus authoredBaseDamage = default,
                 AttackEquipmentSource? authoredEquipmentDamageSource = null,
                 AttackAttributeScaling authoredAttributeScaling = default,
-                Entry companionProjectile = null, float projectileChargeThreshold = 0f, int projectileExtraMp = 0)
+                Entry companionProjectile = null, float projectileChargeThreshold = 0f, int projectileExtraMp = 0,
+                int counterStrikeId = 0)
             {
+                this.counterStrikeId = counterStrikeId;
                 this.companionProjectile = companionProjectile;
                 this.projectileChargeThreshold = projectileChargeThreshold;
                 this.projectileExtraMp = projectileExtraMp;
@@ -64,11 +67,12 @@ namespace Game.Runtime
                 _magic = magic;
             }
 
-            public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default)
+            public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default,
+                int? counter = null)
                 => new Entry(data, presentation, attackSettings, _attack, _magic, isAttack, projectile,
                     variant, equipmentSource, spreadAngle, multiLockRange, attack3D, authoredBaseDamage,
                     authoredEquipmentDamageSource, authoredAttributeScaling, companionProjectile,
-                    projectileChargeThreshold, projectileExtraMp);
+                    projectileChargeThreshold, projectileExtraMp, counter ?? counterStrikeId);
 
             // packetは実行ごとに書換える。カタログ内部の配列は渡さない。
             public AttackMotionData CreateAttack()
@@ -184,7 +188,12 @@ namespace Game.Runtime
                             ? next : _actions[destination];
                     }
                     _execution.UpdateDefinition(id, data);
-                    draft.entry = draft.entry.WithDefinition(data);
+                    int counter = 0;
+                    if (draft.source is AttackInfo stance && stance.counterStrike != null)
+                    {
+                        if (!created.TryGetValue(stance.counterStrike, out counter)) { counter = _actions[stance.counterStrike]; }
+                    }
+                    draft.entry = draft.entry.WithDefinition(data, counter: counter);
                 }
                 for (int i = 0; i < ordered.Count; i++)
                 {
@@ -224,6 +233,8 @@ namespace Game.Runtime
         {
             if (!owned.Add(id)) { return; }
             registration.owners++;
+            int counter = _entries[id].counterStrikeId;
+            if (counter != 0) { RetainGraph(counter, _registrations[counter], owned); }
             var transitions = _entries[id].definition.transitions;
             for (int i = 0; i < transitions.Count; i++)
             {
@@ -265,6 +276,10 @@ namespace Game.Runtime
             Draft draft = new Draft { source = asset, entry = Capture(asset, transitions), transitions = transitions };
             drafts.Add(asset, draft);
             ordered.Add(draft);
+            if (asset is AttackInfo attack && attack.counterStrike != null)
+            {
+                CaptureGraph(attack.counterStrike, drafts, ordered);
+            }
             for (int i = 0; i < transitions.Length; i++)
             {
                 if (transitions[i].next == null) { throw new ArgumentException("An action transition needs a destination.", nameof(asset)); }
@@ -470,6 +485,17 @@ namespace Game.Runtime
         private static void ValidateAttack(AttackInfo attack)
         {
             AttackTargetRules.Validate(attack.targetPolicy);
+            AttackInfo counter = attack.counterStrike;
+            if (counter != null && (attack.attack3D.shape != AttackShape3D.Melee || attack.heldSweep
+                || counter.counterStrike != null || counter.heldSweep || counter.attack3D.shape != AttackShape3D.Melee))
+            {
+                throw new ArgumentException("当身からは単独の近接攻撃を指定してください。", nameof(attack));
+            }
+            if (attack.heldSweep && (attack.attack3D.shape != AttackShape3D.Melee || !attack.movement.usesInput
+                || attack.movement.speed <= 0f))
+            {
+                throw new ArgumentException("すれ違い斬りには移動入力と正の速度が必要です。", nameof(attack));
+            }
             if (!NonNegative(attack.damageMultiplier)
                 || (attack.chargeTimeMin > 0f && !Finite(attack.damageMultiplier * Math.Max(1f, attack.chargeDamageMultiplier)))
                 || !NonNegative(attack.guardDamage)

@@ -12,6 +12,17 @@ class TraitTests(unittest.TestCase):
         cls.characters = {t["id"]: t for t in cls.data["characters"]}
         cls.gear = {t["id"]: t for t in cls.data["equipment"]}
 
+    def test_dagger_uses_current_ai_range_without_legacy_evaluation_fields(self):
+        attack = self.attacks["DaggerParry"]
+        self.assertEqual(0, attack["aiMax"])
+        self.assertIsNone(attack["aiMin"])
+        self.assertIsNone(attack["aiWindup"])
+        self.assertIsNone(attack["aiThreat"])
+        self.assertEqual("DaggerReversal", attack["shape"]["counterStrike"])
+        report = traits.markdown(self.data)
+        self.assertIn("当身 → DaggerReversal", report)
+        self.assertIn("通過区間・幅 1.76", report)
+
     def test_swing_direction_is_not_inferred_from_the_hit_box(self):
         slam = self.attacks["PLACEHOLDER_ExpeditionSwordLight3"]
         sweep = self.attacks["PLACEHOLDER_ExpeditionEmberCleave"]
