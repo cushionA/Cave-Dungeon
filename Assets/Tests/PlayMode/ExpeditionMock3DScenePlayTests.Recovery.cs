@@ -146,6 +146,26 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FieldSave_MenuSavesAwayFromTheAltarWithoutHealing()
+        {
+            AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>("[PLACEHOLDER] Expedition save point");
+            ExpeditionLoadoutPanel3D menu = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            VisualElement root = menu.GetComponent<UIDocument>().rootVisualElement;
+            Assert.IsFalse(point.GetComponent<NpcInteraction3D>().CanInteract(knight.Actor.Hash));
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 42;
+            menu.Open();
+            ulong revision = GameManager.Saves.ActiveSlotContentRevision;
+            Submit(root, "prep-save");
+            Assert.Greater(GameManager.Saves.ActiveSlotContentRevision, revision);
+            Assert.AreEqual(42, GameManager.Data.GetResources(knight.Actor.Hash).currentHp);
+            Assert.IsNotNull(point.Store.ReadFromDisk(GameManager.Saves.ActiveSlotIndex));
+            menu.Close();
+        }
+
+        [UnityTest]
         public IEnumerator CheckpointRecovery_SlotRoundTripRequiresANewLoadoutPanel()
         {
             AddDeviceBeforeLoad<Gamepad>();

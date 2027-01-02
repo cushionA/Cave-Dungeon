@@ -172,6 +172,20 @@ namespace Game.Runtime
         public int InitOrder => k_InitOrder;
         public int ActiveCount => _active.Count;
 
+        internal bool HasCombatShot(CharacterActor3D knight)
+        {
+            var world = knight.gameObject.scene.GetPhysicsScene();
+            ActorRef target = knight.Actor;
+            CharacterBelong side = _data.GetFlags(target.Hash).Belong;
+            foreach (Shot shot in _active)
+            {
+                if (shot.world == world && shot.magicType == MagicType.Attack && CanSimulate(shot)
+                    && (shot.context.Owner == target || AttackTargetRules.CanAffect(shot.context.Owner,
+                        shot.context.Belong, target, side, AttackTargetRelation.Hostile))) { return true; }
+            }
+            return false;
+        }
+
         internal bool IsLaunchingVolley(ActorRef owner)
         {
             foreach (Shot shot in _active)

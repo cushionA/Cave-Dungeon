@@ -3,6 +3,7 @@ using System.IO;
 using Game.Core;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
@@ -183,6 +184,27 @@ namespace Game.Tests.EditMode
                 ExpeditionSlotText.Format(2, new ExpeditionSlotSummary(ExpeditionSlotStatus.Empty), locations));
             Assert.AreEqual("4　 再開できないセーブ",
                 ExpeditionSlotText.Format(3, new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable), locations));
+        }
+
+        [TestCase(k_CampScene, k_CampScene, "坑道の入口", "坑道（探索中）")]
+        [TestCase("Assets/Scenes/LongExpedition3D.unity", "Assets/Scenes/LongExpedition/Reach03.unity",
+            "暁鐘遠征の野営地", "第3区画　無人の渡し")]
+        [TestCase("Assets/Scenes/LongExpedition3D.unity", "Assets/Scenes/LongExpedition/Reach72.unity",
+            "暁鐘遠征の野営地", "第72区画　星渡りの投影台")]
+        public void FieldSave_SlotLabelUsesSavedAreaUntilCheckpointReplacesIt(
+            string worldPath, string fieldScene, string campLabel, string expected)
+        {
+            using GameManagerCore world = new();
+            CharacterVitals vitals = new() { currentHp = 30, maxHp = 100 };
+            Assert.IsTrue(ExpeditionCheckpoint.TrySaveAtCurrentPosition(world.Saves, _store, worldPath,
+                k_SavePoint, vitals, fieldScene, new Pose(Vector3.zero, Quaternion.identity)));
+            ExpeditionSlotSummary summary = ListFirstSlot();
+            Assert.AreEqual(k_SavePoint, summary.SavePointId);
+            Assert.AreEqual(worldPath, summary.ScenePath);
+            Assert.That(ExpeditionSlotText.Format(0, summary, _ => campLabel), Does.EndWith(expected));
+
+            Assert.IsTrue(ExpeditionCheckpoint.TryAutosaveCurrentSlot(world.Saves, _store, worldPath, k_SavePoint, vitals));
+            Assert.That(ExpeditionSlotText.Format(0, ListFirstSlot(), _ => campLabel), Does.EndWith(campLabel));
         }
 
         private void SaveCheckpoint(SaveManager saves)

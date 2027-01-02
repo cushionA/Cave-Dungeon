@@ -73,6 +73,7 @@ namespace Game.Core
                 || !string.Equals(SavePointId, savePointId, StringComparison.Ordinal) || !HasUnchangedCheckpoint()) { return false; }
 
             SaveSlotData candidate = new SaveSlotData(Slot, _checkpoint.Data.entries) { timestamp = _checkpoint.Timestamp };
+            ExpeditionCheckpoint.ResetFieldLocationForRetry(candidate);
             candidate.entries[CurrencyManager.k_SaveId] = _remainingBalance;
 
             _applying = true;

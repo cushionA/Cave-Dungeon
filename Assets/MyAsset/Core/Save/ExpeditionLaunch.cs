@@ -11,7 +11,7 @@ namespace Game.Core
     {
         [Newtonsoft.Json.JsonConstructor]
         public ExpeditionSlotSummary(ExpeditionSlotStatus status, int slotIndex = -1, string scenePath = null,
-            string savePointId = null, int cycleNumber = 0, string timestamp = null, long playTimeSeconds = -1)
+            string savePointId = null, int cycleNumber = 0, string timestamp = null, long playTimeSeconds = -1, string fieldScene = null)
         {
             Status = status;
             SlotIndex = slotIndex;
@@ -20,6 +20,7 @@ namespace Game.Core
             CycleNumber = cycleNumber;
             Timestamp = timestamp;
             PlayTimeSeconds = playTimeSeconds;
+            FieldScene = fieldScene;
             Screenshot = null;
         }
 
@@ -35,11 +36,15 @@ namespace Game.Core
         [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Populate)]
         public long PlayTimeSeconds { get; }
 
+        /// <summary>現在地で保存した場合の床のシーン。ScenePath と SavePointId は起動先と再挑戦の拠点。</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string FieldScene { get; }
+
         [Newtonsoft.Json.JsonIgnore] public byte[] Screenshot { get; }
 
         internal ExpeditionSlotSummary(ExpeditionSlotSummary summary, byte[] screenshot)
             : this(summary.Status, summary.SlotIndex, summary.ScenePath, summary.SavePointId, summary.CycleNumber,
-                summary.Timestamp, summary.PlayTimeSeconds)
+                summary.Timestamp, summary.PlayTimeSeconds, summary.FieldScene)
         {
             Screenshot = screenshot;
         }
@@ -124,14 +129,15 @@ namespace Game.Core
 
             string scenePath;
             string savePointId = null;
+            string fieldScene = null;
             bool valid = saved.entries.ContainsKey(ExpeditionCheckpoint.k_SaveId)
-                ? ExpeditionCheckpoint.TryReadDestination(saved, out scenePath, out savePointId)
+                ? ExpeditionCheckpoint.TryReadDestination(saved, out scenePath, out savePointId, out fieldScene)
                 : ExpeditionNextPlaythrough.TryReadStartScene(saved, out scenePath) && cycleNumber >= 2;
             long playTimeSeconds = saved.entries.TryGetValue(ExpeditionPlayTime.k_SaveId, out object playTime)
                 && ExpeditionPlayTime.TryReadSeconds(playTime, out long seconds) ? seconds : -1;
             return valid
                 ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Ready, saved.slotIndex, scenePath, savePointId, cycleNumber,
-                    saved.timestamp, playTimeSeconds)
+                    saved.timestamp, playTimeSeconds, fieldScene)
                 : unavailable;
         }
 

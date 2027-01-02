@@ -87,6 +87,7 @@ namespace Game.Runtime
             BindTab(PreparationPage.Settings, "settings");
             _pageTabs[(int)PreparationPage.Items].SetEnabled(InventoryPageTemplate != null && InventoryRowTemplate != null);
             _pageTabs[(int)PreparationPage.Settings].SetEnabled(ConfigTemplate != null);
+            BindFieldSave();
             _overlay.Q<Button>("loadout-close").clicked += Close;
 
             var sections = _overlay.Q("prep-loadout-sections");
@@ -102,6 +103,31 @@ namespace Game.Runtime
             _body = _overlay.Q<ScrollView>("prep-loadout-body");
             _status = _overlay.Q<Label>("loadout-status");
             root.Add(_overlay);
+        }
+
+        private void BindFieldSave()
+        {
+            Button button = _overlay.Q<Button>("prep-save");
+            Label result = _overlay.Q<Label>("prep-save-result");
+            if (button == null || result == null) { return; }
+            ExpeditionSavePoint3D point = null;
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.TryGetComponent(out ExpeditionSavePoint3D owner) && owner.TryGetKnight(out var actor) && actor == _owner)
+                {
+                    point = owner;
+                    break;
+                }
+            }
+            if (point == null) { button.style.display = DisplayStyle.None; return; }
+            button.clicked += () =>
+            {
+                if (!CanEdit() || point == null || result.panel == null) { return; }
+                result.text = !point.CanSaveAtCurrentPosition
+                    ? (ExpeditionSaveSafety3D.IsInCombat(_knight) ? "戦闘中はセーブできません。" : "今はセーブできません。")
+                    : point.TrySaveAtCurrentPosition() ? "現在地でセーブしました。" : "セーブに失敗しました。";
+                result.style.display = DisplayStyle.Flex;
+            };
         }
 
         private void BindTab(PreparationPage page, string id)

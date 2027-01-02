@@ -10,7 +10,7 @@ namespace Game.Runtime
     [DefaultExecutionOrder(-40)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcInteraction3D))]
-    public sealed class ExpeditionSavePoint3D : MonoBehaviour
+    public sealed partial class ExpeditionSavePoint3D : MonoBehaviour
     {
         [SerializeField] private string savePointId;
         [SerializeField] private CharacterActor3D knight;
@@ -114,7 +114,8 @@ namespace Game.Runtime
 
         public bool TrySaveCurrentSlot()
         {
-            if (!TryGetKnight(out ActorRef actor) || !_interaction.TryGetDistanceSquared(knight, out _)) { return false; }
+            if (_restoringField || !TryGetKnight(out ActorRef actor) || !_interaction.TryGetDistanceSquared(knight, out _)
+                || ExpeditionSaveSafety3D.IsInCombat(knight, allowPractice: true)) { return false; }
             SaveManager saves = GameManager.Saves;
             FlagManager flags = GameManager.Flags;
             string visitKey = null;
@@ -177,12 +178,30 @@ namespace Game.Runtime
             owner.transform.GetPositionAndRotation(out Vector3 previousPosition, out Quaternion previousRotation);
             CharacterResources previousResources = GameManager.Data.GetResources(actor.Hash);
             bool placed = false;
+            LevelStreamingOrchestrator.AreaPreload preload = null;
             bool Place(ExpeditionCheckpoint.Resources resources)
             {
                 if (!ReferenceEquals(GameManager.Saves, saves) || knight != owner
                     || !TryGetKnight(out ActorRef resumed) || resumed != actor) { return false; }
                 placed = true;
-                PlaceKnight(owner, position, rotation);
+                Pose spawn = new(position, rotation);
+                if (resources.FieldScene != null)
+                {
+                    if (resources.FieldScene == ScenePath)
+                    {
+                        Physics.SyncTransforms();
+                        if (TryGetFloor(owner, resources.FieldPose, out Scene floor) && floor == previousScene)
+                        {
+                            spawn = resources.FieldPose;
+                        }
+                    }
+                    else
+                    {
+                        // 復元中に予約する。区画到着のオートセーブで読み込んだばかりの枠を上書きしない。
+                        preload = BeginFieldPreload(resources.FieldScene);
+                    }
+                }
+                PlaceKnight(owner, spawn.position, spawn.rotation);
                 SoACharaDataDic data = GameManager.Data;
                 resources.Restore(ref data.GetResources(actor.Hash), data.GetVitalLimits(actor.Hash));
                 return true;
@@ -215,7 +234,12 @@ namespace Game.Runtime
                 CharacterVitalLimits limits = data.GetVitalLimits(current.Hash);
                 restored.Restore(ref resources, limits);
                 if (retry != null) { resources.currentHp = limits.maxHp; }
+                if (restored.FieldScene != null && restored.FieldScene != scenePath)
+                {
+                    StartCoroutine(RestoreFieldArea(saves, current, restored, preload));
+                }
             }
+            else { preload?.Discard(); }
             return loaded;
         }
 

@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionSavePointMockPlayTests
+    public sealed partial class ExpeditionSavePointMockPlayTests
     {
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
         private Scene _mock;
