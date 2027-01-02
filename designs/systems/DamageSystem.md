@@ -252,7 +252,9 @@ Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変�
 
 ## 3Dのアーマー回復
 
-`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛び・状態異常の `Stun` が重なった場合は、生存したまま最後の一つが終わった時点で `maxArmor` まで回復する。同じ固定更新内で最後の硬直が終わった直後に次の攻撃が当たる場合は、被弾による削りの前に全快させる。更新末に同じ終了を二度処理しない。状態異常は実際の行動状態を上書きしない。凍結単独では全快しない。
+`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。登録後に `CharacterInfo` を編集しても現在の個体には反映せず、同じ3Dキャラクターを無効化して再登録すると新しい値を取り込む。
+
+ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛び・状態異常の `Stun` が重なった場合は、生存したまま最後の一つが終わった時点で `maxArmor` まで回復する。同じ固定更新内で最後の硬直が終わった直後に次の攻撃が当たる場合は、被弾による削りの前に全快させる。更新末に同じ終了を二度処理しない。状態異常は実際の行動状態を上書きしない。凍結単独では全快しない。
 
 `GameManager` は固定tickで行動と飛翔体を進め、観測確定の前に `CharacterActor3D` から `DamageReceiver.TickRecovery` を呼ぶ。tick開始時に捕捉した世代が有効で、個体と受信側が稼働中の場合に処理する。死亡時にアーマー回復処理を停止し、途中で同じハッシュに再登録された個体は次のtickから更新する。
 

@@ -240,15 +240,6 @@ namespace Game.Core
                 && _lastAttackers.TryGetValue(owner.actor, out attacker) && ConfirmSight(attacker);
         }
 
-        internal void CopyDamageScores(List<KeyValuePair<(ActorRef owner, ActorRef source), float>> output)
-        {
-            output.Clear();
-            foreach (KeyValuePair<(ActorRef owner, ActorRef source), float> score in _scores)
-            {
-                output.Add(score);
-            }
-        }
-
         public void BeginSnapshot(long tick, float time)
         {
             Tick = tick;
