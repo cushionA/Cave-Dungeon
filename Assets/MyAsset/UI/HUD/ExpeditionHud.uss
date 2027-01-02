@@ -81,3 +81,235 @@
     font-size: 23px;
     -unity-text-align: middle-center;
 }
+
+.hud-apex-slot {
+    display: none;
+    margin-top: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: rgba(255, 193, 7, 0.65);
+    background-color: rgba(45, 36, 18, 0.72);
+}
+
+.hud-apex-name {
+    color: rgb(255, 224, 143);
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.hud-apex-badge {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background-color: rgba(255, 193, 7, 0.25);
+    color: rgb(255, 219, 125);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.hud-apex-hp-fill {
+    background-color: rgb(245, 166, 66);
+}
+
+.hud-squad-panel {
+    display: none;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top-width: 1px;
+    border-top-color: rgba(120, 140, 155, 0.35);
+}
+
+.hud-squad-summary {
+    font-size: 13px;
+    color: rgb(215, 228, 238);
+    -unity-font-style: bold;
+    margin-bottom: 3px;
+}
+
+.hud-squad-list {
+    flex-direction: column;
+}
+
+.hud-squad-row {
+    margin-bottom: 3px;
+    padding: 2px 4px;
+    border-radius: 3px;
+    background-color: rgba(34, 44, 52, 0.65);
+}
+
+.hud-squad-row--critical {
+    border-width: 1px;
+    border-color: rgb(255, 179, 46);
+    background-color: rgba(94, 62, 20, 0.78);
+}
+
+.hud-squad-row-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hud-squad-row-name {
+    font-size: 13px;
+    color: rgb(240, 244, 248);
+}
+
+.hud-squad-row-hp {
+    font-size: 12px;
+    color: rgb(195, 210, 220);
+}
+
+.hud-squad-hp-bar {
+    height: 4px;
+    margin-top: 2px;
+}
+
+.hud-squad-hp-fill {
+    background-color: rgb(108, 204, 156);
+    transform-origin: left center;
+}
+
+.hud-squad-hp-fill--critical {
+    background-color: rgb(255, 179, 46);
+}
+
+.hud-squad-card {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+    padding: 4px 7px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: rgba(130, 155, 170, 0.50);
+    background-color: rgba(28, 38, 46, 0.82);
+}
+
+.hud-squad-card--strained {
+    border-color: rgb(245, 202, 76);
+    background-color: rgba(74, 60, 22, 0.82);
+}
+
+.hud-squad-card--critical {
+    border-width: 2px;
+    border-color: rgb(255, 179, 46);
+    background-color: rgba(110, 68, 18, 0.88);
+}
+
+.hud-squad-card--collapsed {
+    border-color: rgba(168, 74, 68, 0.80);
+    background-color: rgba(34, 22, 24, 0.88);
+    opacity: 0.72;
+}
+
+.hud-squad-card--recovered {
+    border-color: rgb(156, 236, 184);
+    background-color: rgba(36, 78, 54, 0.86);
+}
+
+.hud-squad-card-label {
+    font-size: 13px;
+    color: rgb(244, 246, 248);
+    -unity-font-style: bold;
+}
+
+.hud-squad-card-count {
+    font-size: 13px;
+    color: rgb(224, 232, 238);
+    margin-left: 8px;
+}
+
+.hud-squad-card-state {
+    font-size: 12px;
+    color: rgb(255, 222, 148);
+    margin-left: 8px;
+    -unity-font-style: bold;
+}
+
+.hud-squad-details {
+    display: none;
+    margin-top: 4px;
+    padding: 4px 6px;
+    border-radius: 3px;
+    background-color: rgba(12, 18, 24, 0.90);
+    border-left-width: 2px;
+    border-left-color: rgb(79, 195, 247);
+}
+
+.hud-squad-detail-line {
+    font-size: 12px;
+    color: rgb(215, 226, 236);
+    white-space: normal;
+}
+
+.hud-order-receipt {
+    display: none;
+    color: rgb(135, 218, 250);
+    -unity-font-style: bold;
+}
+
+.expedition-adjutant {
+    position: absolute;
+    top: 16px;
+    left: 26%;
+    right: 26%;
+    align-items: center;
+}
+
+.hud-adjutant-report {
+    display: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    border-left-width: 4px;
+    border-left-color: rgb(255, 179, 46);
+    background-color: rgba(20, 26, 34, 0.92);
+    color: rgb(255, 240, 206);
+    font-size: 17px;
+    -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.hud-adjutant-report--collapsed {
+    border-left-color: rgb(244, 114, 72);
+    color: rgb(255, 218, 196);
+}
+
+.hud-adjutant-report--sister {
+    border-left-color: rgb(255, 212, 102);
+    color: rgb(255, 246, 214);
+}
+
+#hud-crisis-edges {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.edge-crisis-signal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: rgb(42, 24, 6);
+    background-color: rgba(255, 179, 46, 0.92);
+    align-items: center;
+    justify-content: center;
+}
+
+.edge-crisis-signal--collapse {
+    border-color: rgb(255, 248, 220);
+    background-color: rgba(255, 132, 34, 0.98);
+}
+
+.edge-crisis-glyph {
+    color: rgb(32, 18, 4);
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}

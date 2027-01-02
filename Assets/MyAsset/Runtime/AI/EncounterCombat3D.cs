@@ -236,6 +236,67 @@ namespace Game.Runtime
         public BroadcastAction? ActiveOrder => CurrentKnight is { } current && IsParticipant(current)
             && _orders.TryGetValue(Faction(current), out Order order) ? order.action : null;
 
+        internal static EncounterCombat3D FindActiveForKnight(CharacterActor3D knightActor)
+        {
+            if (knightActor == null) { return null; }
+            foreach (EncounterCombat3D encounter in s_EnabledEncounters)
+            {
+                if (encounter.CurrentKnight == knightActor && encounter.IsParticipant(knightActor))
+                {
+                    return encounter;
+                }
+            }
+            return null;
+        }
+
+        internal bool TryGetPlayerOrderInfo(out BroadcastAction? action, out Vector3 defendWorldPoint, out bool hasDefendPoint)
+        {
+            action = null;
+            defendWorldPoint = Vector3.zero;
+            hasDefendPoint = false;
+            CharacterActor3D current = CurrentKnight;
+            if (current == null || !IsParticipant(current)) { return false; }
+            if (!_orders.TryGetValue(Faction(current), out Order order)) { return false; }
+            action = order.action;
+            if (order.action == BroadcastAction.DefendPoint && order.surface != null)
+            {
+                defendWorldPoint = order.surface.transform.TransformPoint(order.localPoint);
+                hasDefendPoint = true;
+            }
+            return true;
+        }
+
+        internal bool HasAcceptedPlayerOrder(ActorRef recipient)
+        {
+            CharacterActor3D current = CurrentKnight;
+            if (current == null || !IsParticipant(current)) { return false; }
+            if (!_orders.TryGetValue(Faction(current), out Order order) || order.recipientReceipts == null) { return false; }
+            return order.recipientReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus status)
+                && status == FieldOrderReceiptStatus.Accepted;
+        }
+
+        internal bool HasEnemyNearPoint(Vector3 worldPoint, float radius)
+        {
+            CharacterActor3D current = CurrentKnight;
+            if (current == null || !IsParticipant(current)) { return false; }
+            CharacterBelong playerFaction = Faction(current);
+            float radiusSq = radius * radius;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (spatial == null) { return false; }
+            for (int i = 0; i < _participants.Count; i++)
+            {
+                ActorRef participant = _participants[i];
+                if (!MultiLockTargeting3D.TryGetActor(participant, out CharacterActor3D actor)
+                    || !IsParticipant(actor) || Faction(actor) == playerFaction) { continue; }
+                if (spatial.TryGetSampled(participant, out ActorPose3D pose, out _, out _)
+                    && (pose.feet - worldPoint).sqrMagnitude <= radiusSq)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void Awake()
         {
             if (initialCombatants == null) { return; }

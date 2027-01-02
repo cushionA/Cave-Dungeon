@@ -23,11 +23,27 @@ namespace Game.Runtime
         private ExpeditionSummonDeployment3D _pressedDeployment;
         private (SaveManager Manager, ulong Revision) _pressedOrderSave;
         private (EncounterSession3D Session, uint Version) _pressedOrderAttempt;
+        private double _fieldOrderPressedAt;
         private int _fieldOrderSlot;
         private RaycastHit[] _fieldOrderHits = new RaycastHit[16];
+#if UNITY_INCLUDE_TESTS
+        private bool _fieldOrderHoldOverride;
+        internal void SetFieldOrderHoldForTest(bool holding) => _fieldOrderHoldOverride = holding;
+#endif
 
         internal BroadcastAction ActiveFieldOrder => GameManager.CombatLoadout?.GetFieldOrder(_fieldOrderSlot)
             ?? PlayerCombatLoadoutSelection.GetDefaultFieldOrder(_fieldOrderSlot);
+
+        internal bool IsHoldingFieldOrder
+        {
+            get
+            {
+#if UNITY_INCLUDE_TESTS
+                if (_fieldOrderHoldOverride) { return true; }
+#endif
+                return _fieldOrderIssuer.IsValid && Time.unscaledTimeAsDouble - _fieldOrderPressedAt >= FieldOrderHoldSeconds;
+            }
+        }
 
         private void BindFieldOrder(InputAction action)
         {
@@ -53,6 +69,7 @@ namespace Game.Runtime
             if (saves == null || saves.IsApplyingLoad) { return; }
             if (!TryGetFieldOrderReceivers(out _pressedEncounter, out _pressedDeployment) && !TryGetCooperationRequester(out _)) { return; }
             _fieldOrderIssuer = _actor.Actor;
+            _fieldOrderPressedAt = Time.unscaledTimeAsDouble;
             _pressedOrderSave = (saves, saves.LoadRevision);
             EncounterSession3D session = _pressedEncounter != null ? _pressedEncounter.OrderSession : null;
             _pressedOrderAttempt = (session, session != null ? session.AttemptVersion : 0);
@@ -65,6 +82,7 @@ namespace Game.Runtime
             _pressedOrderSave = default;
             _pressedOrderAttempt = default;
             _fieldOrderIssuer = default;
+            _fieldOrderPressedAt = 0.0;
             _pressedEncounter = null;
             _pressedDeployment = null;
         }

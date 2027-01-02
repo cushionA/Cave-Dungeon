@@ -10,7 +10,7 @@ namespace Game.Runtime
 {
     [DefaultExecutionOrder(110)] // ミニマップの表示切替後に、同じフレームでボス欄の余白を更新する。
     [RequireComponent(typeof(UIDocument))]
-    public sealed class ExpeditionHud3D : MonoBehaviour
+    public sealed partial class ExpeditionHud3D : MonoBehaviour
     {
         [SerializeField] private PlayerCharacterInput3D player;
         [SerializeField] private CompanionController3D sister;
@@ -227,6 +227,7 @@ namespace Game.Runtime
                     _minimap = _cyclePanel = null;
                     _bossStatus = null;
                     _tacticNotice = null;
+                    BindBattlefieldHud(root);
                 }
             }
             BindDamageEvents(root != null ? GameManager.Events : null);
@@ -254,6 +255,7 @@ namespace Game.Runtime
             RefreshCooperation(barrier?.IsVanished == true ? default : companion);
             RefreshTacticNotice();
             RefreshBoss();
+            RefreshBattlefieldHud(knight, companion, barrier);
         }
 
         private static void SetPrompt(Label label, string text)
@@ -283,6 +285,7 @@ namespace Game.Runtime
         private void OnDisable()
         {
             BindDamageEvents(null);
+            CleanupBattlefieldPresentation();
             if (_guardLabel != null) { Show(_guardLabel, false); }
         }
 
@@ -292,6 +295,7 @@ namespace Game.Runtime
             if (_damageEvents != null) { _damageEvents.OnDamageDealtEvent -= RecordCombatHit; }
             _factionChange?.Dispose();
             _factionChange = events?.OnCombatFactionChanged.Subscribe(TrackConfusion);
+            BindOrderReceiptEvents(events);
             _damageEvents = events;
             _guardOwner = default;
             for (int i = 0; i < _reactions.Length; i++)
