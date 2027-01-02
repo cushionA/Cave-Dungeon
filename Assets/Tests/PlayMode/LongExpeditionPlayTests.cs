@@ -378,6 +378,38 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, GameManager.SisterProgression.DefeatCount);
             Assert.AreEqual(1, GameManager.SisterProgression.Level);
             Assert.AreEqual(2, GameManager.SisterProgression.PendingLevel);
+            yield return null;
+            Label notice = Root<ExpeditionHud3D>().Q<Label>("hud-blessing-shard");
+            Assert.NotNull(notice, "初回撃破時に欠片を自動回収して通知する");
+            Assert.AreEqual("加護の欠片 ×1　計1個", notice.text);
+            Assert.AreEqual(DisplayStyle.Flex, notice.style.display.value);
+            Assert.AreEqual(1, GameManager.Instance.RecentShardDrops.Count);
+            Label drop = Root<ExpeditionHud3D>().Q<Label>("hud-shard-drop-0");
+            Assert.AreEqual(DisplayStyle.Flex, drop.style.display.value);
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.AreEqual(16, squad.MaxCost);
+            Assert.IsFalse(GameManager.SisterProgression.CanPray);
+            ExpeditionFastTravelPoint3D altar = All<ExpeditionFastTravelPoint3D>(scene).Single();
+            PlaceAt(altar.transform.position.z, altar.transform.position.x + 0.8f);
+            ExpeditionFastTravel3D travel = _knight.GetComponent<ExpeditionFastTravel3D>();
+            Assert.IsTrue(travel.TryOpen(altar));
+            Button pray = All<UIDocument>(_entrance).Select(doc => doc.rootVisualElement?.Q<Button>("altar-forgiveness"))
+                .Single(button => button != null);
+            Assert.That(pray.text, Does.Contain("許しを得る → Lv.2"));
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = pray;
+                pray.SendEvent(submit);
+            }
+            Assert.AreEqual(2, GameManager.SisterProgression.Level);
+            Assert.AreEqual(1, GameManager.SisterProgression.ShardCount);
+            Assert.IsTrue(GameManager.SisterProgression.CanPray);
+            Assert.AreEqual(20, squad.MaxCost);
+            travel.Close();
+            GameManager.Saves.SetActiveSlot(GameManager.Saves.ActiveSlotIndex == 0 ? 1 : 0);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, notice.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, drop.style.display.value);
         }
 
         [UnityTest]

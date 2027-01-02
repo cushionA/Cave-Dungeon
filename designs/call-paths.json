@@ -32053,7 +32053,7 @@
     "feature": "CompanionAI_SisterProgression",
     "path": {
       "key": "restore-sister-blessing-at-altar",
-      "title": "配置ごとの強敵撃破を記録し「許しを得る」で加護を取り戻す",
+      "title": "ボス・指定強敵の初回撃破で加護の欠片を回収し、祭壇で「許しを得る」",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -32074,9 +32074,34 @@
           "kind": "event"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CollectBlessingShard",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Companion/SisterProgression.cs",
           "symbol": "SisterProgression.RecordDefeat",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RefreshShardPickup",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.Refresh",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.RenderMenu",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs",
+          "symbol": "ExpeditionItemDisplay.ShardProgress",
+          "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
@@ -32119,27 +32144,35 @@
         "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs",
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。第3区画の隊長、ボス撃破、同じ配置での再撃破、祭壇での一括成長、現在・予備MPの上限、受け値、攻撃魔法の倍率、セーブと周回引き継ぎを確認。",
+      "notes": "Unity 6000.7.0f1、Linux。第3区画の隊長とボスの初回撃破、同一配置の重複防止、回収通知、所持枠が満杯の貴重品欄、祭壇での一括成長と最大表示、祈りと召喚コスト、現在・予備MP、受け値、魔法威力、旧セーブ・別スロット・次周の引き継ぎを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "3675f0fdd03c4b7fa94f3a2f29be11db7685e13aaab7dbf5d0100265176fc0ea",
-        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "5c080de91dfac66a40d806fe645244f64aab309d7e09e42aa0f2af4ebfbbfaf4",
-        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "9a54534ba45b9570e28ed4b8e122f5bca8701d41817b153996c2c91696ca7adb",
-        "Assets/MyAsset/Core/AI/Companion/SisterProgression.cs": "1d45197a1f4efa9cb686d4cb78b68ca87512358f647862612de706c39fdf0d58",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "3511783f50006eb733cd37a5053189344d02d2ac748d3fb70fe58518013244f1",
-        "Assets/MyAsset/Core/AI/Companion/SisterProgressionTable.cs": "5b332fe69f607179b8adefdb28cf0350aac120762d784ca1b3c0421db2474fff",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e40d6f54dac557aad98816438360d3ee53d0e9cef10214647e925f2619813b12",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "d55f0f9ba0a6038edcfed016d6d05d33413b3a749ebc353fa2f760350d83311f",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "66e5a785f29eadb11ce0af4024bf2865b24bda3694b5383e258a803995777515",
+        "Assets/MyAsset/Runtime/GameManager.cs": "ed2acd79f77e3fb0ee2ada98c11e84e6a9303dd4825a7841a558ffeb00e1b10a",
+        "Assets/MyAsset/Core/AI/Companion/SisterProgression.cs": "597fa72d4ba88069da7e770b55db4a5b057d8cc59436277ac632d5406afa0511",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "10990d09f70910d0927b0474fb87a1467255c38a0bdf6c0ac026250d71de0827",
+        "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs": "c6159b6eb1db84a5f6a8584e3ccaf369e05b154984166e7c438cf26102ea451a",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "22faf739aeeda4b0a78c00798dea663e209a2694709c6662b3bdc462cd582a1f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs": "bfabb714a1f337bc9a569b473265bf65b3a9c93c2edbbcee0cd2a7c96db89854",
+        "Assets/MyAsset/Core/AI/Companion/SisterProgressionTable.cs": "43cf7b2aeb27547e7604d8defcc2ad07c52c9397f415796ce4cfc1d2f4d79348",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "e5fbaa90772a11803fbbbda6eca516740802f5528caf2773d7758122e13f35d9",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "050dd6b09017f4c6f2e97a85891de85ecf28d7d6e3c9885239fc4ea06e5d99a4",
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "5758c952b4599082f165bdd371d21bf35514cf65e78a3b1b7dd4560f43211c48",
         "Assets/MyAsset/Core/DataContainer/CharacterGrowth.cs": "7c4b654edee93445491355b038c6b7e13418396dd7c6514b11eebbcf8d6566b0",
-        "Assets/Tests/EditMode/SisterProgressionTests.cs": "c5bd9d6277291db45d02f48f02447f40719e70946c7a0bcd06ee6c047e31fc94",
-        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "85e36ef66fdd88fcbd4590a8de0af7006905e59aa19cf8d5080a12177daf2a16",
-        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "c2f58d6ff44cd83df93db842fa561597ff98f95a818c5dfa5df07ba21b7e8026",
-        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "e245f2aac47013407d20d8255bd3992e6cb0e421c4054b59672037b118ce839d",
-        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "4445d3acfe5ac3b7aba0b429419d796236eeeecee022f2e5144eb70f7789bebd",
+        "Assets/Tests/EditMode/SisterProgressionTests.cs": "7ae9e07f24cde33b663fc99494844bb08bd554c50664067b959c662e0338cba7",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "bedea5e6222bb71b9e7b8f2b89736c3d9ccb5676b21409b26d730f3a4cc9614e",
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "86b92848de3d319b41b14d6eab726d5dee8c7fa70f98b41e0a05baeaf599d1d5",
+        "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "9a4ad3034d587ffa598566836c0fe4003f9ff31a5d39c7e20067afb1ed3b3c1d",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs": "5512261601df7d837e20ef1a1af126ae8cdd58093431a84864eab806f9cd74c0",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "57bbc931e210487dd2d91fa0cf8d71cdc5273f726726f001e144c1405b4d5b7c",
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "d2c1e94ad59472a0d1475eaf20597eec8926f226b695c0e621d3d46a651694fa",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "2c16ec9559e3534ba6f1484e83fe5f8dab04d317b260d208e2430cde8d55dad6",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "537ab152509f16913c3da92e73cf1b47b947d368027a8eef2f7862c32aeb6f0c"
       }

@@ -1639,10 +1639,14 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(sword);
                 Assert.That(sword.Q<Label>("item-display-details").text, Does.Contain("重量"));
 
+                Assert.IsTrue(GameManager.SisterProgression.RecordDefeat("captain/3"));
                 Submit(preparation, "prep-tab-items");
                 yield return null;
                 Submit(preparation, "item-display-mode");
                 Assert.That(ExpeditionItemDisplaySettings.Mode, Is.EqualTo(ExpeditionItemDisplayMode.IconAndFlavor));
+                VisualElement shards = preparation.Q("inventory-blessing-shards");
+                Assert.AreEqual(DisplayStyle.Flex, shards.Q<Label>("item-display-flavor").style.display.value);
+                Assert.That(shards.Q<Label>("inventory-shard-progress").text, Does.Contain("許しを得る → Lv.2"));
                 Submit(preparation, "prep-tab-loadout");
                 yield return null;
                 sword = preparation.Q<Button>("loadout-weapon-4201").parent.Q("item-display-Weapon-4201");

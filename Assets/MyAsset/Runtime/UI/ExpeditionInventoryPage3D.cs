@@ -7,6 +7,9 @@ namespace Game.Runtime
 {
     internal sealed class ExpeditionInventoryPage3D
     {
+        // 負の ID は実在アイテムと衝突しない表示専用のキー。売買、倉庫、お気に入りの対象にはしない。
+        private const int k_ShardRow = -1;
+
         private readonly struct Stock : IEquatable<Stock>
         {
             internal readonly long Count;
@@ -29,6 +32,8 @@ namespace Game.Runtime
             internal Button Favorite;
             internal Label Count;
             internal Label Assignment;
+            internal Label ShardProgress;
+            internal int ShardLevel;
             internal bool IsConsumable;
             internal Stock Value;
 
@@ -111,6 +116,11 @@ namespace Game.Runtime
                 _next.TryGetValue(key, out Stock previous);
                 _next[key] = new Stock(previous.Count + entry.count, false);
             }
+            SisterProgression growth = GameManager.SisterProgression;
+            if (growth != null && growth.ShardCount > 0)
+            {
+                _next[(ItemCategory.KeyItem, k_ShardRow)] = new Stock(growth.ShardCount, false);
+            }
             if (_loadout != null)
             {
                 for (int i = 0; i < _loadout.WeaponSlotCount; i++) { MarkAssigned(ItemCategory.Weapon, _loadout.GetWeaponId(i)); }
@@ -138,7 +148,14 @@ namespace Game.Runtime
                     row = AddRow(item.Key.category, item.Key.id);
                     _rows.Add(item.Key, row);
                 }
-                if (!row.Value.Equals(item.Value)) { row.SetStock(item.Value); }
+                bool changed = !row.Value.Equals(item.Value);
+                if (changed) { row.SetStock(item.Value); }
+                if (row.ShardProgress != null && (changed || row.ShardLevel != growth.Level))
+                {
+                    row.ShardLevel = growth.Level;
+                    string next = growth.PendingLevel > growth.Level ? $"　{ExpeditionItemDisplay.Forgiveness(growth)}" : "";
+                    row.ShardProgress.text = $"加護 Lv.{growth.Level}　{ExpeditionItemDisplay.ShardProgress(growth)}{next}";
+                }
             }
             ApplyOrdering();
         }
@@ -207,7 +224,7 @@ namespace Game.Runtime
             => new InventoryListItem(row.Key.category, row.Key.id, row.Name, row.Value.Count, IsFavorite(row.Key));
 
         private static bool IsFavorite((ItemCategory category, int id) key)
-            => GameManager.InventoryFavorites != null && GameManager.InventoryFavorites.IsFavorite(key.category, key.id);
+            => key.id != k_ShardRow && GameManager.InventoryFavorites != null && GameManager.InventoryFavorites.IsFavorite(key.category, key.id);
 
         private void ToggleFavorite(Row row)
         {
@@ -236,8 +253,9 @@ namespace Game.Runtime
         private Row AddRow(ItemCategory category, int id)
         {
             ConsumableDefinition consumable = category == ItemCategory.Consumable ? FindConsumable(id) : null;
-            string name = null;
-            if (_catalog != null && _catalog.TryGet(category, id, out ExpeditionItemPresentationCatalog3D.Entry item)) { name = item.DisplayName; }
+            bool shards = id == k_ShardRow;
+            string name = shards ? ExpeditionItemDisplay.k_BlessingShardName : null;
+            if (!shards && _catalog != null && _catalog.TryGet(category, id, out ExpeditionItemPresentationCatalog3D.Entry item)) { name = item.DisplayName; }
             if (string.IsNullOrWhiteSpace(name))
             {
                 name = category switch
@@ -254,21 +272,28 @@ namespace Game.Runtime
 
             TemplateContainer instance = _rowTemplate.Instantiate();
             VisualElement row = instance.Q("inventory-row");
-            row.name = $"inventory-{category}-{id}";
+            row.name = shards ? "inventory-blessing-shards" : $"inventory-{category}-{id}";
             row.RegisterCallback<FocusEvent>(_ => _list.ScrollTo(row));
             row.Q<Label>("inventory-name").text = name;
             Label assignment = row.Q<Label>("inventory-assignment");
             assignment.text = category == ItemCategory.Consumable ? "ベルト登録中" : "装備中";
             Label count = row.Q<Label>("inventory-count");
-            string details = consumable != null ? ExpeditionItemDisplay.DescribeConsumable(consumable)
-                : ExpeditionEquipmentDescription.FromLoadout(_loadout, category, id);
-            ExpeditionItemDisplay.Bind(row.Q("inventory-presentation"), _catalog, category, id, name, details);
+            VisualElement presentation = row.Q("inventory-presentation");
+            Label progress = null;
+            if (shards) { progress = ExpeditionItemDisplay.BindShards(presentation); }
+            else
+            {
+                string details = consumable != null ? ExpeditionItemDisplay.DescribeConsumable(consumable)
+                    : ExpeditionEquipmentDescription.FromLoadout(_loadout, category, id);
+                ExpeditionItemDisplay.Bind(presentation, _catalog, category, id, name, details);
+            }
             _list.Add(instance);
             Row created = new Row
             {
                 Element = instance, Key = (category, id), Name = name, Assignment = assignment, Count = count,
-                IsConsumable = category == ItemCategory.Consumable,
+                IsConsumable = category == ItemCategory.Consumable, ShardProgress = progress,
             };
+            if (shards) { return created; }
             created.Favorite = new Button(() => ToggleFavorite(created)) { name = $"inventory-favorite-{category}-{id}" };
             created.Favorite.AddToClassList("expedition-inventory-favorite");
             row.Add(created.Favorite);

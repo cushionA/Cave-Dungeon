@@ -12,6 +12,45 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator BlessingShards_ItemsTabUsesSavedPlacementsEvenWhenInventoryIsFull()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            VisualElement preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            InventoryManager inventory = GameManager.Inventory;
+            int fill = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.AreEqual(fill, inventory.Add(97899, ItemCategory.Material, fill, 1));
+            int slots = inventory.ItemCount;
+            SisterProgression growth = GameManager.SisterProgression;
+            Assert.IsTrue(growth.RecordDefeat("captain/3"));
+            growth.AdvanceAtAltar();
+            for (int i = 0; i < 3; ++i) { Assert.IsTrue(growth.RecordDefeat($"boss/{i}")); }
+            Assert.IsFalse(growth.RecordDefeat("boss/2"));
+            PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            Assert.IsTrue(table.TryInteract(knight));
+            Submit(preparation, "prep-tab-items");
+            VisualElement page = preparation.Q("prep-page-items");
+            VisualElement row = page.Q("inventory-blessing-shards");
+            Assert.NotNull(row, "貴重品に加護の欠片がない");
+            Assert.AreEqual("加護の欠片", row.Q<Label>("inventory-name").text);
+            Assert.AreEqual("×4", row.Q<Label>("inventory-count").text);
+            Assert.That(row.Q<Label>("inventory-shard-progress").text, Does.Contain("4/5　あと1個"));
+            DropdownField filter = page.Q<DropdownField>("inventory-filter");
+            filter.value = "素材";
+            Assert.AreEqual(DisplayStyle.None, row.parent.style.display.value);
+            filter.value = "貴重品";
+            Assert.AreEqual(DisplayStyle.Flex, row.parent.style.display.value);
+            Assert.IsTrue(growth.RecordDefeat("boss/3"));
+            yield return new WaitUntil(() => row.Q<Label>("inventory-count").text == "×5",
+                System.TimeSpan.FromSeconds(4), () => Assert.Fail("一覧に反映されませんでした。"));
+            Assert.That(row.Q<Label>("inventory-shard-progress").text, Does.Contain("許しを得る → Lv.3"));
+            Assert.AreEqual(2, growth.Level);
+            Assert.AreEqual(slots, inventory.ItemCount);
+            Submit(preparation, "loadout-close");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredItemsTab_ListsEquippedAndStackedItemsByCategoryAndTracksInventoryChanges()
         {
             yield return LoadMock();

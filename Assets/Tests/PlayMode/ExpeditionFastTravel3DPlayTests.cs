@@ -140,6 +140,27 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BlessingShards_MaximumKeepsAllTwentyAndCannotAdvanceAgain()
+        {
+            StandAt(s_Home);
+            SisterProgression growth = GameManager.SisterProgression;
+            for (int i = 0; i < 20; ++i) { growth.RecordDefeat($"marked/{i}"); }
+            Assert.IsTrue(_travel.TryOpen(_home));
+            yield return null;
+            VisualElement root = _document.rootVisualElement;
+            Button pray = root.Q<Button>("altar-forgiveness");
+            Assert.That(pray.text, Does.Contain("許しを得る → Lv.5"));
+            Submit(pray);
+            Assert.AreEqual(5, growth.Level);
+            Assert.That(root.Q<Label>("altar-shards").text, Does.Contain("加護の欠片 20個").And.Contain("最大"));
+            _travel.Close();
+            Assert.IsTrue(_travel.TryOpen(_home));
+            Assert.IsFalse(root.Q<Button>("altar-forgiveness").enabledInHierarchy);
+            Assert.AreEqual(20, growth.ShardCount);
+            _travel.Close();
+        }
+
+        [UnityTest]
         public IEnumerator SisterBlessing_AltarCommandGrantsForgivenessWithoutSaving()
         {
             StandAt(s_Home);
@@ -147,6 +168,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_travel.TryOpen(_home));
             var root = _document.rootVisualElement;
             Assert.IsFalse(root.Q<Button>("altar-forgiveness").enabledInHierarchy);
+            Assert.That(root.Q<Label>("altar-shards")?.text, Does.Contain("加護の欠片 0/1　あと1個"));
             _travel.Close();
             for (int index = 0; index < 5; index++) { progress.RecordDefeat($"marked/{index}"); }
             Assert.IsTrue(_travel.TryOpen(_home));
@@ -154,9 +176,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, progress.Level);
             ulong revision = GameManager.Saves.ActiveSlotContentRevision;
             Button forgiveness = root.Q<Button>("altar-forgiveness");
-            Assert.That(forgiveness.text, Does.Contain("許しを得る"));
+            Assert.That(forgiveness.text, Does.Contain("許しを得る → Lv.3"));
+            Assert.That(root.Q<Label>("altar-shards").text, Does.Contain("加護の欠片 5個"));
             Submit(forgiveness);
             Assert.AreEqual(3, progress.Level);
+            Assert.That(root.Q<Label>("altar-shards").text, Does.Contain("加護の欠片 5/12　あと7個"));
             Assert.IsFalse(root.Q<Button>("altar-forgiveness").enabledInHierarchy);
             Assert.AreEqual(revision, GameManager.Saves.ActiveSlotContentRevision);
             _travel.Close();
