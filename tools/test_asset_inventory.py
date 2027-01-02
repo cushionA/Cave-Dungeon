@@ -184,6 +184,31 @@ class InventoryTests(unittest.TestCase):
         self.prefab.write_text("%YAML 1.1\n  m_audioClip: " + clip + "  m_Resource: " + clip)
         return asset
 
+    def test_audio_dependency_stops_at_shared_addressable_even_in_a_cycle(self):
+        links = {"stage": ["sword"], "sword": ["attack"], "attack": ["sword", "clip"]}
+        seeds = [("stage", "Addressables Stage / boss"), ("sword", "Addressables Weapons / blade")]
+        self.assertEqual({"clip": ["Addressables Weapons"]}, inventory.audio_groups(links, seeds, ["clip"]))
+        seeds.append(("stage", "Build Settings"))
+        self.assertEqual(["Addressables Weapons", "Build Settings"],
+                         inventory.audio_groups(links, seeds, ["clip"])["clip"])
+
+    def test_shared_clip_reports_scene_and_addressable_owners_and_stops_at_explicit_group(self):
+        path = "Assets/Audio/Voice.ogg"
+        self.audio(path)
+        card = "Assets/MyAsset/Card.asset"
+        self.put(card, "  sound: " + self.ref("7").replace("11400000", "8300000"), "4")
+        self.group.write_text(self.group.read_text().replace("  m_SchemaSet:",
+            "  - m_GUID: " + "4"*32 + "\n    m_Address: card\n  m_SchemaSet:"))
+        report = self.run_check(code=1)
+        self.assertEqual(["Addressables UI", "Build Settings"], report["audioGroups"][path])
+        self.group.write_text(self.group.read_text().replace("  m_SchemaSet:",
+            "  - m_GUID: " + "7"*32 + "\n    m_Address: clip\n  m_SchemaSet:"))
+        report = self.run_check(code=1)
+        # Player の直接参照はアドレス登録しても残る。
+        self.assertEqual(["Addressables UI", "Build Settings"], report["audioGroups"][path])
+        self.prefab.write_text("%YAML 1.1\n  m_Resource: {fileID: 0}\n")
+        self.assertEqual(["Addressables UI"], self.run_check(code=1)["audioGroups"][path])
+
     def test_audio_source_checks_new_and_legacy_fields_without_double_counting(self):
         path = "Assets/Audio/Voice.ogg"
         self.audio(path)

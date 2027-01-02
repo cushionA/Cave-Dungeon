@@ -90,6 +90,24 @@ def sources(root, index, paths, scenes):
             yield name, via
 
 
+def audio_groups(links, seeds, audio):
+    """収録起点から依存先をたどる。明示登録済みの依存先は他グループの暗黙同梱に数えない。"""
+    owners = defaultdict(set)
+    for name, reason in seeds:
+        owners[name].add(reason.split(" / ", 1)[0])
+    explicit = {name for name, labels in owners.items()
+                if any(label.startswith("Addressables ") for label in labels)}
+    pending = deque((name, label) for name, labels in owners.items() for label in labels)
+    while pending:
+        name, label = pending.popleft()
+        for target in links.get(name, ()):
+            if label in owners[target] or (target in explicit and label.startswith("Addressables ")):
+                continue
+            owners[target].add(label)
+            pending.append((target, label))
+    return {clip: sorted(owners[clip]) for clip in audio}
+
+
 def dependencies(root, index, seeds, candidates):
     links = defaultdict(dict)
     for target, refs in index.refs.items():
@@ -127,7 +145,7 @@ def dependencies(root, index, seeds, candidates):
         if name not in index.guid or Path(name).name.startswith(build.PLACEHOLDER_FILE_PREFIX):
             raise ValueError(f"候補と .meta を確認してください。{name}")
     visit((name, "交換候補") for name in extra)
-    return via, set(extra)
+    return via, set(extra), links
 
 
 def inventory(data):
@@ -166,7 +184,8 @@ def inspect(root, scenes, candidates=(), write=False):
     try:
         paths = git_assets(root)
         index = AssetIndex(root, (p for p in paths if p.suffix == ".meta"), saved=saved)
-        via, extra = dependencies(root, index, sources(root, index, paths, scenes), candidates)
+        seeds = list(sources(root, index, paths, scenes))
+        via, extra, links = dependencies(root, index, seeds, candidates)
     except subprocess.CalledProcessError as exc:
         raise ValueError("Git の対象ファイルを取得できません。") from exc
     shared = {p.as_posix() for p in paths}
@@ -202,7 +221,8 @@ def inspect(root, scenes, candidates=(), write=False):
     else:
         errors.extend(f"未登録 {name} ← {via[name]}" for name in added)
         errors.extend(f"GUID 変更 {name} {old} → {files[name]} ← {via[name]}" for name, old in changed.items())
-    return dict(files=files, via=via, audio=audio, added=added, changed=changed, unused=unused, errors=errors)
+    return dict(files=files, via=via, audio=audio, audioGroups=audio_groups(links, seeds, audio),
+                added=added, changed=changed, unused=unused, errors=errors)
 
 
 def release_errors(root, scenes):
