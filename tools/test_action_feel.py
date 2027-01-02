@@ -1,4 +1,5 @@
 """戦闘の操作性評価。マスタの参照解決、計画境界、欠測、対応付けを壊さない。"""
+import action_feel
 import copy
 import json
 import tempfile
@@ -34,6 +35,56 @@ class ReachTests(unittest.TestCase):
         self.assertTrue(any(c["height"] > 0 for c in cases))
         with self.assertRaises(ValueError):
             reach.plan(self.attack, [-2, 0], [1])
+
+    def test_pose_diff_aligns_ticks_and_rejects_mismatched_trials(self):
+        plan = reach.plan(self.attack, [0], [1])
+        plan.pop("planId")
+        plan["trials"] = [next(c for c in plan["trials"] if c["visual"])]
+        plan["planId"] = reach.identity(plan)
+        trial = plan["trials"][0]
+        sample = dict(tick=1, phase="Active", gap=.12, forwardEdge=2, tip=dict(x=1, y=1, z=2))
+        row = dict(id=trial["id"], planId=plan["planId"], attackGuid=plan["attackGuid"], fixedDeltaTime=.02,
+                   activeTick=1, recoveryTick=2, endTick=3, advance=1., contactTick=1, contactAdvance=.8, damage=18,
+                   blade=[sample], targetRadius=.3, targetHeight=1.6, unity="fixture", front=2., visualRevision="A")
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a", Path(d) / "b"
+            for directory in (a, b):
+                directory.mkdir()
+                (directory / "plan.json").write_text(json.dumps(plan))
+                (directory / "observations.jsonl").write_text(json.dumps(row))
+            self.assertEqual([], reach.pose_diff(a, b)["changes"])
+            row.update(visualRevision="B", blade=[dict(sample, tip=dict(x=1, y=1, z=2.25))])
+            (b / "observations.jsonl").write_text(json.dumps(row))
+            result = reach.pose_diff(a, b)
+            self.assertEqual(["A", "B"], result["visualRevisions"])
+            self.assertEqual(.25, result["changes"][0]["maxTipShift"])
+            self.assertEqual(1, result["changes"][0]["tick"])
+            for invalid in (dict(unity="other"), dict(blade=[]), dict(visualRevision=""),
+                            dict(blade=[dict(sample, tip=dict(x=1, y=1, z=float("nan")))])):
+                (b / "observations.jsonl").write_text(json.dumps(dict(row, **invalid)))
+                with self.assertRaises(ValueError):
+                    reach.pose_diff(a, b)
+
+    def test_probe_requires_two_fresh_hits_and_both_guard_contacts(self):
+        with tempfile.TemporaryDirectory() as d:
+            directory = Path(d)
+            with self.assertRaises(ValueError):
+                action_feel.probe_report(directory, "all")
+            for name in ("static", "approach"):
+                for index in range(2):
+                    row = dict(scenario=name, dropped=0, rows=[dict(kind="Input", request=1),
+                               dict(kind="Started", request=1), dict(kind="Marker", reason="detonated")])
+                    (directory / f"{name}-{index}.json").write_text(json.dumps(row))
+            self.assertEqual(2, len(action_feel.probe_report(directory, "static")["traces"]))
+            with self.assertRaises(ValueError):
+                action_feel.probe_report(directory, "all")
+            for index in range(2):
+                (directory / f"guard-{index}.json").write_text(json.dumps(
+                    dict(scenario="guard", guard="Guarded", cost=3.6, projectile=bool(index))))
+            self.assertEqual(6, len(action_feel.probe_report(directory, "all")["traces"]))
+            (directory / "guard-1.json").write_text('{"scenario":"guard","guard":"None"}')
+            with self.assertRaises(ValueError):
+                action_feel.probe_report(directory, "all")
 
     def test_multiple_boundaries_and_no_fabricated_limit(self):
         self.assertEqual([(1, 2), (2, 3), (3, 5)],

@@ -31,3 +31,4 @@ description: Derive similar GameObjects from existing prefabs as Prefab Variants
 - 子の `Visual` を Actor の Visual Root に指定し、そこに Animator、CharacterAnimationController、モデルと発射点 `ShotAnchor` を置く。モデルの寸法と原点はこの中で調整する。見た目に移動や被弾用の Collider を追加しない。
 - 仮のクリップは Animator 直下の `Body` を動かす。モデル交換時は `Visual` を残し、`Body` を交換する。骨格を変更する場合は Animator の Avatar と Controller、Actor の Attack Motions と被弾姿勢も同じリグ用に指定する。見た目にルートモーションを適用しない。
 - 召喚モデルを再利用する場合は Animator を一つまでにし、そのモデルの直下に `ShotAnchor` を置く。[取り付けと再利用の条件](../../designs/systems/SummonSystem.md#召喚モデルの取り付けと再利用)も参照する。
+- 工兵の同じ骨格で表示欄を再利用するときは [profile の手順](../../docs/wiki/アセット管理.md#工兵の表示を交換する前に) を使う。調整済みの工兵 Prefab が正本。指定済みの値だけを既存 Variant へ一度写し、個別 override は次回も残す。親と実行時の上書きは行わない。

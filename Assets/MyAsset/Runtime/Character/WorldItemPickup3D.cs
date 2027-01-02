@@ -55,6 +55,8 @@ namespace Game.Runtime
         [SerializeField] private bool chest;
         [SerializeField] private bool respawnOnAreaReload;
         [SerializeField] private GameObject availableVisual;
+        [SerializeField, Tooltip("任意。残数が初期値を下回ったとき IsOpen を立てる。")]
+        private Animator lidAnimator;
 
         private ItemEntry[] _items;
         private int[] _remaining;
@@ -101,39 +103,55 @@ namespace Game.Runtime
             _interaction.BindPickup(this, chest);
             if (!_spawnedDrop)
             {
-                if (items == null || items.Length == 0)
+                if (!ResolvePlacement(out _items, out string problem))
                 {
-                    WarnInvalidPlacement("items must contain at least one entry.");
+                    WarnInvalidPlacement(problem);
                     return;
                 }
-                if (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))
-                {
-                    WarnInvalidPlacement("placementId is required when respawnOnAreaReload is disabled.");
-                    return;
-                }
-                ItemEntry[] resolved = new ItemEntry[items.Length];
-                HashSet<(ItemCategory, int)> ids = new HashSet<(ItemCategory, int)>();
-                for (int index = 0; index < items.Length; index++)
-                {
-                    if (!items[index].TryResolve(out ItemEntry item, out string error))
-                    {
-                        WarnInvalidPlacement($"items[{index}] {error}");
-                        return;
-                    }
-                    if (!ids.Add((item.category, item.itemId)))
-                    {
-                        WarnInvalidPlacement($"items[{index}] repeats category {item.category} and item ID {item.itemId}.");
-                        return;
-                    }
-                    resolved[index] = item;
-                }
-                _items = resolved;
             }
             if (respawnOnAreaReload)
             {
                 _remaining = new int[_items.Length];
                 ResetRemaining();
             }
+        }
+
+#if UNITY_EDITOR
+        public bool ValidatePlacement(out string problem) => ResolvePlacement(out _, out problem);
+#endif
+
+        private bool ResolvePlacement(out ItemEntry[] resolved, out string problem)
+        {
+            resolved = null;
+            if (items == null || items.Length == 0)
+            {
+                problem = "items must contain at least one entry.";
+                return false;
+            }
+            if (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))
+            {
+                problem = "placementId is required when respawnOnAreaReload is disabled.";
+                return false;
+            }
+            var rows = new ItemEntry[items.Length];
+            HashSet<(ItemCategory, int)> ids = new();
+            for (int index = 0; index < items.Length; index++)
+            {
+                if (!items[index].TryResolve(out ItemEntry item, out string error))
+                {
+                    problem = $"items[{index}] {error}";
+                    return false;
+                }
+                if (!ids.Add((item.category, item.itemId)))
+                {
+                    problem = $"items[{index}] repeats category {item.category} and item ID {item.itemId}.";
+                    return false;
+                }
+                rows[index] = item;
+            }
+            resolved = rows;
+            problem = null;
+            return true;
         }
 
         private void WarnInvalidPlacement(string reason) =>
@@ -290,6 +308,14 @@ namespace Game.Runtime
             {
                 availableVisual.SetActive(HasItems);
             }
+            if (!chest || lidAnimator == null || !lidAnimator.isActiveAndEnabled || !lidAnimator.transform.IsChildOf(transform)
+                || _items == null || !TrySynchronizeSlot() || _saves.IsApplyingLoad) { return; }
+            bool opened = false;
+            for (int i = 0; i < _items.Length; i++)
+            {
+                if (GetRemaining(GameManager.WorldItems, i) < _items[i].count) { opened = true; break; }
+            }
+            lidAnimator.SetBool("IsOpen", opened);
         }
 
         private void RemoveDrop()

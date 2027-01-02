@@ -68,6 +68,45 @@ def run(directory, capture, camp):
     return result
 
 
+PROBES = {"static": "TrainingTrace_FreshRunsHitTheSameTargetWithoutSaving",
+          "approach": "TrainingTrace_ApproachFromFourMetres", "guard": "BridgeGuard_IronShield_"}
+
+
+def probe_report(directory, scenario):
+    traces = []
+    for name in PROBES if scenario == "all" else [scenario]:
+        for index in range(2):
+            path = directory / f"{name}-{index}.json"
+            if not path.is_file():
+                raise ValueError(f"記録が足りません {path}")
+            data = read(path)
+            if data["scenario"] != name:
+                raise ValueError(f"試験が異なります {path}")
+            if name == "guard":
+                if data["guard"] != "Guarded" or data["projectile"] is not bool(index) or reach.number(data["cost"]) <= 0:
+                    raise ValueError(f"防御が成立していません {path}")
+                traces.append(dict(path=str(path), **data))
+            else:
+                rows = data["rows"]
+                if (data["dropped"] or [r["request"] for r in rows if r["kind"] == "Input"] != [1] or
+                        not any(r["kind"] == "Started" and r["request"] == 1 for r in rows) or
+                        not any(r["kind"] == "Marker" and r["reason"] == "detonated" for r in rows)):
+                    raise ValueError(f"入力・開始・命中の記録が不完全です {path}")
+                traces.append(dict(path=str(path), scenario=name, request=1, result="detonated"))
+    return dict(traces=traces)
+
+
+def probe(directory, scenario):
+    directory = directory.resolve()
+    directory.mkdir(parents=True, exist_ok=False)
+    filters = list(PROBES.values()) if scenario == "all" else [PROBES[scenario]]
+    env = dict(os.environ, CAVE_PROBE_DIR=str(directory), UNITY_TEST_FILTER=";".join(filters),
+               UNITY_TEST_RUN_DIR=str(directory / "unity"))
+    subprocess.run(["bash", "scripts/run-unity-tests.sh", "PlayMode", str(Path.cwd())],
+                   env=env, check=True, stdout=sys.stderr)
+    return probe_report(directory, scenario)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     commands = p.add_subparsers(dest="cmd", required=True)
@@ -108,6 +147,12 @@ def main():
     cmd.add_argument("output", type=Path)
     cmd = commands.add_parser("trace", help="既存の戦闘診断から要求ごとに時間経過を集計")
     cmd.add_argument("recording", type=Path)
+    cmd = commands.add_parser("probe", help="訓練場の静止・接近と東橋の防御を再現して記録")
+    cmd.add_argument("directory", type=Path)
+    cmd.add_argument("--scenario", choices=["all", *PROBES], default="all")
+    cmd = commands.add_parser("pose-diff", help="同一計画の剣先・標的との隙間・命中を固定 tick ごとに比較")
+    cmd.add_argument("before", type=Path)
+    cmd.add_argument("after", type=Path)
     cmd = commands.add_parser("diff", help="戦闘診断の再生で最初に異なるイベントを特定")
     cmd.add_argument("baseline", type=Path)
     cmd.add_argument("replay", type=Path)
@@ -154,6 +199,10 @@ def main():
             out = spacing.compare(a.directory, intervals=a.intervals)
         elif a.cmd == "run":
             out = run(a.directory, a.capture, a.camp)
+        elif a.cmd == "probe":
+            out = probe(a.directory, a.scenario)
+        elif a.cmd == "pose-diff":
+            out = reach.pose_diff(a.before, a.after)
         elif a.cmd == "refine":
             out = save_plan(a.output, reach.refine(a.directory))
         elif a.cmd == "report":

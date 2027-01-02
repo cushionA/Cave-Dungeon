@@ -54,7 +54,7 @@ namespace Game.Editor
             };
         }
 
-        private static JObject Parameters(Animator animator)
+        internal static JObject Parameters(Animator animator)
         {
             RuntimeAnimatorController source = animator.runtimeAnimatorController;
             if (source is AnimatorOverrideController overrides) { source = overrides.runtimeAnimatorController; }

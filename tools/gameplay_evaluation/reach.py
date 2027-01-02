@@ -118,7 +118,7 @@ def plan(attack, deltas, scales, *, holdout=False, extra=()):
     return dict(planId=identity(out), **out)
 
 
-def read_run(directory):
+def read_run(directory, *, with_samples=False):
     meta = json.loads((directory / "plan.json").read_text())
     key = meta.pop("planId")
     if identity(meta) != key:
@@ -164,11 +164,54 @@ def read_run(directory):
                             "endTick", "contactTick", "contactAdvance", "front", "unity", "targetRadius", "targetHeight")},
                             contact=row["contactTick"] >= 0, bladeGap=gap, forwardEdge=edge,
                             activeEdge=active_edge, activeSeparation=separation))
+        if with_samples:
+            results[-1].update(blade=samples, visualRevision=row.get("visualRevision"))
     if wanted or not results:
         raise ValueError(f"未計測の試験が {len(wanted)} 件あります")
     if len({(r["unity"], r["targetRadius"], r["targetHeight"]) for r in results}) != 1:
         raise ValueError("Unity 版か標的の形状が異なります")
     return dict(planId=key, **meta), results
+
+
+def pose_diff(before, after):
+    """同じ試行・同じ行動時計で、描画とゲーム上の接触の変化を分ける。"""
+    plan_a, a = read_run(before, with_samples=True)
+    plan_b, b = read_run(after, with_samples=True)
+    if plan_a != plan_b or a[0]["unity"] != b[0]["unity"]:
+        raise ValueError("同じ計画と Unity 版で再計測してください")
+    revisions = []
+    for runs in (a, b):
+        version = runs[0]["visualRevision"]
+        if not isinstance(version, str) or not version.strip() or any(r["visualRevision"] != version for r in runs):
+            raise ValueError("表示素材の版が不明か、計測中に変化しました")
+        revisions.append(version)
+    targets = {r["id"]: r for r in b}
+    changes = []
+    count = 0
+    for old in a:
+        if not old["visual"]:
+            continue
+        count += 1
+        new = targets[old["id"]]
+        if any(old[k] != new[k] for k in ("activeTick", "recoveryTick", "endTick")):
+            raise ValueError(f'{old["id"]} の行動時計が異なります')
+        shifts = []
+        for x, y in zip(old["blade"], new["blade"], strict=True):
+            if x["phase"] != y["phase"]:
+                raise ValueError("行動相が異なります")
+            tips = [[number(s["tip"][k]) for k in "xyz"] for s in (x, y)]
+            shifts.append((math.dist(*tips), abs(x["gap"] - y["gap"]), x["tick"], x["phase"]))
+        shift, _, tick, phase = max(shifts, key=lambda t: t[0])
+        gap = max(t[1] for t in shifts)
+        if max(shift, gap) > 1e-5 or old["contactTick"] != new["contactTick"] or old["damage"] != new["damage"]:
+            changes.append(dict(id=old["id"], distance=old["distance"], angle=old["angle"], height=old["height"],
+                                tick=tick, phase=phase, maxTipShift=shift, maxGapChange=gap,
+                                contactTicks=[old["contactTick"], new["contactTick"]],
+                                damage=[old["damage"], new["damage"]]))
+    if not count:
+        raise ValueError("剣先を採取した試行がありません")
+    return dict(planId=plan_a["planId"], unity=a[0]["unity"], visualRevisions=revisions,
+                compared=count, changes=changes)
 
 
 def groups(rows):

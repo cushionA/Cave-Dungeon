@@ -27196,6 +27196,52 @@
     }
   },
   {
+    "feature": "Animation_Native3DActionPresentation",
+    "path": {
+      "key": "inspect-engineer-profile-and-apply-variant",
+      "title": "工兵の表示参照を検査し個別調整を残して Variant へ適用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/VisualProfile.cs",
+          "symbol": "VisualProfile.Plan",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/VisualProfile.cs",
+          "symbol": "VisualProfile.Inspect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ModelComparison.cs",
+          "symbol": "ModelComparison.Parameters",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/VisualProfile.cs",
+          "symbol": "VisualProfile.Apply",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/VisualProfile.cs",
+          "symbol": "VisualProfile.Transfer",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs"
+      ],
+      "notes": "仮工兵の2つの派生先、別のキャラクター、発射点の上書き、モーション欠落、二重 Animator と IsWalking 単独を検査。Editor の画面操作と美術評価は含まない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/VisualProfile.cs": "b16cecd6be80fce8532610287163c81020165ffbfbcb0c1233bef18af0612816",
+        "Assets/MyAsset/Editor/ModelComparison.cs": "2a8f121f7a7ccf333d2c5c1c713f91e530d53d73b4c5a216b88dd3ae6093ff97",
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "712764ffa3e23639e63b00cc3a9065a52921f813cfa9261c05d7a4b433315572"
+      }
+    }
+  },
+  {
     "feature": "PlayerCombat3D_WeaponActions",
     "path": {
       "key": "expedition-sword-stage-and-heavy-poses",
@@ -28731,6 +28777,92 @@
     }
   },
   {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "probe-training-and-guard-samples",
+      "title": "訓練の静止・接近を再試行し東橋の鉄盾の防御消費を記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "tools/action_feel.py",
+          "symbol": "probe",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+          "symbol": "ExpeditionTitle3DPlayTests.TrainingRuns",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs",
+          "symbol": "ExpeditionMock3DScenePlayTests.BridgeGuard_IronShield_ReducesGuardDrainAndKeepsCoreTechniqueInOneHand",
+          "kind": "call"
+        },
+        {
+          "file": "tools/action_feel.py",
+          "symbol": "probe_report",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs",
+        "tools/test_action_feel.py"
+      ],
+      "notes": "新規開始ごとに訓練の入力と起爆を照合。東橋の近接と射撃はダメージ処理を直接呼ぶ。全体の1 tick 送りや人の操作成功率は対象外。",
+      "verification_hashes": {
+        "tools/action_feel.py": "59d455a2168856417abfb42c8b97ecf7e2010166bdd5109b2639281539bcd8e7",
+        "Assets/Tests/PlayMode/LongExpeditionTitlePlayTests.cs": "0992c211bdfebd4baa2dc0b190014adb8ce689462a748b47d1b1ebfd5b4520f2",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "58aade407db84bf43c417f1f283a98cf2abccce805a1793194826b3079aa3342",
+        "tools/test_action_feel.py": "980e09243c0e34a07c3f568db178d2450d38517f7ddb2a3552f8986fc5ffa4a1"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "compare-sword-pose-by-tick",
+      "title": "同一条件の剣先と実際の接触を固定 tick で比較する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Feel.cs",
+          "symbol": "ExpeditionActionAnimationMockPlayTests.ActionFeel_EquippedLightMeasuresReach",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Feel.cs",
+          "symbol": "SwordReachDiagnostics.SampleBlade",
+          "kind": "call"
+        },
+        {
+          "file": "tools/gameplay_evaluation/reach.py",
+          "symbol": "read_run",
+          "kind": "read"
+        },
+        {
+          "file": "tools/gameplay_evaluation/reach.py",
+          "symbol": "pose_diff",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Feel.cs",
+        "tools/test_action_feel.py"
+      ],
+      "notes": "剣の弱初段を2回実行。前端差0・速度倍率1で16条件の差は0件。試験用の記録で剣先のずれ、未計測と異なる実行条件を検査。",
+      "verification_hashes": {
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Feel.cs": "87de4de6955245315a7a500e10b63db218aebf6284ecd1496c9c4397abac9129",
+        "tools/gameplay_evaluation/reach.py": "caddb120993bf0ba3bca84937b12fb2cc18361cc0679ae24b5f4f3c0965abfc0",
+        "tools/test_action_feel.py": "980e09243c0e34a07c3f568db178d2450d38517f7ddb2a3552f8986fc5ffa4a1"
+      }
+    }
+  },
+  {
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "guard-from-active-hand-in-native-3d-expedition",
@@ -29701,6 +29833,97 @@
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "03a82d9276bd728fa3939763f8d9d28cabc5d598671541de3c3647d0626cd16e",
         "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs": "5e47f52cc29ce973a10870bb9a1a0754375706e7091d61642d997ce60f98c9e8",
         "Assets/Tests/PlayMode/LongExpeditionPlayTests.cs": "6ea35c8488431ef8473e8f1f39890c71c1c0b49d417fe444ae270c89b37c467a"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "preview-single-reach-floors",
+      "title": "1区画の単独床だけを確認し手配置と個別調整を残す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/ReachFloorPlan.cs",
+          "symbol": "ReachFloorPlan.Preview",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ReachFloorPlan.cs",
+          "symbol": "ReachFloorPlan.Generate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ReachFloorPlan.cs",
+          "symbol": "ReachFloorPlan.Apply",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs"
+      ],
+      "notes": "第2区画のコピーで破棄、保存・再読込、同じ候補の再適用、2枚目の競合と保存済みファイルの変更を検査。全区画の再生成は対象外。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/ReachFloorPlan.cs": "ff657e2994318d66239064a33e5e5e0534dd07def873f8690a5cf7a0683d2a4b",
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "712764ffa3e23639e63b00cc3a9065a52921f813cfa9261c05d7a4b433315572"
+      }
+    }
+  },
+  {
+    "feature": "LongExpedition3D",
+    "path": {
+      "key": "author-cache-and-relay-visuals",
+      "title": "宝箱とレバーを配置し受取記録とフラグから表示を戻す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/ExpeditionProps.cs",
+          "symbol": "ExpeditionProps.Place",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ExpeditionProps.cs",
+          "symbol": "ExpeditionProps.Duplicate",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/ExpeditionProps.cs",
+          "symbol": "ExpeditionProps.Diagnose",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.ResolvePlacement",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.RefreshVisual",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.Refresh",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PropVisuals.cs",
+        "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs"
+      ],
+      "notes": "配置ID発行、操作と保存条件の不一致、満杯・部分取得・空箱、表示個体交換、別スロットから再読込を検査。実素材の演出と開閉空間は未確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Editor/ExpeditionProps.cs": "b97f0328f600d81410ba8171a5e833d9a2f41468876718efeb57c6a9d4053935",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "aa7582def06e829caf62defb42a1e24541bd52255340684bcea4dd8b4ee0f7b5",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "7302685913357b3869c400bc28be44f76678f84d50cf62ea836e6cdffb8cd6af",
+        "Assets/Tests/EditMode/ExpeditionAuthoringTests.cs": "712764ffa3e23639e63b00cc3a9065a52921f813cfa9261c05d7a4b433315572",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PropVisuals.cs": "a8340853639a3d8f43b0d4d68d38226de1347810d381a277aee68e5187d044db",
+        "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs": "b20b019aeae559c0f482818d9ad0e8042c46b6261ce06c6cb5440ad9f6cf7214"
       }
     }
   },

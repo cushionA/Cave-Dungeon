@@ -70,9 +70,15 @@ Unity の「Game → 制作 → 仮素材の差し替え」で、差し替え待
 
 ### 宝箱とレバーの交換範囲
 
-[配置と再交換の手順](../../docs/wiki/アセット管理.md#宝箱とレバーを1個ずつ試す)。[WorldItemPickup3D](../../Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs) の残数が報酬と availableVisual の基準。永続配置での空の placementId、無効な items、同じ種類と ID の重複は実行時に拒否する。配置間の ID の使い回しは保存状態を共有してしまうので、複製時に照合する。通常品が満杯で何も受け取れない場合と部分取得では、残る報酬を引き続き示す。全量取得後は表示を消す。将来 IsOpen と LootAnchor を付ける際も、開封演出からアイテムを付与しない。開封だけを保存する契約は現状ない。
+[配置と再交換の手順](../../docs/wiki/アセット管理.md#宝箱とレバーを1個ずつ試す)。[WorldItemPickup3D](../../Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs) の残数が報酬と availableVisual の基準。永続配置での空の placementId、無効な items、同じ種類と ID の重複は実行時に拒否する。配置間の ID の使い回しは保存状態を共有してしまうので、複製時に照合する。通常品が満杯で何も受け取れない場合と部分取得では、残る報酬を引き続き示す。全量取得後は表示を消す。任意の lidAnimator の IsOpen はいずれかの残数が初期値を下回ったときだけ立てる。未取得で満杯なら閉じたまま。部分取得なら開いたまま LootAnchor を残し、取得済みなら開いたまま LootAnchor を消す。セーブには既存の受取記録だけを使う。アニメーションから付与しない。
 
-[Lever3D](../../Assets/MyAsset/Runtime/World/Lever3D.cs) の HasBeenPulled はインスタンス内の状態。永続型だけが配置時に接続したフラグから使用可否と表示を復元する。繰り返し使える仕掛けの意味を表示交換で変更しない。現行の2つの共有 Prefab に IsOpen、LootAnchor、IsOn の接続はない。実素材で演出と再読込を確認してからプリセットの範囲を決める。
+[Lever3D](../../Assets/MyAsset/Runtime/World/Lever3D.cs) の HasBeenPulled はインスタンス内の状態。永続型だけが配置時に接続したフラグから使用可否と表示を復元する。繰り返し使える仕掛けの意味を表示交換で変更しない。現行の2つの共有 Prefab に IsOpen、LootAnchor、IsOn の接続はない。[配置メニュー](../../Assets/MyAsset/Editor/ExpeditionProps.cs) で永続レバーを置いた場合は Handle と Lit の切替と同じ条件を、任意の signalAnimator の IsOn に渡す。操作専用の Handle 自身は無効になるのでモデルをその外に置く。配置ごとに新しいキーを発行する。開いているシーンだけを診断し、取得物の検査は実行時と同じ ResolvePlacement を使う。
+
+### 工兵の表示と区画の生成境界
+
+[工兵の表示設定](../../Assets/MyAsset/Editor/VisualProfile.cs) は保存済み Prefab を入力に、同じキャラクター・骨格の Variant で表示欄だけを検査・適用する。親・現値・候補を列挙し、個別 override と正本の未指定欄を守る。確認した版と保存後の再読込を照合する。外見の受領と目視、召喚での再利用確認は別の記録とする。
+
+[区画の床](../../Assets/MyAsset/Editor/ReachFloorPlan.cs) は生成式を全体生成と共有し、単独床2枚の移動と寸法だけを候補にする。登録やイベントを作り直さず、適用時の Undo と採用後の保存を分ける。[区画の確認と復旧](../../docs/wiki/開発ワークフロー.md#暁鐘遠征の区画を再生成する前に) を参照。
 
 ## 戦闘効果音の共有
 

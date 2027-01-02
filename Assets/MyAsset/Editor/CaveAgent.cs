@@ -132,6 +132,19 @@ namespace Game.Editor
         internal static ExitCode Compare(CommandContext cmd, string before, string after) =>
             Run(cmd, () => ModelComparison.Compare(before, after));
 
+        [CliGroupCommand(k_Group, "工兵の表示診断。target を指定すると Variant の適用予定も確認", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Profile(CommandContext cmd, string source, string target = "") =>
+            Run(cmd, () => string.IsNullOrEmpty(target)
+                ? VisualProfile.Inspect(PrefabTransfer.Load(source, true)) : VisualProfile.Plan(source, target));
+
+        [CliGroupCommand(k_Group, "確認した表示欄だけを工兵 Variant に適用し、再読込", Effect = CommandEffect.Destructive)]
+        internal static ExitCode ApplyProfile(CommandContext cmd, string source, string target, string revision, bool confirm = false) =>
+            Run(cmd, () => confirm ? VisualProfile.Apply(source, target, revision)
+                : throw new InvalidOperationException("profile で確認後 --confirm true を指定してください。"));
+
+        [CliGroupCommand(k_Group, "開いているシーンの宝箱・レバーを検査", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Props(CommandContext cmd) => Run(cmd, () => ExpeditionProps.CheckLoaded());
+
         [CliGroupCommand(k_Group, "新しいスキンと既存 Prefab のボーン・初期姿勢・ウェイトを照合", Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Rig(CommandContext cmd, string source, string target) =>
             Run(cmd, () => RigTransfer.Preview(source, target));
