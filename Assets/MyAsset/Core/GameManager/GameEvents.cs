@@ -27,9 +27,6 @@ namespace Game.Core
             _receiveFieldOrder = receiver;
         }
 
-        internal ActorRef GetCurrentFieldOrderActor(int hash) =>
-            _actors != null && _actors.TryGet(hash, out ActorRef actor) ? actor : default;
-
         public bool TryIssueFieldOrder(in FieldOrder order)
         {
             if (_receiveFieldOrder == null || _resolveFieldOrderIssuer == null || _actors == null
@@ -65,12 +62,6 @@ namespace Game.Core
         public Observable<int> OnCharacterRegistered => _onCharacterRegistered;
         public Observable<int> OnCharacterRemoved => _onCharacterRemoved;
         public Observable<int> OnCharacterStatsChanged => _onCharacterStatsChanged;
-
-        // ===== ゲーム状態 =====
-        private readonly Subject<Unit> _onGamePaused = new();
-        private readonly Subject<Unit> _onGameResumed = new();
-        public Observable<Unit> OnGamePaused => _onGamePaused;
-        public Observable<Unit> OnGameResumed => _onGameResumed;
 
         // ===== シーン =====
         private readonly Subject<string> _onSceneLoadStarted = new();
@@ -117,30 +108,18 @@ namespace Game.Core
         // ===== ワールド =====
         private readonly Subject<(string fromAreaId, string toAreaId)> _onAreaTransition = new();
         private readonly Subject<string> _onSavePointUsed = new();
-        private readonly Subject<(int characterHash, string itemId, int count)> _onItemAcquired = new();
         public Observable<(string fromAreaId, string toAreaId)> OnAreaTransition => _onAreaTransition;
         public Observable<string> OnSavePointUsed => _onSavePointUsed;
-        public Observable<(int characterHash, string itemId, int count)> OnItemAcquired => _onItemAcquired;
 
-        // ===== Section 2: 敵・仲間・連携 =====
-        private readonly Subject<(int enemyHash, int killerHash)> _onEnemyDefeated = new();
-        private readonly Subject<Unit> _onCustomRulesChanged = new();
-        private readonly Subject<int> _onCoopActivated = new();
+        // ===== 門・クールダウン・連携・休息 =====
         private readonly Subject<string> _onGateOpened = new();
         private readonly Subject<int> _onCooldownReady = new();
         private readonly Subject<Unit> _onFreeCoopActivated = new();
         private readonly Subject<Unit> _onRest = new();
-        private readonly Subject<int> _onCompanionVanish = new();
-        private readonly Subject<int> _onCompanionReturn = new();
-        public Observable<(int enemyHash, int killerHash)> OnEnemyDefeated => _onEnemyDefeated;
-        public Observable<Unit> OnCustomRulesChanged => _onCustomRulesChanged;
-        public Observable<int> OnCoopActivated => _onCoopActivated;
         public Observable<string> OnGateOpened => _onGateOpened;
         public Observable<int> OnCooldownReady => _onCooldownReady;
         public Observable<Unit> OnFreeCoopActivated => _onFreeCoopActivated;
         public Observable<Unit> OnRest => _onRest;
-        public Observable<int> OnCompanionVanish => _onCompanionVanish;
-        public Observable<int> OnCompanionReturn => _onCompanionReturn;
 
         // ===== C# Standard Events (Integration層専用) =====
         // 使い分けルール:
@@ -216,8 +195,6 @@ namespace Game.Core
         public void FireCharacterRegistered(int hash) => _onCharacterRegistered.OnNext(hash);
         public void FireCharacterRemoved(int hash) => _onCharacterRemoved.OnNext(hash);
         public void FireCharacterStatsChanged(int hash) => _onCharacterStatsChanged.OnNext(hash);
-        public void FireGamePaused() => _onGamePaused.OnNext(Unit.Default);
-        public void FireGameResumed() => _onGameResumed.OnNext(Unit.Default);
         public void FireSceneLoadStarted(string sceneName) => _onSceneLoadStarted.OnNext(sceneName);
         public void FireSceneLoadCompleted(string sceneName) => _onSceneLoadCompleted.OnNext(sceneName);
 
@@ -310,18 +287,11 @@ namespace Game.Core
 
         public void FireAreaTransition(string fromAreaId, string toAreaId) => _onAreaTransition.OnNext((fromAreaId, toAreaId));
         public void FireSavePointUsed(string savePointId) => _onSavePointUsed.OnNext(savePointId);
-        public void FireItemAcquired(int characterHash, string itemId, int count)
-            => _onItemAcquired.OnNext((characterHash, itemId, count));
 
-        public void FireEnemyDefeated(int enemyHash, int killerHash) => _onEnemyDefeated.OnNext((enemyHash, killerHash));
-        public void FireCustomRulesChanged() => _onCustomRulesChanged.OnNext(Unit.Default);
-        public void FireCoopActivated(int companionHash) => _onCoopActivated.OnNext(companionHash);
         public void FireGateOpened(string gateId) => _onGateOpened.OnNext(gateId);
         public void FireCooldownReady(int actionId) => _onCooldownReady.OnNext(actionId);
         public void FireFreeCoopActivated() => _onFreeCoopActivated.OnNext(Unit.Default);
         public void FireRest() => _onRest.OnNext(Unit.Default);
-        public void FireCompanionVanish(int companionHash) => _onCompanionVanish.OnNext(companionHash);
-        public void FireCompanionReturn(int companionHash) => _onCompanionReturn.OnNext(companionHash);
 
         public void Dispose()
         {
@@ -339,8 +309,6 @@ namespace Game.Core
             _onCharacterRegistered.Dispose();
             _onCharacterRemoved.Dispose();
             _onCharacterStatsChanged.Dispose();
-            _onGamePaused.Dispose();
-            _onGameResumed.Dispose();
             _onSceneLoadStarted.Dispose();
             _onSceneLoadCompleted.Dispose();
             _onDamageDealt.Dispose();
@@ -358,16 +326,10 @@ namespace Game.Core
             _onAbilityFlagsChanged.Dispose();
             _onAreaTransition.Dispose();
             _onSavePointUsed.Dispose();
-            _onItemAcquired.Dispose();
-            _onEnemyDefeated.Dispose();
-            _onCustomRulesChanged.Dispose();
-            _onCoopActivated.Dispose();
             _onGateOpened.Dispose();
             _onCooldownReady.Dispose();
             _onFreeCoopActivated.Dispose();
             _onRest.Dispose();
-            _onCompanionVanish.Dispose();
-            _onCompanionReturn.Dispose();
         }
     }
 }

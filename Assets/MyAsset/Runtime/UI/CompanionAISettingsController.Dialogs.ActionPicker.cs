@@ -290,41 +290,6 @@ namespace Game.Runtime
             }
         }
 
-        private void BuildEnumPickerContent<TEnum>(VisualElement container, ActionExecType execType, Action<ActionSlot> onPicked, Func<TEnum, string> labelFunc)
-            where TEnum : struct, Enum
-        {
-            TEnum[] values = (TEnum[])Enum.GetValues(typeof(TEnum));
-            for (int i = 0; i < values.Length; i++)
-            {
-                TEnum value = values[i];
-                int paramId = Convert.ToInt32(value);
-                string label = labelFunc(value);
-
-                Button item = new Button(() =>
-                {
-                    ActionSlot slot = new ActionSlot
-                    {
-                        execType = execType,
-                        paramId = paramId,
-                        paramValue = 0f,
-                        displayName = label,
-                    };
-                    onPicked?.Invoke(slot);
-                });
-                item.text = label;
-                item.AddToClassList("action-picker-item");
-                if (!IsRuntimeActionSupported(execType, paramId))
-                {
-                    DisableUnsupportedAction(item);
-                }
-                else if (!IsActionUnlocked(execType, paramId))
-                {
-                    DisableLockedAction(item);
-                }
-                AddPickerItem(container, item);
-            }
-        }
-
         private static SustainedAction WaitAction =>
             CompanionTactics3D.CanPray ? SustainedAction.MpRecover : SustainedAction.Idle;
 
