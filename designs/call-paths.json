@@ -21854,7 +21854,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
-          "symbol": "AddressableInitializer.Start",
+          "symbol": "AddressableInitializer.Start / PreloadAsync",
           "kind": "call"
         },
         {
@@ -25697,7 +25697,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
-          "symbol": "ExpeditionWorldMap3D.TryOpenFromPause / ShowView",
+          "symbol": "ExpeditionWorldMap3D.TryOpenFromPause / ShowViewAsync",
           "kind": "call"
         },
         {

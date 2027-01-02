@@ -21,7 +21,9 @@ namespace Game.Runtime
         internal event Action StagesRetiring;
         private bool _initialized;
 
-        private async void Start()
+        private void Start() => PreloadAsync().Forget();
+
+        private async UniTask PreloadAsync()
         {
             try
             {

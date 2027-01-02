@@ -28,9 +28,9 @@
 | 接続済み・維持 | [AbilityGate3D](../Assets/MyAsset/Runtime/World/AbilityGate3D.cs) は GateDefinition と GateConditionChecker を使う。[EncounterSession3D](../Assets/MyAsset/Runtime/World/EncounterSession3D.cs) は ChallengeDefinition と ChallengeScoreCalculator を使い、援軍訓練でも制限時間を扱う。Gate や Challenge ディレクトリ全体を削除しない。 |
 | 移行先を確認して維持 | [SoACharaDataDic.Compat](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) は空間テーブルを含み、既存の機能経路から参照される。TargetSelector と ConditionEvaluator の Compat は旧ツール・テスト向けの入口。現行の判断経路は [AIDataFlow3D](systems/AIDataFlow3D.md) を参照。 |
 | 将来候補として保留 | Backtrack、ElementalGate 系、BossRushLogic、SurvivalLogic、AI の Templates・Confusion・Cooldown、MenuStackManager、WorldMapData、EnemyPool、LootRewardDistributor、BossArenaLogic、BossRewardLogic。3D ランタイムからの直接利用を確認できず、関連する Core ロジックと試験が残る。実装済みの本編仕様には数えない。 |
-| 削除候補・要判断 | [HUD.uxml](../Assets/MyAsset/UI/HUD/HUD.uxml) と [LoveHateBridge](../Assets/Integration/LoveHateBridge.cs) の配置・生成元を確認できなかった。非公開側の配置と、派閥連携を残すかを確認するまで保留する。 |
+| 削除済み | 旧 HUD.uxml と LoveHateBridge は、復元した非公開素材を含む Assets、Packages、ProjectSettings に GUID・型名・パスの利用がないことを確認して撤去。現行の [ExpeditionHud.uxml](../Assets/MyAsset/UI/HUD/ExpeditionHud.uxml) は HUD.uss を参照する。派閥連携の [GoblinReputationTrial](../Assets/Integration/GoblinReputationTrial.cs) は維持した。 |
 
-非同期の例外処理も確認した。AddressableInitializer.Start、ExpeditionTitle3D.Start、ExpeditionWorldMap3D.ShowView はロードのキャンセルと例外を捕捉する。ExpeditionLoadoutPanel3D.Preparation の Start は各 LoadTemplateAsync で捕捉し、失敗したテンプレートに null を返す。これはロード処理の調査結果であり、開始前の同期処理まで例外が捕捉されるという保証はない。
+AddressableInitializer、ExpeditionTitle3D、ExpeditionLoadoutPanel3D の Start と ExpeditionWorldMap3D の地図表示は、非同期処理を UniTask で返し入口で Forget する。地図では読込前の入力切替から例外を捕捉し、自分が開いた画面だけを閉じて入力を戻す。各テンプレートは読込に失敗しても個別に扱う。[非同期入口の検査](../Assets/Tests/EditMode/ExpeditionAsyncTests.cs)と地図・準備・タイトルの PlayMode 試験で確認する。
 
 ## Section 1: MVP — 戦闘と探索の基盤
 

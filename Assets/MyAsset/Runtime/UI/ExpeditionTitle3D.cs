@@ -98,12 +98,14 @@ namespace Game.Runtime
             }
         }
 
-        private async void Start()
+        private void Start() => LoadSettingsAsync().Forget();
+
+        private async UniTask LoadSettingsAsync()
         {
-            BuildPanel();
-            if (configTemplate != null || _templateOwner == null) { return; }
             try
             {
+                BuildPanel();
+                if (configTemplate != null || _templateOwner == null) { return; }
                 VisualTreeAsset template = await _templateOwner.LoadStartupAssetAsync<VisualTreeAsset>(ExpeditionConfigPanel.TemplateAddress);
                 if (this == null || _templateOwner == null) { return; }
                 _loadedConfig = template;
