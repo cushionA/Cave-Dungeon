@@ -880,7 +880,7 @@ namespace Game.Tests.PlayMode
             FieldInfo gear = typeof(PlayerCombatLoadout3D.WeaponOption).GetField("equipment", fields);
             EquipmentStatModifiers stats = original.StatModifiers;
             stats.overridesGuard = true;
-            stats.guardStats = new GuardStats { guardStrength = 4, slashCut = 0.25f };
+            stats.guardStats = new GuardStats { guardStrength = 0.5f, slashCut = 0.25f };
             typeof(EquipmentDefinition).GetField("_statModifiers", fields).SetValue(guardedSword, stats);
             gear.SetValue(sword, guardedSword);
             int owner = _knight.Actor.Hash;
@@ -950,7 +950,7 @@ namespace Game.Tests.PlayMode
                     GameManager.Actions.Tick();
                     DamageResult blocked = receiver.ReceiveDamage3D(hit, target.Body.bounds.center);
                     Assert.AreEqual(GuardResult.Guarded, blocked.guardResult);
-                    Assert.AreEqual(twoHanded ? 2 : isIronShield ? 4 : 6, blocked.guardDamage);
+                    Assert.AreEqual(twoHanded ? 3f : isIronShield ? 3.6f : 6f, blocked.guardDamage, 0.00001f);
                     Assert.AreEqual(twoHanded ? 12 : isIronShield ? 6 : 16, blocked.totalDamage);
                     Assert.AreEqual(before.currentHp - blocked.totalDamage, Hp(_knight));
                     Assert.AreEqual(before.currentStamina - blocked.guardDamage, GameManager.Data.GetVitals(owner).currentStamina);

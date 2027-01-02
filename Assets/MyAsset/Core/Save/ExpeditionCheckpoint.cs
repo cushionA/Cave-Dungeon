@@ -49,12 +49,17 @@ namespace Game.Core
             public float Stamina { get; }
             public float Armor { get; }
 
-            internal Resources(int hp, float mp, float stamina, float armor)
+            public string FieldScene { get; }
+            public Pose FieldPose { get; }
+
+            internal Resources(int hp, float mp, float stamina, float armor, string fieldScene, Pose fieldPose)
             {
                 Hp = hp;
                 Mp = mp;
                 Stamina = stamina;
                 Armor = armor;
+                FieldScene = fieldScene;
+                FieldPose = fieldPose;
             }
 
             public void ApplyRecovery(ref CharacterVitals vitals)
@@ -85,6 +90,19 @@ namespace Game.Core
             }
         }
 
+        // Unity の Pose を直接 JSON に含めず、床のシーンとワールド姿勢だけを残す。
+        [Serializable]
+        private sealed class FieldLocation
+        {
+            [JsonProperty(Required = Required.Always)] public string scene;
+            [JsonProperty(Required = Required.Always)] public float x, y, z;
+            [JsonProperty(Required = Required.Always)] public float qx, qy, qz, qw;
+
+            internal Pose Pose => new(new Vector3(x, y, z), new Quaternion(qx, qy, qz, qw));
+            internal bool IsValid => !string.IsNullOrWhiteSpace(scene) && float.IsFinite(x * x + y * y + z * z)
+                && Math.Abs(qx * qx + qy * qy + qz * qz + qw * qw - 1f) < 0.001f;
+        }
+
         [Serializable]
         private sealed class Snapshot
         {
@@ -94,6 +112,19 @@ namespace Game.Core
             [JsonProperty(Required = Required.Always)] public float mp;
             [JsonProperty(Required = Required.Always)] public float stamina;
             [JsonProperty(Required = Required.Always)] public float armor;
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public FieldLocation field;
+        }
+
+        internal static void ResetFieldLocationForRetry(SaveSlotData candidate)
+        {
+            // 再挑戦の保存に失敗した場合、選択済みの元データからは再開地点を消さない。
+            Snapshot source = ReadCheckpoint(candidate);
+            if (source?.field == null) { return; }
+            candidate.entries[k_SaveId] = new Snapshot
+            {
+                scenePath = source.scenePath, savePointId = source.savePointId,
+                hp = source.hp, mp = source.mp, stamina = source.stamina, armor = source.armor,
+            };
         }
 
         public static bool TrySaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath, string savePointId,
@@ -127,6 +158,21 @@ namespace Game.Core
 
         public static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
             string savePointId, in CharacterVitals vitals, byte[] screenshot = null)
+            => TrySaveWithoutRecovery(saves, store, scenePath, savePointId, vitals, null, screenshot);
+
+        public static bool TrySaveAtCurrentPosition(SaveManager saves, SaveDataStore store, string scenePath,
+            string savePointId, in CharacterVitals vitals, string fieldScene, in Pose pose, byte[] screenshot = null)
+        {
+            FieldLocation location = new()
+            {
+                scene = fieldScene, x = pose.position.x, y = pose.position.y, z = pose.position.z,
+                qx = pose.rotation.x, qy = pose.rotation.y, qz = pose.rotation.z, qw = pose.rotation.w,
+            };
+            return location.IsValid && TrySaveWithoutRecovery(saves, store, scenePath, savePointId, vitals, location, screenshot);
+        }
+
+        private static bool TrySaveWithoutRecovery(SaveManager saves, SaveDataStore store, string scenePath,
+            string savePointId, in CharacterVitals vitals, FieldLocation field, byte[] screenshot)
         {
             if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0
                 || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
@@ -138,6 +184,7 @@ namespace Game.Core
             {
                 scenePath = scenePath,
                 savePointId = savePointId,
+                field = field,
                 hp = vitals.currentHp,
                 mp = vitals.currentMp,
                 stamina = vitals.currentStamina,
@@ -216,11 +263,13 @@ namespace Game.Core
             return true;
         }
 
-        internal static bool TryReadDestination(SaveSlotData saved, out string scenePath, out string savePointId)
+        internal static bool TryReadDestination(SaveSlotData saved, out string scenePath, out string savePointId,
+            out string fieldScene)
         {
             Snapshot snapshot = ReadCheckpoint(saved);
             scenePath = snapshot?.scenePath;
             savePointId = snapshot?.savePointId;
+            fieldScene = snapshot?.field?.scene;
             return snapshot != null;
         }
 
@@ -232,13 +281,15 @@ namespace Game.Core
 
         private static bool ValidResource(float value) => float.IsFinite(value) && value >= 0f;
 
-        private static Resources ToResources(Snapshot snapshot) => new Resources(snapshot.hp, snapshot.mp, snapshot.stamina, snapshot.armor);
+        private static Resources ToResources(Snapshot snapshot) => new(snapshot.hp, snapshot.mp, snapshot.stamina,
+            snapshot.armor, snapshot.field?.scene, snapshot.field?.Pose ?? default);
 
         private static Snapshot ReadCheckpoint(SaveSlotData saved)
         {
             if (saved?.entries == null || !saved.entries.TryGetValue(k_SaveId, out object entry)) { return null; }
             Snapshot snapshot = ReadSnapshot(entry);
             return snapshot != null && !string.IsNullOrWhiteSpace(snapshot.scenePath) && !string.IsNullOrWhiteSpace(snapshot.savePointId)
+                && (snapshot.field == null || snapshot.field.IsValid)
                 && snapshot.hp > 0 && ValidResource(snapshot.mp) && ValidResource(snapshot.stamina) && ValidResource(snapshot.armor)
                 ? snapshot : null;
         }

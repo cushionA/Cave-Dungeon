@@ -363,6 +363,24 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SisterBlessing_ThirdReachCaptainIsTheFirstMarkedPlacement()
+        {
+            All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
+            yield return LoadReach(3);
+            Scene scene = SceneManager.GetSceneByPath(Reach(3));
+            OrdinaryEnemySpawner3D enemies = All<OrdinaryEnemySpawner3D>(scene).Single();
+            PlaceAt(2 * k_Length + 396f);
+            yield return new WaitUntil(() => enemies.TryGetActiveActor("captain", out _),
+                System.TimeSpan.FromSeconds(5), () => Assert.Fail("第3区画の隊長が出現しませんでした。"));
+            Assert.IsTrue(enemies.TryGetActiveActor("captain", out CharacterActor3D captain));
+            Assert.IsFalse(All<ExpeditionSavePoint3D>(_entrance).Single().CanSaveAtCurrentPosition);
+            Defeat(captain);
+            Assert.AreEqual(1, GameManager.SisterProgression.DefeatCount);
+            Assert.AreEqual(1, GameManager.SisterProgression.Level);
+            Assert.AreEqual(2, GameManager.SisterProgression.PendingLevel);
+        }
+
+        [UnityTest]
         public IEnumerator FirstReach_CaptainDefeated_WalksToSecondReachAndBackThroughOpenSeal()
         {
             All<CompanionController3D>(_entrance).Single().gameObject.SetActive(false);
@@ -376,6 +394,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(enemies.TryGetActiveActor("captain", out CharacterActor3D captain));
             Defeat(captain);
             yield return null;
+            Assert.AreEqual(0, GameManager.SisterProgression.DefeatCount);
             Assert.IsTrue(GameManager.Flags.GetLocalFlag(Reach(1), "expedition.enemy.defeated.captain"));
             Assert.IsFalse(IsClosed(first, "Warden seal"));
 

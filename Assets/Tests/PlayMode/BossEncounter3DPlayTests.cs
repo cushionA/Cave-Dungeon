@@ -103,6 +103,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(Strike(knight, boss).isKill);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(ChallengeState.Completed, encounter.Result.state);
+            Assert.AreEqual(1, GameManager.SisterProgression.DefeatCount);
+            Assert.AreEqual(1, GameManager.SisterProgression.Level);
             Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(k_AidSpecies));
             CollectionAssert.AreEqual(new[] { ChallengeState.Completed }, endings);
 

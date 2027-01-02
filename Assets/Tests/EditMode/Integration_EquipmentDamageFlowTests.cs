@@ -50,7 +50,7 @@ namespace Game.Tests.EditMode
                 guardStats = new GuardStats
                 {
                     slashCut = 0.5f,
-                    guardStrength = 80f,
+                    guardStrength = 0.8f,
                     statusCut = 0.3f
                 }
             };
@@ -111,7 +111,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 80f,
+                guardStrength: 0.8f,
                 guardDamage: 50f
             );
 
@@ -120,7 +120,7 @@ namespace Game.Tests.EditMode
             {
                 slashCut = 0.5f,
                 fireCut = 0.5f,
-                guardStrength = 80f
+                guardStrength = 0.8f
             };
             int guardedDamage = DamageCalculator.CalculateTotalDamageWithElementalCut(
                 attackStats, 1.0f,

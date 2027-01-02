@@ -28,6 +28,8 @@ namespace Game.Runtime
             internal AreaEntry3D entry;
             [SerializeField, Min(0.1f)] internal float activateRange = 16f;
             [SerializeField] internal EnemyRespawnPolicy respawn;
+            [SerializeField, Tooltip("強敵としてシスターの加護に数える。区画と配置IDごとに初回撃破だけが対象。")]
+            internal bool isStrongEnemy;
             [NonSerialized] internal string defeatFlag;
             [NonSerialized] internal PooledEnemy active;
             [NonSerialized] internal ActorRef actor;
@@ -298,6 +300,11 @@ namespace Game.Runtime
             {
                 if (actor != null) { Destroy(actor.gameObject); }
                 return;
+            }
+            if (actor.TryGetComponent(out DefeatExperience3D reward))
+            {
+                // プールを別配置で再使用した時は前の配置の指定を引き継がない。
+                reward.StrongEnemyPlacement = point.isStrongEnemy ? $"enemy/{_map}/{point.id}" : null;
             }
             point.active = enemy;
             point.actor = actor.Actor;

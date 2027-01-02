@@ -9,5 +9,8 @@ namespace Game.Core
     {
         public int level;
         public StatModifier allocatedStats;
+        public bool isSister;
+
+        public readonly float MagicMultiplier => isSister ? SisterProgressionTable.MagicMultiplier(level) : 1f;
     }
 }

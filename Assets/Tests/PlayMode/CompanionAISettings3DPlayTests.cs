@@ -183,6 +183,26 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SisterBlessing_ExpeditionPickerOmitsGimmicksAndStandaloneWarps()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "expedition.sister");
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("即時行動"));
+            Assert.IsTrue(DialogButton("回避").enabledInHierarchy);
+            var buttons = Root.Q("dialog-layer").Query<Button>().ToList();
+            foreach (string name in new[] { "体当たり", "爆発物を撃つ", "レバーを引く", "ターゲットへワープ", "背後へワープ" })
+            {
+                Assert.IsFalse(buttons.Any(b => b.text?.StartsWith(name, StringComparison.Ordinal) == true), name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ActionPicker_ShootExplosive_SavesTheExplosiveActionSlot()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
@@ -261,25 +281,45 @@ namespace Game.Tests.PlayMode
             Assert.That(fields[1].tooltip, Does.Contain("行動を判定する"));
         }
 
+        private static readonly bool[] s_PrayerStages = { false, true };
+
         [UnityTest]
-        public IEnumerator SisterRecovery_PickerSavesFocusAndRetiresItemUse()
+        public IEnumerator SisterRecovery_PickerSavesFocusAndRetiresItemUse([ValueSource(nameof(s_PrayerStages))] bool unlocked)
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
             CompanionAISettingsController panel = CreatePanel();
             yield return null;
-            var original = NewTactic("Support");
+            CompanionAIConfig original = NewTactic("Support");
+            original.modes[0].actionRules = Array.Empty<AIRule>();
+            original.modes[0].actions = new[] { new ActionSlot
+            {
+                execType = ActionExecType.Sustained, paramId = (int)SustainedAction.MpRecover, displayName = "MP回復専念",
+            } };
+            original.modes[0].defaultActionIndex = 0;
+            original.modes[1] = CompanionAISettingsLogic.CreateDefaultMode("待機");
             sister.SetAIConfig(original);
+            if (unlocked)
+            {
+                GameManager.SisterProgression.RecordDefeat("captain");
+                GameManager.SisterProgression.AdvanceAtAltar();
+            }
             panel.OpenFor(sister);
             yield return null;
 
+            string label = unlocked ? "祈る" : "何もしない";
+            StringAssert.Contains("基本行動　" + label, Root.Q<Label>("mode-summary-0").text);
+            StringAssert.Contains("基本行動　" + label, Root.Q<Label>("mode-summary-1").text);
             Submit(Root.Q("mode-slots-container").Q<Button>());
             Submit(DialogButton("＋ 行動を追加"));
             Submit(DialogButton("即時行動"));
             Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(b => b.text.StartsWith("アイテム使用")));
             Submit(DialogButton("継続行動"));
-            Button focus = DialogButton("MP回復専念");
+            Button focus = Root.Q("dialog-layer").Query<Button>(className: "action-picker-item").ToList()
+                .Single(item => item.text is "祈る" or "何もしない" or "MP回復専念");
+            Assert.AreEqual(label, focus.text);
             Assert.IsTrue(focus.enabledInHierarchy);
-            Assert.That(focus.tooltip, Does.Contain("予備MP"));
+            if (unlocked) { StringAssert.Contains("予備MP", focus.tooltip); }
+            else { StringAssert.DoesNotContain("予備MP", focus.tooltip); }
             Submit(focus);
             // 親のモード編集にも判定間隔の数値欄が残っているため、専念の継続時間を指定する。
             Root.Q("dialog-layer").Query<FloatField>().ToList()
@@ -292,7 +332,7 @@ namespace Game.Tests.PlayMode
             AIMode saved = sister.GetAIConfig().modes[0];
             ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
             Assert.AreEqual(ActionExecType.Sustained, action.execType);
-            Assert.AreEqual((int)SustainedAction.MpRecover, action.paramId);
+            Assert.AreEqual((int)SustainedAction.Idle, action.paramId);
             Assert.AreEqual(2.5f, action.paramValue);
             Assert.AreEqual(original.modes[0].judgeInterval, saved.judgeInterval);
         }

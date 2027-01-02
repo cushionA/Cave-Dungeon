@@ -68,6 +68,17 @@ namespace Game.Runtime
         private readonly List<GameObject> _addressableConsumableEffects = new List<GameObject>();
         private ConsumableUse _startingConsumable;
 
+        // ベルトを切り替えても、発動待ちの行動が使う品は開始時のまま。
+        internal bool IsConsumablePending(int itemId)
+        {
+            if (_startingConsumable?.itemId == itemId) { return true; }
+            foreach (ConsumableUse use in _consumableUses.Values)
+            {
+                if (use.itemId == itemId && !use.resolved) { return true; }
+            }
+            return false;
+        }
+
         internal bool TryUseConsumable3D(PlayerItemUse3D presenter, CharacterActor3D owner,
             ConsumableDefinition item, out long instanceId)
         {

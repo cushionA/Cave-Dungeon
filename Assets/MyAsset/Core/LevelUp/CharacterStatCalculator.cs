@@ -47,6 +47,10 @@ namespace Game.Core
                 guardStats = guard.overridesGuard ? guard.guardStats : basis.combat.guardStats,
                 knockbackResistance = basis.combat.knockbackResistance,
             };
+            if (growth.isSister)
+            {
+                combat.guardStats.guardStrength = SisterProgressionTable.GuardStrength(growth.level);
+            }
             return new EquipmentDerivedStats
             {
                 vitals = CalculateVitals(basis, growth, current, additionalVit, additionalMnd, weapon, shield, core),
@@ -162,7 +166,8 @@ namespace Game.Core
             long unequippedMaxHp = basis.maxHp + (long)growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit;
             if (maxHp == 0 && (unequippedMaxHp > 0 || current.currentHp > 0)) { maxHp = 1; }
             int maxMp = ClampStat(basis.maxMp + additionalMnd * LevelUpLogic.k_MpPerMnd
-                + weapon.bonusMp + shield.bonusMp + core.bonusMp);
+                + weapon.bonusMp + shield.bonusMp + core.bonusMp
+                + (growth.isSister ? SisterProgressionTable.MaxMpBonus(growth.level) : 0));
             long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end
                 + shield.attributes.end + core.attributes.end;
             float maxStamina = Math.Max(0f, ApplyEndGrowth(

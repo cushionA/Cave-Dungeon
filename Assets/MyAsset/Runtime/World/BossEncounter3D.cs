@@ -138,7 +138,12 @@ namespace Game.Runtime
             try
             {
                 ReleasePhaseEffects(attempt);
-                if (state == ChallengeState.Completed) { controller.OnDefeated(); }
+                if (state == ChallengeState.Completed)
+                {
+                    string mapId = LevelStreamingController.GetFlagMapId(gameObject.scene);
+                    GameManager.SisterProgression.RecordDefeat($"boss/{mapId}/{bossId}");
+                    controller.OnDefeated();
+                }
             }
             finally { aidSubscription.Dispose(); }
         }

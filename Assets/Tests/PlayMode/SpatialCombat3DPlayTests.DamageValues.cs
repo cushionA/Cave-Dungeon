@@ -12,15 +12,16 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
-        private static readonly (float multiplier, int expectedDamage)[] AuthoredDamageValues =
+        private static readonly (float multiplier, int defense, int expectedDamage)[] AuthoredDamageValues =
         {
-            (1.5f, 18),
-            (2f, 25),
+            (1.5f, 12, 18),
+            (1.8f, 10, 24),
+            (2f, 12, 25),
         };
 
         [UnityTest]
         public IEnumerator NativeAttacks_UseAuthoredDamageMultiplier(
-            [ValueSource(nameof(AuthoredDamageValues))] (float multiplier, int expectedDamage) authored)
+            [ValueSource(nameof(AuthoredDamageValues))] (float multiplier, int defense, int expectedDamage) authored)
         {
             CharacterActor3D attacker = CreateActor(_room, "Attacker", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
             CharacterActor3D meleeTarget = CreateActor(_room, "Melee target", new Vector3(0f, 0.1f, 1.8f));
@@ -34,10 +35,10 @@ namespace Game.Tests.PlayMode
             attackerCombat.attack = new ElementalStatus { slash = 20 };
             GameManager.Data.SetCombatStats(attacker.Actor.Hash, attackerCombat);
             CombatStats meleeTargetCombat = GameManager.Data.GetCombatStats(meleeTarget.Actor.Hash);
-            meleeTargetCombat.defense = new ElementalStatus { slash = 12 };
+            meleeTargetCombat.defense = new ElementalStatus { slash = authored.defense };
             GameManager.Data.SetCombatStats(meleeTarget.Actor.Hash, meleeTargetCombat);
             CombatStats projectileTargetCombat = GameManager.Data.GetCombatStats(projectileTarget.Actor.Hash);
-            projectileTargetCombat.defense = new ElementalStatus { slash = 12 };
+            projectileTargetCombat.defense = new ElementalStatus { slash = authored.defense };
             GameManager.Data.SetCombatStats(projectileTarget.Actor.Hash, projectileTargetCombat);
 
             AttackInfo melee = CreateAttack(AttackShape3D.Melee);
@@ -46,6 +47,7 @@ namespace Game.Tests.PlayMode
             Step(0.25f);
             AssertSingleHit(attacker, meleeTarget, strike);
             Assert.That(_hits[0].result.totalDamage, Is.EqualTo(authored.expectedDamage), "Melee");
+            Assert.That(_hits[0].result.hpLost, Is.EqualTo(authored.expectedDamage), "Melee HP");
 
             Step(0.4f);
             meleeTarget.gameObject.SetActive(false);
@@ -61,9 +63,45 @@ namespace Game.Tests.PlayMode
             AdvanceProjectileFlight(40);
             AssertSingleHit(attacker, projectileTarget, shot);
             Assert.That(_hits[0].result.totalDamage, Is.EqualTo(authored.expectedDamage), "Projectile");
+            Assert.That(_hits[0].result.hpLost, Is.EqualTo(authored.expectedDamage), "Projectile HP");
         }
 
 #if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator SisterBlessing_IncreasesOffensiveMagicOnly()
+        {
+            GameManager.SisterProgression.RecordDefeat("first");
+            GameManager.SisterProgression.AdvanceAtAltar();
+            CharacterActor3D caster = CreateActor(_room, "Sister", Vector3.up * 0.1f, CharacterBelong.Ally, CharacterFeature.Companion);
+            var companion = caster.gameObject.AddComponent<CompanionController3D>();
+            var settings = new SerializedObject(companion);
+            settings.FindProperty("persistentAiId").stringValue = "expedition.sister";
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            CharacterActor3D enemy = CreateActor(_room, "Target", new Vector3(0, 0.1f, 5f));
+            enemy.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            yield return new WaitForFixedUpdate();
+            companion.enabled = false;
+            SynchronizeWorld(_room);
+            CombatStats target = GameManager.Data.GetCombatStats(enemy.Actor.Hash);
+            target.defense = default;
+            GameManager.Data.SetCombatStats(enemy.Actor.Hash, target);
+            foreach (AttackCategory category in new[] { AttackCategory.Ranged, AttackCategory.Magic })
+            {
+                _hits.Clear();
+                GameManager.Data.GetResources(enemy.Actor.Hash).currentHp = k_InitialHp;
+                AttackInfo shot = CreateProjectile(BulletMoveType.Straight);
+                shot.category = category;
+                shot.baseDamage = new ElementalStatus { fire = 20 };
+                shot.damageMultiplier = 1f;
+                Assert.IsTrue(GameManager.Actions.Execute3D(caster, shot, out long id));
+                Step(0.22f);
+                AdvanceProjectileFlight(40);
+                AssertSingleHit(caster, enemy, id);
+                Assert.AreEqual(category == AttackCategory.Magic ? 22 : 20, _hits[0].result.totalDamage);
+                Step(0.4f);
+            }
+        }
+
         [UnityTest]
         public IEnumerator CombatBoundary_IronShieldCutsEachPhysicalChannelBeforeLethalDamage()
         {

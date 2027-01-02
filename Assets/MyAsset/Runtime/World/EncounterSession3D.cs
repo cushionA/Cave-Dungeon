@@ -75,6 +75,17 @@ namespace Game.Runtime
             return false;
         }
 
+        internal static bool IsFighting(CharacterActor3D player, bool allowPractice)
+        {
+            foreach (EncounterSession3D session in s_Running)
+            {
+                if (session == null || session.ActiveKnight != player) { continue; }
+                if (allowPractice && session._timeAttack == null && session.TryGetComponent(out ExpeditionReinforcementDrill3D _)) { continue; }
+                return true;
+            }
+            return false;
+        }
+
         internal static bool IsInTimeAttack(CharacterActor3D player)
         {
             foreach (EncounterSession3D session in s_Running)

@@ -72,6 +72,16 @@ namespace Game.Runtime
             stageAssets = resolved.ToArray();
         }
 
+        // 保存地点から読み込める区画は、起動した遠征に登録されたものに限る。
+        internal bool IsRegisteredStage(string path)
+        {
+            foreach (StageAssets stage in stageAssets)
+            {
+                if (stage.scenePath == path) { return true; }
+            }
+            return false;
+        }
+
         private void UnregisterWorldCatalog()
         {
             if (!_catalogRegistered) { return; }

@@ -10,12 +10,13 @@ namespace Game.Core
         public const int k_MaxSlotCount = 99;
 
         private readonly List<ItemEntry> _items;
+        private readonly int _maxSlots;
 
         private readonly Dictionary<(int itemId, ItemCategory category), int> _categoryCounts = new();
         private bool _countsDirty = true;
 
         // ===== ISaveable =====
-        public string SaveId => "InventoryManager";
+        public string SaveId { get; }
 
         object ISaveable.Serialize()
         {
@@ -75,8 +76,12 @@ namespace Game.Core
             }
         }
 
-        public InventoryManager()
+        public InventoryManager() : this("InventoryManager", k_MaxSlotCount) { }
+
+        internal InventoryManager(string saveId, int maxSlots)
         {
+            SaveId = saveId;
+            _maxSlots = maxSlots;
             _items = new List<ItemEntry>();
         }
 
@@ -133,7 +138,7 @@ namespace Game.Core
             if (remaining == 0) { return count; }
 
             // 旧版の空き行も、数量が正になった時点で新しい通常枠を一つ使う。
-            int availableSlots = k_MaxSlotCount - RegularSlotCount;
+            int availableSlots = _maxSlots - RegularSlotCount;
             for (int i = firstEmpty; i >= 0 && i < _items.Count && remaining > 0 && availableSlots > 0; i++)
             {
                 ItemEntry entry = _items[i];

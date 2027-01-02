@@ -234,17 +234,12 @@ namespace Game.Core
                     context.bonusConfig);
                 if (multiplier > 1f)
                 {
-                    damage = ScaleDamage(damage, multiplier);
+                    damage = DamageCalculator.ScaleDamage(damage, multiplier);
                     bonus = selected;
                 }
             }
-            damage = ScaleDamage(damage, context.targetEffects.DamageTakenMultiplier);
-            return effects.damageReduction > 0f ? ScaleDamage(damage, 1f - effects.damageReduction) : damage;
-        }
-
-        private static int ScaleDamage(int damage, float multiplier)
-        {
-            return (int)Math.Max(0d, Math.Min(int.MaxValue, (double)MathF.Floor(damage * multiplier)));
+            damage = DamageCalculator.ScaleDamage(damage, context.targetEffects.DamageTakenMultiplier);
+            return (int)DamageCalculator.ApplyReduction(damage, effects.damageReduction);
         }
 
         private static void ApplyReaction(ref CharacterFlags flags, HitReaction reaction, bool isKill, bool wasInFlinch)

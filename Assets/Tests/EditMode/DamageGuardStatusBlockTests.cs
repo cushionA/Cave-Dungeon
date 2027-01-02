@@ -185,12 +185,12 @@ namespace Game.Tests.EditMode
         }
 
         // --- ガードスタミナコスト: GuardJudgmentLogicのガードブレイク境界 ---
-        // 新仕様: ブレイクは「削り量(= max(0, armorBreakValue - guardStrength))が現在スタミナを超えた時」のみ。
+        // 受け値で軽減したガード削りが残りスタミナを超えるとブレイクする。
 
         [Test]
         public void GuardJudgmentLogic_GuardBreak_WhenStaminaInsufficient()
         {
-            // 削り量 = max(0, 100 - 10) = 90、スタミナ5 < 90 → GuardBreak
+            // 削り量 = 100 × (1 - 0.1) = 90、スタミナ5 < 90 → GuardBreak
             GuardResult result = GuardJudgmentLogic.Judge(
                 isGuarding: true,
                 guardTimeSinceStart: 1.0f, // ジャストガードウィンドウ外
@@ -200,7 +200,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 5f,
-                guardStrength: 10f,
+                guardStrength: 0.1f,
                 guardDamage: 100f);
 
             Assert.AreEqual(GuardResult.GuardBreak, result);
@@ -209,7 +209,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void GuardJudgmentLogic_GuardSuccess_WhenStaminaSufficient()
         {
-            // 削り量 = max(0, 30 - 100) = 0、完全受け流し → Guarded
+            // 削り量 = 30 × (1 - 1) = 0、完全受け流し → Guarded
             GuardResult result = GuardJudgmentLogic.Judge(
                 isGuarding: true,
                 guardTimeSinceStart: 1.0f,
@@ -219,7 +219,7 @@ namespace Game.Tests.EditMode
                 isAttackFromFront: true,
                 hasGuardAttackEffect: false,
                 currentStamina: 100f,
-                guardStrength: 100f,
+                guardStrength: 1f,
                 guardDamage: 30f);
 
             Assert.AreEqual(GuardResult.Guarded, result);

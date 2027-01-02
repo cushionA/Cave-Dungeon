@@ -77,6 +77,16 @@ namespace Game.Runtime
             }
         }
 
+        // 発射直後のクールダウン中も、射程内に標的がいれば戦闘は続いている。
+        internal bool Threatens(CharacterActor3D knight)
+        {
+            if (!isActiveAndEnabled || !_actor.IsAlive || attack == null
+                || (!ReferenceEquals(encounter, null) && (encounter == null || !encounter.IsRunning))) { return false; }
+            ActorRef opponent = FindCastingTarget(GameManager.AI.SentryRange(_actor.Actor, activationDistance));
+            return opponent.IsValid && (opponent == knight.Actor ||
+                (GameManager.Data.GetFlags(opponent.Hash).OriginalBelong & CharacterBelong.Ally) != 0);
+        }
+
         private ActorRef FindCastingTarget(float range)
         {
             // 橋の上下でも詠唱を始める。実際のロック範囲と命中する床は攻撃側が判定する。

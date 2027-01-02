@@ -1095,7 +1095,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("踏み込み斬り", loadout.ResolveTechnique(knight.Actor).attackName);
             string info = ExpeditionEquipmentDescription.FromLoadout(loadout, ItemCategory.Shield, 4232);
             StringAssert.Contains("武器技を優先", info);
-            StringAssert.Contains("受け値 2", info);
+            StringAssert.Contains("受け値 40%", info);
             StringAssert.Contains("物理 60%", info);
             Submit(root, "loadout-shield-clear");
             Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);

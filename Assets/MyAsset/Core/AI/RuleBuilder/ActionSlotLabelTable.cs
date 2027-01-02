@@ -17,10 +17,7 @@ namespace Game.Core
             switch (action)
             {
                 case InstantAction.Dodge:           return "回避";
-                case InstantAction.WarpToTarget:    return "ターゲットへワープ";
-                case InstantAction.WarpBehind:      return "背後へワープ";
                 case InstantAction.UseItem:         return "アイテム使用";
-                case InstantAction.BodySlam:        return "体当たり";
                 case InstantAction.ShootExplosive:  return "爆発物を撃つ";
                 case InstantAction.PullLever:       return "レバーを引く";
                 default:                            return "不明(Instant)";
@@ -46,7 +43,7 @@ namespace Game.Core
                 case SustainedAction.Cover:         return "遮蔽物利用";
                 case SustainedAction.Stealth:       return "潜伏";
                 case SustainedAction.Orbit:         return "周回";
-                case SustainedAction.MpRecover:     return "MP回復専念";
+                case SustainedAction.MpRecover:     return "祈る";
                 case SustainedAction.Idle:          return "何もしない";
                 default:                            return "不明(Sustained)";
             }

@@ -147,14 +147,14 @@ namespace Game.Tests.PlayMode
             CombatStats combat = GameManager.Data.GetCombatStats(hash);
             combat.guardStats = new GuardStats
             {
-                guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 2f,
+                guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 0.7f,
             };
             GameManager.Data.SetCombatStats(hash, combat);
             GameManager.Data.GetResources(hash).currentStamina = 1f;
             var receiver = sister.GetComponent<DamageReceiver>();
             var context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 }, 1f,
                 CharacterBelong.Enemy, null);
-            var incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash, guardDamage = 8f };
+            var incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash, guardDamage = 10f };
             context.ApplyTo(ref incoming, sister.Actor);
             CharacterVitals before = GameManager.Data.GetVitals(hash);
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
@@ -164,30 +164,31 @@ namespace Game.Tests.PlayMode
             CharacterVitals after = GameManager.Data.GetVitals(hash);
             Assert.AreEqual(before.currentStamina, after.currentStamina);
             Assert.AreEqual(before.currentHp, after.currentHp);
-            Assert.AreEqual(6f, hit.guardDamage);
-            Assert.AreEqual(6, hit.totalDamage);
-            Assert.AreEqual(before.currentMp - 6f, after.currentMp);
+            Assert.AreEqual(3f, hit.guardDamage);
+            Assert.AreEqual(3f, hit.mpLost);
+            Assert.AreEqual(3, hit.totalDamage);
+            Assert.AreEqual(before.currentMp - 3f, after.currentMp);
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
 
             Vector3 behind = sister.Body.bounds.center - sister.Motor.Facing;
-            incoming.guardDamage = 2.25f;
+            incoming.guardDamage = 2.5f;
             var rear = receiver.ReceiveDamage3D(incoming, behind);
             Assert.AreEqual(GuardResult.Guarded, rear.guardResult);
-            Assert.AreEqual(0.25f, rear.guardDamage);
-            Assert.AreEqual(0.25f, rear.mpLost);
+            Assert.AreEqual(0.75f, rear.guardDamage);
+            Assert.AreEqual(0.75f, rear.mpLost);
             Assert.AreEqual(0, rear.hpLost);
-            Assert.AreEqual(before.currentMp - 6.25f, GameManager.Data.GetVitals(hash).currentMp);
+            Assert.AreEqual(before.currentMp - 3.75f, GameManager.Data.GetVitals(hash).currentMp);
             incoming.guardDamage = 0f;
             var free = receiver.ReceiveDamage3D(incoming, behind);
             Assert.AreEqual(GuardResult.Guarded, free.guardResult);
             Assert.AreEqual(0, free.totalDamage);
-            Assert.AreEqual(before.currentMp - 6.25f, GameManager.Data.GetVitals(hash).currentMp);
+            Assert.AreEqual(before.currentMp - 3.75f, GameManager.Data.GetVitals(hash).currentMp);
 
             incoming.feature = AttackFeature.Unguardable;
             DamageResult bypass = receiver.ReceiveDamage3D(incoming, behind);
             Assert.AreEqual(GuardResult.NoGuard, bypass.guardResult);
             Assert.Greater(bypass.totalDamage, 0);
-            Assert.AreEqual(before.currentMp - 6.25f - bypass.totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+            Assert.AreEqual(before.currentMp - 3.75f - bypass.totalDamage, GameManager.Data.GetVitals(hash).currentMp);
             Assert.AreEqual(before.currentHp, GameManager.Data.GetVitals(hash).currentHp);
             Assert.AreEqual(1f, GameManager.Data.GetVitals(hash).currentStamina);
         }
@@ -896,8 +897,43 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        private static readonly SustainedAction[] s_PrayerSlots = { SustainedAction.Idle, SustainedAction.MpRecover };
+
+        [UnityTest]
+        public IEnumerator SisterRecovery_ExistingWaitSlotOnlyPraysAfterTheFirstAltar(
+            [ValueSource(nameof(s_PrayerSlots))] SustainedAction slot)
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.back * 4f, CharacterBelong.Ally, CharacterFeature.Companion);
+            CompanionController3D controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            yield return new WaitForFixedUpdate();
+            AIMode wait = CompanionAISettingsLogic.CreateDefaultMode();
+            wait.actions[0].paramId = (int)slot;
+            wait.judgeInterval = Vector2.zero;
+            controller.SetAIConfig(new CompanionAIConfig { modes = new[] { wait } });
+            CompanionMpManager mp = controller.GetDamageBarrier(sister.Actor);
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = 10f;
+            GameManager.SisterProgression.RecordDefeat("captain");
+            for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(mp.IsRecovering, "討伐だけでは旧専念も通常の待機になる");
+            Assert.That(mp.CurrentMp, Is.EqualTo(10f + 2f * Time.fixedDeltaTime * 5).Within(.002f));
+
+            GameManager.SisterProgression.AdvanceAtAltar();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(mp.IsRecovering, "戦術の再設定なしで祈りを始める");
+            float before = mp.CurrentMp;
+            float reserve = mp.ReserveMp;
+            for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(mp.CurrentMp - before, Is.EqualTo(6f * Time.fixedDeltaTime * 5).Within(.002f));
+            Assert.That(reserve - mp.ReserveMp, Is.EqualTo(mp.CurrentMp - before).Within(.002f));
+            Assert.AreEqual((int)slot, controller.GetAIConfig().modes[0].actions[0].paramId);
+        }
+
         private static CompanionAIConfig FocusTactic(float timeout = 0f)
         {
+            GameManager.SisterProgression.RecordDefeat("captain");
+            GameManager.SisterProgression.AdvanceAtAltar();
             var legacy = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.UseItem, paramValue = 4103f };
             var focus = new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.MpRecover, paramValue = timeout };
             Assert.IsFalse(CompanionController3D.SupportsAIAction(legacy));

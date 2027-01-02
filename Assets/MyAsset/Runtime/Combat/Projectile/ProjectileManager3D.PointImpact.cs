@@ -74,7 +74,11 @@ namespace Game.Runtime
                 magicType = MagicType.Attack,
                 bulletProfile = new BulletProfile { lifeTime = delta.magnitude / speed, explodeRadius = FireRadius },
             };
-            var attack = new AttackMotionData { actionInstanceId = actionId, motionValue = 1f, attackElement = Element.Fire };
+            var attack = new AttackMotionData
+            {
+                actionInstanceId = actionId, motionValue = _data.GetGrowth(sister.ObjectHash).MagicMultiplier,
+                attackElement = Element.Fire,
+            };
             var context = AttackContext.Capture(sister.Actor, new ElementalStatus { fire = 30 }, 1f,
                 _data.GetFlags(sister.ObjectHash).Belong, null);
             LaunchImpact(sister, origin, delta.normalized * speed, false, FireShape, magic, attack, context);

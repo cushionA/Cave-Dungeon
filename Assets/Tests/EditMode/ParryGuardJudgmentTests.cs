@@ -8,7 +8,7 @@ namespace Game.Tests.EditMode
     /// - ダメージ軽減はGuardStats属性別カットで決まる。GetDamageReductionは廃止。
     /// - JustGuardはダメージ完全0。構え直しの補正は発生待ちだけを省略する。
     /// - 即ブレイク判定(attackPower > guardStrength)は廃止。
-    ///   ブレイクは「スタミナ削り(guardDamage - guardStrength)がcurrentStaminaを超えた時」のみ。
+    ///   ブレイクは「スタミナ削り(guardDamage × (1 - guardStrength))がcurrentStaminaを超えた時」のみ。
     /// - GuardAttack効果中はスタミナ不足でもブレイクしない。
     /// </summary>
     public class ParryGuardJudgmentTests
@@ -23,7 +23,7 @@ namespace Game.Tests.EditMode
             bool isAttackFromFront = true,
             bool hasGuardAttackEffect = false,
             float currentStamina = 100f,
-            float guardStrength = 100f,
+            float guardStrength = 0f,
             float guardDamage = 0f)
         {
             return GuardJudgmentLogic.Judge(
@@ -143,10 +143,10 @@ namespace Game.Tests.EditMode
         [Test]
         public void GuardJudgmentLogic_Judge_StaminaSufficient_ReturnsGuarded()
         {
-            // 削り量 = max(0, 50 - 30) = 20、スタミナ100 >= 20 → Guarded
+            // 削り量 = 50 × (1 - 0.6) = 20、スタミナ100 >= 20 → Guarded
             GuardResult result = Judge(
                 isGuarding: true, guardTimeSinceStart: 0.5f,
-                currentStamina: 100f, guardStrength: 30f, guardDamage: 50f);
+                currentStamina: 100f, guardStrength: 0.6f, guardDamage: 50f);
             Assert.AreEqual(GuardResult.Guarded, result);
         }
 
@@ -154,7 +154,7 @@ namespace Game.Tests.EditMode
         public void GuardJudgmentLogic_Judge_StaminaEqualsGuardDrain_ReturnsGuarded()
         {
             GuardResult result = Judge(isGuarding: true, guardTimeSinceStart: 0.5f,
-                currentStamina: 20f, guardStrength: 30f, guardDamage: 50f);
+                currentStamina: 20f, guardStrength: 0.6f, guardDamage: 50f);
 
             Assert.AreEqual(GuardResult.Guarded, result);
         }
@@ -162,10 +162,10 @@ namespace Game.Tests.EditMode
         [Test]
         public void GuardJudgmentLogic_Judge_StaminaInsufficient_ReturnsGuardBreak()
         {
-            // 削り量 = max(0, 100 - 10) = 90、スタミナ5 < 90 → GuardBreak
+            // 削り量 = 100 × (1 - 0.1) = 90、スタミナ5 < 90 → GuardBreak
             GuardResult result = Judge(
                 isGuarding: true, guardTimeSinceStart: 0.5f,
-                currentStamina: 5f, guardStrength: 10f, guardDamage: 100f);
+                currentStamina: 5f, guardStrength: 0.1f, guardDamage: 100f);
             Assert.AreEqual(GuardResult.GuardBreak, result);
         }
 
@@ -176,30 +176,32 @@ namespace Game.Tests.EditMode
             GuardResult result = Judge(
                 isGuarding: true, guardTimeSinceStart: 0.5f,
                 hasGuardAttackEffect: true,
-                currentStamina: 5f, guardStrength: 10f, guardDamage: 100f);
+                currentStamina: 5f, guardStrength: 0.1f, guardDamage: 100f);
             Assert.AreEqual(GuardResult.Guarded, result);
         }
 
         [Test]
-        public void GuardJudgmentLogic_Judge_ArmorBreakValueNotExceedingGuardStrength_NoDrain()
+        public void GuardJudgmentLogic_Judge_FullGuardStrength_NoDrain()
         {
             // 削り量 0 でスタミナ不足でもガード成立(完全受け流し)
             GuardResult result = Judge(
                 isGuarding: true, guardTimeSinceStart: 0.5f,
-                currentStamina: 0f, guardStrength: 50f, guardDamage: 30f);
+                currentStamina: 0f, guardStrength: 1f, guardDamage: 30f);
             Assert.AreEqual(GuardResult.Guarded, result);
         }
 
-        [Test]
-        public void GuardJudgmentLogic_CalculateStaminaDrain_PositiveDifference()
+        [TestCase(10f, 0.7f, 3f)]
+        [TestCase(20f, 0.7f, 6f)]
+        [TestCase(0.5f, 0.7f, 0.15f)]
+        [TestCase(10f, 0f, 10f)]
+        [TestCase(10f, 1f, 0f)]
+        [TestCase(10f, -0.1f, 10f)]
+        [TestCase(10f, 1.1f, 0f)]
+        [TestCase(-1f, 0.7f, 0f)]
+        public void GuardJudgmentLogic_CalculateStaminaDrain_ReducesByClampedRatio(
+            float guardDamage, float strength, float expected)
         {
-            Assert.AreEqual(20f, GuardJudgmentLogic.CalculateStaminaDrain(50f, 30f), 0.001f);
-        }
-
-        [Test]
-        public void GuardJudgmentLogic_CalculateStaminaDrain_ArmorBreakLessThanGuard_ReturnsZero()
-        {
-            Assert.AreEqual(0f, GuardJudgmentLogic.CalculateStaminaDrain(20f, 50f), 0.001f);
+            Assert.AreEqual(expected, GuardJudgmentLogic.CalculateStaminaDrain(guardDamage, strength));
         }
 
         // --- ガード方向 ---

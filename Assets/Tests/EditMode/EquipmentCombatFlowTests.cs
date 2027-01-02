@@ -97,7 +97,7 @@ namespace Game.Tests.EditMode
                 guardStats = new GuardStats
                 {
                     slashCut = 0.5f,
-                    guardStrength = 10f,
+                    guardStrength = 0.4f,
                     guardDirection = GuardDirection.Both,
                 },
             };
@@ -119,8 +119,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(GuardResult.Guarded, guardedHit.result.guardResult);
             Assert.AreEqual(25, guardedHit.result.totalDamage);
             Assert.AreEqual(975, guarded.currentHp);
-            Assert.AreEqual(20f, guardedHit.result.guardDamage);
-            Assert.AreEqual(80f, guarded.currentStamina);
+            Assert.AreEqual(18f, guardedHit.result.guardDamage);
+            Assert.AreEqual(82f, guarded.currentStamina);
             Assert.AreEqual(100f, guarded.currentArmor);
         }
 

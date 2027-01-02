@@ -58,7 +58,7 @@ namespace Game.Core
         ///   4. ジャスガタイミング窓外:
         ///      - Unguardable => NoGuard (通常ガード不成立)
         ///      - else => Guarded (スタミナ判定へ)
-        ///   5. スタミナ削り(=max(0, guardDamage - guardStrength)) &gt; currentStamina
+        ///   5. ガード消費量(guardDamage × (1 - guardStrength)) &gt; currentStamina
         ///      &amp;&amp; !GuardAttack効果 => GuardBreak
         /// </summary>
         /// <param name="isGuarding">ガードボタン押下中か</param>
@@ -68,8 +68,8 @@ namespace Game.Core
         /// <param name="guardDirection">ガード方向(Front/Back/Both)</param>
         /// <param name="isAttackFromFront">攻撃が前方から来ているか</param>
         /// <param name="hasGuardAttackEffect">GuardAttack行動特殊効果が有効か(スタミナ枯渇でもブレイクしない)</param>
-        /// <param name="currentStamina">被弾側の現在スタミナ</param>
-        /// <param name="guardStrength">ガード側の受け値(スタミナ削り抵抗)</param>
+        /// <param name="currentStamina">被弾側の現在スタミナ（MPバリアは現在MP）</param>
+        /// <param name="guardStrength">受け値。0〜1でガード消費量を軽減する割合。</param>
         /// <param name="guardDamage">攻撃側のガード削り値</param>
         public static GuardResult Judge(
             bool isGuarding,
@@ -148,7 +148,7 @@ namespace Game.Core
                 return default;
             }
 
-            // スタミナ削り判定: 削り量がスタミナ残量を超える場合、GuardAttack効果が無ければブレイク
+            // 受け値による軽減後の消費量が残量を超え、GuardAttack効果が無ければブレイク。
             float drain = CalculateStaminaDrain(guardDamage, stats.guardStrength);
             if (drain > 0f && currentStamina < drain && !hasGuardAttackEffect)
             {
@@ -170,14 +170,12 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// スタミナ削り量を計算する。
-        /// 削り = max(0, guardDamage - guardStrength)
-        /// guardStrength が guardDamage 以上なら完全受け流し(削りなし)。
+        /// 通常ガードのスタミナ消費量とMPバリアの消費量を同じ受け値で軽減する。
+        /// ジャストガードは消費なし。通常ガードは端数を残して残量と比較する。
         /// </summary>
         public static float CalculateStaminaDrain(float guardDamage, float guardStrength)
         {
-            float drain = guardDamage - guardStrength;
-            return drain > 0f ? drain : 0f;
+            return guardDamage > 0f ? (float)DamageCalculator.ApplyReduction(guardDamage, guardStrength) : 0f;
         }
 
         /// <summary>

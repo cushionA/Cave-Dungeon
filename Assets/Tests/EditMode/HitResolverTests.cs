@@ -140,7 +140,7 @@ namespace Game.Tests.EditMode
             EquipmentStatModifiers disabled = new EquipmentStatModifiers
             {
                 overridesGuard = true,
-                guardStats = new GuardStats { guardDirection = GuardDirection.None, slashCut = 1f, guardStrength = 100 },
+                guardStats = new GuardStats { guardDirection = GuardDirection.None, slashCut = 1f, guardStrength = 1f },
             };
             Check(default, default, GripMode.OneHanded, allowed);
             Check(disabled, default, GripMode.OneHanded, allowed);
@@ -172,12 +172,12 @@ namespace Game.Tests.EditMode
             EquipmentStatModifiers weapon = new EquipmentStatModifiers
             {
                 overridesGuard = true, guardStats = new GuardStats
-                    { horizontalGuardAngle3D = 60f, slashCut = 0.25f, guardStrength = 2f },
+                    { horizontalGuardAngle3D = 60f, slashCut = 0.25f, guardStrength = 0.2f },
             };
             EquipmentStatModifiers shield = new EquipmentStatModifiers
             {
                 overridesGuard = true, guardStats = new GuardStats
-                    { horizontalGuardAngle3D = 90f, slashCut = 0.75f, guardStrength = 8f },
+                    { horizontalGuardAngle3D = 90f, slashCut = 0.75f, guardStrength = 0.8f },
             };
             CombatStats combat = CharacterStatCalculator.CalculateDerived(default, default, default, weapon, shield, default, grip).combat;
             HitContext context = Context();
@@ -207,18 +207,18 @@ namespace Game.Tests.EditMode
             CharacterVitals vitals = Vitals();
             CharacterFlags flags = default;
             CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
-            CombatStats combat = Combat(2f);
+            CombatStats combat = Combat(0.2f);
             combat.guardStats.guardDirection = direction;
             combat.guardStats.horizontalGuardAngle3D = degrees;
             HitContext context = Context();
             context.isAttackFromFront = forward >= 0f;
             context.horizontalAttackOffset = new Vector2(side, forward);
 
-            DamageResult result = HitResolver.Resolve(Attack(12f), ref vitals, in combat,
+            DamageResult result = HitResolver.Resolve(Attack(10f), ref vitals, in combat,
                 ref flags, ref defense, context).result;
 
             Assert.AreEqual(succeeds ? GuardResult.Guarded : GuardResult.NoGuard, result.guardResult);
-            Assert.AreEqual(succeeds ? 90f : 100f, vitals.currentStamina);
+            Assert.AreEqual(succeeds ? 92f : 100f, vitals.currentStamina);
         }
 
         [Test]
@@ -240,6 +240,28 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1f, defense.guardElapsedTime);
         }
 
+        [TestCase(false, 3f, GuardResult.Guarded)]
+        [TestCase(true, 3f, GuardResult.Guarded)]
+        [TestCase(false, 2.99f, GuardResult.GuardBreak)]
+        [TestCase(true, 2.99f, GuardResult.GuardBreak)]
+        public void HitResolver_GuardStrength_UsesSameRatioForStaminaAndMp(
+            bool barrier, float available, GuardResult expected)
+        {
+            CharacterVitals vitals = Vitals(stamina: barrier ? 100f : available);
+            vitals.currentMp = barrier ? available : 100f;
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new() { isGuarding = !barrier, guardElapsedTime = 1f };
+            HitContext context = Context();
+            context.usesMpBarrier = barrier;
+            HitResolution hit = HitResolver.Resolve(Attack(10f), ref vitals, Combat(0.7f),
+                ref flags, ref defense, context);
+
+            Assert.AreEqual(expected, hit.result.guardResult);
+            Assert.AreEqual(available, hit.result.guardDamage);
+            Assert.AreEqual(barrier ? 100f : 0f, vitals.currentStamina);
+            Assert.AreEqual(barrier ? 3f : 0f, hit.barrierDamage);
+        }
+
         [Test]
         public void HitResolver_GuardAndArmorDamage_AreIndependentChannels()
         {
@@ -247,8 +269,8 @@ namespace Game.Tests.EditMode
             CharacterFlags flags = default;
             CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
 
-            HitResolution resolution = HitResolver.Resolve(Attack(30f, 5f), ref vitals,
-                Combat(10f), ref flags, ref defense, Context());
+            HitResolution resolution = HitResolver.Resolve(Attack(40f, 5f), ref vitals,
+                Combat(0.5f), ref flags, ref defense, Context());
 
             Assert.AreEqual(GuardResult.Guarded, resolution.result.guardResult);
             Assert.AreEqual(30f, vitals.currentStamina);
@@ -265,8 +287,8 @@ namespace Game.Tests.EditMode
             CharacterFlags flags = default;
             CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
 
-            HitResolution resolution = HitResolver.Resolve(Attack(30f), ref vitals,
-                Combat(10f), ref flags, ref defense, Context());
+            HitResolution resolution = HitResolver.Resolve(Attack(40f), ref vitals,
+                Combat(0.5f), ref flags, ref defense, Context());
 
             Assert.AreEqual(GuardResult.Guarded, resolution.result.guardResult);
             Assert.AreEqual(0f, vitals.currentStamina);
@@ -280,8 +302,8 @@ namespace Game.Tests.EditMode
             CharacterFlags flags = default;
             CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
 
-            HitResolution resolution = HitResolver.Resolve(Attack(30f), ref vitals,
-                Combat(10f), ref flags, ref defense, Context());
+            HitResolution resolution = HitResolver.Resolve(Attack(40f), ref vitals,
+                Combat(0.5f), ref flags, ref defense, Context());
 
             Assert.AreEqual(GuardResult.GuardBreak, resolution.result.guardResult);
             Assert.AreEqual(5f, resolution.result.guardDamage);
@@ -403,8 +425,8 @@ namespace Game.Tests.EditMode
             HitContext context = Context();
             context.actionEffects.hasGuardAttackEffect = true;
 
-            HitResolution resolution = HitResolver.Resolve(Attack(30f), ref vitals,
-                Combat(10f), ref flags, ref defense, context);
+            HitResolution resolution = HitResolver.Resolve(Attack(40f), ref vitals,
+                Combat(0.5f), ref flags, ref defense, context);
 
             Assert.AreEqual(GuardResult.Guarded, resolution.result.guardResult);
             Assert.AreEqual(5f, resolution.result.guardDamage);
@@ -447,9 +469,9 @@ namespace Game.Tests.EditMode
             HitContext context = Context();
             context.actionEffects.hasGuardPoint = true;
             context.isAttackFromFront = front;
-            DamageData attack = Attack(30f);
+            DamageData attack = Attack(40f);
             attack.feature = feature;
-            CombatStats combat = Combat(10f);
+            CombatStats combat = Combat(0.5f);
             combat.guardStats.guardDirection = GuardDirection.Front;
             combat.guardStats.slashCut = 0.5f;
 
@@ -647,20 +669,79 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, result.mpLost);
         }
 
-        [Test]
-        public void HitResolver_CounterBonus_PreservesExistingFloatRounding()
+        [TestCase(false, 10)]
+        [TestCase(true, 8)]
+        public void HitResolver_BuffsAndCuts_ApplyInOrderToActualHp(bool guarding, int expected)
+        {
+            StatusEffectStore store = new();
+            store.Apply(1, new StatusEffectInfo { effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f });
+            store.Apply(2, new StatusEffectInfo { effect = StatusEffectId.DefenseUp, modifier = 0.5f, duration = 5f });
+            store.Apply(2, new StatusEffectInfo { effect = StatusEffectId.Weakness, modifier = 0.25f, duration = 5f });
+            HitContext context = Context();
+            context.attackerAttackMultiplier = store.GetSummary(1).AttackMultiplier;
+            context.targetEffects = store.GetSummary(2);
+            context.actionEffects = ActionEffectProcessor.Evaluate(new[]
+            {
+                new ActionEffect { type = ActionEffectType.DamageReduction, duration = 2f, value = 0.6f },
+                new ActionEffect { type = ActionEffectType.DamageReduction, duration = 2f, value = 0.2f },
+            }, 0.5f);
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new() { isGuarding = guarding, guardElapsedTime = 1f };
+            CombatStats combat = Combat();
+            combat.defense.slash = 10;
+            combat.guardStats.slashCut = 0.2f;
+            // 攻30・防15で20。盾ありなら16。弱体化で×1.25、最後に強い方の軽減60%。
+            DamageResult result = HitResolver.Resolve(Attack(), ref vitals, combat, ref flags, ref defense, context).result;
+            Assert.AreEqual(expected, result.totalDamage);
+            Assert.AreEqual(expected, result.hpLost);
+            Assert.AreEqual(1000 - expected, vitals.currentHp);
+        }
+
+        [TestCase(StatusEffectId.AttackUp, false)]
+        [TestCase(StatusEffectId.DefenseUp, false)]
+        [TestCase(StatusEffectId.Weakness, false)]
+        [TestCase(StatusEffectId.AttackUp, true)]
+        [TestCase(StatusEffectId.DefenseUp, true)]
+        [TestCase(StatusEffectId.Weakness, true)]
+        public void HitResolver_StackedModifiers_KeepTheConfiguredPercentage(StatusEffectId effect, bool separateSources)
+        {
+            StatusEffectStore store = new();
+            StatusEffectInfo info = new() { effect = effect, modifier = 0.4f, duration = 5f, maxStack = 2 };
+            store.Apply(1, info, 10);
+            store.Apply(1, info, separateSources ? 11 : 10);
+            CharacterStatusEffects summary = store.GetSummary(1);
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitContext context = Context();
+            context.attackerAttackMultiplier = summary.AttackMultiplier;
+            context.targetEffects = summary;
+            DamageData attack = Attack();
+            CombatStats combat = Combat();
+            // 25 × 1.4² = 49。防御バフの場合は攻撃48、補正後の防御49で約23.75を切り捨てる。
+            bool buffDefense = effect == StatusEffectId.DefenseUp;
+            attack.damage.slash = buffDefense ? 48 : 25;
+            combat.defense.slash = buffDefense ? 25 : 0;
+            DamageResult hit = HitResolver.Resolve(attack, ref vitals, combat, ref flags, ref defense, context).result;
+            Assert.AreEqual(buffDefense ? 23 : 49, hit.hpLost);
+        }
+
+        [TestCase(10, 13)]
+        [TestCase(90, 117)]
+        public void HitResolver_CounterBonus_PreservesWholeDamage(int slash, int expected)
         {
             CharacterVitals vitals = Vitals();
             CharacterFlags flags = default;
             flags.ActState = ActState.AttackPrep;
             CharacterDefenseState defense = default;
             DamageData attack = Attack();
-            attack.damage = new ElementalStatus { slash = 10 };
+            attack.damage = new ElementalStatus { slash = slash };
 
             HitResolution resolution = HitResolver.Resolve(attack, ref vitals,
                 Combat(), ref flags, ref defense, Context());
 
-            Assert.AreEqual(13, resolution.result.totalDamage);
+            Assert.AreEqual(expected, resolution.result.totalDamage);
             Assert.AreEqual(SituationalBonus.Counter, resolution.result.situationalBonus);
         }
 

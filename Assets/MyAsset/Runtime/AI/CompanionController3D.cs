@@ -60,6 +60,8 @@ namespace Game.Runtime
         private CompanionTactics3D _tactics;
         private CompanionAIConfig _authoredTactics;
         private SaveManager _observedAISaves;
+        private SisterProgression _blessing;
+        internal bool IsExpeditionSister => persistentAiId == "expedition.sister";
         private SaveManager _appliedAISaves;
         private ulong _aiLoadRevision;
         private ExpeditionSummonDeployment3D _deployment;
@@ -288,6 +290,11 @@ namespace Game.Runtime
                 UnbindAISettingsSave();
                 _observedAISaves = saves;
                 saves.Loaded += OnAISettingsLoaded;
+                if (IsExpeditionSister)
+                {
+                    _blessing = GameManager.SisterProgression;
+                    _blessing.Advanced += ApplyBlessing;
+                }
             }
             if (ReferenceEquals(_appliedAISaves, saves) && _aiLoadRevision == saves.LoadRevision) { return; }
 
@@ -295,6 +302,18 @@ namespace Game.Runtime
             ApplyAIConfig(confirmed ? saved : _authoredTactics, confirmed);
             _appliedAISaves = saves;
             _aiLoadRevision = saves.LoadRevision;
+            ApplyBlessing();
+        }
+
+        private void ApplyBlessing()
+        {
+            if (_blessing == null || _blessing != GameManager.SisterProgression || !Caster.IsValid) { return; }
+            int hash = Caster.Hash;
+            CharacterGrowth growth = GameManager.Data.GetGrowth(hash);
+            if (growth.isSister && growth.level == _blessing.Level) { return; }
+            growth.isSister = true;
+            growth.level = _blessing.Level;
+            GameManager.Instance.ApplyCharacterGrowth(hash, growth);
         }
 
         private void OnAISettingsLoaded(int _) => SynchronizeSavedAIConfig();
@@ -302,6 +321,8 @@ namespace Game.Runtime
         private void UnbindAISettingsSave()
         {
             if (_observedAISaves != null) { _observedAISaves.Loaded -= OnAISettingsLoaded; }
+            if (_blessing != null) { _blessing.Advanced -= ApplyBlessing; }
+            _blessing = null;
             _observedAISaves = null;
         }
 
@@ -480,7 +501,7 @@ namespace Game.Runtime
             if (!BindActor()) { return; }
             float delta = Time.fixedDeltaTime;
             bool groupDriving = groupCombat != null && groupCombat.Drives(_actor);
-            if (_mp.IsRecovering && (groupDriving != _groupWasDriving || IsCooperating
+            if (_mp.IsRecovering && (!CompanionTactics3D.CanPray || groupDriving != _groupWasDriving || IsCooperating
                 || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions || _actions.IsMovementBlocked(_owner.Hash)
                 || _actions.Execution.GetPrimary(_owner.Hash, out _))) { InterruptFocus(); }
             _mp.Tick(delta);
@@ -578,13 +599,17 @@ namespace Game.Runtime
             SynchronizeSavedAIConfig();
             _owner = actor;
             _actions = GameManager.Actions;
-            ExpeditionCompanionReserve reserve = persistentAiId == "expedition.sister" ? GameManager.CompanionReserve : null;
-            _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings, reserve);
+            ApplyBlessing();
+            ExpeditionCompanionReserve reserve = IsExpeditionSister ? GameManager.CompanionReserve : null;
+            _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings, reserve, _blessing);
             if (reserve != null) { _areaTransition = GameManager.Events.OnAreaTransition.Subscribe(OnAreaTransition); }
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
-            _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
-                followDistance, explosiveShot, explosiveProps, levers, _mp);
+            // 遠征の旧戦術に残る仕掛けの操作は実行せず、次のルールを判定する。専用試験シーンは #709 で整理する。
+            _tactics = IsExpeditionSister
+                ? new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers, followDistance, mp: _mp)
+                : new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
+                    followDistance, explosiveShot, explosiveProps, levers, _mp);
             _tactics.SetDecisionTable(useDecisionTable);
             _tactics.SetConfig(tactics);
             _actions.Execution.Changed += FinishFireCast;

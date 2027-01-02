@@ -1,3 +1,4 @@
+using Game.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,7 +22,7 @@ namespace Game.Runtime
             _overlay.style.backgroundColor = new Color(0.01f, 0.02f, 0.03f, 0.58f);
             _overlay.RegisterCallback<NavigationCancelEvent>(evt =>
             {
-                Close();
+                BackFromAltar();
                 evt.StopPropagation();
             });
             _overlay.RegisterCallback<NavigationMoveEvent>(MoveSelection, TrickleDown.TrickleDown);
@@ -30,7 +31,7 @@ namespace Game.Runtime
             VisualElement panel = new VisualElement();
             panel.AddToClassList("expedition-menu-panel");
             panel.style.width = Length.Percent(90f);
-            panel.style.maxWidth = 440;
+            panel.style.maxWidth = 520;
             panel.style.maxHeight = Length.Percent(85f);
             panel.style.paddingLeft = panel.style.paddingRight = 20;
             panel.style.paddingTop = panel.style.paddingBottom = 16;
@@ -38,7 +39,7 @@ namespace Game.Runtime
             panel.style.color = new Color(0.94f, 0.96f, 0.98f);
             _overlay.Add(panel);
 
-            var heading = new Label("ファストトラベル");
+            var heading = new Label("祭壇");
             heading.style.fontSize = 24;
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
             heading.style.marginBottom = 8;
@@ -71,7 +72,7 @@ namespace Game.Runtime
             _status = new Label { name = "fast-travel-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
             panel.Add(_status);
-            _close = new Button(Close) { name = "fast-travel-close", text = "閉じる" };
+            _close = new Button(BackFromAltar) { name = "fast-travel-close", text = "閉じる" };
             _close.AddToClassList("expedition-menu-button");
             panel.Add(_close);
             RenderMenu(string.Empty);
@@ -90,7 +91,7 @@ namespace Game.Runtime
             for (index += step; index >= 0 && index <= _contents.childCount; index += step)
             {
                 VisualElement next = index == _contents.childCount ? _close : _contents[index];
-                if (!next.enabledInHierarchy) { continue; }
+                if (next is not Button || !next.enabledInHierarchy) { continue; }
                 next.Focus();
                 if (next != _close) { _contents.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(next); }
                 return;
@@ -100,9 +101,45 @@ namespace Game.Runtime
         private static string DisplayName(Destination point) =>
             string.IsNullOrWhiteSpace(point.displayName) ? point.pointId : point.displayName;
 
+        private void BackFromAltar()
+        {
+            if (!TryBackFromStorage()) { Close(); }
+        }
+
+        private void ReceiveForgiveness()
+        {
+            if (!IsOpen || IsTraveling || !HasOpenSession()) { return; }
+            SisterProgression growth = GameManager.SisterProgression;
+            int previous = growth.Level;
+            if (growth.PendingLevel <= previous) { return; }
+            growth.AdvanceAtAltar();
+            string learned = previous < SisterProgressionTable.k_PrayerLevel && growth.CanPray
+                ? "　「何もしない」が「祈る」に変化" : "";
+            RenderMenu($"加護 Lv.{previous} → Lv.{growth.Level}{learned}");
+        }
+
         private void RenderMenu(string message)
         {
             _contents.Clear();
+            _close.text = "閉じる";
+            SisterProgression growth = GameManager.SisterProgression;
+            bool canAdvance = growth.PendingLevel > growth.Level;
+            string progress = growth.NextRequiredDefeats == 0 ? "最大" :
+                canAdvance ? $"→ Lv.{growth.PendingLevel}" : $"強敵 {growth.DefeatCount}/{growth.NextRequiredDefeats}";
+            var pray = new Button(ReceiveForgiveness)
+            {
+                name = "altar-forgiveness", text = $"許しを得る　加護 Lv.{growth.Level}　{progress}",
+            };
+            pray.AddToClassList("expedition-menu-button");
+            pray.SetEnabled(!IsTraveling && canAdvance);
+            _contents.Add(pray);
+            var storage = new Button(OpenStorage) { name = "altar-storage", text = "倉庫" };
+            storage.AddToClassList("expedition-menu-button");
+            storage.SetEnabled(!IsTraveling);
+            _contents.Add(storage);
+            var label = new Label("ファストトラベル") { pickingMode = PickingMode.Ignore };
+            label.style.marginTop = 8;
+            _contents.Add(label);
             Button first = null;
             int total = 0;
             int visited = 0;
@@ -128,7 +165,7 @@ namespace Game.Runtime
 
             _discoveryProgress.text = $"発見した転移地点 {visited}/{total}";
             _status.text = first == null && string.IsNullOrEmpty(message) ? "訪問済みの移動先はありません。" : message;
-            Button focus = !IsTraveling && first != null ? first : _close;
+            Button focus = IsTraveling ? _close : canAdvance ? pray : first ?? storage;
             focus.schedule.Execute(focus.Focus);
         }
     }

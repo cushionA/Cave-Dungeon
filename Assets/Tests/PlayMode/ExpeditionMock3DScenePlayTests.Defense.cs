@@ -70,7 +70,7 @@ namespace Game.Tests.PlayMode
             var motion = new AttackMotionData
             {
                 motionValue = 1f, attackElement = Element.Slash, armorBreakValue = 4f,
-                guardDamage = 10f + GameManager.Data.GetCombatStats(defender.Actor.Hash).guardStats.guardStrength,
+                guardDamage = 10f,
                 justGuardResistance = 50f,
             };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(attacker.Actor.Hash, motion, new ElementalStatus { slash = 10 },
@@ -315,7 +315,7 @@ namespace Game.Tests.PlayMode
 
             var receiver = sister.GetComponent<DamageReceiver>();
             var hit = DefenseDrillHit(enemy, sister);
-            hit.guardDamage = 6f + GameManager.Data.GetCombatStats(hash).guardStats.guardStrength;
+            hit.guardDamage = 6f;
             var before = GameManager.Data.GetVitals(hash);
             int count = 0;
             foreach (Vector3 from in new[] { sister.Motor.Facing, -sister.Motor.Facing, sister.transform.right })
@@ -323,10 +323,10 @@ namespace Game.Tests.PlayMode
                 DamageResult result = receiver.ReceiveDamage3D(hit, sister.Body.bounds.center + from);
                 Assert.AreEqual(GuardResult.Guarded, result.guardResult);
                 Assert.AreEqual(HitReaction.None, result.hitReaction);
-                Assert.AreEqual(6f, result.guardDamage);
+                Assert.AreEqual(4.2f, result.guardDamage, 0.00001f);
                 CharacterVitals after = GameManager.Data.GetVitals(hash);
                 count++;
-                Assert.AreEqual(before.currentMp - 6f * count, after.currentMp);
+                Assert.AreEqual(before.currentMp - 4.2f * count, after.currentMp, 0.00001f);
                 Assert.AreEqual(before.currentStamina, after.currentStamina);
                 Assert.AreEqual(before.currentHp, after.currentHp);
                 Assert.IsTrue(execution.TryGetInstance(cast.instanceId, out _));

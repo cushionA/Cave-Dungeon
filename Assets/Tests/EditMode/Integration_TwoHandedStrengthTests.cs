@@ -157,7 +157,7 @@ namespace Game.Tests.EditMode
             TestEquipment sword = Weapon();
             EquipmentStatModifiers right = sword.StatModifiers;
             right.overridesGuard = true;
-            right.guardStats = new GuardStats { guardStrength = 4, slashCut = 0.25f };
+            right.guardStats = new GuardStats { guardStrength = 0.4f, slashCut = 0.25f };
             sword.StatModifiers = right;
             TestEquipment crystal = Core();
             crystal.GrantedFlags = AbilityFlag.Swim;
@@ -172,7 +172,7 @@ namespace Game.Tests.EditMode
                 StatModifiers = new EquipmentStatModifiers
                 {
                     overridesGuard = true,
-                    guardStats = new GuardStats { guardStrength = 9, slashCut = 0.75f },
+                    guardStats = new GuardStats { guardStrength = 0.9f, slashCut = 0.75f },
                     attackBonus = new ElementalStatus { slash = 50 }, strengthScaling = 1f,
                     defenseBonus = new ElementalStatus { fire = 7 },
                     statusDefense = new StatusEffectDefenseProfile { burn = new StatusEffectDefense { immune = true } },
@@ -184,7 +184,7 @@ namespace Game.Tests.EditMode
             using IDisposable changed = core.Events.OnCharacterStatsChanged.Subscribe(_ =>
             {
                 bool isShieldActive = core.Data.GetEquipmentStatus(k_Owner).gripMode == GripMode.OneHanded;
-                Assert.AreEqual(isShieldActive ? 9 : 4, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
+                Assert.AreEqual(isShieldActive ? 0.9f : 0.4f, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
                 Assert.AreEqual(isShieldActive ? 7 : 1, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
                 notifications++;
             });

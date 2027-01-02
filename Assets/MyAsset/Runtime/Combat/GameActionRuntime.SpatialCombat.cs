@@ -415,6 +415,11 @@ namespace Game.Runtime
             {
                 if (combat == null) { return; }
                 combat.attack.motionValue *= current.chargeMultiplier;
+                if ((current.definition.gameplay & ActionGameplayFlags.Cast) != 0 && combat.magic.magicType == MagicType.Attack)
+                {
+                    // 発射後の成長で飛行中の弾の威力は変えない。
+                    combat.attack.motionValue *= _data.GetGrowth(owner.ObjectHash).MagicMultiplier;
+                }
                 if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, combat.authoredBaseDamage, _data,
                     GameManager.Actors, out context, GameManager.Equipment, combat.authoredEquipmentDamageSource,
                     combat.authoredAttributeScaling, current.techniqueHand)

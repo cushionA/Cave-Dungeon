@@ -384,7 +384,7 @@ namespace Game.Tests.EditMode
             registration.baseStats.maxArmor = 20f;
             registration.baseStats.attributes = new StatModifier { str = 10, dex = 2, intel = 3, vit = 4, mnd = 5, end = 6 };
             registration.baseStats.combat.defense = new ElementalStatus { fire = 7 };
-            registration.baseStats.combat.guardStats = new GuardStats { guardStrength = 15f };
+            registration.baseStats.combat.guardStats = new GuardStats { guardStrength = 0.15f };
             core.RegisterCharacter(k_Owner, registration);
             core.Data.GetResources(k_Owner).currentHp = 63;
             core.Data.GetResources(k_Owner).currentMp = 17.5f;
@@ -407,7 +407,7 @@ namespace Game.Tests.EditMode
                 CombatStats combat = core.Data.GetCombatStats(ownerHash);
                 Assert.AreEqual(notifications == 1 ? 47 : 17, combat.attack.slash);
                 Assert.AreEqual(notifications == 1 ? 10 : 7, combat.defense.fire);
-                Assert.AreEqual(notifications == 1 ? 30f : 15f, combat.guardStats.guardStrength);
+                Assert.AreEqual(notifications == 1 ? 0.3f : 0.15f, combat.guardStats.guardStrength);
                 Assert.AreEqual(notifications == 1 ? 24f : 20f, core.Data.GetVitals(ownerHash).maxArmor);
                 Assert.AreEqual(1.5f, core.Data.GetStatusEffects(ownerHash).AttackMultiplier);
                 Assert.AreEqual(ActState.Guarding, core.Data.GetFlags(ownerHash).ActState);
@@ -422,13 +422,13 @@ namespace Game.Tests.EditMode
                     attackBonus = new ElementalStatus { slash = 20 }, strengthScaling = 1f,
                     defenseBonus = new ElementalStatus { fire = 3 },
                     bonusHp = 5, bonusMp = 2, bonusStamina = 3f, bonusArmor = 4f,
-                    overridesGuard = true, guardStats = new GuardStats { slashCut = 0.75f, guardStrength = 30f },
+                    overridesGuard = true, guardStats = new GuardStats { slashCut = 0.75f, guardStrength = 0.3f },
                 },
             });
 
             Assert.AreEqual(47, CombatDataHelper.GetAttackStats(core.Data, k_Owner).slash);
             Assert.AreEqual(10, core.Data.GetCombatStats(k_Owner).defense.fire);
-            Assert.AreEqual(30f, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
+            Assert.AreEqual(0.3f, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
             Assert.AreEqual(0.75f, core.Data.GetCombatStats(k_Owner).guardStats.slashCut);
             Assert.AreEqual(115, core.Data.GetVitals(k_Owner).maxHp);
             Assert.AreEqual(37, core.Data.GetVitals(k_Owner).maxMp);
@@ -441,7 +441,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(2, notifications);
             Assert.AreEqual(17, core.Data.GetCombatStats(k_Owner).attack.slash);
             Assert.AreEqual(7, core.Data.GetCombatStats(k_Owner).defense.fire);
-            Assert.AreEqual(15f, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
+            Assert.AreEqual(0.15f, core.Data.GetCombatStats(k_Owner).guardStats.guardStrength);
             Assert.AreEqual(registration.baseStats.attributes, core.Data.GetAttributes(k_Owner));
             Assert.AreEqual(63, core.Data.GetVitals(k_Owner).currentHp);
             Assert.AreEqual(17.5f, core.Data.GetVitals(k_Owner).currentMp);

@@ -48,7 +48,7 @@ class TraitTests(unittest.TestCase):
         self.assertEqual((36, 36), (a["guardDamage"], a["armorBreak"]))
         self.assertEqual(6, self.gear["PLACEHOLDER_ExpeditionHeavyCrossbow"]["weight"])
         guard = self.gear["PLACEHOLDER_ExpeditionIronShield3D"]
-        self.assertEqual((4, 2, .6), (guard["weight"], guard["guard"]["guardStrength"], guard["guard"]["slashCut"]))
+        self.assertEqual((4, .4, .6), (guard["weight"], guard["guard"]["guardStrength"], guard["guard"]["slashCut"]))
         self.assertIsNone(self.gear["PLACEHOLDER_ExpeditionSwordEquipment"]["guard"])
         self.assertEqual("敵", self.characters["BasicEnemyInfo"]["team"])
         self.assertEqual("味方", self.characters["CompanionInfo"]["team"])

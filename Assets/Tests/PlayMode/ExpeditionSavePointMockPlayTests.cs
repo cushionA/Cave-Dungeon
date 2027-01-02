@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionSavePointMockPlayTests
+    public sealed partial class ExpeditionSavePointMockPlayTests
     {
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
         private Scene _mock;
@@ -47,6 +47,52 @@ namespace Game.Tests.PlayMode
             => SaveAndReopen(activateBeforeStart: false);
 
         [UnityTest]
+        public IEnumerator SisterBlessing_AltarRecalculatesSisterOnceAndRestoresTheSameLevel()
+        {
+            SaveDataStore store = new SaveDataStore(_saveFolder);
+            yield return LoadMock(store, activateBeforeStart: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            ExpeditionSavePoint3D altar = Find<ExpeditionSavePoint3D>("[PLACEHOLDER] Expedition save point");
+            Transform anchor = altar.transform.Find("Resume anchor");
+            ExpeditionSavePoint3D.PlaceKnight(knight, anchor.position, anchor.rotation);
+            int initialMp = GameManager.Data.GetVitals(sister.Actor.Hash).maxMp;
+            CompanionMpManager mp = sister.GetComponent<CompanionController3D>().GetDamageBarrier(sister.Actor);
+            Assert.AreEqual(50, initialMp);
+            Assert.AreEqual(175, mp.MaxReserveMp);
+            Assert.AreEqual(0.3f, GameManager.Data.GetCombatStats(sister.Actor.Hash).guardStats.guardStrength);
+            int knightMp = GameManager.Data.GetVitals(knight.Actor.Hash).maxMp;
+            SisterProgression blessing = GameManager.SisterProgression;
+            Assert.IsTrue(blessing.RecordDefeat("reach01/captain"));
+            Assert.AreEqual(initialMp, GameManager.Data.GetVitals(sister.Actor.Hash).maxMp);
+            Assert.IsTrue(altar.TrySaveCurrentSlot());
+            Assert.AreEqual(1, blessing.Level, "手動セーブだけでは加護を取り戻さない");
+            blessing.AdvanceAtAltar();
+            Assert.AreEqual(2, blessing.Level);
+            Assert.AreEqual(80, GameManager.Data.GetVitals(sister.Actor.Hash).maxMp);
+            Assert.AreEqual(GameManager.SisterProgression.GuardStrength,
+                GameManager.Data.GetCombatStats(sister.Actor.Hash).guardStats.guardStrength);
+            Assert.AreEqual(280, mp.MaxReserveMp);
+            mp.RestoreReserveMp(500);
+            Assert.AreEqual(280, mp.ReserveMp);
+            Assert.AreEqual(knightMp, GameManager.Data.GetVitals(knight.Actor.Hash).maxMp);
+            Assert.IsTrue(altar.TrySaveCurrentSlot());
+            Assert.AreEqual(80, GameManager.Data.GetVitals(sister.Actor.Hash).maxMp);
+            yield return UnloadMock();
+            yield return LoadMock(store, activateBeforeStart: true);
+            yield return new WaitForFixedUpdate();
+            sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            Assert.AreEqual(2, GameManager.SisterProgression.Level);
+            Assert.AreEqual(1, GameManager.SisterProgression.DefeatCount);
+            mp = sister.GetComponent<CompanionController3D>().GetDamageBarrier(sister.Actor);
+            Assert.AreEqual(280, mp.MaxReserveMp);
+            Assert.That(mp.ReserveMp, Is.GreaterThan(175));
+            Assert.AreEqual(80, GameManager.Data.GetVitals(sister.Actor.Hash).maxMp);
+            Assert.AreEqual(GameManager.SisterProgression.GuardStrength,
+                GameManager.Data.GetCombatStats(sister.Actor.Hash).guardStats.guardStrength);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredSavePoint_WhenDiskWriteFails_DoesNotUnlockTravel()
         {
             SaveDataStore store = new SaveDataStore(_saveFolder);
@@ -65,8 +111,11 @@ namespace Game.Tests.PlayMode
             bool saveFailed = false;
             checkpoint.SaveFailed.AddListener(() => saveFailed = true);
             LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+            GameManager.SisterProgression.RecordDefeat("reach01/captain");
             checkpoint.SaveCurrentSlot();
 
+            Assert.AreEqual(1, GameManager.SisterProgression.Level);
+            Assert.AreEqual(2, GameManager.SisterProgression.PendingLevel);
             Assert.That(saveFailed, Is.True);
             Assert.That(GameManager.Flags.GetGlobalFlag(visitKey), Is.False);
             Assert.That(knight.GetComponent<ExpeditionFastTravel3D>().IsOpen, Is.False);

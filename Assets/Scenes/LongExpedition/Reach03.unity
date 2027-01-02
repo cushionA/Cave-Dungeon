@@ -15574,6 +15574,7 @@ MonoBehaviour:
     entry: {fileID: 0}
     activateRange: 19
     respawn: 1
+    isStrongEnemy: 1
   - id: escort
     pose: {fileID: 1543387372}
     prefab: {fileID: 421057385285099736, guid: 8a2fbee5209c0ada6b6675418ee31968, type: 3}

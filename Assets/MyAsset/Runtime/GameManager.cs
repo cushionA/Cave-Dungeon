@@ -78,6 +78,7 @@ namespace Game.Runtime
         public static ShopStock ShopStock => Instance != null ? Instance._core.ShopStock : null;
         public static ShopBuyback ShopBuyback => Instance != null ? Instance._core.ShopBuyback : null;
         public static InventoryManager Inventory => Instance != null ? Instance._core.Inventory : null;
+        internal static ExpeditionStorage Storage => Instance != null ? Instance._core.Storage : null;
         public static InventoryFavorites InventoryFavorites => Instance != null ? Instance._core.InventoryFavorites : null;
         public static MapPins MapPins => Instance != null ? Instance._core.MapPins : null;
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
@@ -85,6 +86,7 @@ namespace Game.Runtime
         public static WorldItemCollection WorldItems => Instance != null ? Instance._core.WorldItems : null;
         public static SaveManager Saves => Instance != null ? Instance._core.Saves : null;
         internal static ExpeditionCompanionReserve CompanionReserve => Instance != null ? Instance._core.CompanionReserve : null;
+        internal static SisterProgression SisterProgression => Instance != null ? Instance._core.SisterProgression : null;
         internal static ExpeditionCompanionAISettings CompanionAISettings => Instance != null ? Instance._core.CompanionAISettings : null;
         internal static LevelUpLogic PlayerLevel => Instance != null ? Instance._core.PlayerLevel : null;
         internal static FlagManager Flags => Instance != null ? Instance._core.Flags : null;
@@ -361,6 +363,11 @@ namespace Game.Runtime
         public int RegisterCharacter(CharacterActor3D actor, CharacterInfo info)
         {
             CharacterRegistration registration = info.CreateRegistration();
+            if (actor.TryGetComponent(out CompanionController3D sister) && sister.IsExpeditionSister)
+            {
+                registration.growth.isSister = true;
+                registration.growth.level = _core.SisterProgression.Level;
+            }
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
             if (TryGetRegisteredActor(actor, out ActorRef reference))
