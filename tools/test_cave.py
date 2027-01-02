@@ -59,9 +59,10 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(["tools/asset_inventory.py", "--write"], run.call_args.args[0][-2:])
 
     @patch("cave.subprocess.run")
-    def test_trace_and_regression_require_explicit_invocation(self, run):
+    def test_analysis_commands_require_explicit_invocation(self, run):
         run.return_value = subprocess.CompletedProcess([], 0, "", "")
-        for name, script in (("trace", "combat_trace.py"), ("regression", "asset_regression.py")):
+        for name, script in (("trace", "combat_trace.py"), ("regression", "asset_regression.py"),
+                             ("feel", "action_feel.py")):
             self.assertNotIn(name, cave.COMMANDS)
             self.assertEqual(0, cave.main([name, "sample", "--json"]))
             self.assertEqual(["tools/" + script, "sample", "--json"], run.call_args.args[0][-3:])
