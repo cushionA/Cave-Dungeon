@@ -337,3 +337,21 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 同じ敵が各技の終了直後に次の技を出し、毎回ガードされたと仮定した削りは近接で毎秒約4.14、射撃で毎秒4。シスターの自然回復は予備MPがある間に毎秒2。実際の頻度には視認、射程、射線と同じ標的を巡る攻撃枠の競合が影響する。東橋の弾は発射から0.04秒後に姿を見せ、さらに0.08秒後に移動を始める。
 
 [反射訓練の直進弾](../../Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset)もガード削り0で、騎士を狙い射線上のシスターにも当たり得る。番人の[橋の火術](../../Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset)は削り0で対象は騎士だけ。シスターの常時ガードで削り0ならMP消費も0で、正の被害を条件とする「最終攻撃者」は更新しない。
+
+## 総力戦の勝利条件・敵軍統率崩壊と「魔物溜まりの浄化戦」（#705）
+
+最大 12〜16 体の召喚部隊 vs 敵 20〜32 体規模の総力戦では、終盤の残党掃除が作業化しやすく騎士アクションの決定打も薄れるため、**単なる敵全滅戦を廃止**する。[総力戦目標コア](../../Assets/MyAsset/Core/World/Challenge/TotalWarPurificationModel.cs)・[3D浄化戦遭遇](../../Assets/MyAsset/Runtime/World/TotalWarPurificationEncounter3D.cs)・[遭遇の残党霧散](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)
+
+- **基本勝利ルール（掃討時間 原則 0 秒）**:
+  - 重要目標（発生源破壊 `SourceDestroyed` ／浄化完了 `PurificationCompleted` ／敵指揮官撃破 `CommanderDefeated` ／発生源または浄化 `SourceOrPurification`）を達成した瞬間に勝利を確定する。
+  - 勝利と同時に「敵軍の統率崩壊」を発動し、遭遇内および指定ルート配下の生存残党を即時霧散・撤退させて掃討時間を 0 秒にする。
+- **アクションと部隊指揮の黄金律**:
+  - **召喚部隊（7 ロール）**: 通路封鎖（盾・足止め）、高台排除（遠距離・対高台）、アーマー剥がし（崩し・状態異常）、増援分散（撹乱・陽動）、戦線延命（支援・補助）、封鎖門・罠起動（探索・ギミック）、戦線立て直し／突破口形成（切り札）で状況を作る。
+  - **骸骨騎士**: 部隊が作った隙や突破口に対し、ジャストガード・崩し・高火力連携で敵精鋭・指揮官・発生源へ決定打を打つ。
+  - **シスター**: プレイヤー設定に応じて前線維持（回復・バフ）または中央広場の浄化担当として機能する。浄化圏に敵が侵入している間は浄化進行が一時停止する。
+- **最初のプロトタイプ「魔物溜まりの浄化戦」**:
+  - マップ構造は単調な四角いアリーナを避け、`TotalWarStageBlueprint` で「2〜3 本の狭い通路（チョークポイント）＋中央広場＋高台＋奥の発生源」を要件とする。
+  - 4 フェーズ進行：`Formation`（戦線形成）→ `Pressure`（圧力増加・敵精鋭の急行迎撃）→ `Breakthrough`（反撃と突破・発生源への畳み掛け）→ `Routed`（目標達成と同時に統率崩壊決着）。
+- **ゲームバランス「3 条件テスト」**:
+  - ①号令なし（騎士アクションのみ）→ 複数狭路を守りきれず戦線崩壊で敗北、②アクションなし（号令のみ）→ 敵精鋭を止められず敗北、③両方使用 → 戦線維持から目標達成＋統率崩壊（掃討 0 秒）で勝利。[EditMode検証](../../Assets/Tests/EditMode/TotalWarPurificationModelTests.cs)・[PlayMode検証](../../Assets/Tests/PlayMode/TotalWarPurificationEncounter3DPlayTests.cs)
+

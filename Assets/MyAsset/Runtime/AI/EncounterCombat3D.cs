@@ -236,6 +236,64 @@ namespace Game.Runtime
         public BroadcastAction? ActiveOrder => CurrentKnight is { } current && IsParticipant(current)
             && _orders.TryGetValue(Faction(current), out Order order) ? order.action : null;
 
+        private readonly List<CharacterActor3D> _routBuffer = new List<CharacterActor3D>(32);
+
+        /// <summary>重要目標の達成に伴う敵軍統率崩壊として、指定陣営の生存残党を即時霧散させる。</summary>
+        internal int RoutEnemiesOfFaction(CharacterBelong enemyFaction)
+        {
+            if (enemyFaction == CharacterBelong.None) { return 0; }
+            _routBuffer.Clear();
+            foreach (EncounterCombatant3D member in _combatants)
+            {
+                if (member == null || !member.isActiveAndEnabled) { continue; }
+                CharacterActor3D actor = member.Actor;
+                if (!IsParticipant(actor) || Faction(actor) != enemyFaction) { continue; }
+                _routBuffer.Add(actor);
+            }
+
+            if (_orders.TryGetValue(enemyFaction, out Order activeOrder))
+            {
+                EndOrder(enemyFaction, activeOrder, FieldOrderReceiptStatus.Cancelled);
+            }
+            EndGuardModeOrder(enemyFaction, FieldOrderReceiptStatus.Cancelled);
+            PublishOrderReceipts();
+
+            int routed = 0;
+            for (int i = 0; i < _routBuffer.Count; i++)
+            {
+                CharacterActor3D actor = _routBuffer[i];
+                if (actor != null && actor.gameObject.activeSelf)
+                {
+                    actor.gameObject.SetActive(false);
+                    routed++;
+                }
+            }
+            _routBuffer.Clear();
+            return routed;
+        }
+
+        /// <summary>指定陣営の生存個体が指定座標の半径内にいるか判定する。</summary>
+        internal bool HasLiveEnemyWithin(CharacterBelong enemyFaction, Vector3 center, float radius)
+        {
+            if (enemyFaction == CharacterBelong.None || radius <= 0f) { return false; }
+            float radiusSq = radius * radius;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            foreach (EncounterCombatant3D member in _combatants)
+            {
+                if (member == null || !member.isActiveAndEnabled) { continue; }
+                CharacterActor3D actor = member.Actor;
+                if (!IsParticipant(actor) || Faction(actor) != enemyFaction) { continue; }
+                Vector3 position = spatial != null && spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _)
+                    ? pose.feet
+                    : actor.transform.position;
+                if ((position - center).sqrMagnitude <= radiusSq)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void Awake()
         {
             if (initialCombatants == null) { return; }
