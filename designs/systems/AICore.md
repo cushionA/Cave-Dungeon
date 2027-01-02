@@ -634,9 +634,8 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 3Dでは観測→判断→行動受付の境界をシスター・敵・召喚で共用する設計とする。攻撃標的・護衛対象・連携相手・配置基準を別々に持ち、通知と号令は共通の配送を使う。現行の接続、技とアニメーションの参照、任務と陣形のデータ、機能DBの受入条件を以下に記録する。 [3Dのデータフロー](AIDataFlow3D.md)
 
 ## DamageScoreTracker
-- DamageScoreEntry[4-8] per character（SoAコンテナ管理）
-- ダメージ受領時: score += actualDamage × 倍率（ヘイト上昇状態なら1.2倍等）
-- 毎判定時: score *= decayRate^elapsed（時間減衰）
+
+[3Dの被弾履歴と反撃相手の選択](AIDataFlow3D.md#被弾履歴と反撃相手の選択)では、`AIManager3D` が個体ごとに最大8体の攻撃者を記録する。正の `DamageResult.totalDamage` をそのまま加算し、追加時と参照時に経過時間に応じた減衰を反映する。初期案のヘイト倍率は適用していない。
 
 ## DeliberationBuffer（難易度調整）
 ```
@@ -648,7 +647,7 @@ Hard:   2フレーム + 0-2ランダム → 0.03-0.13秒
 ---
 
 ## インタフェース
-- `GameManager.Events.OnDamageDealt` → DamageScoreTracker がスコア加算
+- `GameEvents.OnDamageDealtEvent` → `AIManager3D.OnDamage` → `Threat.Record` → `DamageScoreTracker.AddDamage`
 - `GameManager.Events.OnCharacterDeath` → ターゲット消失時のフォールバック
 - AIInfo（ScriptableObject）: AIMode[]（ActionSlot[]含む）、モード遷移設定、センサー設定
 

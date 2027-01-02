@@ -236,8 +236,6 @@ flowchart LR
 
 スタンは状態効果の直近の更新結果から残り秒数を同じ世代の個体に記録する。例えば残り3秒なら、しきい値1秒で候補に入り、3秒では外れる。途中で解除されても、その判断中は同じ秒数を使う。[標的とスタンの条件](AICore.md#標的とスタンを使うルール)
 
-シスターの「ダメージスコア」は、[AIManager3D.OnDamage](../../Assets/MyAsset/Runtime/AI/AIManager3D.cs) が被弾した個体と攻撃者の登録世代を確認し、正のダメージを攻撃者ごとに加算する。[DamageScoreTracker](../../Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs) が固定更新の経過秒数に応じて指数減衰させる。最大8体を記録し、新しい攻撃者を追加するときは登録が切れた個体を除き、満杯ならスコアの最も低い個体を外す。[戦術の観測](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)では `CopyThreat` でそのシスターの履歴を読み、[観測者と攻撃者の組](../../Assets/MyAsset/Core/AI/Core/AIObservationContext.cs)でスコアを記録する。観測できる相手の並び順と条件判定に同じ値を使い、被弾履歴のない相手のスコアは0。「最後の攻撃者」は直近の一撃だけを使う。どちらの履歴もスロットのロードや個体の再登録をまたいで使わない。
-
 戦術を確定したシスターは、探索中に使うルールと判断処理を集団戦でも使う。戦闘参加者のうち本人が観測できる対象を候補にする。視界を遮るレイヤーには探索と遭遇の両方の設定を使う。東橋で未設定の場合は、戦闘中の持ち場を騎士の現在位置にして同行する。追尾弾を撃ち始める距離は7.25 m。集合・地点防衛・本人に割り当てられた集中攻撃・ターゲット指示・ガードモード号令は個別戦術に優先する。別の味方だけが受けたターゲット指示では個別戦術を続ける。発動済みの行動が終わり、号令が解除された後に個別戦術へ戻る。
 
 [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) の `sisterSightLimit` で、シスターが一度に目視して報告できる敵の数を指定する。既定は1体、遠征の東橋は3体。[EncounterObservation3D](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs) が視野と距離で候補を絞り、手前から射線を確認する。壁に隠れた相手は枠を使わない。視認しただけの敵は見失うと報告から外れる。接触や物音で追跡する敵の記録は従来どおり別に保持する。射撃時には各技の射程とロック上限も適用する。
@@ -245,6 +243,19 @@ flowchart LR
 集団戦では [EncounterCombat3D](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) が固定更新で移動を担当し、[CompanionController3D](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs) から同じ移動を重ねない。進行中の跳躍、割り込み、反応ガードを先に扱う。シスターの戦術からの攻撃にも、遭遇の攻撃枠と射程判定を適用する。追尾弾などのロック対応技は攻撃枠を取る前に、銃口から主対象までの距離と対象レイヤーを照合する。爆発物を登録した遭遇では通常射撃による起爆を禁止する。[起爆レバーの操作](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs)は遭遇側が味方の行動として扱う。予約済みのシスターが個別戦術に移ったら予約と経路を解放する。[戦術画面](../ui/CompanionAISettings.md#シスターが選べる行動)からレバー操作や爆発物への射撃を指定することはできない。
 
 回避は接地中でスタミナが足りるときに候補にする。不足時は次の戦術を評価する。観測した敵から離れる方向を選び、方向を決められない場合は自身の後方へ動く。速度、スタミナ消費、持続時間、無敵は共通の回避処理に従う。回避中のシスターが集合対象なら、集合の完了を保留する。消失中と回避中にはスタミナを回復しない。回復の待ち時間と速度は個体の設定に従う。
+
+### 被弾履歴と反撃相手の選択
+
+シスターが正のダメージを受けると、[AIManager3D.OnDamage](../../Assets/MyAsset/Runtime/AI/AIManager3D.cs) が被弾者と攻撃者の登録世代を確認し、シスター自身の履歴（`Threat`）を更新する。[CompanionTactics3D.RecordIncomingHit](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs) は同じ通知でMP回復の集中を中断する。
+
+| 戦術で使う情報 | 記録と選択の仕方 |
+|---|---|
+| ダメージスコア | [DamageScoreTracker](../../Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs) が攻撃者ごとにダメージを加算し、固定更新の経過秒数に応じて指数減衰させる。最大8体まで記録する。新たな攻撃者を追加するときは登録が切れた個体を除き、満杯なら最低スコアの個体を外す。 |
+| 最後の攻撃者 | 直近の一撃を与えた個体を記録する。累積スコアで首位の敵と異なることがある。遮蔽でその相手を視認できなければ、この条件で別の敵を選ばない。 |
+
+`CompanionTactics3D.Capture` は `AIManager3D.CopyThreat` を呼び、[観測](../../Assets/MyAsset/Core/AI/Core/AIObservationContext.cs)に最後の攻撃者と、観測者・攻撃者の組ごとのスコアを記録する。[候補の並べ替えと条件判定](../../Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs)は同じ観測の値を読む。履歴はスロットのロードや個体の再登録をまたいで使わない。
+
+ダメージスコアと狙われ数は観測の開始時にそれぞれ未取得に戻る。スコアの取得後は被弾履歴のない相手を0点、標的関係の取得後は誰からも狙われていない相手を0人として扱う。片方を取得しただけで、もう片方の「0」の条件は成立しない。[未取得と0を区別する試験](../../Assets/Tests/EditMode/AIObservationContextTests.cs)
 
 ### 東橋での確認条件と結果
 
