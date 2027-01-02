@@ -35,7 +35,9 @@ namespace Game.Runtime
         internal bool HasPreparationTemplates => PreparationTemplate != null && InventoryPageTemplate != null
             && InventoryRowTemplate != null && ConfigTemplate != null;
 
-        private async void Start()
+        private void Start() => LoadTemplatesAsync().Forget();
+
+        private async UniTask LoadTemplatesAsync()
         {
             if (HasPreparationTemplates) { return; }
             LevelStreamingController streaming = GameManager.LevelStreaming;

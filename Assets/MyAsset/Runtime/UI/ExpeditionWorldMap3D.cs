@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -207,7 +208,7 @@ namespace Game.Runtime
             InputActionMap menu = _input.actions.FindActionMap("UI");
             if (menu == null) { return; }
             _gameplay = context.action.actionMap;
-            ShowView(menu, true);
+            ShowViewAsync(menu, true).Forget();
         }
 
         /// <summary>
@@ -221,7 +222,7 @@ namespace Game.Runtime
             if (menu == null || menu.name != "UI") { return false; }
             _gameplay = null;
             _closedToPause = closed;
-            ShowView(menu, false);
+            ShowViewAsync(menu, false).Forget();
             return true;
         }
 
@@ -238,20 +239,21 @@ namespace Game.Runtime
                 && _document.rootVisualElement?.panel != null;
 
         /// <param name="isSwitchingToMenu">騎士の操作から開くとき true。画面を付けてから入力を UI の操作表へ切り替える。</param>
-        private async void ShowView(InputActionMap menu, bool isSwitchingToMenu)
+        private async UniTask ShowViewAsync(InputActionMap menu, bool isSwitchingToMenu)
         {
-            TrackKnightLocation();
-            _menu = menu;
-            _owner = knight.Actor;
-            _loadRevision = _saves.LoadRevision;
-            _slotRevision = _saves.ActiveSlotRevision;
-            VisualElement view = new Label("地図を読み込み中…") { name = "map-loading" };
-            AttachOverlay(view);
-            _cancel = menu.FindAction("Cancel");
-            if (_cancel != null) { _cancel.performed += QueueClose; }
-            if (isSwitchingToMenu) { _input.SwitchCurrentActionMap(menu.name); }
+            VisualElement view = null;
             try
             {
+                TrackKnightLocation();
+                _menu = menu;
+                _owner = knight.Actor;
+                _loadRevision = _saves.LoadRevision;
+                _slotRevision = _saves.ActiveSlotRevision;
+                view = new Label("地図を読み込み中…") { name = "map-loading" };
+                AttachOverlay(view);
+                _cancel = menu.FindAction("Cancel");
+                if (_cancel != null) { _cancel.performed += QueueClose; }
+                if (isSwitchingToMenu) { _input.SwitchCurrentActionMap(menu.name); }
                 VisualTreeAsset map = await _assetOwner.LoadMapTemplateAsync();
                 if (!ReferenceEquals(view, _overlay)) { return; }
                 if (_closeRequested || !CanKeepOpen()) { Close(); return; }
