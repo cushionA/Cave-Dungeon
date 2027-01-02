@@ -6592,7 +6592,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.OnEnable / Register / OnDisable",
+          "symbol": "CharacterActor3D.OnEnable / Start / Register / OnDisable",
           "kind": "entry"
         },
         {
@@ -6642,9 +6642,11 @@
         }
       ],
       "tests": [
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
+        "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 の PlayMode で ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues を確認。登録後に CharacterInfo を編集しても回復量は毎秒8、遅延は0.125秒のまま。再登録すると毎秒16、遅延0.25秒に切り替わり、被弾後は0.25秒で30を維持し次の0.125秒で32に回復する。",
+      "notes": "Unity 6000.7.0f1 の PlayMode で ArmorRecovery3D_RegistrationCapturesSettingsAndReregistrationUsesNewValues を確認。登録後に CharacterInfo を編集しても回復量は毎秒8、遅延は0.125秒のまま。再登録すると毎秒16、遅延0.25秒に切り替わり、被弾後は0.25秒で30を維持し次の0.125秒で32に回復する。 ArmorRecovery3D_AuthoredValuesAreCapturedOncePerRegistration では OnEnable 直後に設定を変更し、Start でも登録時の値を保持することと、GameObject の再有効化で登録世代と設定が変わることを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "10c5fe803b562330299fe11efc0dd9d2d8a66174f6ccf2eb77db2b157df12f01",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "13006e1c527c1df133c680bc7d2d30aab6cccdfd8e909a747653024f987ebc95",
@@ -6652,7 +6654,9 @@
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "306ab0f1b996dac46584efb6c2d10b5b14157bb7237630a70f314887ddc37ceb",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "836248036827547ba5e2b878872809cd8cad8ab45007ae3cc863722ef03f64f9",
         "Assets/MyAsset/Runtime/GameManager.cs": "ed2acd79f77e3fb0ee2ada98c11e84e6a9303dd4825a7841a558ffeb00e1b10a",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "c83fd8d67460c3e255056367b0334bbb9981e0f028b596b697d3e9055b822097"
+        "Assets/Tests/EditMode/ArmorRecoveryAuthorityTests.cs": "d986d8aa3befd3157dbde8edf93d53f1782e8f2d9aae91d3c4f4454e7bf6089f",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "d2d2b607c2655804fe93a0ab73a520d11132bfacd2340cd83d8bf975a2abda2b",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "89471331e479fdf787e2fcc5fa3d22bae9ccf07473c389c377c35fa0c8be02ee"
       }
     }
   },
@@ -7282,19 +7286,39 @@
       "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
-          "symbol": "CompanionTactics3D.RecordIncomingHit / Capture",
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.OnDamage",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
-          "symbol": "DamageScoreTracker.AddDamage / GetScore",
+          "symbol": "DamageScoreTracker.AddDamage",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
           "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/AIManager3D.cs",
+          "symbol": "AIManager3D.CopyThreat",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs",
+          "symbol": "DamageScoreTracker.GetScore",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
           "symbol": "AIObservationContext.SetDamageScoresAvailable / RecordDamageScore",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetCandidateDamageScore / TryGetDamageScore",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
@@ -7303,15 +7327,20 @@
         }
       ],
       "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AICore_DamageScoreTrackerTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、被弾履歴による反撃、個体交代と読込時の履歴破棄を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。",
+      "notes": "#557 累積スコアと最後の攻撃者が異なる場合の反撃、減衰、登録世代とスロット読込の境界を確認する。\nUnity 6000.7.0f1 の全件回帰（95ad485e38c3）で、被弾履歴による反撃、個体交代と読込時の履歴破棄を確認する試験（PlayMode 4件）が成功。対象の実装・試験ファイルは f59511bed5ef と一致。\n0deb7865、Linux、Unity 6000.7.0f1。AIManager3D から観測者別のスコアを取得し、反撃、減衰、再登録とロード後の履歴を確認。CompanionController3DPlayTests 62件、AIObservationContextTests 42件、AICore_DamageScoreTrackerTests 4件成功（PlayMode.5k00teJV、EditMode.0Jhf9dVH）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a3524e56e8a2b3db14ce4e178ad4e6537315d541b53748a5b015efbdb81e9678",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b73995edb8953585ee8985c808ae73a2001e08b69f7038b94426b8d7bdab4746",
         "Assets/MyAsset/Core/AI/Core/DamageScoreTracker.cs": "047d6ae3c7f896c2f277f1e5a5d23d44386a26402d2b9612d9ddcf2f78f3f83e",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "f485cd64c9df47fc2faad7056a8fde65d6d26c19e20499eb7a4c482a6500431b",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "9cb11a5c93345ea59466e98ced8c8406e44dc079ea3c2e677c7f2caeee8656bc"
+        "Assets/MyAsset/Runtime/AI/AIManager3D.cs": "084a887dfcb3ea36c84eab6a8fe6c4e44fab1a03107d97993361d5b664ed5461",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "5326725dc0a99c09de9da659c3f59fd7f2e372a01d16a8912ed5d39c153de93d",
+        "Assets/Tests/EditMode/AICore_DamageScoreTrackerTests.cs": "d01a4e6d8146357e17b006dc7e042ac141e9a14807fa2bb302125accdd9099aa",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "d0f345ede9f7c51009e8f4206e050b09e32ed12aa6fdc192b750c4a68d5ad00d",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "01f4e79eaf190c1cb4b14df0a19181d56135d321ed258a2cc7e858278151596d"
       }
     }
   },
